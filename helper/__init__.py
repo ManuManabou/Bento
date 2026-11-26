@@ -5,7 +5,7 @@ from aqt import gui_hooks, mw
 from aqt.operations.note import update_note
 from aqt.reviewer import Reviewer
 
-from . import jisho, notes
+from . import freq, jisho, notes
 
 mw.addonManager.setWebExports(__name__, r"web/.*")
 WEB = f"/_addons/{mw.addonManager.addonFromModule(__name__)}/web/"
@@ -32,7 +32,7 @@ def lookup(surface, tail=""):
         if not hits:
             return show({"surface": surface, "error": "No match"})
         back = note["Back"] if "Back" in note else ""
-        show({"surface": surface, "items": [dict(h, exists=notes.has_row(back, h["word"])) for h in hits]})
+        show({"surface": surface, "items": [dict(h, exists=notes.has_row(back, h["word"]), **freq.tag(h["word"])) for h in hits]})
 
     mw.taskman.run_in_background(lambda: jisho.lookup(surface, tail), done)
 
