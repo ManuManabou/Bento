@@ -8,6 +8,8 @@ d = {"data": [{"japanese": [{"word": "嬉しい", "reading": "うれしい"}],
               {"japanese": [{"reading": "これ"}], "senses": [{"english_definitions": ["this"]}]}]}
 assert parse(d) == [{"word": "嬉しい", "reading": "うれしい", "meaning": "happy; glad; pleasant"},
                     {"word": "これ", "reading": "これ", "meaning": "this"}]
+pd = {"data": [{"japanese": [{"reading": "を"}], "senses": [{"english_definitions": ["object marker"], "parts_of_speech": ["Particle"]}]}]}
+assert parse(pd)[0]["particle"] is True and "particle" not in parse(d)[0]
 assert parse(d, limit=1) == parse(d)[:1]
 assert parse({"data": []}) == [] and parse({}) == []
 

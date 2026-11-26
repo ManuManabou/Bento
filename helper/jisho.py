@@ -10,9 +10,12 @@ def parse(data: dict, limit: int = 3) -> list:
         jp = (h.get("japanese") or [{}])[0]
         reading = jp.get("reading", "")
         word = jp.get("word") or reading
-        glosses = ((h.get("senses") or [{}])[0].get("english_definitions") or [])[:3]
+        sense = (h.get("senses") or [{}])[0]
+        glosses = (sense.get("english_definitions") or [])[:3]
         if word:
             out.append({"word": word, "reading": reading, "meaning": "; ".join(glosses)})
+            if "Particle" in (sense.get("parts_of_speech") or []):
+                out[-1]["particle"] = True
     return out
 
 

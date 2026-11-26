@@ -3,15 +3,46 @@ import json
 
 from aqt import gui_hooks, mw
 from aqt.operations.note import update_note
+from aqt.overview import Overview
 from aqt.reviewer import Reviewer
 
-from . import freq, grammar, jisho, known, notes, progress, wiktionary
+from . import decks, freq, grammar, jisho, known, notes, progress, wiktionary
 
 mw.addonManager.setWebExports(__name__, r"web/.*")
 WEB = f"/_addons/{mw.addonManager.addonFromModule(__name__)}/web/"
 
 
+# --- Subdeck settings (config.json, edited on the deck screen) ---
+def cfg():
+    return dict(decks.DEFAULTS, **(mw.addonManager.getConfig(__name__) or {}))
+
+
+def set_cfg(d):
+    c = cfg()
+    for k, v in d.items():
+        if k in decks.DEFAULTS:
+            c[k] = bool(v) if k.endswith("_sub") else str(v).strip()[:60]
+    mw.addonManager.writeConfig(__name__, c)
+
+
+def route(did, kind):
+    """Deck for a new card: the subdeck for this kind (made if missing), else the card's own deck."""
+    name = decks.target(mw.col.decks.name(did), kind, cfg())
+    if not name:
+        return did
+    found = mw.col.decks.id_for_name(name)
+    if found:
+        return did if mw.col.decks.is_filtered(found) else found
+    new = mw.col.decks.id(name, create=True)
+    d = mw.col.decks.get(new)
+    d["conf"] = mw.col.decks.get(did)["conf"]  # same options preset, so scheduling doesn't change
+    mw.col.decks.save(d)
+    return new
+
+
 def inject(text, card, kind):
+    if kind == "reviewQuestion":  # Anki keeps the page between sides, so drop the answer-side popup
+        return text + "<script>document.querySelectorAll('.ah-pop').forEach(e => e.remove())</script>"
     if kind != "reviewAnswer":
         return text
     # known-words block
@@ -24,6 +55,9 @@ def inject(text, card, kind):
     try:
         have = known.known_grammar(mw.col)
         todo = [{k: p[k] for k in ("label", "level", "meaning", "rx")} for p in grammar.load() if p["label"] not in have]
+        c = cfg()
+        subs = {k: c[k + "_name"] if c[k + "_sub"] else None for k in ("particle", "grammar")}
+        ks += "<script>window.ahSubs = " + json.dumps(subs, ensure_ascii=False).replace("</", "<\\/") + ";</script>"
         ks += "<script>window.ahGrammar = " + json.dumps(todo, ensure_ascii=False).replace("</", "<\\/") + ";</script>"
     except Exception:
         pass
@@ -69,28 +103,40 @@ def new_done(word, error=None):
     mw.reviewer.web.eval(f"window.ahNewDone && ahNewDone({json.dumps({'word': word, 'ok': not error, 'error': error})})")
 
 
-def make_new(d):
+def make_new(d, kind=None):
+    """New card from this one. kind "grammar": d has label/meaning/match; else a word (maybe a particle)."""
+    key = d["label"] if kind == "grammar" else d["word"]
     card = mw.reviewer.card
     old = card.note()
     if "Front" not in old or "Back" not in old:
-        return new_done(d["word"], "This note type has no Front and Back fields")
+        return new_done(key, "This note type has no Front and Back fields")
     note = mw.col.new_note(old.note_type())
-    note["Front"], note["Back"] = notes.new_note_fields(old["Front"], old["Back"], d["surface"], d["word"], d["reading"], d["meaning"])
+    if kind == "grammar":
+        note["Front"], note["Back"] = notes.gram_note_fields(old["Front"], old["Back"], d["match"], d["label"], d["meaning"])
+    else:
+        note["Front"], note["Back"] = notes.new_note_fields(old["Front"], old["Back"], d["surface"], d["word"], d["reading"], d["meaning"])
+        kind = "particle" if d.get("particle") else None
     for f in ("Audio", "Screenshot"):
         if f in note and f in old:
             note[f] = old[f]
     note.tags = ["anki-helper"]
-    did = card.odid or card.did  # odid is set while the card sits in a filtered deck
+    try:
+        did = route(card.odid or card.did, kind)  # odid is set while the card sits in a filtered deck
+    except Exception as e:
+        return new_done(key, f"Couldn't make the subdeck: {e}")
     try:
         from aqt.operations.note import add_note
-        add_note(parent=mw, note=note, target_deck_id=did).success(lambda _: new_done(d["word"])).failure(
-            lambda e: new_done(d["word"], str(e))).run_in_background()
+        add_note(parent=mw, note=note, target_deck_id=did).success(lambda _: new_done(key)).failure(
+            lambda e: new_done(key, str(e))).run_in_background()
     except ImportError:  # older Anki: not undoable
         mw.col.add_note(note, did)
-        new_done(d["word"])
+        new_done(key)
 
 
 def on_message(handled, message, context):
+    if message.startswith("ah:cfg:") and isinstance(context, Overview):  # deck-screen settings
+        set_cfg(json.loads(message[len("ah:cfg:"):]))
+        return (True, None)
     if not message.startswith("ah:") or not isinstance(context, Reviewer):
         return handled
     if mw.reviewer.card:
@@ -101,6 +147,8 @@ def on_message(handled, message, context):
             add(json.loads(message[len("ah:add:"):]))
         elif message.startswith("ah:new:"):
             make_new(json.loads(message[len("ah:new:"):]))
+        elif message.startswith("ah:newgram:"):
+            make_new(json.loads(message[len("ah:newgram:"):]), "grammar")
         elif message.startswith("ah:know:"):  # "I know this"
             known.mark_known(json.loads(message[len("ah:know:"):])["word"])
         elif message.startswith("ah:knowgram:"):  # "I know this" on a grammar point
@@ -137,7 +185,7 @@ def on_overview(overview, content):
 
     def done(fut):
         try:
-            page = progress.panel_html(fut.result())
+            page = progress.panel_html(dict(fut.result(), cfg=cfg()))
         except Exception:
             return
         overview.web.eval(f"(d => d && (d.innerHTML = {json.dumps(page)}))(document.getElementById('ah-stats'))")

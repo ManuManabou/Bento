@@ -55,10 +55,18 @@ def bold_word(front: str, surface: str) -> str:
 # --- New card (feature 2) ---
 def new_note_fields(front: str, back: str, surface: str, word: str, reading: str, meaning: str):
     """Front/Back for a fresh note mined from this one: one bold word, one row, same media layout."""
+    return _fresh(front, back, surface, f"{word} ({reading}) = {meaning}")
+
+
+def gram_note_fields(front: str, back: str, match: str, label: str, meaning: str):
+    """Same, for a grammar point: the matched text in bold, "～せいで ＝ because of" on the back."""
+    return _fresh(front, back, match, f"{label} ＝ {meaning}")
+
+
+def _fresh(front, back, surface, new):
     front = bold_word(re.sub(r"</?(b|strong)(?=[\s>])[^>]*>", "", front, flags=re.I), surface)
     lines = BR.split(back or "")
     first = next((i for i, l in enumerate(lines) if MEDIA.search(l)), None)
-    new = f"{word} ({reading}) = {meaning}"
     if first is None:
         return front, new
     return front, "<br>".join([new, ""] + lines[first:])
