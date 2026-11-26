@@ -1,0 +1,91 @@
+"""Anki Bundle: all of Dan's add-ons in one. Each mod loads on its own, so one failure doesn't stop the rest."""
+import importlib
+import json
+import os
+import time
+import traceback
+
+from aqt import mw
+from aqt.qt import QAction, QDialog, QDialogButtonBox, QMenu, QPlainTextEdit, QVBoxLayout
+from aqt.utils import showInfo, showWarning
+
+from . import modlist, shim
+
+BUNDLE = __name__
+mgr = mw.addonManager
+HERE = os.path.dirname(__file__)
+shim.install(mgr, BUNDLE)
+
+on = (mgr.getConfig(BUNDLE) or {}).get("mods", {})
+status = {}  # key -> "loaded" or why not
+for key, orig, name in modlist.MODS:
+    if not on.get(key, True):
+        status[key] = "off in the bundle's config"
+    elif os.path.isdir(mgr.addonsFolder(orig)) and mgr.isEnabled(orig):
+        status[key] = f"skipped: the original ({orig}) is still on"  # two copies would clash
+    elif not os.path.isdir(os.path.join(HERE, "mods", key)):
+        status[key] = "missing from the bundle (run sync.py)"
+    else:
+        try:
+            importlib.import_module(f"{BUNDLE}.mods.{key}")
+            status[key] = "loaded"
+        except Exception:
+            status[key] = "FAILED:\n" + traceback.format_exc()
+
+try:
+    with open(os.path.join(HERE, "load_log.txt"), "w", encoding="utf-8") as f:
+        f.write(time.strftime("%Y-%m-%d %H:%M:%S") + "\n")
+        f.write(json.dumps(status, indent=1, ensure_ascii=False) + "\n")
+except OSError:
+    pass
+
+
+# --- Tools > Anki Bundle ---
+def show_status():
+    lines = [f"{'✅' if s == 'loaded' else '⚠️'} {name}: {s.splitlines()[0]}" for key, _, name in modlist.MODS
+             for s in [status[key]]]
+    showInfo("\n".join(lines) + "\n\nFull errors: load_log.txt in the bundle folder.")
+
+
+def settings(key, name):
+    addon = mgr.addonFromModule(f"{BUNDLE}.mods.{key}")
+    action = mgr.configAction(addon)
+    if action:  # the add-on's own settings window
+        if action() is not False:
+            return
+    dlg = QDialog(mw)
+    dlg.setWindowTitle(f"{name} settings")
+    box = QPlainTextEdit(json.dumps(mgr.getConfig(addon) or {}, indent=2, ensure_ascii=False))
+    btns = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
+    lay = QVBoxLayout(dlg)
+    lay.addWidget(box)
+    lay.addWidget(btns)
+    dlg.resize(560, 480)
+
+    def save():
+        try:
+            conf = json.loads(box.toPlainText())
+        except ValueError as e:
+            return showWarning(f"That isn't valid JSON: {e}")
+        mgr.writeConfig(addon, conf)
+        done = mgr.configUpdatedAction(addon)
+        if done:
+            done(conf)
+        dlg.accept()
+
+    btns.accepted.connect(save)
+    btns.rejected.connect(dlg.reject)
+    dlg.exec()
+
+
+menu = QMenu("Anki Bundle", mw)
+act = QAction("Status", mw)
+act.triggered.connect(show_status)
+menu.addAction(act)
+sub = menu.addMenu("Settings")
+for key, _, name in modlist.MODS:
+    if status[key] == "loaded":
+        a = QAction(name, mw)
+        a.triggered.connect(lambda _=False, k=key, n=name: settings(k, n))
+        sub.addAction(a)
+mw.form.menuTools.addMenu(menu)

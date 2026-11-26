@@ -1,0 +1,12 @@
+{
+  "mods": {
+    "study_stats": true,
+    "kanji_grid": true,
+    "heatmap": true,
+    "ankiconnect": true,
+    "fsrs_helper": true,
+    "passfail": true,
+    "anki_helper": true,
+    "mimitori": true
+  }
+}
