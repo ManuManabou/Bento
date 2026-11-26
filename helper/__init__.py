@@ -63,3 +63,38 @@ def on_message(handled, message, context):
 
 gui_hooks.card_will_show.append(inject)
 gui_hooks.webview_did_receive_js_message.append(on_message)
+
+
+# --- Progress (Tools menu) ---
+def show_progress():
+    from aqt.qt import QAction  # noqa: F401
+    from aqt.utils import showText
+    from . import progress
+    from .known import known_words, words_from_fields
+    from .freq import rank
+
+    def work():  # read-only
+        since = (mw.col.sched.day_cutoff - 7 * 86400) * 1000
+        nids = mw.col.db.list(
+            "select distinct c.nid from cards c join (select cid, min(id) f from revlog group by cid) r "
+            "on r.cid = c.id where r.f >= ?", since)
+        learned = set()
+        for nid in nids:
+            n = mw.col.get_note(nid)
+            if "Front" in n and "Back" in n:
+                learned |= words_from_fields(n["Front"], n["Back"])
+        known = known_words(mw.col)
+        return sorted(learned), len(known), progress.coverage(known, rank)
+
+    mw.taskman.run_in_background(
+        work, lambda fut: showText(progress.summary_text(*fut.result()), title="Anki Helper progress"))
+
+
+def _add_progress_menu():
+    from aqt.qt import QAction
+    a = QAction("Anki Helper progress", mw)
+    a.triggered.connect(show_progress)
+    mw.form.menuTools.addAction(a)
+
+
+_add_progress_menu()
