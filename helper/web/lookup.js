@@ -23,6 +23,19 @@
     t.replaceWith(f);
   });
 
+  // known-words: underline words that aren't on a mature card (needs window.ahKnown from Python)
+  (function () {
+    var known = window.ahKnown || [];
+    if (!known.length) return;
+    var stems = known.map(function (k) { return k.replace(/[ぁ-ゖァ-ヶー]+$/, ''); }).filter(Boolean);
+    sent.querySelectorAll('.ah-w').forEach(function (w) {
+      var t = w.textContent;
+      if (/^[ぁ-ゖァ-ヶー]{1,2}$/.test(t)) return;
+      // ponytail: prefix match, so a known 見る also counts 見解 as known. Fine for a hint.
+      if (known.indexOf(t) < 0 && !stems.some(function (s) { return t.indexOf(s) === 0; })) w.classList.add('ah-new');
+    });
+  })();
+
   var pop = el('div', 'ah-pop');
   pop.hidden = true;
   document.body.append(pop);

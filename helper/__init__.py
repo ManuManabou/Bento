@@ -5,7 +5,7 @@ from aqt import gui_hooks, mw
 from aqt.operations.note import update_note
 from aqt.reviewer import Reviewer
 
-from . import jisho, notes
+from . import jisho, known, notes
 
 mw.addonManager.setWebExports(__name__, r"web/.*")
 WEB = f"/_addons/{mw.addonManager.addonFromModule(__name__)}/web/"
@@ -14,7 +14,13 @@ WEB = f"/_addons/{mw.addonManager.addonFromModule(__name__)}/web/"
 def inject(text, card, kind):
     if kind != "reviewAnswer":
         return text
-    return text + f'<link rel="stylesheet" href="{WEB}lookup.css"><script src="{WEB}lookup.js"></script>'
+    # known-words block
+    try:
+        words = json.dumps(sorted(known.known_words(mw.col)), ensure_ascii=False).replace("</", "<\\/")
+        ks = "<script>window.ahKnown = " + words + ";</script>"
+    except Exception:
+        ks = ""
+    return text + ks + f'<link rel="stylesheet" href="{WEB}lookup.css"><script src="{WEB}lookup.js"></script>'
 
 
 def show(res):
