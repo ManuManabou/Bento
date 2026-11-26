@@ -121,6 +121,7 @@
         var head = el('div', 'ah-head');
         head.append(el('span', 'ah-word', it.word));
         if (it.reading && it.reading !== it.word) head.append(el('span', 'ah-read', it.reading));
+        if (typeof it.freq === 'number' && it.band) head.append(el('span', 'ah-freq', it.band));  // frequency tag
         var b = el('button', 'ah-add', it.exists ? 'Already on card' : '+ Add');
         b.disabled = !!it.exists;
         b.onclick = function (e) {
