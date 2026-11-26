@@ -39,10 +39,23 @@ try {
     { word: '呉れる', reading: 'くれる', meaning: 'to give; to let one have', exists: false },
     { word: '暮れる', reading: 'くれる', meaning: 'to get dark; to end', exists: true }] });
   var btns = pop.querySelectorAll('button');
-  check(btns.length === 2, 'two buttons');
+  check(btns.length === 4, 'two buttons per result');
   check(!btns[0].disabled && btns[1].disabled && /Already/.test(btns[1].textContent), 'exists disables');
   btns[0].click();
   check(sent[1] === 'ah:add:' + JSON.stringify({ surface: w.textContent, word: '呉れる', reading: 'くれる', meaning: 'to give; to let one have' }), 'add sent: ' + sent[1]);
+
+  // New card (feature 2)
+  var nb = pop.querySelector('.ah-new');
+  check(nb && nb.textContent === 'New card', 'new card button');
+  nb.click();
+  check(sent[2] === 'ah:new:' + JSON.stringify({ surface: w.textContent, word: '呉れる', reading: 'くれる', meaning: 'to give; to let one have' }), 'new sent: ' + sent[2]);
+  check(nb.disabled && nb.textContent === 'Making…', 'making state');
+  ahNewDone({ word: '呉れる', ok: true });
+  check(nb.disabled && nb.textContent === 'Card made', 'card made state');
+  var nb2 = pop.querySelectorAll('.ah-new')[1];
+  nb2.click();
+  ahNewDone({ word: '暮れる', ok: false, error: 'Boom' });
+  check(!nb2.disabled && nb2.textContent === 'Boom', 'new card error shown');
 
   ahShow({ surface: 'other', error: 'stale' });
   check(!/stale/.test(pop.textContent), 'stale result ignored');

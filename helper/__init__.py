@@ -57,6 +57,32 @@ def add(d):
     update_note(parent=mw, note=note).run_in_background()
 
 
+# --- New card (feature 2) ---
+def new_done(word, error=None):
+    mw.reviewer.web.eval(f"window.ahNewDone && ahNewDone({json.dumps({'word': word, 'ok': not error, 'error': error})})")
+
+
+def make_new(d):
+    card = mw.reviewer.card
+    old = card.note()
+    if "Front" not in old or "Back" not in old:
+        return new_done(d["word"], "This note type has no Front and Back fields")
+    note = mw.col.new_note(old.note_type())
+    note["Front"], note["Back"] = notes.new_note_fields(old["Front"], old["Back"], d["surface"], d["word"], d["reading"], d["meaning"])
+    for f in ("Audio", "Screenshot"):
+        if f in note and f in old:
+            note[f] = old[f]
+    note.tags = ["anki-helper"]
+    did = card.odid or card.did  # odid is set while the card sits in a filtered deck
+    try:
+        from aqt.operations.note import add_note
+        add_note(parent=mw, note=note, target_deck_id=did).success(lambda _: new_done(d["word"])).failure(
+            lambda e: new_done(d["word"], str(e))).run_in_background()
+    except ImportError:  # older Anki: not undoable
+        mw.col.add_note(note, did)
+        new_done(d["word"])
+
+
 def on_message(handled, message, context):
     if not message.startswith("ah:") or not isinstance(context, Reviewer):
         return handled
@@ -66,6 +92,8 @@ def on_message(handled, message, context):
             lookup(d["surface"], d.get("tail", ""))
         elif message.startswith("ah:add:"):
             add(json.loads(message[len("ah:add:"):]))
+        elif message.startswith("ah:new:"):
+            make_new(json.loads(message[len("ah:new:"):]))
     return (True, None)
 
 
