@@ -18,11 +18,7 @@ def cfg():
 
 
 def set_cfg(d):
-    c = cfg()
-    for k, v in d.items():
-        if k in decks.DEFAULTS:
-            c[k] = bool(v) if k.endswith("_sub") else str(v).strip()[:60]
-    mw.addonManager.writeConfig(__name__, c)
+    mw.addonManager.writeConfig(__name__, decks.merge(cfg(), d))
 
 
 def route(did, kind):
@@ -91,7 +87,7 @@ def add(d):
     if "Back" not in note or "Front" not in note:
         return show({"surface": d["surface"], "error": "This note type has no Front and Back fields"})
     if notes.has_row(note["Back"], d["word"]):
-        return
+        return show({"surface": d["surface"], "error": "Already on card"})
     note["Back"] = notes.add_row(note["Back"], d["word"], d["reading"], d["meaning"])
     note["Front"] = notes.bold_word(note["Front"], d["surface"])
     # Undoable; the reviewer redraws the answer by itself when note text changes.
@@ -124,13 +120,9 @@ def make_new(d, kind=None):
         did = route(card.odid or card.did, kind)  # odid is set while the card sits in a filtered deck
     except Exception as e:
         return new_done(key, f"Couldn't make the subdeck: {e}")
-    try:
-        from aqt.operations.note import add_note
-        add_note(parent=mw, note=note, target_deck_id=did).success(lambda _: new_done(key)).failure(
-            lambda e: new_done(key, str(e))).run_in_background()
-    except ImportError:  # older Anki: not undoable
-        mw.col.add_note(note, did)
-        new_done(key)
+    from aqt.operations.note import add_note  # 2.1.45+, same as update_note above
+    add_note(parent=mw, note=note, target_deck_id=did).success(lambda _: new_done(key)).failure(
+        lambda e: new_done(key, str(e))).run_in_background()
 
 
 def on_message(handled, message, context):

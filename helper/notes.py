@@ -5,6 +5,8 @@ BR = re.compile(r"<br\s*/?>", re.I)
 TAG = re.compile(r"(<[^>]+>)")
 # Same shape as LINE in the card template (back.html): "word (reading) = meaning"
 ROW = re.compile(r"^(\S+?)\s*[=＝]?\s*[（(]\s*([ぁ-んァ-ヶー・ ]+?)\s*[）)]\s*[=＝:：]?\s*(.*)$")
+# No reading (Wiktionary) or kana-only word: "word = meaning". Spaces round "=" so notes like "英語：…" don't count.
+PLAIN = re.compile(r"^([^\s=＝()（）]+)\s+[=＝]()\s+(.+)$")
 MEDIA = re.compile(r"<(img|audio|video|svg)|<a\s[^>]*href|\[sound:", re.I)
 
 
@@ -13,12 +15,19 @@ def _text(line):
 
 
 def _row(line):
-    return None if MEDIA.search(line) else ROW.match(_text(line))
+    if MEDIA.search(line):
+        return None
+    t = _text(line)
+    return ROW.match(t) or PLAIN.match(t)
+
+
+def row(word: str, reading: str, meaning: str) -> str:
+    return f"{word} ({reading}) = {meaning}" if reading and reading != word else f"{word} = {meaning}"
 
 
 # ponytail: lines inside <div>s aren't seen as rows; the new row then goes on top. Handle divs if a card needs it.
 def add_row(back: str, word: str, reading: str, meaning: str) -> str:
-    new = f"{word} ({reading}) = {meaning}"
+    new = row(word, reading, meaning)
     lines = BR.split(back) if back else []
     first = next((i for i, l in enumerate(lines) if _row(l)), None)
     if first is None:
@@ -55,7 +64,7 @@ def bold_word(front: str, surface: str) -> str:
 # --- New card (feature 2) ---
 def new_note_fields(front: str, back: str, surface: str, word: str, reading: str, meaning: str):
     """Front/Back for a fresh note mined from this one: one bold word, one row, same media layout."""
-    return _fresh(front, back, surface, f"{word} ({reading}) = {meaning}")
+    return _fresh(front, back, surface, row(word, reading, meaning))
 
 
 def gram_note_fields(front: str, back: str, match: str, label: str, meaning: str):
