@@ -2,6 +2,7 @@
 import json
 
 from aqt import gui_hooks, mw
+from aqt.operations import CollectionOp, QueryOp
 from aqt.operations.note import update_note
 from aqt.overview import Overview
 from aqt.reviewer import Reviewer
@@ -21,40 +22,55 @@ def set_cfg(d):
     mw.addonManager.writeConfig(__name__, decks.merge(cfg(), d))
 
 
-def route(did, kind):
+def route(col, did, kind, conf):
     """Deck for a new card: the subdeck for this kind (made if missing), else the card's own deck."""
-    name = decks.target(mw.col.decks.name(did), kind, cfg())
+    name = decks.target(col.decks.name(did), kind, conf)
     if not name:
         return did
-    found = mw.col.decks.id_for_name(name)
+    found = col.decks.id_for_name(name)
     if found:
-        return did if mw.col.decks.is_filtered(found) else found
-    new = mw.col.decks.id(name, create=True)
-    d = mw.col.decks.get(new)
-    d["conf"] = mw.col.decks.get(did)["conf"]  # same options preset, so scheduling doesn't change
-    mw.col.decks.save(d)
+        return did if col.decks.is_filtered(found) else found
+    new = col.decks.id(name, create=True)
+    d = col.decks.get(new)
+    d["conf"] = col.decks.get(did)["conf"]  # same options preset, so scheduling doesn't change
+    col.decks.save(d)
     return new
 
 
+def add_new(col, note, did, kind, conf):
+    """Subdeck (if new) and note as one undo step, so Undo takes both away."""
+    pos = col.add_custom_undo_entry("Add Note")
+    col.add_note(note, route(col, did, kind, conf))
+    return col.merge_undo_entries(pos)
+
+
+def warm(*_):
+    """Scan for known words off the main thread, so a card never waits on it."""
+    if mw.col and not known.fresh(mw.col):
+        QueryOp(parent=mw, op=known.known_words, success=lambda _: None).failure(lambda e: None).run_in_background()
+
+
+def _js(name, value):
+    return f"<script>window.{name} = " + json.dumps(value, ensure_ascii=False).replace("</", "<\\/") + ";</script>"
+
+
 def inject(text, card, kind):
-    if kind == "reviewQuestion":  # Anki keeps the page between sides, so drop the answer-side popup
-        return text + "<script>document.querySelectorAll('.ah-pop').forEach(e => e.remove())</script>"
+    if kind == "reviewQuestion":  # Anki keeps the page between sides, so drop the answer-side popup and listeners
+        return text + "<script>document.querySelectorAll('.ah-pop').forEach(e => e.remove()); window.ahOff && ahOff()</script>"
     if kind != "reviewAnswer":
         return text
-    # known-words block
+    ks = ""
     try:
-        words = json.dumps(sorted(known.known_words(mw.col)), ensure_ascii=False).replace("</", "<\\/")
-        ks = "<script>window.ahKnown = " + words + ";</script>"
-    except Exception:
-        ks = ""
-    # grammar block: only the points not known yet
-    try:
-        have = known.known_grammar(mw.col)
-        todo = [{k: p[k] for k in ("label", "level", "meaning", "rx")} for p in grammar.load() if p["label"] not in have]
         c = cfg()
-        subs = {k: c[k + "_name"] if c[k + "_sub"] else None for k in ("particle", "grammar")}
-        ks += "<script>window.ahSubs = " + json.dumps(subs, ensure_ascii=False).replace("</", "<\\/") + ";</script>"
-        ks += "<script>window.ahGrammar = " + json.dumps(todo, ensure_ascii=False).replace("</", "<\\/") + ";</script>"
+        ks += _js("ahSubs", {k: c[k + "_name"] if c[k + "_sub"] else None for k in ("particle", "grammar")})
+        # known words and grammar only from a finished scan: until then no underlines rather than wrong ones
+        if known.fresh(mw.col):
+            have = known.known_grammar(mw.col)
+            ks += _js("ahKnown", sorted(known.known_words(mw.col)))
+            ks += _js("ahGrammar", [{k: p[k] for k in ("label", "level", "meaning", "rx")}
+                                    for p in grammar.load() if p["label"] not in have])
+        else:
+            warm()
     except Exception:
         pass
     return text + ks + f'<link rel="stylesheet" href="{WEB}lookup.css"><script src="{WEB}lookup.js"></script>'
@@ -116,13 +132,9 @@ def make_new(d, kind=None):
         if f in note and f in old:
             note[f] = old[f]
     note.tags = ["anki-helper"]
-    try:
-        did = route(card.odid or card.did, kind)  # odid is set while the card sits in a filtered deck
-    except Exception as e:
-        return new_done(key, f"Couldn't make the subdeck: {e}")
-    from aqt.operations.note import add_note  # 2.1.45+, same as update_note above
-    add_note(parent=mw, note=note, target_deck_id=did).success(lambda _: new_done(key)).failure(
-        lambda e: new_done(key, str(e))).run_in_background()
+    did, conf = card.odid or card.did, cfg()  # odid is set while the card sits in a filtered deck
+    CollectionOp(parent=mw, op=lambda col: add_new(col, note, did, kind, conf)).success(
+        lambda _: new_done(key)).failure(lambda e: new_done(key, str(e))).run_in_background()
 
 
 def on_message(handled, message, context):
@@ -150,20 +162,21 @@ def on_message(handled, message, context):
 
 gui_hooks.card_will_show.append(inject)
 gui_hooks.webview_did_receive_js_message.append(on_message)
+gui_hooks.profile_did_open.append(warm)
 
 
 # --- Progress panel on the deck screen (under Study Now) ---
-def stats():  # read-only
-    since = (mw.col.sched.day_cutoff - 7 * 86400) * 1000
-    nids = mw.col.db.list(
+def stats(col):  # read-only, runs in a QueryOp
+    since = (col.sched.day_cutoff - 7 * 86400) * 1000
+    nids = col.db.list(
         "select distinct c.nid from cards c join (select cid, min(id) f from revlog group by cid) r "
         "on r.cid = c.id where r.f >= ?", since)
     week = set()
     for nid in nids:
-        n = mw.col.get_note(nid)
+        n = col.get_note(nid)
         if "Front" in n and "Back" in n:
             week |= known.words_from_fields(n["Front"], n["Back"])
-    words, have, points = known.known_words(mw.col), known.known_grammar(mw.col), grammar.load()
+    words, have, points = known.known_words(col), known.known_grammar(col), grammar.load()
     levels = sorted({p["level"] for p in points}, reverse=True)  # N5, N4, N3
     return {
         "known": len(words), "cov": progress.coverage(words, freq.rank), "week": sorted(week),
@@ -175,14 +188,11 @@ def stats():  # read-only
 def on_overview(overview, content):
     content.table += '<div id="ah-stats"></div>'
 
-    def done(fut):
-        try:
-            page = progress.panel_html(dict(fut.result(), cfg=cfg()))
-        except Exception:
-            return
+    def done(res):
+        page = progress.panel_html(dict(res, cfg=cfg()))
         overview.web.eval(f"(d => d && (d.innerHTML = {json.dumps(page)}))(document.getElementById('ah-stats'))")
 
-    mw.taskman.run_in_background(stats, done)
+    QueryOp(parent=mw, op=stats, success=done).failure(lambda e: None).run_in_background()
 
 
 gui_hooks.overview_will_render_content.append(on_overview)

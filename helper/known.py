@@ -1,6 +1,7 @@
 """Words Dan already knows: taught by mature notes. Pure parsing + one cached collection query."""
 import os
 import re
+import threading
 import time
 
 try:
@@ -74,6 +75,7 @@ def mark_known(word, path=USER):
 
 
 _cache = (0.0, None, set(), set())  # (time, collection, words, grammar labels seen)
+_lock = threading.Lock()  # one scan at a time; a second caller waits, then reads the fresh cache
 
 
 def plain(front: str) -> str:
@@ -82,11 +84,17 @@ def plain(front: str) -> str:
 
 # ponytail: recomputed at most every 30 min, so a card that turns mature mid-session shows as new until then.
 # Scans every mature note (a few thousand is fast); keep a per-note cache if the collection gets huge.
+def fresh(col) -> bool:
+    return _cache[1] is col and time.time() - _cache[0] < 1800
+
+
 def _scan(col):
+    with _lock:
+        return (_cache[2], _cache[3]) if fresh(col) else _rescan(col)
+
+
+def _rescan(col):
     global _cache
-    t, c, words, gseen = _cache
-    if c is col and time.time() - t < 1800:
-        return words, gseen
     vocab, points = freq.table(), grammar.load()
     targets, seen, gseen = set(), set(), set()
     for nid in col.find_notes(QUERY):

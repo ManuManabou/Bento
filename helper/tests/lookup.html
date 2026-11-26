@@ -145,6 +145,13 @@ try {
   check(sent[sent.length - 1] === 'ah:knowgram:' + JSON.stringify({ label: '～ている' }), 'knowgram sent: ' + sent[sent.length - 1]);
   check(!document.querySelector('.sent .ah-gram') || Array.from(document.querySelectorAll('.sent .ah-gram')).every(x => x.ahGram.some(p => !p.known)), 'known grammar line cleared');
   check(document.querySelector('.sent .ah-gram') && document.querySelector('.sent .ah-gram').ahGram[0].label === '～んだ / のだ', 'other grammar stays');
+  // page-wide listeners: ahOff (run before the next card's script) takes them away
+  check(typeof window.ahOff === 'function', 'ahOff set');
+  ws[0].click();
+  check(!pop.hidden, 'popup open before ahOff');
+  ahOff();
+  document.body.click();
+  check(!pop.hidden && window.ahOff === null, 'click listener gone after ahOff');
 } catch (e) { fails.push('threw: ' + e.message); }
 document.title = fails.length ? 'FAIL ' + fails.join(' | ') : 'PASS';
 </script>

@@ -162,13 +162,22 @@
     e.stopPropagation();
     open({ text: w.textContent, tail: tailAfter(w), span: w, rect: function () { return w.getBoundingClientRect(); } });
   });
-  document.addEventListener('click', function (e) {
+  // Page-wide listeners: this script runs again on every answer, so drop the last run's first
+  function onDoc(e) {
     if (fromDrag) { fromDrag = false; return; }
     if (!pop.hidden && !pop.contains(e.target)) close();
-  });
-  document.addEventListener('keydown', function (e) {
+  }
+  function onKey(e) {
     if (e.key === 'Escape' && !pop.hidden) close();
-  });
+  }
+  if (window.ahOff) window.ahOff();
+  document.addEventListener('click', onDoc);
+  document.addEventListener('keydown', onKey);
+  window.ahOff = function () {
+    document.removeEventListener('click', onDoc);
+    document.removeEventListener('keydown', onKey);
+    window.ahOff = null;
+  };
 
   // Python calls this with {surface, items:[{word, reading, meaning, exists}]} or {surface, error}
   window.ahShow = function (res) {
