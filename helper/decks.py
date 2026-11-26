@@ -12,3 +12,12 @@ def target(deck_name: str, kind: str, cfg: dict):
     parts = [p.strip() for p in str(get(kind + "_name")).split("::") if p.strip()]
     sub = "::".join(parts) or DEFAULTS[kind + "_name"]
     return deck_name.split("::")[0] + "::" + sub
+
+
+def merge(cfg: dict, d: dict) -> dict:
+    """Deck-screen settings into config. Only known keys; "false"/"0" stay off."""
+    c = dict(cfg)
+    for k, v in d.items():
+        if k in DEFAULTS:
+            c[k] = (v is True or str(v).strip().lower() in ("true", "1", "on", "yes")) if k.endswith("_sub") else str(v).strip()[:60]
+    return c
