@@ -21,7 +21,7 @@ def show(res):
     mw.reviewer.web.eval(f"window.ahShow && ahShow({json.dumps(res)})")
 
 
-def lookup(surface):
+def lookup(surface, tail=""):
     note = mw.reviewer.card.note()
 
     def done(fut):
@@ -34,7 +34,7 @@ def lookup(surface):
         back = note["Back"] if "Back" in note else ""
         show({"surface": surface, "items": [dict(h, exists=notes.has_row(back, h["word"])) for h in hits]})
 
-    mw.taskman.run_in_background(lambda: jisho.lookup(surface), done)
+    mw.taskman.run_in_background(lambda: jisho.lookup(surface, tail), done)
 
 
 def add(d):
@@ -54,7 +54,8 @@ def on_message(handled, message, context):
         return handled
     if mw.reviewer.card:
         if message.startswith("ah:lookup:"):
-            lookup(message[len("ah:lookup:"):])
+            d = json.loads(message[len("ah:lookup:"):])
+            lookup(d["surface"], d.get("tail", ""))
         elif message.startswith("ah:add:"):
             add(json.loads(message[len("ah:add:"):]))
     return (True, None)
