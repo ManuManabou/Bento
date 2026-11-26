@@ -94,6 +94,8 @@ def on_message(handled, message, context):
             add(json.loads(message[len("ah:add:"):]))
         elif message.startswith("ah:new:"):
             make_new(json.loads(message[len("ah:new:"):]))
+        elif message.startswith("ah:know:"):  # "I know this"
+            known.mark_known(json.loads(message[len("ah:know:"):])["word"])
     return (True, None)
 
 

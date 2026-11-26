@@ -139,8 +139,17 @@
           nb.dataset.word = it.word;
           pycmd('ah:new:' + JSON.stringify({ surface: res.surface, word: it.word, reading: it.reading, meaning: it.meaning }));
         };
+        // I know this: remembered in Python, underline goes at once
+        var kb = el('button', 'ah-know', 'I know this');
+        kb.onclick = function (e) {
+          e.stopPropagation();
+          kb.disabled = true;
+          kb.textContent = 'Known';
+          if (cur && cur.span) cur.span.classList.remove('ah-unk');
+          pycmd('ah:know:' + JSON.stringify({ word: it.word }));
+        };
         var item = el('div', 'ah-item');
-        item.append(head, el('div', 'ah-mean', it.meaning), b, ' ', nb);
+        item.append(head, el('div', 'ah-mean', it.meaning), b, ' ', nb, ' ', kb);
         pop.append(item);
       });
     }

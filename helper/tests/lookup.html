@@ -40,7 +40,7 @@ try {
     { word: '呉れる', reading: 'くれる', meaning: 'to give; to let one have', exists: false },
     { word: '暮れる', reading: 'くれる', meaning: 'to get dark; to end', exists: true }] });
   var btns = pop.querySelectorAll('button');
-  check(btns.length === 4, 'two buttons per result');
+  check(btns.length === 6, 'three buttons per result');
   var adds = pop.querySelectorAll('.ah-add');
   check(!adds[0].disabled && adds[1].disabled && /Already/.test(adds[1].textContent), 'exists disables');
   btns[0].click();
@@ -58,6 +58,16 @@ try {
   nb2.click();
   ahNewDone({ word: '暮れる', ok: false, error: 'Boom' });
   check(!nb2.disabled && nb2.textContent === 'Boom', 'new card error shown');
+  // I know this
+  var unk = ws.find(x => x.textContent === 'なんか');
+  unk.click(); sent.pop();
+  ahShow({ surface: 'なんか', items: [{ word: 'なんか', reading: 'なんか', meaning: 'something like', exists: false }] });
+  var kb = pop.querySelector('.ah-know');
+  check(kb && kb.textContent === 'I know this', 'know button');
+  kb.click();
+  check(sent[sent.length - 1] === 'ah:know:' + JSON.stringify({ word: 'なんか' }), 'know sent: ' + sent[sent.length - 1]);
+  check(kb.disabled && kb.textContent === 'Known' && !unk.classList.contains('ah-unk'), 'know clears underline');
+  sent.pop(); w.click(); sent.pop();
   // frequency tag
   ahShow({ surface: w.textContent, items: [
     { word: '呉れる', reading: 'くれる', meaning: 'm', exists: false, freq: 4200, band: 'top 5k' },
