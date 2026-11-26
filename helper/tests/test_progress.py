@@ -10,7 +10,7 @@ assert coverage({"zzz"}, lambda w: None) is None
 assert coverage(set(), ranks.get) is None
 
 t = summary_text(["見る", "食べる"], 843, 0.714)
-assert "2 words learned this week: 見る、食べる" in t and "843 known words" in t and "about 71%" in t
+assert "2 words learned this week: 見る、食べる" in t and "About 843 known words" in t and "About 4,200" in summary_text([], 4200, 0.5) and "about 71%" in t
 assert "Add a frequency list" in summary_text([], 0, None)
 assert "(and 5 more)" in summary_text([str(i) for i in range(25)], 1, 0.5)
 print("ok")

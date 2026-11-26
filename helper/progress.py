@@ -17,4 +17,4 @@ def summary_text(learned_week, known_count, cov):
     more = f" (and {n - 20} more)" if n > 20 else ""
     learned = f"{n} words learned this week" + (f": {shown}{more}" if n else "")
     read = "Add a frequency list to see this" if cov is None else f"You can read about {round(cov * 100)}% of a typical sentence"
-    return f"{learned}\n\n{known_count} known words\n\n{read}"
+    return f"{learned}\n\nAbout {known_count:,} known words\n\n{read}"

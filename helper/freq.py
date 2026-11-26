@@ -26,6 +26,14 @@ def rank(word, path=None):
     return _ranks.get(word)
 
 
+def table():
+    """{word: rank} for the whole list (empty when missing)."""
+    global _ranks
+    if _ranks is None:
+        _ranks = _load()
+    return _ranks
+
+
 def band(r):
     if r is None:
         return None
