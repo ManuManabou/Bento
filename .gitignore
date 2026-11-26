@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+dist/
+bundle/mods/
+bundle/meta.json
+bundle/load_log.txt
