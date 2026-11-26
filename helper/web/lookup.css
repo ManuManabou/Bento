@@ -1,6 +1,6 @@
 /* Anki Helper word popup. Uses the card's own colour variables. */
-.card { --ah-bg: #ffffff; --ah-edge: rgba(0, 0, 0, .1); }
-.card.night_mode, .card.nightMode { --ah-bg: #1e1e1c; --ah-edge: rgba(255, 255, 255, .1); }
+.card { --ah-bg: #ffffff; --ah-edge: rgba(0, 0, 0, .1); --ah-gram: #c98a1b; }
+.card.night_mode, .card.nightMode { --ah-bg: #1e1e1c; --ah-edge: rgba(255, 255, 255, .1); --ah-gram: #e0a84a; }
 
 .e4 .sent .ah-w { cursor: pointer; border-radius: 4px; text-underline-offset: .25em; }
 .e4 .sent .ah-w:hover { text-decoration: underline dotted var(--accent); }
@@ -33,3 +33,7 @@
 /* frequency tag */
 .ah-freq { margin-left: auto; font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .ah-pop { animation: none; } }
+
+/* grammar not met yet: dotted amber line, separate from the word underline */
+.e4 .sent .ah-w.ah-gram { border-bottom: 2px dotted var(--ah-gram); }
+.ah-gtag { color: var(--ah-gram); border-color: var(--ah-gram); }

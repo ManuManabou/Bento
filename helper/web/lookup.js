@@ -10,11 +10,10 @@
   // Any language: text without kana/kanji splits with the default locale (spaces, apostrophes, hyphens).
   var segAny = new Intl.Segmenter(undefined, { granularity: 'word' });
   var JA = /[぀-ヿ㐀-鿿]/;
-  var walk = document.createTreeWalker(sent, NodeFilter.SHOW_TEXT, {
-    acceptNode: function (n) {
-      return n.parentElement.closest('rt, rp, a, .replay-button') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
-    }
-  });
+  var skip = { acceptNode: function (n) {
+    return n.parentElement.closest('rt, rp, a, .replay-button') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+  } };
+  var walk = document.createTreeWalker(sent, NodeFilter.SHOW_TEXT, skip);
   var texts = [];
   while (walk.nextNode()) texts.push(walk.currentNode);
   texts.forEach(function (t) {
@@ -36,6 +35,32 @@
       if (/^[ぁ-ゖァ-ヶー]{1,2}$/.test(t)) return;
       // Known if exact, or a known stem followed only by kana (見る → 見, 見た; not 見解)
       if (known.indexOf(t) < 0 && !stems.some(function (s) { return t.indexOf(s) === 0 && /^[ぁ-ゖ]*$/.test(t.slice(s.length)); })) w.classList.add('ah-unk');
+    });
+  })();
+
+  // grammar: dotted amber line under grammar not yet met on a mature card (needs window.ahGrammar from Python)
+  (function () {
+    var pts = window.ahGrammar || [];
+    if (!pts.length) return;
+    var text = '', map = [], tw = document.createTreeWalker(sent, NodeFilter.SHOW_TEXT, skip);
+    while (tw.nextNode()) {
+      var n = tw.currentNode;
+      map.push({ a: text.length, b: text.length + n.data.length, w: n.parentElement.closest('.ah-w') });
+      text += n.data;
+    }
+    pts.forEach(function (g) {
+      var rx, m;
+      try { rx = new RegExp(g.rx, 'g'); } catch (e) { return; }
+      while ((m = rx.exec(text))) {
+        if (!m[0]) { rx.lastIndex++; continue; }
+        var a = m.index, b = a + m[0].length;
+        map.forEach(function (t) {
+          if (!t.w || t.a >= b || t.b <= a) return;
+          t.w.classList.add('ah-gram');
+          t.w.ahGram = t.w.ahGram || [];
+          if (t.w.ahGram.indexOf(g) < 0) t.w.ahGram.push(g);
+        });
+      }
     });
   })();
 
@@ -65,10 +90,31 @@
     close();
     cur = c;
     if (c.span) c.span.classList.add('ah-on');
-    pop.replaceChildren(el('div', 'ah-msg', 'Looking up…'));
+    pop.replaceChildren.apply(pop, gramNodes(c).concat(el('div', 'ah-msg', 'Looking up…')));
     pop.hidden = false;
     place();
     pycmd('ah:lookup:' + JSON.stringify({ surface: c.text, tail: c.tail || '' }));
+  }
+  // Grammar items for the tapped word: shown first, straight from local data (no lookup)
+  function gramNodes(c) {
+    return ((c && c.span && c.span.ahGram) || []).filter(function (g) { return !g.known; }).map(function (g) {
+      var head = el('div', 'ah-head');
+      head.append(el('span', 'ah-word', g.label), el('span', 'ah-freq ah-gtag', 'grammar · ' + g.level));
+      var kb = el('button', 'ah-know', 'I know this');
+      kb.onclick = function (e) {
+        e.stopPropagation();
+        kb.disabled = true;
+        kb.textContent = 'Known';
+        g.known = true;
+        sent.querySelectorAll('.ah-gram').forEach(function (w) {
+          if (w.ahGram.every(function (x) { return x.known; })) w.classList.remove('ah-gram');
+        });
+        pycmd('ah:knowgram:' + JSON.stringify({ label: g.label }));
+      };
+      var item = el('div', 'ah-item ah-gitem');
+      item.append(head, el('div', 'ah-mean', g.meaning), kb);
+      return item;
+    });
   }
   // Kana straight after a tapped word (見|ました), so Jisho can find 見る
   function tailAfter(w) {
@@ -114,9 +160,9 @@
   window.ahShow = function (res) {
     if (!cur || res.surface !== cur.text) return;
     if (res.error) {
-      pop.replaceChildren(el('div', 'ah-msg', res.error));
+      pop.replaceChildren.apply(pop, gramNodes(cur).concat(el('div', 'ah-msg', res.error)));
     } else {
-      pop.replaceChildren();
+      pop.replaceChildren.apply(pop, gramNodes(cur));
       res.items.forEach(function (it) {
         var head = el('div', 'ah-head');
         head.append(el('span', 'ah-word', it.word));

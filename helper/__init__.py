@@ -5,7 +5,7 @@ from aqt import gui_hooks, mw
 from aqt.operations.note import update_note
 from aqt.reviewer import Reviewer
 
-from . import freq, jisho, known, notes, wiktionary
+from . import freq, grammar, jisho, known, notes, progress, wiktionary
 
 mw.addonManager.setWebExports(__name__, r"web/.*")
 WEB = f"/_addons/{mw.addonManager.addonFromModule(__name__)}/web/"
@@ -20,6 +20,13 @@ def inject(text, card, kind):
         ks = "<script>window.ahKnown = " + words + ";</script>"
     except Exception:
         ks = ""
+    # grammar block: only the points not known yet
+    try:
+        have = known.known_grammar(mw.col)
+        todo = [{k: p[k] for k in ("label", "level", "meaning", "rx")} for p in grammar.load() if p["label"] not in have]
+        ks += "<script>window.ahGrammar = " + json.dumps(todo, ensure_ascii=False).replace("</", "<\\/") + ";</script>"
+    except Exception:
+        pass
     return text + ks + f'<link rel="stylesheet" href="{WEB}lookup.css"><script src="{WEB}lookup.js"></script>'
 
 
@@ -96,6 +103,8 @@ def on_message(handled, message, context):
             make_new(json.loads(message[len("ah:new:"):]))
         elif message.startswith("ah:know:"):  # "I know this"
             known.mark_known(json.loads(message[len("ah:know:"):])["word"])
+        elif message.startswith("ah:knowgram:"):  # "I know this" on a grammar point
+            known.mark_known(json.loads(message[len("ah:knowgram:"):])["label"], grammar.USER)
     return (True, None)
 
 
@@ -103,35 +112,37 @@ gui_hooks.card_will_show.append(inject)
 gui_hooks.webview_did_receive_js_message.append(on_message)
 
 
-# --- Progress (Tools menu) ---
-def show_progress():
-    from aqt.utils import showText
-    from . import progress
-    from .known import known_words, words_from_fields
-    from .freq import rank
-
-    def work():  # read-only
-        since = (mw.col.sched.day_cutoff - 7 * 86400) * 1000
-        nids = mw.col.db.list(
-            "select distinct c.nid from cards c join (select cid, min(id) f from revlog group by cid) r "
-            "on r.cid = c.id where r.f >= ?", since)
-        learned = set()
-        for nid in nids:
-            n = mw.col.get_note(nid)
-            if "Front" in n and "Back" in n:
-                learned |= words_from_fields(n["Front"], n["Back"])
-        known = known_words(mw.col)
-        return sorted(learned), len(known), progress.coverage(known, rank)
-
-    mw.taskman.run_in_background(
-        work, lambda fut: showText(progress.summary_text(*fut.result()), title="Anki Helper progress"))
+# --- Progress panel on the deck screen (under Study Now) ---
+def stats():  # read-only
+    since = (mw.col.sched.day_cutoff - 7 * 86400) * 1000
+    nids = mw.col.db.list(
+        "select distinct c.nid from cards c join (select cid, min(id) f from revlog group by cid) r "
+        "on r.cid = c.id where r.f >= ?", since)
+    week = set()
+    for nid in nids:
+        n = mw.col.get_note(nid)
+        if "Front" in n and "Back" in n:
+            week |= known.words_from_fields(n["Front"], n["Back"])
+    words, have, points = known.known_words(mw.col), known.known_grammar(mw.col), grammar.load()
+    levels = sorted({p["level"] for p in points}, reverse=True)  # N5, N4, N3
+    return {
+        "known": len(words), "cov": progress.coverage(words, freq.rank), "week": sorted(week),
+        "grammar": [(lv, sum(p["label"] in have for p in points if p["level"] == lv),
+                     sum(p["level"] == lv for p in points)) for lv in levels],
+    }
 
 
-def _add_progress_menu():
-    from aqt.qt import QAction
-    a = QAction("Anki Helper progress", mw)
-    a.triggered.connect(show_progress)
-    mw.form.menuTools.addAction(a)
+def on_overview(overview, content):
+    content.table += '<div id="ah-stats"></div>'
+
+    def done(fut):
+        try:
+            page = progress.panel_html(fut.result())
+        except Exception:
+            return
+        overview.web.eval(f"(d => d && (d.innerHTML = {json.dumps(page)}))(document.getElementById('ah-stats'))")
+
+    mw.taskman.run_in_background(stats, done)
 
 
-_add_progress_menu()
+gui_hooks.overview_will_render_content.append(on_overview)
