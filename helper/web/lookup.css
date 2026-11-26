@@ -1,0 +1,30 @@
+/* Anki Helper word popup. Uses the card's own colour variables. */
+.card { --ah-bg: #ffffff; --ah-edge: rgba(0, 0, 0, .1); }
+.card.night_mode, .card.nightMode { --ah-bg: #1e1e1c; --ah-edge: rgba(255, 255, 255, .1); }
+
+.e4 .sent .ah-w { cursor: pointer; border-radius: 4px; text-underline-offset: .25em; }
+.e4 .sent .ah-w:hover { text-decoration: underline dotted var(--accent); }
+.e4 .sent .ah-w.ah-on { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+
+.ah-pop {
+  position: absolute; z-index: 50; width: min(360px, 92vw); box-sizing: border-box;
+  padding: 6px 16px; border-radius: 12px; border: 1px solid var(--ah-edge);
+  background: var(--ah-bg); color: var(--ink); text-align: left; font-size: 16px; line-height: 1.45;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, .22);
+  animation: ah-in .18s cubic-bezier(.2, .7, .2, 1) both;
+}
+@keyframes ah-in { from { opacity: 0; transform: translateY(-4px); } }
+.ah-item { padding: 10px 0; }
+.ah-item + .ah-item { border-top: 1px solid var(--line); }
+.ah-head { display: flex; align-items: baseline; gap: 10px; }
+.ah-word { font-size: 22px; font-weight: 700; }
+.ah-read { font-size: 16px; color: var(--muted); }
+.ah-mean { margin: 2px 0 8px; color: var(--muted); }
+.ah-msg { padding: 10px 0; color: var(--muted); }
+.ah-add {
+  font: inherit; font-size: 14px; padding: 4px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--accent); background: transparent; color: var(--accent);
+}
+.ah-add:hover:not(:disabled) { background: var(--accent); color: var(--ah-bg); }
+.ah-add:disabled { cursor: default; opacity: .55; border-color: var(--line); color: var(--soft); }
+@media (prefers-reduced-motion: reduce) { .ah-pop { animation: none; } }

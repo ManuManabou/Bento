@@ -1,0 +1,67 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>running</title>
+<link rel="stylesheet" href="http://localhost:8792/template/style.css">
+<link rel="stylesheet" href="../addon/web/lookup.css">
+<body class="card night_mode">
+<div class="e4 back">
+  <div class="japanese"><span class="sent">なんか<a class="lookup" href="#"><b>後押し</b></a>してくれてる。<ruby>嬉<rt>うれ</rt></ruby>しいんだ</span></div>
+</div>
+<script>var sent = []; function pycmd(s) { sent.push(s); }</script>
+<script src="../addon/web/lookup.js"></script>
+<script>
+var fails = [];
+function check(ok, what) { if (!ok) fails.push(what); }
+try {
+  var ws = Array.from(document.querySelectorAll('.sent .ah-w'));
+  check(ws.length >= 4, 'words wrapped: ' + ws.length);
+  check(!document.querySelector('rt .ah-w, a .ah-w'), 'nothing wrapped in rt or links');
+  check(document.querySelector('rt').textContent === 'うれ', 'rt untouched');
+  check(!ws.some(w => /[。、]/.test(w.textContent)), 'punctuation not wrapped');
+
+  var w = ws.find(w => w.textContent === 'くれ') || ws[2];
+  w.click();
+  check(sent[0] === 'ah:lookup:' + w.textContent, 'lookup sent: ' + sent[0]);
+  var pop = document.querySelector('.ah-pop');
+  check(pop && !pop.hidden, 'popup open');
+
+  ahShow({ surface: w.textContent, items: [
+    { word: '呉れる', reading: 'くれる', meaning: 'to give; to let one have', exists: false },
+    { word: '暮れる', reading: 'くれる', meaning: 'to get dark; to end', exists: true }] });
+  var btns = pop.querySelectorAll('button');
+  check(btns.length === 2, 'two buttons');
+  check(!btns[0].disabled && btns[1].disabled && /Already/.test(btns[1].textContent), 'exists disables');
+  btns[0].click();
+  check(sent[1] === 'ah:add:' + JSON.stringify({ surface: w.textContent, word: '呉れる', reading: 'くれる', meaning: 'to give; to let one have' }), 'add sent: ' + sent[1]);
+
+  ahShow({ surface: 'other', error: 'stale' });
+  check(!/stale/.test(pop.textContent), 'stale result ignored');
+  ahShow({ surface: w.textContent, error: 'No match' });
+  check(/No match/.test(pop.textContent) && !pop.querySelector('button'), 'error shown');
+
+  document.body.click();
+  check(pop.hidden, 'outside click closes');
+
+  // Drag-select across spans and ruby: reading left out
+  var r = document.createRange();
+  r.setStart(ws[1].firstChild, 0); r.setEnd(ws[3].firstChild, 1);
+  getSelection().removeAllRanges(); getSelection().addRange(r);
+  document.querySelector('.sent').dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+  check(sent[sent.length - 1] === 'ah:lookup:してくれ', 'selection sent: ' + sent[sent.length - 1]);
+  document.querySelector('.sent').click();
+  check(!pop.hidden, 'click after drag keeps popup');
+  var rr = document.createRange();
+  rr.setStart(document.querySelector('ruby'), 0); rr.setEnd(ws[ws.length - 1].firstChild, 1);
+  getSelection().removeAllRanges(); getSelection().addRange(rr);
+  document.querySelector('.sent').dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
+  check(sent[sent.length - 1] === 'ah:lookup:嬉しいんだ', 'ruby reading dropped: ' + sent[sent.length - 1]);
+  getSelection().removeAllRanges();
+  document.body.click();
+  w.click();
+  ahShow({ surface: w.textContent, items: [
+    { word: '呉れる', reading: 'くれる', meaning: 'to give; to let one have; to do for one', exists: false },
+    { word: '暮れる', reading: 'くれる', meaning: 'to get dark; to end', exists: true },
+    { word: 'クレルモン', reading: 'クレルモン', meaning: 'Clermont (place)', exists: false }] });
+} catch (e) { fails.push('threw: ' + e.message); }
+document.title = fails.length ? 'FAIL ' + fails.join(' | ') : 'PASS';
+</script>

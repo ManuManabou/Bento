@@ -1,0 +1,114 @@
+// Anki Helper: tap a word (or drag over text) in the sentence on the answer side to look it up.
+// + Add puts it on the note.
+(function () {
+  var sent = document.querySelector('.e4.back .sent');
+  if (!sent || sent.dataset.ah || !(window.Intl && Intl.Segmenter)) return;
+  sent.dataset.ah = '1';
+
+  // Wrap each word in a span. Skip readings (rt/rp), Jisho links and audio buttons.
+  var seg = new Intl.Segmenter('ja', { granularity: 'word' });
+  var walk = document.createTreeWalker(sent, NodeFilter.SHOW_TEXT, {
+    acceptNode: function (n) {
+      return n.parentElement.closest('rt, rp, a, .replay-button') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+    }
+  });
+  var texts = [];
+  while (walk.nextNode()) texts.push(walk.currentNode);
+  texts.forEach(function (t) {
+    var f = document.createDocumentFragment();
+    for (var s of seg.segment(t.data)) {
+      if (s.isWordLike) f.append(el('span', 'ah-w', s.segment));
+      else f.append(s.segment);
+    }
+    t.replaceWith(f);
+  });
+
+  var pop = el('div', 'ah-pop');
+  pop.hidden = true;
+  document.body.append(pop);
+  var cur = null;  // {text, rect(), span}
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+  function close() {
+    pop.hidden = true;
+    if (cur && cur.span) cur.span.classList.remove('ah-on');
+    cur = null;
+  }
+  function place() {
+    var r = cur.rect();
+    var left = r.left + r.width / 2 - pop.offsetWidth / 2;
+    pop.style.left = Math.max(8, Math.min(left, innerWidth - pop.offsetWidth - 8)) + scrollX + 'px';
+    pop.style.top = r.bottom + scrollY + 10 + 'px';
+  }
+  function open(c) {
+    close();
+    cur = c;
+    if (c.span) c.span.classList.add('ah-on');
+    pop.replaceChildren(el('div', 'ah-msg', 'Looking up…'));
+    pop.hidden = false;
+    place();
+    pycmd('ah:lookup:' + c.text);
+  }
+  // Selected text, without ruby readings
+  function picked() {
+    var s = getSelection();
+    if (s.isCollapsed || !sent.contains(s.anchorNode) || !sent.contains(s.focusNode)) return null;
+    var range = s.getRangeAt(0), frag = range.cloneContents();
+    frag.querySelectorAll('rt, rp').forEach(function (r) { r.remove(); });
+    var text = frag.textContent.trim();
+    return text && { text: text, rect: function () { return range.getBoundingClientRect(); } };
+  }
+
+  // Tap a word, or drag over any part of the sentence when the split is wrong
+  var fromDrag = false;
+  sent.addEventListener('mouseup', function () {
+    var p = picked();
+    fromDrag = !!p;
+    if (p) open(p);
+  });
+  sent.addEventListener('click', function (e) {
+    var w = e.target.closest('.ah-w');
+    if (fromDrag || !w) return;
+    e.stopPropagation();
+    open({ text: w.textContent, span: w, rect: function () { return w.getBoundingClientRect(); } });
+  });
+  document.addEventListener('click', function (e) {
+    if (fromDrag) { fromDrag = false; return; }
+    if (!pop.hidden && !pop.contains(e.target)) close();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !pop.hidden) close();
+  });
+
+  // Python calls this with {surface, items:[{word, reading, meaning, exists}]} or {surface, error}
+  window.ahShow = function (res) {
+    if (!cur || res.surface !== cur.text) return;
+    if (res.error) {
+      pop.replaceChildren(el('div', 'ah-msg', res.error));
+    } else {
+      pop.replaceChildren();
+      res.items.forEach(function (it) {
+        var head = el('div', 'ah-head');
+        head.append(el('span', 'ah-word', it.word));
+        if (it.reading && it.reading !== it.word) head.append(el('span', 'ah-read', it.reading));
+        var b = el('button', 'ah-add', it.exists ? 'Already on card' : '+ Add');
+        b.disabled = !!it.exists;
+        b.onclick = function (e) {
+          e.stopPropagation();
+          b.disabled = true;
+          b.textContent = 'Adding…';
+          pycmd('ah:add:' + JSON.stringify({ surface: res.surface, word: it.word, reading: it.reading, meaning: it.meaning }));
+        };
+        var item = el('div', 'ah-item');
+        item.append(head, el('div', 'ah-mean', it.meaning), b);
+        pop.append(item);
+      });
+    }
+    place();
+  };
+})();
