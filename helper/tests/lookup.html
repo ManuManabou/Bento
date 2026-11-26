@@ -8,7 +8,12 @@
   <div class="japanese"><span class="sent">なんか<a class="lookup" href="#"><b>後押し</b></a>してくれてる。見解と見た。<ruby>嬉<rt>うれ</rt></ruby>しいんだ</span></div>
 </div>
 <script>var sent = []; function pycmd(s) { sent.push(s); }</script>
-<script>window.ahKnown = ["後押し", "嬉しい", "見る"];</script>
+<script>window.ahKnown = ["後押し", "嬉しい", "見る"];
+window.ahGrammar = [
+  { label: '～ている', level: 'N5', meaning: '-ing', rx: '[てで](?:いる|る)' },
+  { label: '～んだ / のだ', level: 'N5', meaning: 'explaining', rx: '(?<![一-鿿])んだ' },
+  { label: 'empty', level: 'N3', meaning: 'zero-length guard', rx: 'x*' },
+  { label: 'broken', level: 'N3', meaning: 'bad regex is skipped', rx: '(' }];</script>
 <script src="../addon/web/lookup.js"></script>
 <script>
 var fails = [];
@@ -105,6 +110,26 @@ try {
     { word: '呉れる', reading: 'くれる', meaning: 'to give; to let one have; to do for one', exists: false },
     { word: '暮れる', reading: 'くれる', meaning: 'to get dark; to end', exists: true },
     { word: 'クレルモン', reading: 'クレルモン', meaning: 'Clermont (place)', exists: false }] });
+
+  // grammar
+  document.body.click(); sent.length = 0;
+  var gs = Array.from(document.querySelectorAll('.sent .ah-gram'));
+  check(gs.length >= 2, 'grammar spans marked: ' + gs.length);
+  check(!byText('し').classList.contains('ah-gram') && !byText('見解').classList.contains('ah-gram'), 'non-grammar spans clean');
+  var g = gs.find(x => x.ahGram.some(p => p.label === '～ている'));
+  check(g && /て|る/.test(g.textContent), 'ている on てる: ' + (g && g.textContent));
+  g.click();
+  var gi = pop.querySelector('.ah-gitem');
+  check(gi && pop.firstChild === gi && /～ている/.test(gi.textContent) && /grammar · N5/.test(gi.textContent), 'grammar item first');
+  check(/Looking up/.test(pop.textContent), 'lookup still runs under grammar');
+  ahShow({ surface: g.textContent, items: [{ word: 'てる', reading: 'てる', meaning: 'm', exists: false }] });
+  check(pop.firstChild.classList.contains('ah-gitem') && pop.querySelectorAll('.ah-item').length === 2, 'grammar kept above results');
+  ahShow({ surface: g.textContent, error: 'No match' });
+  check(pop.firstChild.classList.contains('ah-gitem') && /No match/.test(pop.textContent), 'grammar kept above error');
+  pop.querySelector('.ah-gitem .ah-know').click();
+  check(sent[sent.length - 1] === 'ah:knowgram:' + JSON.stringify({ label: '～ている' }), 'knowgram sent: ' + sent[sent.length - 1]);
+  check(!document.querySelector('.sent .ah-gram') || Array.from(document.querySelectorAll('.sent .ah-gram')).every(x => x.ahGram.some(p => !p.known)), 'known grammar line cleared');
+  check(document.querySelector('.sent .ah-gram') && document.querySelector('.sent .ah-gram').ahGram[0].label === '～んだ / のだ', 'other grammar stays');
 } catch (e) { fails.push('threw: ' + e.message); }
 document.title = fails.length ? 'FAIL ' + fails.join(' | ') : 'PASS';
 </script>

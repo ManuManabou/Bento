@@ -4,9 +4,9 @@ import re
 import time
 
 try:
-    from . import freq, notes
+    from . import freq, grammar, notes
 except ImportError:  # tests import this folder as top-level modules
-    import freq, notes
+    import freq, grammar, notes
 
 BOLD = re.compile(r"<(b|strong)\b[^>]*>(.*?)</\1>", re.I | re.S)
 RT = re.compile(r"<rt\b.*?</rt>|<rp\b.*?</rp>", re.I | re.S)
@@ -34,7 +34,7 @@ def words_from_fields(front: str, back: str) -> set:
 # A: sentence mining picks sentences where only the target is new, so the rest of a mature sentence is known.
 # ponytail: greedy longest match against the frequency list, rough on conjugations; MeCab would be exact but is a heavy install.
 def sentence_words(front: str, vocab, longest=8) -> set:
-    text = notes._text(notes.BR.sub(" ", RT.sub("", front or "")))
+    text = plain(front)
     out, i = set(), 0
     while i < len(text):
         for n in range(min(longest, len(text) - i), 0, -1):
@@ -73,24 +73,37 @@ def mark_known(word, path=USER):
         f.write(word.strip() + "\n")
 
 
-_cache = (0.0, None, set())  # (time, collection, words)
+_cache = (0.0, None, set(), set())  # (time, collection, words, grammar labels seen)
+
+
+def plain(front: str) -> str:
+    return notes._text(notes.BR.sub(" ", RT.sub("", front or "")))
 
 
 # ponytail: recomputed at most every 30 min, so a card that turns mature mid-session shows as new until then.
 # Scans every mature note (a few thousand is fast); keep a per-note cache if the collection gets huge.
-def known_words(col) -> set:
+def _scan(col):
     global _cache
-    t, c, words = _cache
+    t, c, words, gseen = _cache
     if c is col and time.time() - t < 1800:
-        return words | user_words()
-    vocab = freq.table()
-    targets, seen = set(), set()
+        return words, gseen
+    vocab, points = freq.table(), grammar.load()
+    targets, seen, gseen = set(), set(), set()
     for nid in col.find_notes(QUERY):
         n = col.get_note(nid)
         front = n["Front"] if "Front" in n else ""
         targets |= words_from_fields(front, n["Back"] if "Back" in n else "")
         seen |= sentence_words(front, vocab)
+        gseen |= grammar.found(plain(front), points)
     cut = frontier([vocab.get(w) for w in targets])
     words = targets | seen | {w for w, r in vocab.items() if r < cut and WORDY.search(w)}
-    _cache = (time.time(), col, words)
-    return words | user_words()
+    _cache = (time.time(), col, words, gseen)
+    return words, gseen
+
+
+def known_words(col) -> set:
+    return _scan(col)[0] | user_words()
+
+
+def known_grammar(col) -> set:
+    return grammar.known_labels(_scan(col)[1], user_words(grammar.USER), grammar.load())

@@ -1,4 +1,5 @@
-"""Progress numbers and text. Pure, no Anki imports."""
+"""Progress numbers and the deck-screen panel. Pure, no Anki imports."""
+import html
 
 
 def coverage(known, rank_fn, top=20000):
@@ -11,10 +12,34 @@ def coverage(known, rank_fn, top=20000):
     return got / total
 
 
-def summary_text(learned_week, known_count, cov):
-    n = len(learned_week)
-    shown = "、".join(learned_week[:20])
-    more = f" (and {n - 20} more)" if n > 20 else ""
-    learned = f"{n} words learned this week" + (f": {shown}{more}" if n else "")
-    read = "Add a frequency list to see this" if cov is None else f"You can read about {round(cov * 100)}% of a typical sentence"
-    return f"{learned}\n\nAbout {known_count:,} known words\n\n{read}"
+CSS = """<style>
+#ah-stats { max-width: 560px; margin: 24px auto 0; text-align: left; }
+.ah-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
+.ah-tile { padding: 12px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+.ah-num { font-size: 24px; font-weight: 600; line-height: 1.2; }
+.ah-lbl, .ah-week { font-size: 12px; opacity: .6; }
+.ah-bar { display: flex; align-items: center; gap: 6px; font-size: 11px; margin-top: 4px; }
+.ah-bar i { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in srgb, currentColor 12%, transparent); overflow: hidden; }
+.ah-bar b { display: block; height: 100%; background: #c98a1b; }
+.ah-week { margin-top: 10px; line-height: 1.6; }
+</style>"""
+
+
+def panel_html(s) -> str:
+    e = html.escape
+    week, gram = s["week"], s["grammar"]
+    cov = "–" if s["cov"] is None else f"{round(s['cov'] * 100)}%"
+    gk, gt = sum(g[1] for g in gram), sum(g[2] for g in gram)
+    bars = "".join(
+        f'<div class="ah-bar"><span>{e(lv)}</span><i><b style="width:{round(100 * k / t) if t else 0}%"></b></i><span>{k}/{t}</span></div>'
+        for lv, k, t in gram)
+    tiles = [
+        (f"{s['known']:,}", "words you know", ""),
+        (cov, "of a typical sentence", ""),
+        (str(len(week)), "new this week", ""),
+        (f"{gk}<small> / {gt}</small>", "grammar points", bars),
+    ]
+    out = "".join(f'<div class="ah-tile"><div class="ah-num">{n}</div><div class="ah-lbl">{l}</div>{x}</div>' for n, l, x in tiles)
+    shown = "、".join(e(w) for w in week[:30]) + (f" and {len(week) - 30} more" if len(week) > 30 else "")
+    line = f"This week: {shown}" if week else "Nothing new this week yet."
+    return f'{CSS}<div class="ah-tiles">{out}</div><div class="ah-week">{line}</div>'

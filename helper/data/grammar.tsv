@@ -1,0 +1,103 @@
+# level	pattern	meaning	regex (matched on the plain sentence; works in Python re and JS)
+N5	～てください	please do	[てで]ください
+N5	～ないでください	please don't	ないでください
+N5	～てもいい	it's OK to, may	[てで]も(?:いい|良い|大丈夫)
+N5	～てはいけない	must not	[てで]は(?:いけな|だめ|ダメ|ならな)|ちゃ(?:いけ|だめ|ダメ)|じゃ(?:いけ|だめ|ダメ)
+N5	～なければならない	must, have to	なければ(?:ならな|いけな)|なきゃ|なくちゃ|ないと(?:いけな|だめ|ダメ)
+N5	～ている	-ing, ongoing state	(?<![捨育建当慌果企隔])[てで](?:いる|います|いた|いて|いない|る(?!ら)|た(?![いめらりち]))
+N5	～たい	want to	(?:(?<=[一-鿿])み|[いきしちにびりぎじえけせてねべめれげ見寝出居着似煮得経来])た(?:い|く|かっ)
+N5	～ましょう	let's	ましょう
+N5	～ませんか	won't you	ませんか
+N5	～たことがある	have done before	[たど](?:こと|事)が(?:ある|あり|ない|なかっ)
+N5	つもり	intend to	つもり
+N5	～ほうがいい	had better	(?:ほう|方)が(?:いい|良い|よかっ)
+N5	けど	but, although	けれど|けど
+N5	～んだ / のだ	explaining, it's that	(?<![一-鿿])んだ|んです|のだ|のです
+N5	～てから	after doing	[てで]から
+N5	～前に	before	前に
+N5	～ながら	while doing	ながら
+N5	～すぎる	too much	すぎ(?:る|た|て|ない|ます)|過ぎ(?:る|た|て)
+N5	～でしょう / だろう	probably, right?	でしょう|だろう
+N5	～と思う	I think	と(?:思|おも)[うい]
+N5	～がほしい	want (a thing)	が(?:ほし|欲し)い
+N5	～たり～たり	doing things like	[たど]り[^。]{1,12}?[たど]り
+N4	～てしまう / ちゃう	end up, completely	[てで]しま[うっいわ]|ちゃ(?:う|った|って)|じゃ(?:う|った|って)
+N4	～ておく	do in advance	[てで]お[くきいけこ]
+N4	～てみる	try doing	[てで]み(?:る|た|て|ます|よう|ない)
+N4	～てあげる	do for someone	[てで](?:あげ|上げ)
+N4	～てくれる	do for me	[てで](?:くれ|呉れ)
+N4	～てもらう	have someone do	[てで]もら[うっいわえお]
+N4	～てある	has been done	[てで]あ(?:る|った|ります)
+N4	～てほしい	want someone to	[てで](?:ほし|欲し)
+N4	～ようになる	come to, start to	ようにな[るっり]
+N4	～ようにする	make sure to	ようにし|ようにす
+N4	～ことができる	can, be able to	ことが(?:でき|出来)
+N4	～ば	if	(?:ければ|[えけせてねべめれげ]ば)(?![ぁ-ゖ])
+N4	～たら	if, when	たら|だら(?!け)
+N4	～なら	if (it's)	なら(?!な|ず|べ|ぬ|び)
+N4	～そうだ	looks like	(?<=[ぁ-ゖ一-鿿])そう(?:だ|です|な|に|じゃ)
+N4	～らしい	seems, typical of	らし[いく]
+N4	～みたい	seems like	みたい
+N4	～ようだ	appears to be	よう(?:だ|です|な)
+N4	～のに	even though	のに
+N4	～ので	because	ので
+N4	～かどうか	whether or not	かどうか
+N4	～ために	in order to, because of	(?:ため|為)[にの]
+N4	～はず	should be, expected	はず|筈
+N4	～ばかり	only, just did	ばかり|ばっかり
+N4	～させる	make or let someone do	させ(?:る|て|た|ます|ない|られ)
+N4	～られる	passive or can do	られ(?:る|た|て|ない|ます)
+N4	～ようと思う	planning to	[おこそとのぼもろごよ]うと(?:思|おも)
+N4	～まま	as it is, unchanged	まま
+N4	～ところだ	about to, just did	ところ(?:だ|です)
+N4	～ずに	without doing	ずに
+N4	～やすい / にくい	easy / hard to	(?<=[いきしちにびみりぎじえけせてねべめれげ])(?:やす[いく]|にく[いく]|づら[いく])
+N4	～方	way of doing	(?<=[いきしちにびみりぎじえけせてねべめれげ])方
+N4	～始める	start doing	(?<=[いきしちにびみりぎじえけせてねべめれげ])(?:始|はじ)め
+N4	～という	called, that says	という|っていう|と言う|と言っ|って言う
+N4	～なさい	do it (command)	なさい
+N4	～ばいい	should just	ばいい|ば良い|たらいい|たら良い
+N4	～ばよかった	should have	ばよかった|ば良かった|たらよかった
+N4	～なくてもいい	don't have to	なくても(?:いい|良い|大丈夫)
+N4	～かもしれない	might	かもしれ|かも(?![ぁ-ゖ])
+N4	～し	and also (reasons)	(?<=[いだた])し[、 ]
+N3	～わけだ	that's why, no wonder	(?:わけ|訳)(?:だ|です)
+N3	～わけではない	it doesn't mean	(?:わけ|訳)(?:では|じゃ)な
+N3	～わけがない	no way that	(?:わけ|訳)[がは]な
+N3	～わけにはいかない	can't really	(?:わけ|訳)にはいか
+N3	～ことにする	decide to	ことに(?:する|した|して|しよう)
+N3	～ことになる	it's been decided	ことにな[るっり]
+N3	～ことがある	sometimes	[るうくすつぬぶむぐい](?:こと|事)が(?:ある|あり)
+N3	～ようとする	try to, about to	[おこそとのぼもろごよ]うと(?:する|した|して)
+N3	～っぽい	-ish, kind of	っぽ[いく]
+N3	～ほど	to the extent	(?<!先)(?<!なる)ほど
+N3	～くらい	about, to the point	[くぐ]らい
+N3	～によって	by, depending on	によ(?:って|り|る)
+N3	～について	about	について|につき
+N3	～にとって	for (someone)	にとって
+N3	～として	as	として
+N3	～たびに	every time	(?:たび|度)に
+N3	～うちに	while, before	うちに
+N3	～最中	in the middle of	最中
+N3	～おかげで	thanks to	おかげ|お陰
+N3	～せいで	because of (blame)	せい(?:で|だ|か)
+N3	たとえ～ても	even if	たとえ
+N3	～ても	even if	(?:くても|[っいしきみびりちにぎ]ても|んでも)
+N3	～さえ	even	さえ
+N3	～なんて	such as, how ~!	なんて
+N3	～とか	things like	とか
+N3	～って	(topic / quoting)	(?<=[るだいたよねのかんうす])って(?![きく])
+N3	～べき	should	べき
+N3	～ものだ	it's natural, used to	(?:もの|もん)(?:だ|です)
+N3	～っけ	was it?	っけ
+N3	～じゃん	isn't it	じゃん|じゃない(?:か|の)
+N3	～ば～ほど	the more ~ the more	ば[^。]{1,8}ほど
+N3	～しかない	have no choice but	しか(?:ない|なかっ)
+N3	～に違いない	must be	に(?:違|ちが)いない
+N3	～によると	according to	によると|によれば
+N3	～ついでに	while you're at it	ついでに
+N3	～てたまらない	can't stand, really	[てで]たまらな
+N3	～てしょうがない	extremely	[てで](?:しょうがな|仕方がな|しかたな)
+N3	～ふり	pretend	(?:ふり|振り)を
+N3	～ことはない	no need to	ことはない
+N3	～ずつ	each, at a time	ずつ
