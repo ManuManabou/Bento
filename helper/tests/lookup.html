@@ -8,6 +8,7 @@
   <div class="japanese"><span class="sent">なんか<a class="lookup" href="#"><b>後押し</b></a>してくれてる。<ruby>嬉<rt>うれ</rt></ruby>しいんだ</span></div>
 </div>
 <script>var sent = []; function pycmd(s) { sent.push(s); }</script>
+<script>window.ahKnown = ["後押し", "嬉しい"];</script>
 <script src="../addon/web/lookup.js"></script>
 <script>
 var fails = [];
@@ -19,6 +20,12 @@ try {
   check(document.querySelector('rt').textContent === 'うれ', 'rt untouched');
   check(!ws.some(w => /[。、]/.test(w.textContent)), 'punctuation not wrapped');
 
+  // known-words
+  var byText = function (t) { return ws.find(x => x.textContent === t); };
+  check(byText('後押し') && !byText('後押し').classList.contains('ah-unk'), 'known word not marked');
+  check(byText('嬉') && !byText('嬉').classList.contains('ah-unk'), 'known stem not marked');
+  check(!byText('し').classList.contains('ah-unk'), 'short kana never marked');
+  check(byText('なんか') && byText('なんか').classList.contains('ah-unk'), 'unknown word marked');
   var w = ws[1];  // し, followed by てくれてる
   w.click();
   check(sent[0] === 'ah:lookup:' + JSON.stringify({ surface: 'し', tail: 'てくれて' }), 'lookup sent: ' + sent[0]);

@@ -4,6 +4,9 @@
 
 .e4 .sent .ah-w { cursor: pointer; border-radius: 4px; text-underline-offset: .25em; }
 .e4 .sent .ah-w:hover { text-decoration: underline dotted var(--accent); }
+/* known-words: not on a mature card yet */
+.e4 .sent .ah-w.ah-unk { text-decoration: underline solid color-mix(in srgb, var(--accent) 45%, transparent) 1px; text-underline-offset: .25em; }
+.e4 .sent .ah-w.ah-unk:hover { text-decoration: underline dotted var(--accent); }
 .e4 .sent .ah-w.ah-on { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 
 .ah-pop {
