@@ -5,10 +5,10 @@
 <link rel="stylesheet" href="../addon/web/lookup.css">
 <body class="card night_mode">
 <div class="e4 back">
-  <div class="japanese"><span class="sent">なんか<a class="lookup" href="#"><b>後押し</b></a>してくれてる。<ruby>嬉<rt>うれ</rt></ruby>しいんだ</span></div>
+  <div class="japanese"><span class="sent">なんか<a class="lookup" href="#"><b>後押し</b></a>してくれてる。見解と見た。<ruby>嬉<rt>うれ</rt></ruby>しいんだ</span></div>
 </div>
 <script>var sent = []; function pycmd(s) { sent.push(s); }</script>
-<script>window.ahKnown = ["後押し", "嬉しい"];</script>
+<script>window.ahKnown = ["後押し", "嬉しい", "見る"];</script>
 <script src="../addon/web/lookup.js"></script>
 <script>
 var fails = [];
@@ -22,7 +22,8 @@ try {
 
   // known-words
   var byText = function (t) { return ws.find(x => x.textContent === t); };
-  check(byText('後押し') && !byText('後押し').classList.contains('ah-unk'), 'known word not marked');
+  check(byText('見解') && byText('見解').classList.contains('ah-unk'), 'kanji after known stem is unknown');
+  check(ws.some(x => /^見[ぁ-ゖ]*$/.test(x.textContent)) && ws.filter(x => /^見[ぁ-ゖ]*$/.test(x.textContent)).every(x => !x.classList.contains('ah-unk')), 'known stem + kana not marked');
   check(byText('嬉') && !byText('嬉').classList.contains('ah-unk'), 'known stem not marked');
   check(!byText('し').classList.contains('ah-unk'), 'short kana never marked');
   check(byText('なんか') && byText('なんか').classList.contains('ah-unk'), 'unknown word marked');
@@ -40,7 +41,8 @@ try {
     { word: '暮れる', reading: 'くれる', meaning: 'to get dark; to end', exists: true }] });
   var btns = pop.querySelectorAll('button');
   check(btns.length === 4, 'two buttons per result');
-  check(!btns[0].disabled && btns[1].disabled && /Already/.test(btns[1].textContent), 'exists disables');
+  var adds = pop.querySelectorAll('.ah-add');
+  check(!adds[0].disabled && adds[1].disabled && /Already/.test(adds[1].textContent), 'exists disables');
   btns[0].click();
   check(sent[1] === 'ah:add:' + JSON.stringify({ surface: w.textContent, word: '呉れる', reading: 'くれる', meaning: 'to give; to let one have' }), 'add sent: ' + sent[1]);
 
