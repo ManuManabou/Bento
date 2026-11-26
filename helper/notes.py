@@ -1,0 +1,52 @@
+"""Edit note fields: add a word row to Back, bold a word in Front. No Anki imports, so it's testable."""
+import re
+
+BR = re.compile(r"<br\s*/?>", re.I)
+TAG = re.compile(r"(<[^>]+>)")
+# Same shape as LINE in the card template (back.html): "word (reading) = meaning"
+ROW = re.compile(r"^(\S+?)\s*[=＝]?\s*[（(]\s*([ぁ-んァ-ヶー・ ]+?)\s*[）)]\s*[=＝:：]?\s*(.*)$")
+MEDIA = re.compile(r"<(img|audio|video|svg)|<a\s[^>]*href|\[sound:", re.I)
+
+
+def _text(line):
+    return TAG.sub("", line).replace("&nbsp;", " ").strip()
+
+
+def _row(line):
+    return None if MEDIA.search(line) else ROW.match(_text(line))
+
+
+# ponytail: lines inside <div>s aren't seen as rows; the new row then goes on top. Handle divs if a card needs it.
+def add_row(back: str, word: str, reading: str, meaning: str) -> str:
+    new = f"{word} ({reading}) = {meaning}"
+    lines = BR.split(back) if back else []
+    first = next((i for i, l in enumerate(lines) if _row(l)), None)
+    if first is None:
+        return "<br>".join([new] + lines)
+    last, j = first, first
+    while j < len(lines) and _row(lines[j]):
+        last = j
+        if not _row(lines[j]).group(3):  # meaning sits on a later line ("英語：…")
+            k = j + 1
+            while k < len(lines) and not _text(lines[k]) and not MEDIA.search(lines[k]):
+                k += 1
+            if k < len(lines) and _text(lines[k]) and not MEDIA.search(lines[k]) and not _row(lines[k]):
+                last = k
+        j = last + 1
+    return "<br>".join(lines[: last + 1] + [new] + lines[last + 1 :])
+
+
+def has_row(back: str, word: str) -> bool:
+    return any((m := _row(l)) and m.group(1) == word for l in BR.split(back or ""))
+
+
+def bold_word(front: str, surface: str) -> str:
+    parts, in_b = TAG.split(front), 0
+    for i, p in enumerate(parts):
+        if p.startswith("<"):
+            t = p.lower()
+            in_b += 1 if re.match(r"<(b|strong)\b", t) else -1 if re.match(r"</(b|strong)\b", t) else 0
+        elif not in_b and surface in p:
+            parts[i] = p.replace(surface, f"<b>{surface}</b>", 1)
+            return "".join(parts)
+    return front
