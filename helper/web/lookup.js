@@ -7,6 +7,9 @@
 
   // Wrap each word in a span. Skip readings (rt/rp), Jisho links and audio buttons.
   var seg = new Intl.Segmenter('ja', { granularity: 'word' });
+  // Any language: text without kana/kanji splits with the default locale (spaces, apostrophes, hyphens).
+  var segAny = new Intl.Segmenter(undefined, { granularity: 'word' });
+  var JA = /[぀-ヿ㐀-鿿]/;
   var walk = document.createTreeWalker(sent, NodeFilter.SHOW_TEXT, {
     acceptNode: function (n) {
       return n.parentElement.closest('rt, rp, a, .replay-button') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
@@ -16,7 +19,7 @@
   while (walk.nextNode()) texts.push(walk.currentNode);
   texts.forEach(function (t) {
     var f = document.createDocumentFragment();
-    for (var s of seg.segment(t.data)) {
+    for (var s of (JA.test(t.data) ? seg : segAny).segment(t.data)) {
       if (s.isWordLike) f.append(el('span', 'ah-w', s.segment));
       else f.append(s.segment);
     }
