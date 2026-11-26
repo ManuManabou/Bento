@@ -52,7 +52,16 @@
     pop.replaceChildren(el('div', 'ah-msg', 'Looking up…'));
     pop.hidden = false;
     place();
-    pycmd('ah:lookup:' + c.text);
+    pycmd('ah:lookup:' + JSON.stringify({ surface: c.text, tail: c.tail || '' }));
+  }
+  // Kana straight after a tapped word (見|ました), so Jisho can find 見る
+  function tailAfter(w) {
+    var r = document.createRange();
+    r.setStartAfter(w);
+    r.setEnd(sent, sent.childNodes.length);
+    var f = r.cloneContents();
+    f.querySelectorAll('rt, rp').forEach(function (x) { x.remove(); });
+    return (f.textContent.match(/^[ぁ-ゖ]+/) || [''])[0].slice(0, 4);
   }
   // Selected text, without ruby readings
   function picked() {
@@ -75,7 +84,7 @@
     var w = e.target.closest('.ah-w');
     if (fromDrag || !w) return;
     e.stopPropagation();
-    open({ text: w.textContent, span: w, rect: function () { return w.getBoundingClientRect(); } });
+    open({ text: w.textContent, tail: tailAfter(w), span: w, rect: function () { return w.getBoundingClientRect(); } });
   });
   document.addEventListener('click', function (e) {
     if (fromDrag) { fromDrag = false; return; }

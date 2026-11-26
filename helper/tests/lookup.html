@@ -19,11 +19,14 @@ try {
   check(document.querySelector('rt').textContent === 'うれ', 'rt untouched');
   check(!ws.some(w => /[。、]/.test(w.textContent)), 'punctuation not wrapped');
 
-  var w = ws.find(w => w.textContent === 'くれ') || ws[2];
+  var w = ws[1];  // し, followed by てくれてる
   w.click();
-  check(sent[0] === 'ah:lookup:' + w.textContent, 'lookup sent: ' + sent[0]);
+  check(sent[0] === 'ah:lookup:' + JSON.stringify({ surface: 'し', tail: 'てくれて' }), 'lookup sent: ' + sent[0]);
   var pop = document.querySelector('.ah-pop');
   check(pop && !pop.hidden, 'popup open');
+  ws.find(x => x.textContent === '嬉').click();
+  check(sent[1] === 'ah:lookup:' + JSON.stringify({ surface: '嬉', tail: 'しいんだ' }), 'tail skips ruby reading: ' + sent[1]);
+  sent.pop(); w.click(); sent.pop();
 
   ahShow({ surface: w.textContent, items: [
     { word: '呉れる', reading: 'くれる', meaning: 'to give; to let one have', exists: false },
@@ -47,14 +50,14 @@ try {
   r.setStart(ws[1].firstChild, 0); r.setEnd(ws[3].firstChild, 1);
   getSelection().removeAllRanges(); getSelection().addRange(r);
   document.querySelector('.sent').dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
-  check(sent[sent.length - 1] === 'ah:lookup:してくれ', 'selection sent: ' + sent[sent.length - 1]);
+  check(sent[sent.length - 1] === 'ah:lookup:' + JSON.stringify({ surface: 'してくれ', tail: '' }), 'selection sent: ' + sent[sent.length - 1]);
   document.querySelector('.sent').click();
   check(!pop.hidden, 'click after drag keeps popup');
   var rr = document.createRange();
   rr.setStart(document.querySelector('ruby'), 0); rr.setEnd(ws[ws.length - 1].firstChild, 1);
   getSelection().removeAllRanges(); getSelection().addRange(rr);
   document.querySelector('.sent').dispatchEvent(new MouseEvent('mouseup', { bubbles: true }));
-  check(sent[sent.length - 1] === 'ah:lookup:嬉しいんだ', 'ruby reading dropped: ' + sent[sent.length - 1]);
+  check(sent[sent.length - 1] === 'ah:lookup:' + JSON.stringify({ surface: '嬉しいんだ', tail: '' }), 'ruby reading dropped: ' + sent[sent.length - 1]);
   getSelection().removeAllRanges();
   document.body.click();
   w.click();

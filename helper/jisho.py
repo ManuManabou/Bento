@@ -22,11 +22,26 @@ def _get(text):
         return parse(json.load(r))
 
 
-# ponytail: Jisho doesn't undo every verb ending (楽しめる), so trim the end until it matches, 3 tries max.
-# A real deinflector (like Yomitan's rules) if this misses too often.
-def lookup(text: str) -> list:
-    for n in range(len(text), max(len(text) - 3, 0), -1):
-        hits = _get(text[:n])
-        if hits:
-            return hits
-    return []
+KANA = "".join(map(chr, range(0x3041, 0x30FF)))
+
+
+def _fits(h, q):
+    """The hit's kanji stem starts the text: 見る fits 見ました, 映画館 doesn't fit 映画を."""
+    w = h["word"]
+    stem = w.rstrip(KANA) or w[:-1]
+    reading = h.get("reading") or ""
+    return q.startswith(stem) or (not q.strip(KANA) and q.startswith(reading[:-1]))
+
+
+# ponytail: Jisho doesn't undo every verb ending (楽しめる), so trim the end until a hit fits.
+# Up to ~7 requests in the worst case. A real deinflector (like Yomitan's rules) if this misses too often.
+def lookup(text: str, tail: str = "") -> list:
+    """text is the tapped word, tail the kana after it in the sentence (見 + ました)."""
+    q, first = text + tail[:4], []
+    for n in range(len(q), max(len(text) - 3, 0), -1):
+        hits = _get(q[:n])
+        good = [h for h in hits if _fits(h, q)]
+        if good:
+            return good
+        first = first or hits
+    return first
