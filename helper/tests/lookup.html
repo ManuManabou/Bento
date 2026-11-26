@@ -56,6 +56,14 @@ try {
   nb2.click();
   ahNewDone({ word: '暮れる', ok: false, error: 'Boom' });
   check(!nb2.disabled && nb2.textContent === 'Boom', 'new card error shown');
+  // frequency tag
+  ahShow({ surface: w.textContent, items: [
+    { word: '呉れる', reading: 'くれる', meaning: 'm', exists: false, freq: 4200, band: 'top 5k' },
+    { word: '暮れる', reading: 'くれる', meaning: 'm', exists: false, freq: null, band: null }] });
+  var tags = pop.querySelectorAll('.ah-freq');
+  check(tags.length === 1 && tags[0].textContent === 'top 5k' && pop.querySelector('.ah-item .ah-freq'), 'freq tag shown only with freq');
+  ahShow({ surface: w.textContent, items: [{ word: '呉れる', reading: 'くれる', meaning: 'm', exists: false }] });
+  check(!pop.querySelector('.ah-freq'), 'no freq tag when key missing');
 
   ahShow({ surface: 'other', error: 'stale' });
   check(!/stale/.test(pop.textContent), 'stale result ignored');

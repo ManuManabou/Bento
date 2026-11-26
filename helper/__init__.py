@@ -5,7 +5,7 @@ from aqt import gui_hooks, mw
 from aqt.operations.note import update_note
 from aqt.reviewer import Reviewer
 
-from . import jisho, known, notes, wiktionary
+from . import freq, jisho, known, notes, wiktionary
 
 mw.addonManager.setWebExports(__name__, r"web/.*")
 WEB = f"/_addons/{mw.addonManager.addonFromModule(__name__)}/web/"
@@ -38,7 +38,7 @@ def lookup(surface, tail=""):
         if not hits:
             return show({"surface": surface, "error": "No match"})
         back = note["Back"] if "Back" in note else ""
-        show({"surface": surface, "items": [dict(h, exists=notes.has_row(back, h["word"])) for h in hits]})
+        show({"surface": surface, "items": [dict(h, exists=notes.has_row(back, h["word"]), **freq.tag(h["word"])) for h in hits]})
 
     # Any language: Jisho for Japanese, Wiktionary for the rest.
     source = jisho if wiktionary.pick(surface) == "ja" else wiktionary
