@@ -9,6 +9,7 @@
 </div>
 <script>var sent = []; function pycmd(s) { sent.push(s); }</script>
 <script>window.ahKnown = ["後押し", "嬉しい", "見る"];
+window.ahSubs = { particle: 'Particles', grammar: 'Grammar' };
 window.ahGrammar = [
   { label: '～ている', level: 'N5', meaning: '-ing', rx: '[てで](?:いる|る)' },
   { label: '～んだ / のだ', level: 'N5', meaning: 'explaining', rx: '(?<![一-鿿])んだ' },
@@ -55,7 +56,7 @@ try {
   var nb = pop.querySelector('.ah-new');
   check(nb && nb.textContent === 'New card', 'new card button');
   nb.click();
-  check(sent[2] === 'ah:new:' + JSON.stringify({ surface: w.textContent, word: '呉れる', reading: 'くれる', meaning: 'to give; to let one have' }), 'new sent: ' + sent[2]);
+  check(sent[2] === 'ah:new:' + JSON.stringify({ surface: w.textContent, word: '呉れる', reading: 'くれる', meaning: 'to give; to let one have', particle: false }), 'new sent: ' + sent[2]);
   check(nb.disabled && nb.textContent === 'Making…', 'making state');
   ahNewDone({ word: '呉れる', ok: true });
   check(nb.disabled && nb.textContent === 'Card made', 'card made state');
@@ -63,6 +64,14 @@ try {
   nb2.click();
   ahNewDone({ word: '暮れる', ok: false, error: 'Boom' });
   check(!nb2.disabled && nb2.textContent === 'Boom', 'new card error shown');
+  // Particle routed to its subdeck: label says so, flag sent along
+  w.click(); sent.length = 0;
+  ahShow({ surface: w.textContent, items: [{ word: 'を', reading: 'を', meaning: 'object marker', exists: false, particle: true }] });
+  var pb = pop.querySelector('.ah-new');
+  check(pb.textContent === 'New card → Particles', 'particle label: ' + pb.textContent);
+  pb.click();
+  check(JSON.parse(sent[0].slice('ah:new:'.length)).particle === true, 'particle flag sent: ' + sent[0]);
+  sent.length = 0;
   // I know this
   var unk = ws.find(x => x.textContent === 'なんか');
   unk.click(); sent.pop();
@@ -126,6 +135,12 @@ try {
   check(pop.firstChild.classList.contains('ah-gitem') && pop.querySelectorAll('.ah-item').length === 2, 'grammar kept above results');
   ahShow({ surface: g.textContent, error: 'No match' });
   check(pop.firstChild.classList.contains('ah-gitem') && /No match/.test(pop.textContent), 'grammar kept above error');
+  var gn = pop.querySelector('.ah-gitem .ah-new');
+  check(gn && gn.textContent === 'New card → Grammar', 'grammar new card label: ' + (gn && gn.textContent));
+  gn.click();
+  check(sent[sent.length - 1] === 'ah:newgram:' + JSON.stringify({ label: '～ている', meaning: '-ing', match: 'てる' }), 'newgram sent: ' + sent[sent.length - 1]);
+  ahNewDone({ word: '～ている', ok: true });
+  check(gn.disabled && gn.textContent === 'Card made', 'grammar card made');
   pop.querySelector('.ah-gitem .ah-know').click();
   check(sent[sent.length - 1] === 'ah:knowgram:' + JSON.stringify({ label: '～ている' }), 'knowgram sent: ' + sent[sent.length - 1]);
   check(!document.querySelector('.sent .ah-gram') || Array.from(document.querySelectorAll('.sent .ah-gram')).every(x => x.ahGram.some(p => !p.known)), 'known grammar line cleared');

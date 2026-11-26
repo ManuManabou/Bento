@@ -59,15 +59,20 @@
           t.w.classList.add('ah-gram');
           t.w.ahGram = t.w.ahGram || [];
           if (t.w.ahGram.indexOf(g) < 0) t.w.ahGram.push(g);
+          t.w.ahGramText = t.w.ahGramText || {};
+          if (!t.w.ahGramText[g.label]) t.w.ahGramText[g.label] = m[0];  // text to bold on a grammar card
         });
       }
     });
   })();
 
+  document.querySelectorAll('.ah-pop').forEach(function (e) { e.remove(); });  // left from the last redraw
   var pop = el('div', 'ah-pop');
   pop.hidden = true;
   document.body.append(pop);
   var cur = null;  // {text, rect(), span}
+  var subs = window.ahSubs || {};  // subdeck names from Python, null when not routed
+  function newLabel(sub) { return 'New card' + (sub ? ' → ' + sub : ''); }
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -111,8 +116,17 @@
         });
         pycmd('ah:knowgram:' + JSON.stringify({ label: g.label }));
       };
+      var nb = el('button', 'ah-new', newLabel(subs.grammar));
+      nb.dataset.word = g.label;
+      nb.onclick = function (e) {
+        e.stopPropagation();
+        nb.disabled = true;
+        nb.textContent = 'Making…';
+        var match = (c.span.ahGramText || {})[g.label] || c.text;
+        pycmd('ah:newgram:' + JSON.stringify({ label: g.label, meaning: g.meaning, match: match }));
+      };
       var item = el('div', 'ah-item ah-gitem');
-      item.append(head, el('div', 'ah-mean', g.meaning), kb);
+      item.append(head, el('div', 'ah-mean', g.meaning), nb, ' ', kb);
       return item;
     });
   }
@@ -177,13 +191,13 @@
           pycmd('ah:add:' + JSON.stringify({ surface: res.surface, word: it.word, reading: it.reading, meaning: it.meaning }));
         };
         // New card (feature 2)
-        var nb = el('button', 'ah-new', 'New card');
+        var nb = el('button', 'ah-new', newLabel(it.particle && subs.particle));
         nb.onclick = function (e) {
           e.stopPropagation();
           nb.disabled = true;
           nb.textContent = 'Making…';
           nb.dataset.word = it.word;
-          pycmd('ah:new:' + JSON.stringify({ surface: res.surface, word: it.word, reading: it.reading, meaning: it.meaning }));
+          pycmd('ah:new:' + JSON.stringify({ surface: res.surface, word: it.word, reading: it.reading, meaning: it.meaning, particle: !!it.particle }));
         };
         // I know this: remembered in Python, underline goes at once
         var kb = el('button', 'ah-know', 'I know this');
