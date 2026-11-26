@@ -50,3 +50,15 @@ def bold_word(front: str, surface: str) -> str:
             parts[i] = p.replace(surface, f"<b>{surface}</b>", 1)
             return "".join(parts)
     return front
+
+
+# --- New card (feature 2) ---
+def new_note_fields(front: str, back: str, surface: str, word: str, reading: str, meaning: str):
+    """Front/Back for a fresh note mined from this one: one bold word, one row, same media layout."""
+    front = bold_word(re.sub(r"</?(b|strong)[^>]*>", "", front, flags=re.I), surface)
+    lines = BR.split(back or "")
+    first = next((i for i, l in enumerate(lines) if MEDIA.search(l)), None)
+    new = f"{word} ({reading}) = {meaning}"
+    if first is None:
+        return front, new
+    return front, "<br>".join([new, ""] + lines[first:])

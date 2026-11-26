@@ -113,11 +113,29 @@
           b.textContent = 'Adding…';
           pycmd('ah:add:' + JSON.stringify({ surface: res.surface, word: it.word, reading: it.reading, meaning: it.meaning }));
         };
+        // New card (feature 2)
+        var nb = el('button', 'ah-new', 'New card');
+        nb.onclick = function (e) {
+          e.stopPropagation();
+          nb.disabled = true;
+          nb.textContent = 'Making…';
+          nb.dataset.word = it.word;
+          pycmd('ah:new:' + JSON.stringify({ surface: res.surface, word: it.word, reading: it.reading, meaning: it.meaning }));
+        };
         var item = el('div', 'ah-item');
-        item.append(head, el('div', 'ah-mean', it.meaning), b);
+        item.append(head, el('div', 'ah-mean', it.meaning), b, ' ', nb);
         pop.append(item);
       });
     }
     place();
+  };
+
+  // Python calls this with {word, ok, error} after making a new card (feature 2)
+  window.ahNewDone = function (r) {
+    pop.querySelectorAll('.ah-new').forEach(function (b) {
+      if (b.dataset.word !== r.word) return;
+      b.textContent = r.ok ? 'Card made' : r.error || 'Failed';
+      b.disabled = r.ok;  // on error the button stays clickable to retry
+    });
   };
 })();
