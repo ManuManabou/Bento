@@ -135,7 +135,7 @@ window.sumiRidge = (root, data, mini) => {
   if (!["heat", "mom"].includes(view)) view = "heat";
 
   if (mini) {  // the deck overview: just this deck's Days chart, 6 months, no controls
-    root.innerHTML = `<span class="cap">This deck · last 6 months</span><div class="chart heat"><div class="tip" aria-live="polite"></div>
+    root.innerHTML = `<span class="cap">Last 6 months</span><div class="chart heat"><div class="tip" aria-live="polite"></div>
       <svg tabindex="0" role="img" aria-label="Cards studied in this deck each day. Use the arrow keys to move between days."></svg></div>`;
     const box = root.querySelector(".chart"), days = DAYS.slice(-182), list = days.concat(DUE.slice(0, 14));
     const t = days.length - 1, p = days[t].r ? t : t - 1;

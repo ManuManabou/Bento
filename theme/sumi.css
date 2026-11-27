@@ -1,5 +1,5 @@
-/* Sumi: Shoji ink on Anki. Warm off-white ink, one vermilion accent, hairline ledger rules,
-   outlined buttons with line icons, a vertical label down the left edge, faint paper grain. */
+/* Sumi: a dark ink look for Anki. Warm off-white ink, one vermilion accent, hairline ledger rules,
+   outlined buttons with line icons, faint paper grain. */
 /* bundled fonts (SIL Open Font Licence, see fonts/OFL-*.txt) */
 @font-face { font-family: "Murecho"; src: url("fonts/Murecho.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 @font-face { font-family: "Zen Old Mincho"; src: url("fonts/ZenOldMincho.woff2") format("woff2"); font-weight: 400; font-display: swap; }
@@ -19,13 +19,6 @@ html[data-sumi] :focus-visible { outline: 2px solid var(--acc); outline-offset: 
 /* paper grain, very quiet */
 html[data-sumi] body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 9999; opacity: .035;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55 .3' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"); }
-
-/* vertical label down the left edge */
-html[data-sumi="decks"] body::before, html[data-sumi="overview"] body::before, html[data-sumi="review"] body::before {
-  position: fixed; left: 16px; top: 24px; writing-mode: vertical-rl; font: 12px var(--jp); letter-spacing: .4em; color: var(--soft); pointer-events: none; }
-html[data-sumi="decks"] body::before { content: "単語帳"; }
-html[data-sumi="overview"] body::before { content: "学習"; }
-html[data-sumi="review"] body::before { content: "復習"; }
 
 /* ---------- top toolbar: soft links, a short vermilion dash under the active one ---------- */
 html[data-sumi="toolbar"] body { background: var(--page); }
@@ -61,8 +54,56 @@ html[data-sumi="decks"] :is(#studiedToday, #sts-table) { display: none !importan
 html[data-sumi="overview"] h3 { font: 400 28px/1.2 var(--jp); margin: 18px 0 4px; }
 html[data-sumi="overview"] center > table td { color: var(--soft); font-size: 13px; }
 html[data-sumi="overview"] center > table b { font-weight: 400; font-size: 18px; font-variant-numeric: tabular-nums; }
-/* faint brush ensō behind the page */
-html[data-sumi="overview"] body { background: var(--page) url("enso.svg") no-repeat right -70px bottom 40px / 260px; }
+
+/* two columns: what to do now on the left, how you're tracking on the right, the chart under both */
+html[data-sumi="overview"] body > center { width: 720px; margin: 0 auto; padding-top: 30px; display: grid; grid-template-columns: 250px 1fr; column-gap: 64px; text-align: left; }
+html[data-sumi="overview"] h3 { grid-column: 1 / -1; font-size: 32px; margin: 0 0 26px; }
+html[data-sumi="overview"] body > center > table { grid-column: 1; grid-row: 2 / 4; align-self: start; width: 100%; border-collapse: collapse; }
+html[data-sumi="overview"] body > center > table > tbody > tr { display: flex; flex-direction: column; align-items: stretch; gap: 22px; }
+html[data-sumi="overview"] body > center > table td { padding: 0; }
+html[data-sumi="overview"] body > center > table table { width: 100%; border-collapse: collapse; }
+html[data-sumi="overview"] body > center > table table tr { border-top: 1px solid var(--hair); }
+html[data-sumi="overview"] body > center > table table td { padding: 9px 0; }
+html[data-sumi="overview"] body > center > table table b { font: 400 18px var(--jp); }
+html[data-sumi="overview"] #study { width: 100%; }
+html[data-sumi="overview"] #study:focus { outline: 1px solid var(--acc); outline-offset: 3px; box-shadow: none; }
+/* study hours: plain ledger rows */
+html[data-sumi="overview"] body > center > center { display: block; grid-column: 2; grid-row: 2; }
+html[data-sumi="overview"] #sts-table { display: block; max-width: none; margin: 0; }
+html[data-sumi="overview"] #sts-table .sts-col { display: block; width: auto; max-width: none; }
+html[data-sumi="overview"] #sts-table .flow-vertical { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--hair); }
+html[data-sumi="overview"] #sts-table .flow-vertical > div:first-child { font-size: 13px !important; }
+html[data-sumi="overview"] #sts-table .flow-vertical > div:last-child { font: 400 18px var(--jp) !important; font-variant-numeric: tabular-nums; }
+/* Anki Helper numbers: ledger rows, no boxes */
+html[data-sumi="overview"] #ah-stats { grid-column: 2; grid-row: 3; max-width: none; margin: 0; }
+html[data-sumi="overview"] #ah-stats .ah-tiles { display: block; }
+html[data-sumi="overview"] #ah-stats .ah-tile { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: 9px 0; border: 0; border-top: 1px solid var(--hair); border-radius: 0; background: none; }
+html[data-sumi="overview"] #ah-stats .ah-num { grid-area: 1 / 2; font: 400 18px var(--jp); color: var(--ink); font-variant-numeric: tabular-nums; }
+html[data-sumi="overview"] #ah-stats .ah-num small { font: 13px var(--ui); color: var(--soft); }
+html[data-sumi="overview"] #ah-stats .ah-lbl { grid-area: 1 / 1; opacity: 1; color: var(--soft); font-size: 13px; }
+html[data-sumi="overview"] #ah-stats .ah-lbl::first-letter { text-transform: uppercase; }
+html[data-sumi="overview"] #ah-stats .ah-lbl a { color: var(--ink); text-decoration: underline 1px var(--rule); text-underline-offset: 3px; cursor: pointer; }
+html[data-sumi="overview"] #ah-stats .ah-lbl a:hover { text-decoration-color: var(--acc); }
+html[data-sumi="overview"] #ah-stats .ah-bar { grid-column: 1 / -1; color: var(--soft); margin-top: 6px; }
+html[data-sumi="overview"] #ah-stats .ah-bar span:first-child { width: 2.2em; }
+html[data-sumi="overview"] #ah-stats .ah-bar i { height: 2px; background: var(--hair); }
+html[data-sumi="overview"] #ah-stats .ah-bar b { background: var(--soft); }
+html[data-sumi="overview"] #ah-stats .ah-week { margin: 0; padding: 9px 0; border-top: 1px solid var(--hair); opacity: 1; color: var(--soft); font-size: 13px; }
+/* subdeck settings behind a small toggle */
+html[data-sumi="overview"] #ah-stats details { margin-top: 28px; }
+html[data-sumi="overview"] #ah-stats summary { list-style: none; display: inline-flex; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 6px; color: var(--soft); opacity: 1;
+  font: 500 11px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
+html[data-sumi="overview"] #ah-stats summary::-webkit-details-marker { display: none; }
+html[data-sumi="overview"] #ah-stats summary:hover { color: var(--ink); border-color: var(--soft); }
+html[data-sumi="overview"] #ah-stats details[open] summary { color: var(--ink); border-color: var(--acc); }
+html[data-sumi="overview"] #ah-stats .ah-subs { margin-top: 10px; color: var(--soft); }
+html[data-sumi="overview"] #ah-stats .ah-subs > div { opacity: 1; }
+html[data-sumi="overview"] #ah-stats .ah-subs input[type=text] { border-color: var(--rule); }
+/* chart: the readout sits on the caption line as plain text */
+html[data-sumi="overview"] #sumi-ridge.mini { grid-column: 1 / -1; width: 100%; margin-top: 40px; }
+html[data-sumi="overview"] #sumi-ridge.mini .chart { margin-top: 12px; }
+html[data-sumi="overview"] #sumi-ridge.mini .tip { position: absolute; top: -27px; right: 0; left: auto !important; height: auto; margin: 0; padding: 0; border: 0;
+  background: none; flex-direction: row; gap: 8px; font-size: 12px; }
 
 /* ---------- review: the card's key word in ink with a vermilion underline (styling only, the note type is untouched) ---------- */
 html[data-sumi="review"] .japanese a.lookup { text-decoration: underline 2px var(--acc); text-underline-offset: 8px; }
@@ -206,7 +247,6 @@ html[data-sumi] #sts-table .flow-vertical > div:last-child { color: var(--ink) !
 /* the All stats page (its own window) */
 /* the stats view swaps in over the deck list, in the same window */
 html[data-view="stats"] body > :not(#sumi-stats) { display: none !important; }
-html[data-sumi="decks"][data-view="stats"] body::before { content: "統計"; }
 .sumi-stats nav.back { margin-bottom: 28px; }
 @media (prefers-reduced-motion: no-preference) {
   html[data-sumi="decks"] body > * { transition: opacity .16s ease; }
