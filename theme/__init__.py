@@ -72,6 +72,7 @@ def on_overview(_overview, content):
     except Exception as e:
         print("sumi overview:", e)
         return
+    content.table = content.table.replace(":</td>", "</td>")  # "New" not "New:" in the ledger rows
     content.table += (f'<div id="sumi-ridge" class="mini"></div>'
                       f'<script>sumiRidge(document.getElementById("sumi-ridge"), {data}, true)</script>')
 
