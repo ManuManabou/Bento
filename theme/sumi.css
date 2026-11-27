@@ -39,6 +39,7 @@ html[data-sumi="decks"] center > table th { color: var(--soft); font: 500 10px v
   padding: 0 6px 10px; border-bottom: 1px solid var(--rule); }
 html[data-sumi="decks"] body.fancy tr.deck td { border-bottom: 1px solid var(--hair); padding: 11px 6px; }
 html[data-sumi="decks"] tr.deck td:not(.decktd) { font-size: 13px; font-variant-numeric: tabular-nums; }
+html[data-sumi="decks"] a.collapse { visibility: hidden; pointer-events: none; } /* subdecks always show (see __init__) */
 html[data-sumi="decks"] a.deck { color: var(--ink); text-decoration: none; font: 400 17px var(--jp); }
 html[data-sumi="decks"] tr.current { background: none; }
 html[data-sumi="decks"] tr.current a.deck::before { content: ""; display: inline-block; width: 10px; height: 2px; margin-right: 10px; vertical-align: middle; background: var(--acc); }

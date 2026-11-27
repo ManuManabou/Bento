@@ -5,6 +5,8 @@ import json
 
 import aqt
 from aqt import gui_hooks, mw
+from aqt.deckbrowser import DeckBrowser
+from aqt.operations import QueryOp
 
 from . import ridge
 
@@ -133,6 +135,59 @@ def on_js(handled, msg, ctx):
         print("sumi stats:", e)
         return True, None
 
+
+# ---- speed and the deck list tree ----
+
+class _Box:  # stands in for the page content while Study Stats builds its table off the main thread
+    table = stats = ""
+
+
+def _later(fn):
+    """Study Stats' deck page table, built in the background and dropped into a slot (it read every review on the main thread)."""
+    def run(overview, content):
+        content.table += '<div id="sts-slot"></div>'
+
+        def build(_col):
+            box = _Box()
+            fn(overview, box)
+            return box.table
+
+        def show(html):
+            if html:
+                overview.web.eval(f"(d=>d&&(d.outerHTML={_json(html)}))(document.getElementById('sts-slot'))")
+        # start once the page is drawn: its query holds the collection lock, so starting now just stalls the next hook
+        mw.progress.single_shot(0, lambda: QueryOp(parent=mw, op=build, success=show)
+                                .failure(lambda e: print("sumi study stats:", e)).run_in_background())
+    return run
+
+
+def _study_stats():
+    # the deck list table is hidden by sumi.css, so don't build it; the deck page one goes to the background
+    for hook, name in ((gui_hooks.deck_browser_will_render_content, "append_to_browser"),
+                       (gui_hooks.overview_will_render_content, "append_to_overview")):
+        fns = getattr(hook, "_hooks", [])
+        for i, fn in enumerate(fns):
+            if getattr(fn, "__name__", "") == name and getattr(fn, "__module__", "").endswith("study_stats.src.overview"):
+                if name == "append_to_browser":
+                    del fns[i]
+                else:
+                    fns[i] = _later(fn)  # same place, so its table still sits above the chart
+                break
+
+
+_render_node = getattr(DeckBrowser, "_render_deck_node", None)
+
+
+def _open_node(self, node, ctx):
+    # subdecks always show. The tree is a fresh copy each draw, so this never reaches the collection;
+    # sumi.css hides the +/- link
+    node.collapsed = False
+    return _render_node(self, node, ctx)
+
+
+if _render_node:
+    DeckBrowser._render_deck_node = _open_node
+_study_stats()
 
 gui_hooks.webview_will_set_content.append(on_content)
 gui_hooks.deck_browser_will_render_content.append(on_decks)

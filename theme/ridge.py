@@ -12,7 +12,7 @@ def _in(dids, col="cid"):
         return ""
     ids = ",".join(str(int(d)) for d in dids) or "-1"  # not 0: odid is 0 for every card outside a filtered deck
     deck = f"(did in ({ids}) or odid in ({ids}))"
-    return f" and cid in (select id from cards where {deck})" if col == "cid" else f" and {deck}"
+    return f" and {deck}" if col == "card" else f" and {col} in (select id from cards where {deck})"
 
 
 _old = {}  # study days older than DAYS, by (db, decks, cutoff, newest old review). Only the streaks need them
@@ -29,15 +29,34 @@ def _old_days(db, cutoff, dids, start):
     return _old[key]
 
 
+_past = {}  # the chart's days before today, by the same kind of key as _old. Opening a deck re-sums only today
+
+
+def _days(db, cutoff, dids, lo, hi):
+    """Reviews per day (0 = today) with ids in [lo, hi); ease 0 rows are manual reschedules, not reviews.
+    +cid: keeps SQLite on the id range; the cid index is slower for a big deck."""
+    rows = db.all("select (? * 1000 - id - 1) / 86400000 as ago, count(), "
+                  "count(distinct case when type = 0 then cid end), sum(time) / 1000, sum(ease = 1) "
+                  "from revlog where ease > 0 and id >= ? and id < ?" + _in(dids, "+cid") + " group by ago",
+                  cutoff, lo, hi)
+    return {r[0]: list(r[1:]) for r in rows}
+
+
+def _past_days(db, cutoff, dids, start, today):
+    # ponytail: a card moved to another deck shows in the per-deck chart from tomorrow (new cutoff), not at once
+    key = (id(db), None if dids is None else tuple(dids), cutoff, db.all("select max(id) from revlog where id < ?", today)[0][0])
+    if key not in _past:
+        if len(_past) > 500 or any(k[2] != cutoff for k in _past):
+            _past.clear()
+        _past[key] = _days(db, cutoff, dids, start, today)
+    return _past[key]
+
+
 def history(db, cutoff, today, dids=None):
     """cutoff: when today ends (epoch secs). today: the scheduler's day number. dids: decks to count, None = all."""
     start = (cutoff - DAYS * 86400) * 1000
-    # days ago (0 = today) for every review in range; ease 0 rows are manual reschedules, not reviews
-    rows = db.all("select (? * 1000 - id - 1) / 86400000 as ago, count(), "
-                  "count(distinct case when type = 0 then cid end), sum(time) / 1000, sum(ease = 1) "
-                  "from revlog where ease > 0 and id >= ? and id < ? * 1000" + _in(dids) + " group by ago",
-                  cutoff, start, cutoff)
-    by = {r[0]: list(r[1:]) for r in rows}
+    day0 = (cutoff - 86400) * 1000  # when today started
+    by = {**_past_days(db, cutoff, dids, start, day0), **_days(db, cutoff, dids, day0, cutoff * 1000)}
     days = [by.get(a, [0, 0, 0, 0]) for a in range(DAYS - 1, -1, -1)]
 
     studied = set(by) | _old_days(db, cutoff, dids, start)
