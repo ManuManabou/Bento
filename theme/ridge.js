@@ -343,8 +343,8 @@ window.sumiStats = (root, data) => {
       ["Days studied", `${studied} <span>of ${days.length}</span>`],
       ["Average on a study day", num(studied ? Math.round(r / studied) : 0)],
       ["Answered right", r ? `${pct(r - sum(days, "again"), r)}%` : "–"],
-      ["Longest streak", `${longest} <span>days</span>`],
-      ["Current streak", `${H.current} <span>days</span>`],
+      ["Longest streak", `${longest} <span>${longest === 1 ? "day" : "days"}</span>`],
+      ["Current streak", `${H.current} <span>${H.current === 1 ? "day" : "days"}</span>`],
     ];
     q("dl").innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
   }
