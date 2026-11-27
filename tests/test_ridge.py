@@ -29,6 +29,20 @@ def rev(ago, n, cid=1, ease=3, type=1, ms=30_000):
 
 
 class History(unittest.TestCase):
+    def setUp(self):
+        ridge._past.clear(), ridge._old.clear()  # a new test DB can get an old one's id()
+
+    def test_cached_past_days_and_a_new_review(self):
+        db = DB([rev(0, 1), rev(2, 1), rev(2, 2)])
+        first = ridge.history(db, CUT, 500)
+        db.c.execute("insert into revlog values (?,?,?,?,?)", rev(0, 5, ease=1))  # a review just now
+        again = ridge.history(db, CUT, 500)
+        self.assertEqual(again["days"][-1], [2, 0, 60, 1])
+        self.assertEqual(again["days"][-3], first["days"][-3])
+        self.assertEqual(len(ridge._past), 1)  # the past days came from the cache
+        ridge._past.clear()
+        self.assertEqual(ridge.history(db, CUT, 500), again)  # and match a fresh count
+
     def test_days_bucket_and_count(self):
         db = DB([rev(0, 1, cid=7, type=0), rev(0, 2, cid=7, type=0, ease=1), rev(0, 3, ease=1),
                  rev(0, 4, ease=0),  # manual reschedule: not a review
@@ -64,6 +78,7 @@ class History(unittest.TestCase):
 
 class Decks(unittest.TestCase):
     def setUp(self):
+        ridge._past.clear(), ridge._old.clear()
         self.db = DB([rev(0, 1, cid=1), rev(0, 2, cid=2, ease=1), rev(100, 1, cid=2), rev(400, 1, cid=1)],
                      [(501, 2), (501, 2), (700, 2)])
         self.db.c.execute("update cards set did = 2 where id = 2")
