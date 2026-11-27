@@ -20,9 +20,11 @@ CSS = """<style>
 .ah-lbl, .ah-week { font-size: 12px; opacity: .6; }
 .ah-bar { display: flex; align-items: center; gap: 6px; font-size: 11px; margin-top: 4px; }
 .ah-bar i { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in srgb, currentColor 12%, transparent); overflow: hidden; }
-.ah-bar b { display: block; height: 100%; background: #c98a1b; }
+.ah-bar b { display: block; height: 100%; background: color-mix(in srgb, currentColor 55%, transparent); }
 .ah-week { margin-top: 10px; line-height: 1.6; }
-.ah-subs { margin-top: 14px; font-size: 12px; }
+#ah-stats details { margin-top: 14px; }
+#ah-stats summary { cursor: pointer; font-size: 12px; opacity: .6; }
+.ah-subs { margin-top: 6px; font-size: 12px; }
 .ah-subs > div { opacity: .6; margin-bottom: 4px; }
 .ah-subs label { display: flex; align-items: center; gap: 6px; margin: 2px 0; }
 .ah-subs input[type=text] { font: inherit; width: 9em; padding: 1px 4px; border-radius: 4px; color: inherit; background: transparent;
@@ -42,7 +44,7 @@ def panel_html(s) -> str:
         (f"{s['known']:,}", "words you know", ""),
         (cov, "of a typical sentence", ""),
         (str(len(week)), "new this week", ""),
-        (f"{gk}<small> / {gt}</small>", "grammar points", bars),
+        (f"{gk}<small> / {gt}</small>", "grammar points" + gram_where(s.get("gram_deck")), bars),
     ]
     out = "".join(f'<div class="ah-tile"><div class="ah-num">{n}</div><div class="ah-lbl">{l}</div>{x}</div>' for n, l, x in tiles)
     shown = "、".join(e(w) for w in week[:30]) + (f" and {len(week) - 30} more" if len(week) > 30 else "")
@@ -62,4 +64,14 @@ def subs_html(cfg) -> str:
         f'<label><input type="checkbox" data-k="{k}_sub" onchange="{SEND}"{" checked" if cfg[k + "_sub"] else ""}> {title}'
         f' → ::<input type="text" data-k="{k}_name" value="{e(cfg[k + "_name"])}" onchange="{SEND}"></label>'
         for k, title in (("particle", "Particles"), ("grammar", "Grammar")))
-    return f'<div class="ah-subs"><div>New cards go to their own subdeck:</div>{rows}</div>'
+    return f'<details><summary>Subdecks</summary><div class="ah-subs"><div>New cards go to their own subdeck:</div>{rows}</div></details>'
+
+
+def gram_where(deck) -> str:
+    """' · in Grammar subdeck', so it's plain where new grammar cards land. deck: (name under the top deck, exists)."""
+    if not deck:
+        return ""
+    name, exists = deck
+    name = html.escape(name.replace("::", " › "))
+    link = f"<a onclick=\"pycmd('ah:open:grammar')\">{name}</a>" if exists else name
+    return f" · in {link} subdeck"

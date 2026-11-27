@@ -22,4 +22,11 @@ h = panel_html(dict(st, cfg={"particle_sub": False, "particle_name": "Particles"
 assert 'data-k="particle_sub" onchange' in h and 'data-k="grammar_sub" onchange=' in h
 assert h.count(" checked") == 1 and h.index(" checked") > h.index('data-k="grammar_sub"')
 assert 'value="G&quot;&lt;x&gt;"' in h and "pycmd(&#x27;" not in h and "pycmd('ah:cfg:'" in h
+# Where grammar cards go: a link only when the subdeck exists
+assert "grammar points</div>" in panel_html(st)
+h = panel_html(dict(st, gram_deck=("Grammar", True)))
+assert "grammar points · in <a onclick=\"pycmd('ah:open:grammar')\">Grammar</a> subdeck" in h
+h = panel_html(dict(st, gram_deck=("JP::G<x>", False)))
+assert "· in JP › G&lt;x&gt; subdeck" in h and "ah:open" not in h
+assert "<details><summary>Subdecks</summary>" in panel_html(dict(st, cfg={"particle_sub": False, "particle_name": "P", "grammar_sub": True, "grammar_name": "G"}))
 print("ok")
