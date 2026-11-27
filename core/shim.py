@@ -22,13 +22,15 @@ def install(mgr, bundle):
         return from_module(module)
 
     # Anki serves /_addons/<first folder>/<rest>, so web files of every mod go
-    # under one pattern for the bundle folder.
+    # under one pattern for the bundle folder. The bundle's own files (the theme)
+    # join that pattern too, or they'd replace the mods' one.
     def setWebExports(module, pattern):
         addon = addonFromModule(module)
-        if not addon.startswith(bundle + "/"):
+        if addon != bundle and not addon.startswith(bundle + "/"):
             return set_exports(module, pattern)
         exports[addon[len(bundle) + 1:]] = pattern
-        set_exports(bundle, "|".join(f"(?:{re.escape(rel)}/(?:{p}))" for rel, p in exports.items()))
+        set_exports(bundle, "|".join(f"(?:{re.escape(rel)}/(?:{p}))" if rel else f"(?:{p})"
+                                     for rel, p in exports.items()))
 
     mgr.addonFromModule = addonFromModule
     mgr.setWebExports = setWebExports
