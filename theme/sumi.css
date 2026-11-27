@@ -84,6 +84,7 @@ html[data-sumi="overview"] #ah-stats .ah-lbl { grid-area: 1 / 1; opacity: 1; col
 html[data-sumi="overview"] #ah-stats .ah-lbl::first-letter { text-transform: uppercase; }
 html[data-sumi="overview"] #ah-stats .ah-lbl a { color: var(--ink); text-decoration: underline 1px var(--rule); text-underline-offset: 3px; cursor: pointer; }
 html[data-sumi="overview"] #ah-stats .ah-lbl a:hover { text-decoration-color: var(--acc); }
+html[data-sumi="overview"] #ah-stats :is(.ah-lbl a, summary):focus-visible { outline: 1px solid var(--acc); outline-offset: 3px; }
 html[data-sumi="overview"] #ah-stats .ah-bar { grid-column: 1 / -1; color: var(--soft); margin-top: 6px; }
 html[data-sumi="overview"] #ah-stats .ah-bar span:first-child { width: 2.2em; }
 html[data-sumi="overview"] #ah-stats .ah-bar i { height: 2px; background: var(--hair); }
@@ -99,11 +100,21 @@ html[data-sumi="overview"] #ah-stats details[open] summary { color: var(--ink); 
 html[data-sumi="overview"] #ah-stats .ah-subs { margin-top: 10px; color: var(--soft); }
 html[data-sumi="overview"] #ah-stats .ah-subs > div { opacity: 1; }
 html[data-sumi="overview"] #ah-stats .ah-subs input[type=text] { border-color: var(--rule); }
+html[data-sumi="overview"] #ah-stats .ah-subs input[type=text]:focus { outline: 0; border-color: var(--acc); color: var(--ink); }
+html[data-sumi="overview"] #ah-stats .ah-subs input[type=checkbox] { accent-color: var(--acc); }
 /* chart: the readout sits on the caption line as plain text */
 html[data-sumi="overview"] #sumi-ridge.mini { grid-column: 1 / -1; width: 100%; margin-top: 40px; }
 html[data-sumi="overview"] #sumi-ridge.mini .chart { margin-top: 12px; }
 html[data-sumi="overview"] #sumi-ridge.mini .tip { position: absolute; top: -27px; right: 0; left: auto !important; height: auto; margin: 0; padding: 0; border: 0;
   background: none; flex-direction: row; gap: 8px; font-size: 12px; }
+/* narrow window: one column, Study first */
+@media (max-width: 760px) {
+  html[data-sumi="overview"] body > center { width: auto; max-width: 440px; padding: 24px 16px 0; grid-template-columns: 1fr; }
+  html[data-sumi="overview"] body > center > table { grid-row: auto; margin-bottom: 32px; }
+  html[data-sumi="overview"] :is(body > center > center, #ah-stats) { grid-column: 1; grid-row: auto; }
+  html[data-sumi="overview"] #sumi-ridge.mini .tip { position: static; margin-top: 6px; }
+}
+html[data-sumi] ::selection { background: color-mix(in srgb, var(--acc) 35%, transparent); color: var(--ink); }
 
 /* ---------- review: the card's key word in ink with a vermilion underline (styling only, the note type is untouched) ---------- */
 html[data-sumi="review"] .japanese a.lookup { text-decoration: underline 2px var(--acc); text-underline-offset: 8px; }
@@ -112,7 +123,7 @@ html[data-sumi="review"] .japanese a.lookup b { color: var(--ink); }
 /* ---------- outlined buttons with line icons ---------- */
 html[data-sumi] #study, html[data-sumi="reviewbar"] button[data-ease] {
   display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 11px 20px;
-  background: transparent; color: var(--ink); border: 1px solid var(--rule); border-radius: 10px; box-shadow: none;
+  background: transparent; color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; box-shadow: none;
   font: 12px var(--ui); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; transition: background-color .15s, border-color .15s; }
 html[data-sumi] #study:hover, html[data-sumi="reviewbar"] button[data-ease]:hover {
   background: color-mix(in srgb, var(--ink) 5%, transparent); border-color: color-mix(in srgb, var(--ink) 55%, transparent); }
@@ -170,8 +181,6 @@ html[data-sumi] #sts-table .flow-vertical > div:last-child { color: var(--ink) !
 
 #sumi-ridge { width: 680px; max-width: 100%; margin: 10px auto 0; font-size: 13px; }
 #sumi-ridge .chart[hidden] { display: none; }
-#sumi-ridge.mini { width: 520px; margin-top: 22px; }
-#sumi-ridge.mini .chart { margin-top: 8px; }
 #sumi-ridge .cap { font: 500 10px var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--soft); transition: color .15s; }
 /* the stats row above the chart: today, this week, streak, average, each with a small chart */
 #sumi-ridge .glance { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 24px; margin-top: 30px; text-align: left; }
