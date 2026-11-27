@@ -156,53 +156,64 @@ html[data-sumi] .streak .sstats { color: var(--ink); font-size: 15px; font-weigh
 /* the deck list chart: the heatmap grid it replaces is hidden */
 html[data-sumi="decks"] .rh-view-deckbrowser { display: none; }
 #sumi-ridge { width: 680px; max-width: 100%; margin: 10px auto 0; font-size: 13px; }
-/* top row: today, this week, all time, then the last seven days */
-#sumi-ridge .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-top: 30px; }
-#sumi-ridge .figs { display: flex; gap: 28px; }
-#sumi-ridge .figs span { display: block; font: 500 10px var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--soft); }
-#sumi-ridge .figs b { display: block; margin-top: 4px; font: 400 15px var(--ui); color: var(--ink); font-variant-numeric: tabular-nums; }
-#sumi-ridge .views { margin-top: 28px; }
 #sumi-ridge .chart[hidden] { display: none; }
-#sumi-ridge .head { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 30px; }
-#sumi-ridge .delta { color: var(--soft); font-size: 13px; }
-#sumi-ridge .score { display: flex; align-items: flex-end; gap: 16px; }
-#sumi-ridge .score b { font: 400 68px/.78 var(--jp); color: var(--ink); font-variant-numeric: tabular-nums; }
-#sumi-ridge .score b small { font: 400 22px var(--jp); color: var(--soft); margin-left: 4px; }
-#sumi-ridge .score strong { display: block; font: 400 22px/1 var(--jp); color: var(--ink); }
-#sumi-ridge .score span { display: block; margin-top: 7px; color: var(--soft); font-size: 13px; }
-#sumi-ridge .week { display: flex; flex-direction: column; align-items: flex-end; gap: 9px; }
-#sumi-ridge .week div { display: flex; gap: 9px; }
-#sumi-ridge .week em { font: 12px var(--ui); color: var(--soft); font-style: normal; }
-#sumi-ridge .week span { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 10px; color: var(--soft); }
-#sumi-ridge .week i { display: grid; place-items: center; width: 10px; height: 10px; }
-#sumi-ridge .week i::before { content: ""; border-radius: 50%; background: var(--ink); width: var(--s); height: var(--s); }
-#sumi-ridge .week i.off::before { background: none; box-shadow: inset 0 0 0 1px var(--soft); width: 5px; height: 5px; }
-#sumi-ridge .week i.today::before { background: var(--acc); }
-/* the meter: 0 to 100, cut into the three zones, with tomorrow ahead and a miss behind */
-#sumi-ridge .meter { --y: 30px; position: relative; height: 38px; margin-top: 18px; }
-#sumi-ridge .meter > i { position: absolute; left: 0; top: calc(var(--y) - 3px); height: 7px; background: var(--ink); opacity: .9;
-  clip-path: polygon(0 45%, 100% 0, 100% 100%, 0 55%); }
-#sumi-ridge .meter u { position: absolute; top: var(--y); height: 1px; background: var(--rule); }
-#sumi-ridge .meter .cut { position: absolute; top: calc(var(--y) - 6px); width: 3px; height: 13px; margin-left: -1.5px; background: var(--page); text-decoration: none; }
-#sumi-ridge .meter b { position: absolute; top: 0; font: 400 11px var(--ui); color: var(--soft); white-space: nowrap; }
-#sumi-ridge .meter b em { font-style: normal; color: var(--ink); }
-#sumi-ridge .meter b.left { transform: translateX(-100%); }
-#sumi-ridge .meter b.end { left: auto; right: 0; }
-#sumi-ridge .meter .ahead { position: absolute; top: var(--y); border-top: 1.5px dotted var(--ink); opacity: .8; }
-#sumi-ridge .meter .mark { position: absolute; top: calc(var(--y) - 6px); width: 1px; height: 13px; background: var(--ink); }
-#sumi-ridge .meter .ring { position: absolute; top: calc(var(--y) - 4px); width: 9px; height: 9px; margin-left: -4px; box-sizing: border-box;
-  border: 1px solid var(--soft); border-radius: 50%; background: var(--page); }
-#sumi-ridge .meter .lead { position: absolute; top: 15px; width: 1px; height: 9px; background: var(--rule); }
-#sumi-ridge .legend { display: grid; grid-template-columns: 4fr 3fr 3fr; gap: 3px; margin-top: 8px; font-size: 12px; color: var(--soft); }
-#sumi-ridge .legend p { margin: 0; line-height: 1.45; }
-#sumi-ridge .legend p b { display: block; font-weight: 400; }
-#sumi-ridge .legend p.on { color: var(--ink); }
-#sumi-ridge .how { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; margin-top: 14px; }
-#sumi-ridge .how details { flex: none; }
-#sumi-ridge .nudge { margin: 0; color: var(--soft); font-size: 13px; line-height: 1.5; }
-#sumi-ridge .nudge b { font-weight: 400; color: var(--ink); }
-#sumi-ridge .how-lines { margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid var(--hair); list-style: none; font-size: 13px; color: var(--soft); line-height: 1.8; }
-#sumi-ridge .foot { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+#sumi-ridge .cap { font: 500 10px var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--soft); transition: color .15s; }
+/* the stats row above the chart: today, this week, streak, average, each with a small chart */
+#sumi-ridge .glance { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 24px; margin-top: 30px; text-align: left; }
+#sumi-ridge .glance > div + div { padding-left: 20px; border-left: 1px solid var(--hair); }
+#sumi-ridge .glance b { display: block; margin: 8px 0 4px; font: 400 26px/1.1 var(--jp); color: var(--ink); font-variant-numeric: tabular-nums; }
+#sumi-ridge .glance b small { margin-left: 5px; font: 400 13px var(--ui); color: var(--soft); }
+#sumi-ridge .glance p { margin: 0; min-height: 3em; font-size: 12px; line-height: 1.5; color: var(--soft); }
+#sumi-ridge .glance p em { font-style: normal; color: var(--ink); }
+#sumi-ridge .glance .act { cursor: pointer; border-radius: 6px; outline-offset: 4px; }
+#sumi-ridge .glance .act:hover .cap { color: var(--ink); }
+#sumi-ridge .glance .act:focus-visible { outline: 1px solid var(--acc); }
+#sumi-ridge .glance .g { display: block; width: 100%; max-width: 150px; height: 28px; margin: 4px 0 8px; overflow: visible; }
+#sumi-ridge .glance .g-hit { fill: transparent; cursor: pointer; }
+#sumi-ridge .glance .g-base { fill: var(--hair); }
+#sumi-ridge .glance .g-ink { fill: var(--ink); opacity: .85; }
+#sumi-ridge .glance .g-acc { fill: var(--acc); }
+#sumi-ridge .glance .g-wait { fill: none; stroke: var(--acc); }
+#sumi-ridge .glance .g-ghost { fill: var(--hair); }
+#sumi-ridge .glance .g-old { fill: var(--soft); opacity: .35; }
+#sumi-ridge .glance .g-miss { fill: none; stroke: var(--hair); }
+#sumi-ridge .glance .g-tick { stroke: var(--soft); stroke-width: 1; }
+#sumi-ridge .glance .g-lab { font: 8px var(--ui); fill: var(--soft); letter-spacing: .06em; }
+#sumi-ridge .glance .g-line { fill: none; stroke: var(--ink); stroke-width: 1.2; opacity: .85; stroke-linejoin: round; }
+#sumi-ridge .glance .g-area { fill: var(--ink); opacity: .07; }
+#sumi-ridge .glance .g-avg { stroke: var(--acc); stroke-width: 1; stroke-dasharray: 3 3; }
+/* one controls row under the chart */
+#sumi-ridge .ctrl { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+#sumi-ridge .grow { flex: 1; }
+/* the momentum section: a dial, four numbers and a nudge. Hide/Show folds it away */
+#sumi-ridge .msec { margin-top: 26px; border-top: 1px solid var(--hair); padding-top: 14px; text-align: left; }
+#sumi-ridge .mhead { display: flex; align-items: center; gap: 12px; }
+#sumi-ridge .mhead .sum { font-size: 13px; color: var(--soft); }
+#sumi-ridge .mhead .sum b { font: 400 17px var(--jp); color: var(--ink); margin-right: 4px; }
+#sumi-ridge .qbtn { width: 26px; height: 26px; padding: 0; border: 1px solid var(--rule); border-radius: 50%; background: none;
+  color: var(--soft); font: 500 12px var(--ui); cursor: pointer; transition: color .15s, border-color .15s; }
+#sumi-ridge .qbtn:hover { color: var(--ink); border-color: var(--soft); }
+#sumi-ridge .qbtn[aria-pressed="true"] { border-color: var(--acc); color: var(--ink); }
+#sumi-ridge .mbody { margin-top: 16px; }
+#sumi-ridge .msec.closed :is(.mbody, .qbtn) { display: none; }
+#sumi-ridge .rules { display: flex; gap: 18px; margin: 0 0 14px; padding: 0; list-style: none; font-size: 12px; color: var(--soft); }
+#sumi-ridge .rules[hidden] { display: none; }
+#sumi-ridge .mnudge { margin: 14px 0 0; font-size: 13px; line-height: 1.5; color: var(--soft); }
+#sumi-ridge .mnudge b { color: var(--ink); font-weight: 400; }
+#sumi-ridge .optA { display: grid; grid-template-columns: 190px 1fr; gap: 28px; align-items: center; }
+#sumi-ridge .dial { width: 190px; height: 112px; overflow: visible; cursor: pointer; outline-offset: 4px; }
+#sumi-ridge .dial:focus-visible { outline: 1px solid var(--acc); }
+#sumi-ridge .dial .track { fill: none; stroke: var(--hair); stroke-width: 7; }
+#sumi-ridge .dial .fill { fill: none; stroke: var(--ink); stroke-width: 7; }
+#sumi-ridge .dial .cut { stroke: var(--page); stroke-width: 3; }
+#sumi-ridge .dial .nx { stroke: var(--acc); stroke-width: 2; }
+#sumi-ridge .dial .ms { fill: var(--page); stroke: var(--soft); stroke-width: 1.5; }
+#sumi-ridge .dial .n { font: 400 38px var(--jp); fill: var(--ink); }
+#sumi-ridge .dial .z { font: 400 14px var(--jp); fill: var(--soft); }
+#sumi-ridge .dial .ends { font: 400 10px var(--ui); fill: var(--soft); }
+#sumi-ridge .rows { display: grid; grid-template-columns: auto 1fr; gap: 9px 18px; font-size: 13px; color: var(--soft); align-items: baseline; }
+#sumi-ridge .rows b { font: 400 18px var(--jp); color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
+#sumi-ridge .rows i { font-style: normal; color: var(--acc); }
 #sumi-ridge .brush { fill: var(--ink); }
 #sumi-ridge .keep { fill: none; stroke: var(--ink); stroke-opacity: .7; stroke-width: 1.3; stroke-dasharray: 1 4; stroke-linecap: round; }
 #sumi-ridge .miss { fill: var(--page); stroke: var(--soft); stroke-width: 1.2; }
@@ -213,9 +224,6 @@ html[data-sumi="decks"] .rh-view-deckbrowser { display: none; }
 #sumi-ridge .halo { fill: var(--acc); fill-opacity: .16; }
 #sumi-ridge .hdot { fill: var(--page); stroke: var(--ink); stroke-width: 1.5; }
 #sumi-ridge svg text.big { font-size: 13px; fill: var(--ink); }
-#sumi-ridge .stats { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 16px 0 0; padding: 14px 0 0; border-top: 1px solid var(--hair);
-  color: var(--soft); font-variant-numeric: tabular-nums; }
-#sumi-ridge .stats b { font-weight: 400; color: var(--ink); font-size: 15px; margin-right: 6px; }
 @media (prefers-reduced-motion: no-preference) {
   #sumi-ridge .fade { opacity: 0; animation: sumi-show .6s .8s ease-out forwards; }
   @keyframes sumi-show { to { opacity: 1; } }

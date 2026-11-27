@@ -3,6 +3,7 @@ CSS, a data-sumi key on <html> so the stylesheet knows which screen it is on, th
 and its stats view (drawn in the deck list's own page). Everything here reads the collection; nothing writes to it."""
 import json
 
+import aqt
 from aqt import gui_hooks, mw
 
 from . import ridge
@@ -91,9 +92,18 @@ def _full():
     return data
 
 
+BROWSE = {"today": "rated:1", "again": "rated:1:1"}  # today's reviews, and the ones you got wrong
+
+
 def on_js(handled, msg, ctx):
     # sumi:stats:full opens the view; sumi:stats:<i> is its deck picker (-1 = all decks, else an index into _seen)
-    if not msg.startswith("sumi:stats:") or type(ctx).__name__ != "DeckBrowser":
+    # sumi:browse:today / :again opens the Browse window on today's cards (read only)
+    if type(ctx).__name__ != "DeckBrowser":
+        return handled
+    if msg.startswith("sumi:browse:") and msg[12:] in BROWSE:
+        aqt.dialogs.open("Browser", mw).search_for(BROWSE[msg[12:]])
+        return True, None
+    if not msg.startswith("sumi:stats:"):
         return handled
     try:
         arg = msg.rsplit(":", 1)[1]
