@@ -4,7 +4,7 @@ from aqt import gui_hooks, mw
 
 ADDON = mw.addonManager.addonFromModule(__name__)
 CSS = f"/_addons/{ADDON}/theme/sumi.css"
-mw.addonManager.setWebExports(__name__, r"theme/.*\.(css|svg)")
+mw.addonManager.setWebExports(__name__, r"theme/.*\.(css|svg|woff2)")
 
 # context class -> screen key the CSS uses
 SCREENS = {
