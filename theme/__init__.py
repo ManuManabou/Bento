@@ -54,7 +54,7 @@ def _history(dids=None):
 
 
 def on_decks(_browser, content):
-    # the chart goes under the deck list; the CSS hides the heatmap grid it replaces
+    # the chart goes under the deck list
     try:
         data = _json(_history())
     except Exception as e:  # a bad query must never take the deck list down with it

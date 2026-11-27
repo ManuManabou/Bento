@@ -1,4 +1,4 @@
-"""sync.py on a fake addons21 folder: settings kept, heatmap patched, package has no junk."""
+"""sync.py on a fake addons21 folder: settings kept."""
 import json
 import os
 import sys
@@ -8,8 +8,6 @@ import zipfile
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import sync  # noqa: E402
-
-PLATFORM = 'name_components = __name__.split(".")\r\n\r\nMODULE_ADDON = name_components[0]\r\nMODULE_LIBADDON = name_components[1]\r\n'
 
 
 class SyncTest(unittest.TestCase):
@@ -42,19 +40,6 @@ class SyncTest(unittest.TestCase):
         sync.keep_settings(src, dst)
         with open(os.path.join(dst, "config.json"), encoding="utf-8") as f:
             self.assertEqual(f.read(), '{"x": 1}')
-
-    def test_heatmap_patch_keeps_crlf(self):
-        path = self.write("h/libaddon/platform.py", PLATFORM)
-        sync.patch(os.path.join(self.src, "h"), *sync.PATCHES["heatmap"])
-        with open(path, encoding="utf-8", newline="") as f:
-            text = f.read()
-        self.assertIn('addonFromModule(__name__.rsplit(".", 2)[0])\r\n', text)
-        self.assertNotIn("name_components[0]", text)
-
-    def test_heatmap_patch_fails_loudly_when_code_changed(self):
-        self.write("h/libaddon/platform.py", "MODULE_ADDON = 'something else'\n")
-        with self.assertRaises(SystemExit):
-            sync.patch(os.path.join(self.src, "h"), *sync.PATCHES["heatmap"])
 
 
 if __name__ == "__main__":
