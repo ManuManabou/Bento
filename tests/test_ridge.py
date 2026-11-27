@@ -1,4 +1,4 @@
-"""The ink ridge's numbers against a tiny in-memory revlog."""
+"""The deck list chart and All stats numbers against a tiny in-memory collection."""
 import os
 import sqlite3
 import sys
@@ -14,9 +14,10 @@ class DB:
     def __init__(self, revs, due=()):
         self.c = sqlite3.connect(":memory:")
         self.c.execute("create table revlog (id, cid, ease, type, time)")
-        self.c.execute("create table cards (due, queue)")
+        self.c.execute("create table cards (id integer primary key, did default 1, odid default 0, due, queue, "
+                       "type default 2, ivl default 1)")
         self.c.executemany("insert into revlog values (?,?,?,?,?)", revs)
-        self.c.executemany("insert into cards values (?,?)", due)
+        self.c.executemany("insert into cards (due, queue) values (?,?)", due)
 
     def all(self, sql, *args):
         return self.c.execute(sql, args).fetchall()
@@ -47,14 +48,46 @@ class History(unittest.TestCase):
         self.assertEqual((h["current"], h["longest"]), (2, 2))
 
     def test_due_forecast(self):
-        due = [(501, 2), (501, 2), (503, 3), (500, 2), (515, 2), (502, 1)]  # today, too late, learning-queue 1 left out
+        due = [(501, 2), (501, 2), (503, 3), (500, 2), (498, 2), (531, 2),  # today, overdue, too late
+               (CUT - 60, 1), (CUT + 60, 1)]  # learning: due before today ends counts as waiting, after doesn't
         h = ridge.history(DB([]), CUT, 500)
         self.assertEqual(h["due"], [0] * ridge.AHEAD)
+        self.assertEqual(h["due_today"], 0)
         h = ridge.history(DB([], due), CUT, 500)
         self.assertEqual(h["due"][:3], [2, 0, 1])
         self.assertEqual(sum(h["due"]), 3)
+        self.assertEqual(h["due_today"], 3)
         self.assertEqual((h["avg"], h["pct"], h["current"]), (0, 0, 0))
 
+
+class Decks(unittest.TestCase):
+    def setUp(self):
+        self.db = DB([rev(0, 1, cid=1), rev(0, 2, cid=2, ease=1), rev(100, 1, cid=2), rev(400, 1, cid=1)],
+                     [(501, 2), (501, 2), (700, 2)])
+        self.db.c.execute("update cards set did = 2 where id = 2")
+        self.db.c.execute("update cards set did = 9, odid = 2 where id = 3")  # in a filtered deck, home deck 2
+        self.db.c.execute("update cards set type = 0 where id = 3")
+
+    def test_history_for_some_decks(self):
+        h = ridge.history(self.db, CUT, 500, [2])
+        self.assertEqual(h["days"][-1], [1, 0, 30, 1])
+        self.assertEqual(h["due"][0], 1)
+        self.assertEqual(ridge.history(self.db, CUT, 500, [])["days"][-1], [0, 0, 0, 0])
+
+    def test_deck_rows_by_range(self):
+        rows = ridge.decks(self.db, CUT, 500, [("A", [1]), ("B", [2]), ("Empty", [5])])
+        self.assertEqual([r[0] for r in rows], ["A", "B"])  # nothing in a year and nothing due: left out
+        a, b = rows[0][1], rows[1][1]
+        self.assertEqual((a[90], a[365]), ([1, 0, 30], [1, 0, 30]))  # the 400-day-old review is past every range
+        self.assertEqual((b[90], b[182]), ([1, 1, 30], [2, 1, 60]))
+        self.assertEqual((rows[0][2], rows[1][2]), (1, 1))
+
+    def test_extras(self):
+        x = ridge.extras(self.db, CUT)
+        self.assertEqual(sum(x["hours"]), 3)
+        self.assertEqual(len(x["hours"]), 24)
+        self.assertEqual(dict(x["cards"]), {"Mature": 0, "Young": 2, "Learning": 0, "New": 1})
+        self.assertEqual(dict(ridge.extras(self.db, CUT, [1])["cards"])["Young"], 1)
 
 if __name__ == "__main__":
     unittest.main()
