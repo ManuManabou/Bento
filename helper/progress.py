@@ -73,5 +73,5 @@ def gram_where(deck) -> str:
         return ""
     name, exists = deck
     name = html.escape(name.replace("::", " › "))
-    link = f"<a onclick=\"pycmd('ah:open:grammar')\">{name}</a>" if exists else name
+    link = f"<a href=\"#\" onclick=\"pycmd('ah:open:grammar');return false\">{name}</a>" if exists else name
     return f" · in {link} subdeck"
