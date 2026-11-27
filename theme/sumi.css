@@ -1,5 +1,8 @@
 /* Sumi: Shoji ink on Anki. Warm off-white ink, one vermilion accent, hairline ledger rules,
    outlined buttons with line icons, a vertical label down the left edge, faint paper grain. */
+/* bundled fonts (SIL Open Font Licence, see fonts/OFL-*.txt) */
+@font-face { font-family: "Murecho"; src: url("fonts/Murecho.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Zen Old Mincho"; src: url("fonts/ZenOldMincho.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 html[data-sumi] {
   color-scheme: dark;
   --bg: #0f0f11; --page: #141416; --ink: #efece4; --soft: #a8a59d;
