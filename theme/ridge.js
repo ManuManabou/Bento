@@ -304,7 +304,7 @@ window.sumiRidge = (root, data) => {
     const t = days.length - 1, off = N - range, done = days[t].r > 0, p = done ? t : t - 1;  // p: the last day that's settled
     // past momentum, then where you'll be if you keep going
     const m = list.map((_, i) => i <= p ? MOM[off + i] : null);
-    for (let i = p + 1; i < list.length; i++) m[i] = step1(m[i - 1], i === t ? Math.round(AVG) : list[i].r);
+    for (let i = p + 1; i < list.length; i++) m[i] = step1(m[i - 1], i === t || !list[i].r ? Math.round(AVG) : list[i].r);  // nothing due: assume a usual day
 
     [["heat", heatView], ["mom", momentumView]].forEach(([k, view]) => {
       const box = q(".chart." + k), svg = box.querySelector("svg");
@@ -324,7 +324,7 @@ window.sumiRidge = (root, data) => {
     q(".rows").innerHTML = row(next, "—", done ? "tomorrow, if you study" : "if you study today")
       + row(miss, "○", done ? "if you miss a day" : "if you skip today")
       + row(Math.round(shown[bi]), "★", `your best, ${list[bi].d.getDate()} ${mon(list[bi].d)}`)
-      + row(Math.abs(wk), wk >= 0 ? "↑" : "↓", wk > 0 ? "up on last week" : wk < 0 ? "down on last week" : "same as last week");
+      + row(Math.abs(wk), wk > 0 ? "↑" : wk < 0 ? "↓" : "=", wk > 0 ? "up on last week" : wk < 0 ? "down on last week" : "same as last week");
     const waiting = data.due_today, d1 = DUE[0].r, d2 = DUE[1].r;
     q(".mnudge").innerHTML = done
       ? (d1 ? `<b>Today's done.</b> ${plural(d1, "review is", "reviews are")} due tomorrow. Skip it and they roll into ${weekday(DUE[1].d)}`
