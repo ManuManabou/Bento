@@ -111,8 +111,9 @@ def add(d):
 
 
 # --- New card (feature 2) ---
-def new_done(word, error=None):
-    mw.reviewer.web.eval(f"window.ahNewDone && ahNewDone({json.dumps({'word': word, 'ok': not error, 'error': error})})")
+def new_done(word, error=None, deck=None):
+    r = {"word": word, "ok": not error, "error": error, "deck": deck and deck.replace("::", " › ")}
+    mw.reviewer.web.eval(f"window.ahNewDone && ahNewDone({json.dumps(r)})")
 
 
 def make_new(d, kind=None):
@@ -134,12 +135,18 @@ def make_new(d, kind=None):
     note.tags = ["anki-helper"]
     did, conf = card.odid or card.did, cfg()  # odid is set while the card sits in a filtered deck
     CollectionOp(parent=mw, op=lambda col: add_new(col, note, did, kind, conf)).success(
-        lambda _: new_done(key)).failure(lambda e: new_done(key, str(e))).run_in_background()
+        lambda _: new_done(key, deck=mw.col.decks.name(note.cards()[0].did))).failure(lambda e: new_done(key, str(e))).run_in_background()
 
 
 def on_message(handled, message, context):
     if message.startswith("ah:cfg:") and isinstance(context, Overview):  # deck-screen settings
         set_cfg(json.loads(message[len("ah:cfg:"):]))
+        return (True, None)
+    if message == "ah:open:grammar" and isinstance(context, Overview):  # the "in Grammar subdeck" link
+        did = gram_deck_id(mw.col)
+        if did:
+            mw.col.decks.select(did)
+            mw.moveToState("overview")
         return (True, None)
     if not message.startswith("ah:") or not isinstance(context, Reviewer):
         return handled
@@ -185,11 +192,21 @@ def stats(col):  # read-only, runs in a QueryOp
     }
 
 
+def gram_deck_id(col):
+    """The Grammar subdeck for the deck on screen, if it exists and isn't the deck on screen."""
+    cur = col.decks.current()
+    name = decks.target(cur["name"], "grammar", cfg())
+    did = name and col.decks.id_for_name(name)
+    return did if did and did != cur["id"] else None
+
+
 def on_overview(overview, content):
     content.table += '<div id="ah-stats"></div>'
+    name = decks.target(mw.col.decks.current()["name"], "grammar", cfg())
+    where = name and (name.split("::", 1)[1], bool(gram_deck_id(mw.col)))
 
     def done(res):
-        page = progress.panel_html(dict(res, cfg=cfg()))
+        page = progress.panel_html(dict(res, cfg=cfg(), gram_deck=where))
         overview.web.eval(f"(d => d && (d.innerHTML = {json.dumps(page)}))(document.getElementById('ah-stats'))")
 
     QueryOp(parent=mw, op=stats, success=done).failure(lambda e: None).run_in_background()
