@@ -17,15 +17,6 @@ from modlist import MODS  # noqa: E402
 SKIP = shutil.ignore_patterns("__pycache__", "*.pyc", "meta.json")
 NOT_IN_PACKAGE = {"__pycache__", "meta.json", "load_log.txt"}
 
-# Review Heatmap reads its folder name from the first part of __name__. Ask Anki instead,
-# so it works inside the bundle too (same answer when installed on its own).
-PATCHES = {
-    "heatmap": ("libaddon/platform.py",
-                'MODULE_ADDON = name_components[0]\nMODULE_LIBADDON = name_components[1]',
-                'MODULE_ADDON = mw.addonManager.addonFromModule(__name__.rsplit(".", 2)[0])\n'
-                'MODULE_LIBADDON = __name__.rsplit(".", 2)[1]'),
-}
-
 
 def keep_settings(src, dst):
     """Put the user's current settings (meta.json "config") into the copy's config.json."""
@@ -46,19 +37,6 @@ def keep_settings(src, dst):
         json.dump(conf, f, indent=2, ensure_ascii=False)
 
 
-def patch(dst, rel, old, new):
-    path = os.path.join(dst, rel)
-    with open(path, encoding="utf-8", newline="") as f:
-        text = f.read()
-    crlf = "\r\n" in text
-    text = text.replace("\r\n", "\n")
-    if old not in text:
-        raise SystemExit(f"Patch target not found in {rel}: the add-on changed, check it by hand.")
-    text = text.replace(old, new)
-    with open(path, "w", encoding="utf-8", newline="\r\n" if crlf else "\n") as f:
-        f.write(text)
-
-
 def sync(src_root):
     mods = os.path.join(BUNDLE, "mods")
     os.makedirs(mods, exist_ok=True)
@@ -71,8 +49,6 @@ def sync(src_root):
         shutil.rmtree(dst, ignore_errors=True)
         shutil.copytree(src, dst, ignore=SKIP)
         keep_settings(src, dst)
-        if key in PATCHES:
-            patch(dst, *PATCHES[key])
         print(f"ok   {name}")
 
 
