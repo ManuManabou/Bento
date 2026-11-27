@@ -50,10 +50,7 @@ addEventListener("resize", () => boxes.forEach(b => b.reshow && b.reshow()));
 
 // ---------------- the deck list chart ----------------
 const x0 = 52, x1 = 566, rx = x1 + 26, TOP = 34, BASE = 160, H = 184;
-const ZONES = [["Slipping", 0, 40], ["Steady", 40, 70], ["Strong", 70, 100]];
-const SAY = { Strong: "You're on top of your reviews", Steady: "Keeping up, a few cards waiting", Slipping: "Cards are piling up" };
 const zone = v => v >= 70 ? "Strong" : v >= 40 ? "Steady" : "Slipping";
-const LETTER = "SMTWTFS";
 const dur = s => s < 60 ? `${Math.round(s)}s` : time(s);  // 4s, 12 min, 3.5 h
 const ICON = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
   stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -65,6 +62,63 @@ const curve = P => P.reduce((d, c, i) => {
   const a = P[i - 2] || P[i - 1], b = P[i - 1], e = P[i + 1] || c;
   return d + `C${b[0] + (c[0] - a[0]) / 6} ${b[1] + (c[1] - a[1]) / 6} ${c[0] - (e[0] - b[0]) / 6} ${c[1] - (e[1] - b[1]) / 6} ${c[0]} ${c[1]}`;
 }, "");
+
+// ---- the four small charts in the stats row, all 150 x 28. data-tip is the hover readout, data-day jumps the heatmap ----
+const GW = 150, GH = 28, short = d => d.toLocaleDateString("en-NZ", { weekday: "short", day: "numeric", month: "short" });
+const mini = (body, label) => `<svg class="g" viewBox="0 0 ${GW} ${GH}" role="img" aria-label="${label}">${body}</svg>`;
+const tipOf = (x, more = "") => esc(`${short(x.d)} · ${x.r ? plural(x.r, "card", "cards") : "no reviews"}${more}`);
+// today: one bar, ink for right and red for wrong, a tick at your average. Click a part to browse those cards
+function gToday(x, avg) {
+  const top = Math.max(x.r, avg, 1) * 1.15, X = v => GW * v / top, ok = x.r - x.again;
+  return mini(`<rect x="0" y="11" width="${GW}" height="6" rx="1" class="g-base"/>
+    <rect x="0" y="9" width="${X(ok)}" height="10" class="g-hit" data-browse="today" data-tip="${plural(ok, "right", "right")} · click to see today's cards"/>
+    <rect x="0" y="11" width="${X(ok)}" height="6" rx="1" class="g-ink" pointer-events="none"/>
+    ${x.again ? `<rect x="${X(ok)}" y="9" width="${X(x.again)}" height="10" class="g-hit" data-browse="again" data-tip="${plural(x.again, "wrong", "wrong")} · click to see them"/>
+    <rect x="${X(ok) + 1}" y="11" width="${Math.max(0, X(x.again) - 1)}" height="6" rx="1" class="g-acc" pointer-events="none"/>` : ""}
+    <line x1="${X(avg)}" x2="${X(avg)}" y1="6" y2="22" class="g-tick"/>
+    <text x="${X(avg)}" y="${GH}" class="g-lab" text-anchor="middle">avg</text>`, "Today's cards, right and wrong, against your average");
+}
+// this week: seven bars, last week as faint ghosts behind
+function gWeek(wk, prev, at) {
+  const top = Math.max(1, ...wk.map(x => x.r), ...prev.map(x => x.r)), bw = 14, gap = (GW - 7 * bw) / 6;
+  const h = v => Math.max(v ? 2 : 0, (GH - 2) * v / top);
+  return mini(wk.map((x, i) => { const X = i * (bw + gap);
+    return `<rect x="${X}" y="${GH - h(prev[i].r)}" width="${bw}" height="${h(prev[i].r)}" class="g-ghost"/>
+      <rect x="${X + 3}" y="${GH - h(x.r)}" width="${bw - 6}" height="${h(x.r)}" class="${i === 6 ? "g-acc" : "g-ink"}"/>
+      <rect x="${X - gap / 2}" y="0" width="${bw + gap}" height="${GH}" class="g-hit" data-day="${at + i}" data-tip="${tipOf(x, ` (last week ${num(prev[i].r)})`)}"/>`; }).join(""),
+    "Cards each day this week, with last week behind");
+}
+// streak: the last 14 days as squares, the current run in ink, today in red
+function gStreak(days, at, run) {
+  const s = 8, gap = (GW - 14 * s) / 13;
+  return mini(days.map((x, i) => `<rect x="${i * (s + gap)}" y="${(GH - s) / 2}" width="${s}" height="${s}" rx="1.5"
+    class="${x.today ? (x.r ? "g-acc" : "g-wait") : !x.r ? "g-miss" : run(at + i) ? "g-ink" : "g-old"}"/>
+    <rect x="${i * (s + gap) - gap / 2}" y="0" width="${s + gap}" height="${GH}" class="g-hit" data-day="${at + i}" data-tip="${tipOf(x)}"/>`).join(""),
+    "The last 14 days, studied or missed");
+}
+// average: the last 30 days as a thin line, your average dashed
+function gAvg(days, at, avg) {
+  const top = Math.max(1, avg, ...days.map(x => x.r)) * 1.1, X = i => GW * i / 29, Y = v => GH - 2 - (GH - 4) * v / top;
+  const sm = days.map((_, i) => mean(days.slice(Math.max(0, i - 1), i + 2).map(x => x.r)));  // a 3-day mean, so it isn't jittery
+  const pts = sm.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(" ");
+  return mini(`<polygon points="0,${GH} ${pts} ${GW},${GH}" class="g-area"/><polyline points="${pts}" class="g-line"/>
+    <line x1="0" x2="${GW}" y1="${Y(avg)}" y2="${Y(avg)}" class="g-avg"/>
+    ${days.map((x, i) => `<rect x="${X(i) - GW / 58}" y="0" width="${GW / 29}" height="${GH}" class="g-hit" data-day="${at + i}" data-tip="${tipOf(x)}"/>`).join("")}`,
+    "Cards each day for the last 30 days, with your average");
+}
+
+// the momentum dial: a half circle, 0 on the left, 100 on the right
+function dial(now, next, miss, z) {
+  const cx = 95, cy = 92, r = 78, pt = v => { const a = Math.PI * (1 - v / 100); return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
+  const arc = v => { const [x, y] = pt(v); return `M${cx - r} ${cy}A${r} ${r} 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`; };
+  const tick = (v, cls, k = 7) => { const a = Math.PI * (1 - v / 100), c = Math.cos(a), s = Math.sin(a);
+    return `<line class="${cls}" x1="${cx + (r - k) * c}" y1="${cy - (r - k) * s}" x2="${cx + (r + k) * c}" y2="${cy - (r + k) * s}"/>`; };
+  const [mx, my] = pt(miss);
+  return `<path class="track" d="${arc(100)}"/>${now ? `<path class="fill" d="${arc(now)}"/>` : ""}
+    ${tick(40, "cut")}${tick(70, "cut")}${tick(next, "nx", 9)}<circle class="ms" cx="${mx}" cy="${my}" r="4"/>
+    <text class="n" x="${cx}" y="${cy - 8}" text-anchor="middle">${now}</text><text class="z" x="${cx}" y="${cy + 12}" text-anchor="middle">${z}</text>
+    <text class="ends" x="${cx - r}" y="${cy + 14}" text-anchor="middle">0</text><text class="ends" x="${cx + r}" y="${cy + 14}" text-anchor="middle">100</text>`;
+}
 
 window.sumiRidge = (root, data) => {
   const { days: DAYS, due: DUE } = unpack(data), N = DAYS.length;
@@ -141,8 +195,9 @@ window.sumiRidge = (root, data) => {
         el(svg, "text", { x: cx - cell / 2 + 2, y: gy + 7 * cell + 16 }).textContent = mon(x.d);
       if (i > t) return el(svg, "circle", { cx, cy, r: size(x.r / topDue) * .8, class: "duering" });
       if (!x.r) return el(svg, "circle", { cx, cy, r: Math.max(1.6, cell * .1), class: "miss" });
-      const v = x.r / top;
-      el(svg, "circle", { cx, cy, r: size(v), class: "dot" + (i === t ? " today" : ""), "fill-opacity": (.28 + .72 * Math.sqrt(v)).toFixed(2) });
+      const v = x.r / top, age = 1 - i / t;  // fading ink: older days are paler
+      el(svg, "circle", { cx, cy, r: size(v), class: "dot" + (i === t ? " today" : ""),
+        "fill-opacity": ((.28 + .72 * Math.sqrt(v)) * (1 - .82 * age ** 1.2)).toFixed(2) });
     });
 
     // the range rail doubles as the key: each figure sits beside a drop of its own size
@@ -168,25 +223,46 @@ window.sumiRidge = (root, data) => {
       keys: { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 } };
   }
 
-  const today = DAYS[N - 1], wk = DAYS.slice(-7), all = data.total || [sum(DAYS, "r"), sum(DAYS, "secs")];
-  const fig = (label, r, s) => `<div><span>${label}</span><b>${r ? `${plural(r, "card", "cards")} · ${dur(s)}` : "Nothing yet"}</b></div>`;
-  root.innerHTML = `<div class="top"><div class="figs">${fig("Today", today.r, today.secs)}${fig("This week", sum(wk, "r"), sum(wk, "secs"))}${fig("All time", all[0], all[1])}</div>
-      <div class="week"><div aria-label="The last seven days"></div><em></em></div></div>
-    <nav class="range views" aria-label="Chart">${[["heat", "Days"], ["mom", "Momentum"]].map(([v, t]) =>
-      `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav>
+  // the stats row: today, this week, streak, average. These don't change with the range
+  function glance() {
+    const x = DAYS[N - 1], wk = DAYS.slice(-7), prev = DAYS.slice(-14, -7), wr = sum(wk, "r"), pr = sum(prev, "r");
+    const studied = DAYS.filter(x => x.r), avg = Math.round(mean(studied.map(x => x.r)));
+    const ch = pr ? Math.round(100 * (wr - pr) / pr) : 0, cur = data.current, best = data.longest;
+    // the current run: back from today (or yesterday, if today isn't done yet) to the last day off
+    let e = x.r ? N - 1 : N - 2, s = e; while (s >= 0 && DAYS[s].r) s--;
+    const run = i => i > s && i <= e;
+    const cell = (cap, n, unit, chart, sub, act = "") =>
+      `<div${act}><span class="cap">${cap}</span><b>${num(n)}<small>${unit}</small></b>${chart}<p>${sub}</p></div>`;
+    return cell("Today", x.r, x.r === 1 ? "card" : "cards", gToday(x, avg),
+        x.r ? `${dur(x.secs)} · ${pct(x.r - x.again, x.r)}% right` : data.due_today ? `${plural(data.due_today, "card", "cards")} waiting` : "Nothing due",
+        x.r ? ` class="act" data-browse="today" role="button" tabindex="0" aria-label="See today's cards in Browse"` : "")
+      + cell("This week", wr, wr === 1 ? "card" : "cards", gWeek(wk, prev, N - 7),
+        !wr ? "Nothing yet this week" : `${dur(sum(wk, "secs"))}${pr ? ` · <em>${ch >= 0 ? "up" : "down"} ${Math.abs(ch)}%</em> on last` : ""}`)
+      + cell("Streak", cur, cur === 1 ? "day" : "days", gStreak(DAYS.slice(-14), N - 14, run),
+        !cur ? "Study today to start one" : cur >= best ? "Your longest yet" : `longest ${best} · ${best - cur + 1} to beat it`)
+      + cell("Average", avg, "a day", gAvg(DAYS.slice(-30), N - 30, avg), `studied ${pct(studied.length, N - DAYS.findIndex(x => x.r))}% of days`,
+        ` class="act" data-stats role="button" tabindex="0" aria-label="Open All stats"`);
+  }
+  root.innerHTML = `<div class="glance">${glance()}</div>
     <div class="chart heat"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Cards studied each day, one ink drop per day. Use the arrow keys to move between days."></svg></div>
     <div class="chart mom"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Your study momentum each day. Use the left and right arrow keys to read each day."></svg></div>
-    <div class="head"><div class="score"><b></b><strong></strong></div><span class="delta"></span></div>
-    <div class="meter" aria-hidden="true"></div>
-    <div class="legend"></div>
-    <div class="how"><p class="nudge"></p><details><summary class="btn">How it works</summary></details></div>
-    <ul class="how-lines" hidden><li>Every study day builds it, and bigger days build it faster.</li>
-      <li>A missed day takes a quarter off.</li><li>A few good days win it back.</li></ul>
-    <div class="stats"></div>
-    <div class="foot">${rangeNav()}<button class="btn" data-stats>All stats ${CHEVRON}</button></div>`;
+    <div class="ctrl"><nav class="range views" aria-label="Chart">${[["heat", "Days"], ["mom", "Momentum"]].map(([v, t]) =>
+      `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav><span class="grow"></span>
+      ${rangeNav()}<button class="btn" data-stats>All stats ${CHEVRON}</button></div>
+    <section class="msec"><div class="mhead"><span class="cap">Momentum</span><span class="sum"></span><span class="grow"></span>
+      <button class="qbtn" data-q aria-pressed="false" aria-label="How momentum works" title="How it works">?</button>
+      <button class="btn" data-m aria-expanded="true">Hide</button></div>
+      <div class="mbody"><ul class="rules" hidden><li>Every study day builds it.</li><li>Bigger days build it faster.</li>
+        <li>A missed day takes a quarter off.</li></ul>
+        <div class="optA"><svg class="dial" viewBox="0 0 190 112" role="button" tabindex="0" aria-label="Show the momentum chart"></svg>
+          <div class="rows"></div></div><p class="mnudge"></p></div></section>`;
   const q = s => root.querySelector(s);
+  const msec = q(".msec");
+  const openSec = open => { msec.classList.toggle("closed", !open); q("[data-m]").textContent = open ? "Hide" : "Show";
+    q("[data-m]").setAttribute("aria-expanded", open); };
+  openSec(store.get("momsec", true));
   // one chart slot: the Days / Momentum toggle picks which one shows
   function showView(fade) {
     root.querySelectorAll("[data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === view));
@@ -218,6 +294,7 @@ window.sumiRidge = (root, data) => {
     svg.onkeydown = e => { const d = v.keys[e.key], k = d !== undefined ? sel + d : { Home: 0, End: start }[e.key];
       if (k !== undefined) { e.preventDefault(); show(k); } };
     box.reshow = () => show(sel);
+    box.show = show;
     show(start);
   }
 
@@ -237,56 +314,51 @@ window.sumiRidge = (root, data) => {
       if (!first && motion) svg.animate([{ opacity: .2 }, { opacity: 1 }], { duration: 280, easing: "ease-out" });  // a new range fades in
     });
 
-    // the headline, the meter, a nudge and the last seven days
+    // the momentum section: the dial, four numbers and a nudge
     const now = Math.round(m[p]), wk = now - Math.round(MOM[off + p - 7]), streak = data.current;
-    q(".score b").innerHTML = `${now}<small>/ 100</small>`;
-    q(".score strong").textContent = zone(now);
-    q(".delta").textContent = wk > 0 ? `momentum, up ${wk} on last week` : wk < 0 ? `momentum, down ${-wk} on last week` : "momentum, same as last week";
     const next = Math.round(done ? m[t + 1] : m[t]), miss = Math.round(step1(m[p], 0));
-    // meter labels: a label is about 13% wide, so marks closer than 16 share one label
-    const labels = (next, miss) => {
-      const a = `${done ? "tomorrow" : "study today"} <em>${next}</em>`, b = `${done ? "miss a day" : "skip today"} <em>${miss}</em>`;
-      const zero = miss < 14 ? "" : `<b style="left:0">0</b>`;
-      if (Math.abs(next - miss) < 16) return zero + (miss < 50 ? `<b style="left:${Math.max(miss, 3)}%">${b} · ${a}</b>`
-        : `<b class="left" style="left:${Math.min(Math.max(next, miss), 94)}%">${b} · ${a}</b>`);
-      return zero + `<b class="${next > 85 ? "left" : ""}" style="left:${next}%">${a}</b>` + (miss < 14
-        ? `<b style="left:calc(${miss}% + 6px)">${b}</b>` : `<b class="left" style="left:calc(${miss}% - 6px)">${b}</b>`);
-    };
-    q(".meter").innerHTML = `<i style="width:${now}%"></i>
-      ${ZONES.map(([, a, b], k) => `<u style="left:${a}%;width:calc(${b - a}% - ${k < 2 ? 3 : 0}px)"></u>`).join("")}
-      ${[40, 70].map(v => `<s class="cut" style="left:${v}%"></s>`).join("")}
-      <div class="ahead" style="left:${now}%;width:${Math.max(0, next - now)}%"></div>
-      <div class="mark" style="left:${next}%"></div><div class="lead" style="left:${next}%"></div>
-      <div class="ring" style="left:${miss}%"></div><div class="lead" style="left:${miss}%"></div>
-      ${labels(next, miss)}<b class="end">100</b>`;
-    q(".legend").innerHTML = ZONES.map(([z]) => `<p class="${z === zone(now) ? "on" : ""}"><b>${z}</b>${SAY[z]}</p>`).join("");
-    q(".week em").textContent = `${plural(streak, "day", "days")} in a row`;
+    const shown = m.slice(0, p + 1), bi = shown.indexOf(Math.max(...shown));
+    q(".sum").innerHTML = `<b>${now}</b> ${zone(now)} · ${wk > 0 ? `up ${wk} on` : wk < 0 ? `down ${-wk} on` : "same as"} last week`;
+    q(".dial").innerHTML = dial(now, next, miss, zone(now));
+    const row = (n, mark, say) => `<b>${n}</b><span><i>${mark}</i> ${say}</span>`;
+    q(".rows").innerHTML = row(next, "—", done ? "tomorrow, if you study" : "if you study today")
+      + row(miss, "○", done ? "if you miss a day" : "if you skip today")
+      + row(Math.round(shown[bi]), "★", `your best, ${list[bi].d.getDate()} ${mon(list[bi].d)}`)
+      + row(Math.abs(wk), wk >= 0 ? "↑" : "↓", wk > 0 ? "up on last week" : wk < 0 ? "down on last week" : "same as last week");
     const waiting = data.due_today, d1 = DUE[0].r, d2 = DUE[1].r;
-    q(".nudge").innerHTML = done
+    q(".mnudge").innerHTML = done
       ? (d1 ? `<b>Today's done.</b> ${plural(d1, "review is", "reviews are")} due tomorrow. Skip it and they roll into ${weekday(DUE[1].d)}`
           + (d2 ? `, on top of ${num(d2)} more.` : ".") : `<b>Today's done.</b> Nothing's due tomorrow.`)
       : waiting ? `<b>${plural(waiting, "review is", "reviews are")} waiting today.</b> Skip today and they roll into tomorrow`
           + (streak ? `, and your ${streak}-day streak ends.` : ".")
       : `<b>Nothing's due today.</b>` + (streak ? ` A few new cards keep your ${streak}-day streak going.` : "");
-    const top7 = Math.max(...days.slice(-7).map(x => x.r), 1);
-    q(".week div").innerHTML = days.slice(-7).map((x, k) =>
-      `<span><i class="${x.r ? (k === 6 ? "today" : "") : "off"}" style="--s:${(3 + 7 * Math.sqrt(x.r / top7)).toFixed(1)}px"></i>${LETTER[x.d.getDay()]}</span>`).join("");
-
-    const studied = days.filter(x => x.r), shown = m.slice(0, p + 1), bi = shown.indexOf(Math.max(...shown));
-    q(".stats").innerHTML = !studied.length ? `<span>No reviews in this range yet.</span>` : `<span><b>${data.longest}</b>${data.longest === 1 ? "day" : "days"} longest streak</span>
-      <span><b>${Math.round(shown[bi])}</b>best momentum, ${list[bi].d.getDate()} ${mon(list[bi].d)}</span>
-      <span><b>${pct(studied.length, days.length)}%</b>of days studied</span>
-      <span><b>${Math.round(mean(studied.map(x => x.r)))}</b>a day on average</span>`;
     first = false;
   }
-  const how = q("details");
-  how.ontoggle = () => { q(".how-lines").hidden = !how.open; };
-  root.onclick = e => {
-    const d = e.target.closest("button") ? e.target.closest("button").dataset : {};
-    if (d.r && +d.r !== range) { range = +d.r; store.set("range", range); draw(); }
-    if (d.v && d.v !== view) { view = d.v; store.set("view", view); showView(true); }
-    if (d.stats !== undefined) openStats();
-  };
+
+  // the stats row: hover a part of a small chart and the line under it says what it is
+  const cells = [...q(".glance").children];
+  cells.forEach(c => { c.lastElementChild._def = c.lastElementChild.innerHTML; });
+  q(".glance").onpointerover = e => { const c = e.target.closest(".glance > div"); if (!c) return;
+    const t = e.target.closest("[data-tip]"), p = c.lastElementChild;
+    p.innerHTML = t ? t.dataset.tip : p._def; };
+  q(".glance").onpointerleave = () => cells.forEach(c => { c.lastElementChild.innerHTML = c.lastElementChild._def; });
+
+  const setView = v => { if (v !== view) { view = v; store.set("view", view); showView(true); } };
+  function act(t) {
+    const b = t.closest("button"), d = b ? b.dataset : {};
+    if (d.r && +d.r !== range) { range = +d.r; store.set("range", range); draw(); return; }
+    if (d.v) return setView(d.v);
+    if (d.m !== undefined) { const open = msec.classList.contains("closed"); openSec(open); store.set("momsec", open); return; }
+    if (d.q !== undefined) { const r = q(".rules"); r.hidden = !r.hidden; b.setAttribute("aria-pressed", !r.hidden); return; }
+    const day = t.closest("[data-day]");  // a day in a small chart: show it on the heatmap
+    if (day) { setView("heat"); q(".chart.heat").show(+day.dataset.day - (N - range)); return; }
+    const br = t.closest("[data-browse]");
+    if (br) return pycmd("sumi:browse:" + br.dataset.browse);
+    if (t.closest("[data-stats]")) return openStats();
+    if (t.closest(".dial")) setView("mom");
+  }
+  root.onclick = e => act(e.target);
+  root.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"]')) { e.preventDefault(); act(e.target); } };
   showView();
   draw();
   showView();
