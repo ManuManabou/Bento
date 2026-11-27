@@ -38,6 +38,11 @@ def on_content(web, ctx):
         web.js.append(JS)
     web.head += (f"<script>document.documentElement.dataset.sumi='{screen}';"
                  f"document.documentElement.dataset.state='{_key(mw.state)}'</script>")
+    if screen in ("decks", "overview", "review"):
+        # fade in only when arriving from another screen or deck, not when the same page redraws (a deck collapsed)
+        page = f"{screen}:{mw.col.decks.current()['id']}" if screen == "overview" and mw.col else screen
+        web.head += (f"<script>(function(){{var l=sessionStorage.sumiPage;if(l&&l!=='{page}')"
+                     f"document.documentElement.dataset.arrive='';sessionStorage.sumiPage='{page}'}})()</script>")
 
 
 def on_state(new, _old):
