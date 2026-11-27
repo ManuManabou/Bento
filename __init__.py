@@ -32,6 +32,13 @@ for key, orig, name in modlist.MODS:
         except Exception:
             status[key] = "FAILED:\n" + traceback.format_exc()
 
+if (mgr.getConfig(BUNDLE) or {}).get("theme", True):
+    try:
+        importlib.import_module(f"{BUNDLE}.theme")
+        status["theme"] = "loaded"
+    except Exception:
+        status["theme"] = "FAILED:\n" + traceback.format_exc()
+
 try:
     with open(os.path.join(HERE, "load_log.txt"), "w", encoding="utf-8") as f:
         f.write(time.strftime("%Y-%m-%d %H:%M:%S") + "\n")
