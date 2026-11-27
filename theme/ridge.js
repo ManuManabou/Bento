@@ -1,76 +1,402 @@
-// Ink ridge: the deck list's review history as one hill line, with a faint wash under it.
-// Hover a day, or focus it and use the arrow keys, to read that day's numbers.
-window.sumiRidge = function (root, data) {
-  const NS = "http://www.w3.org/2000/svg", W = 640, BASE = 104, H = 86, PAD = 8;
-  const el = (p, tag, a) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
-  const n = data.days.length, end = new Date(data.end + "T12:00");
-  const dayOf = k => { const d = new Date(end); d.setDate(d.getDate() + k - (n - 1)); return d; };
-  const list = data.days.map(([r, fresh, secs, again], k) => ({ d: dayOf(k), r, fresh, secs, again }))
-    .concat(data.due.map((r, k) => ({ d: dayOf(n + k), r, due: true })));
-  const stats = `<div class="sr-stats"><span><b>${data.avg}</b>a day on average</span><span><b>${data.pct}%</b>of days studied</span>
-    <span><b>${data.longest}</b>${data.longest === 1 ? "day" : "days"} longest streak</span>
-    <span><b>${data.current}</b>${data.current === 1 ? "day" : "days"} current streak</span></div>`;
-
-  if (!data.days.some(x => x[0])) {
-    root.innerHTML = `<p class="sr-empty">No reviews yet. Your study days show up here as a hill line.</p>`;
-    return;
-  }
-
-  // 5-day mean so it reads as hills; history and the due days are smoothed apart
-  const sm = list.map((x, i) => { let s = 0, c = 0;
-    for (let k = i - 2; k <= i + 2; k++) if (list[k] && !list[k].due === !x.due) { s += list[k].r; c++; } return s / c; });
-  const top = Math.max(1, ...sm), step = (W - PAD * 2) / (list.length - 1);
-  const X = i => PAD + step * i, Y = i => BASE - H * sm[i] / top;
-  const line = (a, b) => { let p = `M${X(a)} ${Y(a)}`;
-    for (let i = a + 1; i <= b; i++) p += `Q${X(i - 1)} ${Y(i - 1)} ${(X(i - 1) + X(i)) / 2} ${(Y(i - 1) + Y(i)) / 2}`;
-    return p + `L${X(b)} ${Y(b)}`; };
-
-  root.innerHTML = `<div class="sr-tip" aria-live="polite"></div>
-    <svg viewBox="0 0 ${W} ${BASE + 24}" tabindex="0" role="img"
-      aria-label="Reviews per day. Use the left and right arrow keys to read each day."></svg>${stats}`;
-  const svg = root.querySelector("svg"), tip = root.querySelector(".sr-tip"), t = n - 1;
-  const lg = el(el(svg, "defs", {}), "linearGradient", { id: "sr-wash", x1: 0, y1: 0, x2: 0, y2: 1 });
-  el(lg, "stop", { offset: 0, "stop-color": "currentColor", "stop-opacity": .13 });
-  el(lg, "stop", { offset: 1, "stop-color": "currentColor", "stop-opacity": 0 });
-  el(svg, "path", { d: line(0, t) + `L${X(t)} ${BASE}L${X(0)} ${BASE}Z`, fill: "url(#sr-wash)" });
-  el(svg, "path", { d: line(0, t), class: "sr-line" });
-  if (data.due.length) el(svg, "path", { d: line(t, list.length - 1), class: "sr-due" });
-  el(svg, "line", { x1: PAD, x2: W - PAD, y1: BASE, y2: BASE, class: "sr-base" });
-  list.forEach((x, i) => { if (x.d.getDate() === 1) el(svg, "text", { x: X(i), y: BASE + 18 }).textContent =
-    x.d.toLocaleDateString("en-NZ", { month: "short" }); });
-  el(svg, "line", { x1: X(t), x2: X(t), y1: Y(t), y2: BASE, class: "sr-now" });
-  el(svg, "circle", { cx: X(t), cy: Y(t), r: 3.5, class: "sr-now-dot" });
-  const cur = el(svg, "g", { class: "sr-cursor" });
-  const cl = el(cur, "line", { y2: BASE }), cd = el(cur, "circle", { r: 3.5 });
-
-  const plural = (v, one, many) => `${v.toLocaleString()} ${v === 1 ? one : many}`;
-  const mins = s => s < 60 ? "under a minute" : plural(Math.round(s / 60), "min", "min");
-  function show(i) {
-    const x = list[i], date = x.d.toLocaleDateString("en-NZ", { weekday: "short", day: "numeric", month: "short" });
-    let body;
-    if (x.due) body = `<span>${plural(x.r, "card", "cards")} due</span>`;
-    else if (!x.r) body = `<span>No reviews</span>`;
-    else body = `<span>${plural(x.r, "review", "reviews")} · ${plural(x.fresh, "new card", "new cards")}</span>
-      <span>${mins(x.secs)} · ${Math.round(100 * (x.r - x.again) / x.r)}% right</span>`;
-    tip.innerHTML = `<b>${date}${i === t ? " (today)" : ""}</b>${body}`;
-    // slide the readout to sit over the day, kept inside the frame
-    const w = root.clientWidth, px = X(i) / W * svg.getBoundingClientRect().width, half = tip.offsetWidth / 2;
-    tip.style.left = Math.min(Math.max(px - half, 0), w - tip.offsetWidth) + "px";
-    cl.setAttribute("x1", X(i)); cl.setAttribute("x2", X(i)); cl.setAttribute("y1", Y(i));
-    cd.setAttribute("cx", X(i)); cd.setAttribute("cy", Y(i));
-    cur.classList.toggle("on", i !== t);
-    sel = i;
-  }
-  let sel = t;
-  const at = e => { const b = svg.getBoundingClientRect();
-    return Math.min(list.length - 1, Math.max(0, Math.round(((e.clientX - b.left) / b.width * W - PAD) / step))); };
-  svg.addEventListener("pointermove", e => show(at(e)));
-  svg.addEventListener("pointerleave", () => show(t));
-  svg.addEventListener("blur", () => show(t));
-  svg.addEventListener("keydown", e => {
-    const k = { ArrowLeft: sel - 1, ArrowRight: sel + 1, Home: 0, End: t }[e.key];
-    if (k === undefined) return;
-    e.preventDefault(); show(Math.min(list.length - 1, Math.max(0, k)));
-  });
-  show(t);
+// Sumi charts: the deck list chart (heatmap or momentum) and the All stats page. Numbers come from ridge.py.
+(() => {
+const NS = "http://www.w3.org/2000/svg", W = 680;
+const RANGE = { 90: "3 months", 182: "6 months", 365: "1 year" };
+const el = (p, tag, a) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+const num = v => v.toLocaleString("en-NZ");
+const plural = (v, one, many) => `${num(v)} ${v === 1 ? one : many}`;
+const fmt = d => d.toLocaleDateString("en-NZ", { weekday: "short", day: "numeric", month: "short" });
+const mon = d => d.toLocaleDateString("en-NZ", { month: "short" });
+const weekday = d => d.toLocaleDateString("en-NZ", { weekday: "long" });
+const nice = v => { v = Math.max(1, v); const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 2.5, 5, 10].map(m => m * p).find(m => m >= v); };
+const mean = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0;
+const sum = (a, k) => a.reduce((s, x) => s + x[k], 0);
+const pct = (part, all) => all ? Math.round(100 * part / all) : 0;
+const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const time = s => s < 3600 ? `${Math.round(s / 60)} min` : `${num(+(s / 3600).toFixed(s < 36000 ? 1 : 0))} h`;
+const store = {  // the picked range and view, kept between visits
+  get(k, d) { try { const v = JSON.parse(localStorage.getItem("sumi:" + k)); return v ?? d; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem("sumi:" + k, JSON.stringify(v)); } catch (e) { } },
 };
+const rangeNav = () => `<nav class="range" aria-label="How far back">${Object.entries(RANGE)
+  .map(([v, t]) => `<button class="btn" data-r="${v}">${t}</button>`).join("")}</nav>`;
+
+// ridge.py's history -> days (oldest first, the last one is today) and the days ahead with cards due
+function unpack(h) {
+  const end = new Date(h.end + "T12:00"), n = h.days.length;
+  const at = k => { const d = new Date(end); d.setDate(d.getDate() + k); return d; };
+  return {
+    days: h.days.map(([r, fresh, secs, again], i) => ({ d: at(i - n + 1), r, fresh, secs, again, today: i === n - 1 })),
+    due: h.due.map((r, k) => ({ d: at(k + 1), r, due: true })),
+  };
+}
+
+// what the readout says for one day
+function dayText(x) {
+  const head = `<b>${fmt(x.d)}${x.today ? " (today)" : ""}</b>`;
+  if (x.due) return head + `<span>${plural(x.r, "card", "cards")} due</span>`;
+  if (!x.r) return head + `<span>No reviews</span>`;
+  const m = x.secs < 60 ? "under a minute" : `${Math.round(x.secs / 60)} min`;
+  return head + `<span>${plural(x.r, "review", "reviews")} · ${plural(x.fresh, "new card", "new cards")}</span>
+    <span>${m} · ${pct(x.r - x.again, x.r)}% right</span>`;
+}
+
+// slide a readout so it sits over px (in the box's own pixels), kept inside the box
+function place(tip, box, px) {
+  tip.style.left = Math.min(Math.max(px - tip.offsetWidth / 2, 0), box.clientWidth - tip.offsetWidth) + "px";
+}
+const boxes = new Set();  // each chart box sets box.reshow; re-place the readouts when the window changes size
+addEventListener("resize", () => boxes.forEach(b => b.reshow && b.reshow()));
+
+// ---------------- the deck list chart ----------------
+const x0 = 52, x1 = 566, rx = x1 + 26, TOP = 34, BASE = 160, H = 184;
+const VIEWS = { heat: "Heatmap", momentum: "Momentum" };
+const ZONES = [["Slipping", 0, 40], ["Steady", 40, 70], ["Strong", 70, 100]];
+const SAY = { Strong: "You're on top of your reviews", Steady: "Keeping up, a few cards waiting", Slipping: "Cards are piling up" };
+const zone = v => v >= 70 ? "Strong" : v >= 40 ? "Steady" : "Slipping";
+const LETTER = "SMTWTFS";
+const motion = matchMedia("(prefers-reduced-motion: no-preference)").matches;
+// smooth curve through every point (Catmull-Rom)
+const curve = P => P.reduce((d, c, i) => {
+  if (!i) return `M${c[0]} ${c[1]}`;
+  const a = P[i - 2] || P[i - 1], b = P[i - 1], e = P[i + 1] || c;
+  return d + `C${b[0] + (c[0] - a[0]) / 6} ${b[1] + (c[1] - a[1]) / 6} ${c[0] - (e[0] - b[0]) / 6} ${c[1] - (e[1] - b[1]) / 6} ${c[0]} ${c[1]}`;
+}, "");
+
+window.sumiRidge = (root, data) => {
+  const { days: DAYS, due: DUE } = unpack(data), N = DAYS.length;
+  const AVG = mean(DAYS.filter(x => x.r).map(x => x.r)) || 1;
+  // momentum, 0 to 100: any study day pulls it a fifth of the way towards 55, plus up to 45 more for a big day
+  // (1.25x your average fills it). A missed day takes a quarter off. Studying never costs you momentum.
+  const step1 = (m, r) => r ? Math.max(m, m + .2 * (55 + 45 * Math.min(1, r / (AVG * 1.25)) - m)) : m * .75;
+  const MOM = [], STREAK = [];
+  DAYS.reduce(([m, s], x) => { m = step1(m, x.r); s = x.r ? s + 1 : 0; MOM.push(m); STREAK.push(s); return [m, s]; }, [60, 0]);
+  let range = store.get("range", 182), view = store.get("view", "heat"), first = true, sel;
+  if (!RANGE[range]) range = 182;
+  if (!VIEWS[view]) view = "heat";
+
+  // view 1: momentum as a brush stroke. Thick ink when you're strong, a thin dry line when you're slipping
+  function momentumView({ svg, list, p, m }) {
+    const L = 2, step = (x1 - L) / list.length, X = i => L + step * (i + .5), Y = v => BASE - (BASE - TOP) * v / 100;
+    const cursor = el(svg, "line", { class: "cursor" });
+    el(svg, "line", { x1: L, x2: x1, y1: BASE, y2: BASE, class: "base" });
+    const P = m.map((v, i) => [X(i), Y(v)]), past = P.slice(0, p + 1);
+    const ink = el(svg, "g");
+    if (first && motion) {  // the stroke paints itself in, left to right
+      const clip = el(el(svg, "clipPath", { id: "sumi-reveal" }), "rect", { x: 0, y: 0, width: 0, height: H });
+      const a = el(clip, "animate", { attributeName: "width", from: 0, to: W, dur: "1.3s", begin: "indefinite", fill: "freeze",
+        calcMode: "spline", keyTimes: "0;1", keySplines: ".3 .6 .2 1" });
+      ink.setAttribute("clip-path", "url(#sumi-reveal)"); requestAnimationFrame(() => a.beginElement());
+    }
+    el(ink, "path", { d: curve(past) + `L${P[p][0]} ${BASE}L${P[0][0]} ${BASE}Z`, fill: "url(#sumi-wash)" });
+    const w = v => .45 + 1.9 * v / 100;
+    const up = past.map(([x, y], i) => [x, y - w(m[i])]), lo = past.map(([x, y], i) => [x, y + w(m[i])]).reverse();
+    el(ink, "path", { d: curve(up) + curve(lo).replace(/^M/, "L") + "Z", class: "brush" });
+    el(svg, "path", { d: curve(P.slice(p)), class: "keep" + (first && motion ? " fade" : "") });  // if you keep going
+
+    list.forEach((x, i) => { if (x.d.getDate() !== 1) return;
+      el(svg, "line", { x1: X(i), x2: X(i), y1: BASE, y2: BASE + 4, class: "base" });
+      el(svg, "text", { x: X(i), y: BASE + 17, "text-anchor": "middle" }).textContent = mon(x.d); });
+    el(svg, "circle", { cx: P[p][0], cy: P[p][1], r: 8, class: "halo" });
+    el(svg, "circle", { cx: P[p][0], cy: P[p][1], r: 3.5, class: "now" });
+
+    // the range rail: best, now, lowest. Labels stack downwards so close values don't overlap; ticks stay true
+    const shown = m.slice(0, p + 1), marks = [["Best", Math.max(...shown)], ["Now", m[p]], ["Lowest", Math.min(...shown)]];
+    el(svg, "line", { x1: rx, x2: rx, y1: Y(marks[0][1]), y2: Y(marks[2][1]), class: "rail" });
+    let last = -99;
+    marks.forEach(([label, v]) => {
+      const y = Y(v), ty = Math.max(y, last + 28); last = ty;
+      el(svg, "line", { x1: rx - 4, x2: rx + 4, y1: y, y2: y, class: "rail" });
+      el(svg, "text", { x: rx + 10, y: ty + 2, class: "big" }).textContent = Math.round(v);
+      el(svg, "text", { x: rx + 10, y: ty + 14 }).textContent = label;
+    });
+
+    const pts = list.map((x, i) => {
+      const v = Math.round(m[i]), dv = i ? v - Math.round(m[i - 1]) : 0;
+      return { x: P[i][0], y: P[i][1], c: [X(i), TOP - 8, X(i), BASE], r: 3.5, hide: i === p,
+        html: dayText(x) + (i > p ? `<span>Momentum ${v} if you study</span>`
+          : `<span>Momentum ${v} · ${dv > 0 ? "+" : dv < 0 ? "−" : "±"}${Math.abs(dv)}</span>`) };
+    });
+    return { h: H, pts, cursor, at: fx => Math.floor((fx - L) / step), keys: { ArrowLeft: -1, ArrowRight: 1 } };
+  }
+
+  // view 2: a heatmap in ink drops. Darker, bigger drops for bigger days, a hollow ring for a day off
+  function heatView({ svg, days, list, t, p, off }) {
+    const lead = (list[0].d.getDay() + 6) % 7, weeks = Math.ceil((lead + list.length) / 7);
+    const cell = Math.min(20, (x1 - x0) / weeks), gy = 24, h = gy + 7 * cell + 28;
+    const at = i => [x0 + cell * (Math.floor((i + lead) / 7) + .5), gy + cell * ((i + lead) % 7 + .5)];
+    const top = Math.max(1, ...days.map(x => x.r)), topDue = Math.max(1, ...list.slice(t + 1).map(x => x.r));
+    const size = v => cell * (.12 + .3 * Math.sqrt(v));
+
+    [["Mon", 0], ["Wed", 2], ["Fri", 4], ["Sun", 6]].forEach(([d, r]) =>
+      el(svg, "text", { x: 0, y: gy + cell * (r + .5) + 3 }).textContent = d);
+    list.forEach((x, i) => {
+      const [cx, cy] = at(i);
+      if (x.d.getDate() <= 7 && (i + lead) % 7 === 0 || (!i && x.d.getDate() < 20))
+        el(svg, "text", { x: cx - cell / 2 + 2, y: gy + 7 * cell + 16 }).textContent = mon(x.d);
+      if (i > t) return el(svg, "circle", { cx, cy, r: size(x.r / topDue) * .8, class: "duering" });
+      if (!x.r) return el(svg, "circle", { cx, cy, r: Math.max(1.6, cell * .1), class: "miss" });
+      const v = x.r / top;
+      el(svg, "circle", { cx, cy, r: size(v), class: "dot" + (i === t ? " today" : ""), "fill-opacity": (.28 + .72 * Math.sqrt(v)).toFixed(2) });
+    });
+
+    // the range rail doubles as the key: each figure sits beside a drop of its own size
+    const studied = days.filter(x => x.r).map(x => x.r);
+    if (studied.length) {
+      const marks = [["Best day", Math.max(...studied)], ["Average day", mean(studied)], ["Lightest day", Math.min(...studied)]];
+      const gap = Math.min(36, (7 * cell - 12) / 2);
+      el(svg, "line", { x1: rx, x2: rx, y1: gy + 6, y2: gy + 6 + 2 * gap, class: "rail" });
+      marks.forEach(([label, v], k) => {
+        const y = gy + 6 + k * gap, s = Math.min(1, v / top);
+        el(svg, "circle", { cx: rx, cy: y, r: Math.max(1.5, Math.min(7, size(s))), class: "dot", "fill-opacity": (.28 + .72 * Math.sqrt(s)).toFixed(2) });
+        el(svg, "text", { x: rx + 12, y: y + 2, class: "big" }).textContent = Math.round(v);
+        el(svg, "text", { x: rx + 12, y: y + 14 }).textContent = label;
+      });
+    }
+
+    const pts = list.map((x, i) => {
+      const [cx, cy] = at(i), s = STREAK[off + i];
+      return { x: cx, y: cy, r: cell * .46, ring: true,
+        html: dayText(x) + (i > p ? "" : s ? `<span>Day ${s} of a streak</span>` : `<span>Streak broken</span>`) };
+    });
+    return { h, pts, at: (fx, fy) => Math.floor((fx - x0) / cell) * 7 + Math.max(0, Math.min(6, Math.floor((fy - gy) / cell))) - lead,
+      keys: { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 } };
+  }
+
+  root.innerHTML = `<div class="head"><div class="score"><b></b><div><strong></strong><span></span></div></div>
+      <div class="week"><div aria-label="The last seven days"></div><em></em></div></div>
+    <div class="meter" aria-hidden="true"></div>
+    <div class="legend"></div>
+    <div class="how"><p class="nudge"></p><details><summary class="btn">How it works</summary></details></div>
+    <ul class="how-lines" hidden><li>Every study day builds it, and bigger days build it faster.</li>
+      <li>A missed day takes a quarter off.</li><li>A few good days win it back.</li></ul>
+    <nav class="range views" aria-label="Chart">${Object.entries(VIEWS).map(([v, t]) => `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav>
+    <div class="chart"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"></svg></div>
+    <div class="foot">${rangeNav()}<button class="btn" data-stats>All stats</button></div>
+    <div class="stats"></div>`;
+  const svg = root.querySelector("svg"), tip = root.querySelector(".tip"), box = root.querySelector(".chart"), q = s => root.querySelector(s);
+  boxes.add(box);
+
+  function draw() {
+    root.querySelectorAll("[data-r]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.r === range));
+    root.querySelectorAll("[data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === view));
+    svg.innerHTML = `<defs><linearGradient id="sumi-wash" x1="0" x2="0" y1="${TOP}" y2="${BASE}" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="var(--ink)" stop-opacity=".16"/><stop offset="1" stop-color="var(--ink)" stop-opacity="0"/></linearGradient></defs>`;
+    const days = DAYS.slice(-range), list = days.concat(DUE.slice(0, range > 200 ? 30 : 14));
+    const t = days.length - 1, off = N - range, done = days[t].r > 0, p = done ? t : t - 1;  // p: the last day that's settled
+    // past momentum, then where you'll be if you keep going
+    const m = list.map((_, i) => i <= p ? MOM[off + i] : null);
+    for (let i = p + 1; i < list.length; i++) m[i] = step1(m[i - 1], i === t ? Math.round(AVG) : list[i].r);
+
+    const v = (view === "momentum" ? momentumView : heatView)({ svg, days, list, t, p, off, m });
+    svg.setAttribute("viewBox", `0 0 ${W} ${v.h}`);
+    svg.setAttribute("aria-label", view === "momentum"
+      ? "Your study momentum each day. Use the left and right arrow keys to read each day."
+      : "Cards studied each day, one ink drop per day. Use the arrow keys to move between days.");
+    const hdot = el(svg, "circle", { class: "hdot" });
+
+    // the headline, the meter, a nudge and the last seven days
+    const now = Math.round(m[p]), wk = now - Math.round(MOM[off + p - 7]), streak = data.current;
+    q(".score b").innerHTML = `${now}<small>/ 100</small>`;
+    q(".score strong").textContent = zone(now);
+    q(".score span").textContent = wk > 0 ? `momentum, up ${wk} on last week` : wk < 0 ? `momentum, down ${-wk} on last week` : "momentum, same as last week";
+    const next = Math.round(done ? m[t + 1] : m[t]), miss = Math.round(step1(m[p], 0));
+    // meter labels: a label is about 13% wide, so marks closer than 16 share one label
+    const labels = (next, miss) => {
+      const a = `${done ? "tomorrow" : "study today"} <em>${next}</em>`, b = `${done ? "miss a day" : "skip today"} <em>${miss}</em>`;
+      const zero = miss < 14 ? "" : `<b style="left:0">0</b>`;
+      if (Math.abs(next - miss) < 16) return zero + (miss < 50 ? `<b style="left:${Math.max(miss, 3)}%">${b} · ${a}</b>`
+        : `<b class="left" style="left:${Math.min(Math.max(next, miss), 94)}%">${b} · ${a}</b>`);
+      return zero + `<b class="${next > 85 ? "left" : ""}" style="left:${next}%">${a}</b>` + (miss < 14
+        ? `<b style="left:calc(${miss}% + 6px)">${b}</b>` : `<b class="left" style="left:calc(${miss}% - 6px)">${b}</b>`);
+    };
+    q(".meter").innerHTML = `<i style="width:${now}%"></i>
+      ${ZONES.map(([, a, b], k) => `<u style="left:${a}%;width:calc(${b - a}% - ${k < 2 ? 3 : 0}px)"></u>`).join("")}
+      ${[40, 70].map(v => `<s class="cut" style="left:${v}%"></s>`).join("")}
+      <div class="ahead" style="left:${now}%;width:${Math.max(0, next - now)}%"></div>
+      <div class="mark" style="left:${next}%"></div><div class="lead" style="left:${next}%"></div>
+      <div class="ring" style="left:${miss}%"></div><div class="lead" style="left:${miss}%"></div>
+      ${labels(next, miss)}<b class="end">100</b>`;
+    q(".legend").innerHTML = ZONES.map(([z]) => `<p class="${z === zone(now) ? "on" : ""}"><b>${z}</b>${SAY[z]}</p>`).join("");
+    q(".week em").textContent = `${plural(streak, "day", "days")} in a row`;
+    const waiting = data.due_today, d1 = DUE[0].r, d2 = DUE[1].r;
+    q(".nudge").innerHTML = done
+      ? (d1 ? `<b>Today's done.</b> ${plural(d1, "review is", "reviews are")} due tomorrow. Skip it and they roll into ${weekday(DUE[1].d)}`
+          + (d2 ? `, on top of ${num(d2)} more.` : ".") : `<b>Today's done.</b> Nothing's due tomorrow.`)
+      : waiting ? `<b>${plural(waiting, "review is", "reviews are")} waiting today.</b> Skip today and they roll into tomorrow`
+          + (streak ? `, and your ${streak}-day streak ends.` : ".")
+      : `<b>Nothing's due today.</b>` + (streak ? ` A few new cards keep your ${streak}-day streak going.` : "");
+    const top7 = Math.max(...days.slice(-7).map(x => x.r), 1);
+    q(".week div").innerHTML = days.slice(-7).map((x, k) =>
+      `<span><i class="${x.r ? (k === 6 ? "today" : "") : "off"}" style="--s:${(3 + 7 * Math.sqrt(x.r / top7)).toFixed(1)}px"></i>${LETTER[x.d.getDay()]}</span>`).join("");
+
+    function show(i) {
+      sel = Math.min(v.pts.length - 1, Math.max(0, i));
+      const pt = v.pts[sel];
+      if (v.cursor) ["x1", "y1", "x2", "y2"].forEach((k, j) => v.cursor.setAttribute(k, pt.c[j]));
+      hdot.setAttribute("class", pt.ring ? "hring" : "hdot");
+      hdot.setAttribute("visibility", pt.hide ? "hidden" : "visible");
+      hdot.setAttribute("r", pt.r); hdot.setAttribute("cx", pt.x); hdot.setAttribute("cy", pt.y);
+      tip.innerHTML = pt.html;
+      place(tip, box, pt.x / W * svg.getBoundingClientRect().width);
+    }
+    svg.onpointermove = e => { const b = svg.getBoundingClientRect(), k = W / b.width;
+      show(v.at((e.clientX - b.left) * k, (e.clientY - b.top) * k)); };
+    svg.onpointerleave = svg.onblur = () => show(p);
+    svg.onkeydown = e => { const d = v.keys[e.key], k = d !== undefined ? sel + d : { Home: 0, End: p }[e.key];
+      if (k !== undefined) { e.preventDefault(); show(k); } };
+    box.reshow = () => show(sel);
+    show(p);
+
+    const studied = days.filter(x => x.r), shown = m.slice(0, p + 1), bi = shown.indexOf(Math.max(...shown));
+    q(".stats").innerHTML = !studied.length ? `<span>No reviews in this range yet.</span>` : `<span><b>${data.longest}</b>${data.longest === 1 ? "day" : "days"} longest streak</span>
+      <span><b>${Math.round(shown[bi])}</b>best momentum, ${list[bi].d.getDate()} ${mon(list[bi].d)}</span>
+      <span><b>${pct(studied.length, days.length)}%</b>of days studied</span>
+      <span><b>${Math.round(mean(studied.map(x => x.r)))}</b>a day on average</span>`;
+    first = false;
+  }
+  const how = q("details");
+  how.ontoggle = () => { q(".how-lines").hidden = !how.open; };
+  root.onclick = e => {
+    const d = e.target.closest("button") ? e.target.closest("button").dataset : {};
+    if (d.r) { range = +d.r; store.set("range", range); draw(); }
+    if (d.v && d.v !== view) { view = d.v; store.set("view", view); first = true; draw(); }
+    if (d.stats !== undefined) pycmd("sumi:stats");
+  };
+  draw();
+};
+
+// ---------------- the All stats page ----------------
+const hr = h => h === 12 ? "noon" : `${h % 12 || 12} ${h < 12 ? "am" : "pm"}`;
+
+// an svg with a readout above it; hover, or arrow keys, picks the nearest point
+function frame(root, h, label) {
+  root.innerHTML = `<div class="tip" aria-live="polite"></div><svg viewBox="0 0 ${W} ${h}" tabindex="0" role="img" aria-label="${label}"></svg>`;
+  boxes.add(root);
+  return root.querySelector("svg");
+}
+function hover(root, svg, xs, text, start) {
+  const tip = root.querySelector(".tip"), marks = svg.querySelectorAll("[data-i]");
+  const cur = el(svg, "line", { y1: 0, y2: svg.viewBox.baseVal.height - 22, class: "cursor" });
+  svg.prepend(cur);
+  let sel;
+  function show(i) {
+    sel = Math.min(xs.length - 1, Math.max(0, i));
+    marks.forEach(m => m.classList.toggle("on", +m.dataset.i === sel));
+    cur.setAttribute("x1", xs[sel]); cur.setAttribute("x2", xs[sel]);
+    tip.innerHTML = text(sel);
+    place(tip, root, xs[sel] / W * svg.getBoundingClientRect().width);
+  }
+  svg.onpointermove = e => { const b = svg.getBoundingClientRect(), x = (e.clientX - b.left) / b.width * W;
+    show(xs.reduce((best, v, i) => Math.abs(v - x) < Math.abs(xs[best] - x) ? i : best, 0)); };
+  svg.onpointerleave = svg.onblur = () => show(start);
+  root.reshow = () => show(sel);
+  svg.onkeydown = e => { const k = { ArrowLeft: sel - 1, ArrowRight: sel + 1, Home: 0, End: xs.length - 1 }[e.key];
+    if (k !== undefined) { e.preventDefault(); show(k); } };
+  show(start);
+}
+function bars(root, values, label, xlab, text, start) {
+  const svg = frame(root, 130, label), BASE = 108, TOP = 8, step = W / values.length, bw = step * .62;
+  const top = nice(Math.max(...values)), xs = values.map((_, i) => step * (i + .5));
+  el(svg, "line", { x1: 0, x2: W, y1: BASE, y2: BASE, class: "base" });
+  values.forEach((v, i) => { const h = (BASE - TOP) * v / top;
+    el(svg, "rect", { x: xs[i] - bw / 2, y: BASE - h, width: bw, height: h, class: "bar", "data-i": i }); });
+  xlab.forEach(([i, t]) => el(svg, "text", { x: xs[i], y: BASE + 18, "text-anchor": i ? "middle" : "start" }).textContent = t);
+  hover(root, svg, xs, text, start);
+}
+
+// data: {h: history, x: extras} for all decks, decks: per-deck rows, names: the deck picker's top-level decks
+window.sumiStats = (root, data) => {
+  root.innerHTML = `<header><h1>Stats</h1>
+      <p class="sub">Read straight from your collection each time you open it. Reviews from your phone show up after you sync.</p>
+      <div class="controls"><label><span class="sub">Deck </span><select><option value="-1">All decks</option>
+        ${data.names.map((n, i) => `<option value="${i}">${esc(n)}</option>`).join("")}</select></label>${rangeNav()}</div></header>
+    <section><h2>Totals</h2><dl></dl></section>
+    <section><h2>Answered right, by month</h2><div class="chart" data-c="month"></div></section>
+    <section><h2>When you study</h2><div class="chart" data-c="hours"></div><p class="note" data-n="hours"></p></section>
+    <section><h2>Coming up</h2><div class="chart" data-c="due"></div><p class="note" data-n="due"></p></section>
+    <section><h2>Your cards</h2><div class="mix"></div><div class="legend"></div></section>
+    <section><h2>By deck</h2><table>
+      <thead><tr><th>Deck</th><th>Reviews</th><th>Answered right</th><th>Due tomorrow</th><th>Time</th></tr></thead>
+      <tbody></tbody></table></section>`;
+  const q = s => root.querySelector(s);
+  let range = store.get("range", 182), D, X, H;
+  if (!RANGE[range]) range = 182;
+  const load = d => { H = d.h; X = d.x; D = unpack(d.h); };
+
+  function totals() {
+    const days = D.days.slice(-range), r = sum(days, "r"), studied = days.filter(x => x.r).length;
+    let longest = 0, run = 0; days.forEach(x => { run = x.r ? run + 1 : 0; longest = Math.max(longest, run); });
+    const rows = [
+      ["Cards reviewed", num(r)],
+      ["Time spent", time(sum(days, "secs")).replace(/ (min|h)$/, " <span>$1</span>")],
+      ["Days studied", `${studied} <span>of ${days.length}</span>`],
+      ["Average on a study day", num(studied ? Math.round(r / studied) : 0)],
+      ["Answered right", r ? `${pct(r - sum(days, "again"), r)}%` : "–"],
+      ["Longest streak", `${longest} <span>days</span>`],
+      ["Current streak", `${H.current} <span>days</span>`],
+    ];
+    q("dl").innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+  }
+
+  function months() {
+    const root = q('[data-c="month"]'), by = [];
+    D.days.slice(-range).forEach(x => { const k = x.d.getFullYear() * 12 + x.d.getMonth();
+      if (!by.length || by.at(-1).k !== k) by.push({ k, d: x.d, r: 0, again: 0 });
+      by.at(-1).r += x.r; by.at(-1).again += x.again; });
+    const got = by.filter(m => m.r);
+    if (!got.length) { root.innerHTML = `<p class="note">No reviews in this range yet.</p>`; root.reshow = null; return; }
+    const svg = frame(root, 150, "Share of reviews answered right each month. Use the arrow keys to read each month.");
+    const TOP = 10, BASE = 128, x0 = 44, x1 = W - 16, lo = 70;
+    const Y = v => BASE - (BASE - TOP) * (Math.max(v, lo) - lo) / (100 - lo);
+    const xs = got.map((_, i) => got.length === 1 ? (x0 + x1) / 2 : x0 + (x1 - x0) * i / (got.length - 1));
+    const right = got.map(m => 100 * (1 - m.again / m.r));
+    [70, 85, 100].forEach(v => { el(svg, "line", { x1: x0 - 8, x2: x1 + 8, y1: Y(v), y2: Y(v), class: v === lo ? "base" : "grid" });
+      el(svg, "text", { x: x0 - 16, y: Y(v) + 3, "text-anchor": "end" }).textContent = v + "%"; });
+    el(svg, "path", { class: "line", d: xs.map((x, i) => `${i ? "L" : "M"}${x} ${Y(right[i])}`).join("") });
+    xs.forEach((x, i) => { el(svg, "circle", { cx: x, cy: Y(right[i]), r: 3, class: "dot", "data-i": i });
+      el(svg, "text", { x, y: BASE + 18, "text-anchor": "middle" }).textContent = mon(got[i].d); });
+    hover(root, svg, xs, i => `<b>${got[i].d.toLocaleDateString("en-NZ", { month: "long", year: "numeric" })}</b>
+      <span>${Math.round(right[i])}% right · ${plural(got[i].r, "review", "reviews")}</span>`, xs.length - 1);
+  }
+
+  function hours() {
+    const h = X.hours, peak = h.indexOf(Math.max(...h)), all = h.reduce((a, b) => a + b, 0);
+    bars(q('[data-c="hours"]'), h, "Share of reviews by hour of the day. Use the arrow keys to read each hour.",
+      [[0, "12 am"], [6, "6 am"], [12, "noon"], [18, "6 pm"]],
+      i => `<b>${hr(i)} to ${hr((i + 1) % 24)}</b><span>${pct(h[i], all)}% of your reviews</span>`, peak);
+    q('[data-n="hours"]').innerHTML = all ? `Most of your reviews happen around <b>${hr(peak)}</b>` : "No reviews in the last year yet.";
+  }
+
+  function coming() {
+    const due = D.due, label = k => `${due[k].d.getDate()} ${mon(due[k].d)}`;
+    bars(q('[data-c="due"]'), due.map(x => x.r), "Cards due each day for the next 30 days. Use the arrow keys to read each day.",
+      [[0, "Tomorrow"], [7, label(7)], [14, label(14)], [21, label(21)], [28, label(28)]], i => dayText(due[i]), 0);
+    const next = n => num(due.slice(0, n).reduce((s, x) => s + x.r, 0));
+    q('[data-n="due"]').innerHTML = `Tomorrow<b>${num(due[0].r)}</b> · Next 7 days<b>${next(7)}</b> · Next 30 days<b>${next(30)}</b>`;
+  }
+
+  function cards() {
+    const all = X.cards.reduce((s, c) => s + c[1], 0), shade = [.8, .5, .3, .14];
+    q(".mix").innerHTML = X.cards.map(([k, v], i) => `<span title="${k}" style="flex:${v};opacity:${shade[i]}"></span>`).join("");
+    q(".legend").innerHTML = X.cards.map(([k, v], i) =>
+      `<span><i style="opacity:${shade[i]}"></i><b>${num(v)}</b>${k.toLowerCase()} · ${pct(v, all)}%</span>`).join("");
+  }
+
+  function deckRows() {
+    q("tbody").innerHTML = data.decks.map(([name, win, tomorrow]) => {
+      const [r, again, secs] = win[range];
+      return `<tr><td lang="${/[^\x00-\x7f]/.test(name) ? "ja" : "en"}">${esc(name)}</td><td>${num(r)}</td>
+        <td>${r ? pct(r - again, r) + "%" : "–"}</td><td>${num(tomorrow)}</td><td>${time(secs)}</td></tr>`;
+    }).join("") || `<tr><td colspan="5">No reviews in the last year yet.</td></tr>`;
+  }
+
+  const byRange = () => { root.querySelectorAll("[data-r]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.r === range));
+    totals(); months(); deckRows(); };
+  const byDeck = () => { byRange(); hours(); coming(); cards(); };
+  q("select").onchange = e => pycmd(`sumi:stats:${e.target.value}`, d => { if (d) { load(d); byDeck(); } });
+  q(".range").onclick = e => { const b = e.target.closest("[data-r]"); if (b) { range = +b.dataset.r; store.set("range", range); byRange(); } };
+  load(data);
+  byDeck();
+};
+})();
