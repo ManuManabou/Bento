@@ -15,26 +15,41 @@ def _in(dids, col="cid"):
     return f" and cid in (select id from cards where {deck})" if col == "cid" else f" and {deck}"
 
 
+_old = {}  # study days older than DAYS, by (db, decks, cutoff, newest old review). Only the streaks need them
+
+
+def _old_days(db, cutoff, dids, start):
+    # ponytail: an import that adds old reviews below the newest old one shows up tomorrow (new cutoff), not today
+    key = (id(db), None if dids is None else tuple(dids), cutoff, db.all("select max(id) from revlog where id < ?", start)[0][0])
+    if key not in _old:
+        if len(_old) > 500 or any(k[2] != cutoff for k in _old):
+            _old.clear()
+        _old[key] = {r[0] for r in db.all("select distinct (? * 1000 - id - 1) / 86400000 from revlog "
+                                          "where ease > 0 and id < ?" + _in(dids), cutoff, start)}
+    return _old[key]
+
+
 def history(db, cutoff, today, dids=None):
     """cutoff: when today ends (epoch secs). today: the scheduler's day number. dids: decks to count, None = all."""
-    # days ago (0 = today) for every review; ease 0 rows are manual reschedules, not reviews
+    start = (cutoff - DAYS * 86400) * 1000
+    # days ago (0 = today) for every review in range; ease 0 rows are manual reschedules, not reviews
     rows = db.all("select (? * 1000 - id - 1) / 86400000 as ago, count(), "
                   "count(distinct case when type = 0 then cid end), sum(time) / 1000, sum(ease = 1) "
-                  "from revlog where ease > 0 and id < ? * 1000" + _in(dids) + " group by ago", cutoff, cutoff)
+                  "from revlog where ease > 0 and id >= ? and id < ? * 1000" + _in(dids) + " group by ago",
+                  cutoff, start, cutoff)
     by = {r[0]: list(r[1:]) for r in rows}
     days = [by.get(a, [0, 0, 0, 0]) for a in range(DAYS - 1, -1, -1)]
 
+    studied = set(by) | _old_days(db, cutoff, dids, start)
     longest = run = 0
     prev = None
-    for a in sorted(by, reverse=True):  # oldest first, all of history
+    for a in sorted(studied, reverse=True):  # oldest first, all of history
         run = run + 1 if prev == a + 1 else 1
         longest, prev = max(longest, run), a
-    current, a = 0, (0 if 0 in by else 1)  # a day with no reviews yet doesn't break the streak
-    while a in by:
+    current, a = 0, (0 if 0 in studied else 1)  # a day with no reviews yet doesn't break the streak
+    while a in studied:
         current, a = current + 1, a + 1
 
-    seen = [a for a in by if a < DAYS]
-    total = sum(by[a][0] for a in seen)
     deck = _in(dids, "card")
     due = dict(db.all("select due - ?, count() from cards where queue in (2, 3) and due between ? and ?" + deck +
                       " group by due", today, today + 1, today + AHEAD))
@@ -46,11 +61,8 @@ def history(db, cutoff, today, dids=None):
         "days": days,
         "due": [due.get(k, 0) for k in range(1, AHEAD + 1)],
         "due_today": waiting,
-        "avg": round(total / len(seen)) if seen else 0,
-        "pct": round(100 * len(seen) / (max(seen) + 1)) if seen else 0,  # of the days since the first one shown
         "longest": longest,
         "current": current,
-        "total": [sum(v[0] for v in by.values()), sum(v[2] for v in by.values())],  # all time: reviews, secs
     }
 
 
@@ -67,16 +79,25 @@ def extras(db, cutoff, dids=None):
 
 def decks(db, cutoff, today, groups):
     """One row per top-level deck: {window: [reviews, again, secs]} for each range, and cards due tomorrow.
-    groups: [(name, [deck ids])]. Decks with nothing in the last year and nothing due are left out."""
+    groups: [(name, [deck ids])]. Decks with nothing in the last year and nothing due are left out.
+    One pass over the year's reviews, split by home deck (a card in a filtered deck counts under its home deck)."""
+    home = "coalesce(nullif(c.odid, 0), c.did)"
+    w = [(cutoff - n * 86400) * 1000 for n in WINDOWS]  # newest first: 90, 182, 365 days back
+    rev = {}
+    for did, k, r, again, ms in db.all(
+            f"select {home}, case when r.id >= ? then 0 when r.id >= ? then 1 else 2 end as k, count(), sum(r.ease = 1), "
+            "sum(r.time) from revlog r join cards c on c.id = r.cid where r.ease > 0 and r.id >= ? and r.id < ? * 1000 "
+            "group by 1, 2", w[0], w[1], w[2], cutoff):
+        rev[did, k] = (r, again, ms)
+    due = dict(db.all(f"select {home}, count() from cards c where queue in (2, 3) and due = ? group by 1", today + 1))
     out = []
     for name, dids in groups:
-        win = {}
-        for w in WINDOWS:
-            r, again, secs = db.all("select count(), sum(ease = 1), sum(time) / 1000 from revlog "
-                                    "where ease > 0 and id >= ? * 1000 and id < ? * 1000" + _in(dids),
-                                    cutoff - w * 86400, cutoff)[0]
-            win[w] = [r, again or 0, secs or 0]
-        tomorrow = db.all("select count() from cards where queue in (2, 3) and due = ?" + _in(dids, "card"), today + 1)[0][0]
+        win, tot = {}, [0, 0, 0]
+        for k, n in enumerate(WINDOWS):  # each range includes the shorter ones
+            for d in dids:
+                tot = [a + b for a, b in zip(tot, rev.get((d, k), (0, 0, 0)))]
+            win[n] = [tot[0], tot[1], tot[2] // 1000]
+        tomorrow = sum(due.get(d, 0) for d in dids)
         if win[365][0] or tomorrow:
             out.append([name, win, tomorrow])
     return out

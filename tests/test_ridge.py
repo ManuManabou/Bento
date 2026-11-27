@@ -40,13 +40,14 @@ class History(unittest.TestCase):
         self.assertEqual(h["days"][-2], [1, 0, 30, 0])
         self.assertEqual(h["days"][-3], [0, 0, 0, 0])
         self.assertEqual((h["longest"], h["current"]), (2, 2))
-        self.assertEqual(h["avg"], 2)  # 5 reviews over 3 study days
-        self.assertEqual(h["pct"], 75)  # 3 of the 4 days since the first
-        self.assertEqual(h["total"], [5, 150])  # all time: reviews, secs
 
     def test_streak_survives_an_unstudied_today(self):
         h = ridge.history(DB([rev(1, 1), rev(2, 1), rev(5, 1)]), CUT, 500)
         self.assertEqual((h["current"], h["longest"]), (2, 2))
+
+    def test_streak_older_than_the_chart(self):
+        h = ridge.history(DB([rev(a, 1) for a in range(1, 400)]), CUT, 500)  # 399 days, today not done yet
+        self.assertEqual((h["current"], h["longest"]), (399, 399))
 
     def test_due_forecast(self):
         due = [(501, 2), (501, 2), (503, 3), (500, 2), (498, 2), (531, 2),  # today, overdue, too late
@@ -58,7 +59,7 @@ class History(unittest.TestCase):
         self.assertEqual(h["due"][:3], [2, 0, 1])
         self.assertEqual(sum(h["due"]), 3)
         self.assertEqual(h["due_today"], 3)
-        self.assertEqual((h["avg"], h["pct"], h["current"]), (0, 0, 0))
+        self.assertEqual(h["current"], 0)
 
 
 class Decks(unittest.TestCase):
