@@ -73,9 +73,12 @@ window.sumiRidge = (root, data) => {
   // (1.25x your average fills it). A missed day takes a quarter off. Studying never costs you momentum.
   const step1 = (m, r) => r ? Math.max(m, m + .2 * (55 + 45 * Math.min(1, r / (AVG * 1.25)) - m)) : m * .75;
   const MOM = [], STREAK = [];
-  DAYS.reduce(([m, s], x) => { m = step1(m, x.r); s = x.r ? s + 1 : 0; MOM.push(m); STREAK.push(s); return [m, s]; }, [60, 0]);
-  let range = store.get("range", 182), first = true;
+  // history before the first day shown is unknown, so warm up as if it looked like the first four weeks
+  const seed = DAYS.slice(0, 28).reduce((m, x) => step1(m, x.r), 0);
+  DAYS.reduce(([m, s], x) => { m = step1(m, x.r); s = x.r ? s + 1 : 0; MOM.push(m); STREAK.push(s); return [m, s]; }, [seed, 0]);
+  let range = store.get("range", 182), view = store.get("view", "heat"), first = true;
   if (!RANGE[range]) range = 182;
+  if (!["heat", "mom"].includes(view)) view = "heat";
 
   // view 1: momentum as a brush stroke. Thick ink when you're strong, a thin dry line when you're slipping
   function momentumView({ svg, list, p, m }) {
@@ -169,19 +172,29 @@ window.sumiRidge = (root, data) => {
   const fig = (label, r, s) => `<div><span>${label}</span><b>${r ? `${plural(r, "card", "cards")} · ${dur(s)}` : "Nothing yet"}</b></div>`;
   root.innerHTML = `<div class="top"><div class="figs">${fig("Today", today.r, today.secs)}${fig("This week", sum(wk, "r"), sum(wk, "secs"))}${fig("All time", all[0], all[1])}</div>
       <div class="week"><div aria-label="The last seven days"></div><em></em></div></div>
+    <nav class="range views" aria-label="Chart">${[["heat", "Days"], ["mom", "Momentum"]].map(([v, t]) =>
+      `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav>
     <div class="chart heat"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Cards studied each day, one ink drop per day. Use the arrow keys to move between days."></svg></div>
+    <div class="chart mom"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
+      aria-label="Your study momentum each day. Use the left and right arrow keys to read each day."></svg></div>
     <div class="head"><div class="score"><b></b><strong></strong></div><span class="delta"></span></div>
     <div class="meter" aria-hidden="true"></div>
     <div class="legend"></div>
     <div class="how"><p class="nudge"></p><details><summary class="btn">How it works</summary></details></div>
     <ul class="how-lines" hidden><li>Every study day builds it, and bigger days build it faster.</li>
       <li>A missed day takes a quarter off.</li><li>A few good days win it back.</li></ul>
-    <div class="chart mom"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
-      aria-label="Your study momentum each day. Use the left and right arrow keys to read each day."></svg></div>
     <div class="stats"></div>
     <div class="foot">${rangeNav()}<button class="btn" data-stats>All stats ${CHEVRON}</button></div>`;
   const q = s => root.querySelector(s);
+  // one chart slot: the Days / Momentum toggle picks which one shows
+  function showView(fade) {
+    root.querySelectorAll("[data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === view));
+    ["heat", "mom"].forEach(k => { q(".chart." + k).hidden = k !== view; });
+    const box = q(".chart." + view);
+    if (box.reshow) box.reshow();
+    if (fade && motion) box.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" });
+  }
 
   // hover, arrow keys and the readout for one chart
   function mount(box, v, start) {
@@ -271,9 +284,12 @@ window.sumiRidge = (root, data) => {
   root.onclick = e => {
     const d = e.target.closest("button") ? e.target.closest("button").dataset : {};
     if (d.r && +d.r !== range) { range = +d.r; store.set("range", range); draw(); }
+    if (d.v && d.v !== view) { view = d.v; store.set("view", view); showView(true); }
     if (d.stats !== undefined) openStats();
   };
+  showView();
   draw();
+  showView();
 };
 
 // ---------------- the All stats page ----------------
