@@ -120,7 +120,7 @@ function dial(now, next, miss, z) {
     <text class="ends" x="${cx - r}" y="${cy + 14}" text-anchor="middle">0</text><text class="ends" x="${cx + r}" y="${cy + 14}" text-anchor="middle">100</text>`;
 }
 
-window.sumiRidge = (root, data) => {
+window.sumiRidge = (root, data, mini) => {
   const { days: DAYS, due: DUE } = unpack(data), N = DAYS.length;
   const AVG = mean(DAYS.filter(x => x.r).map(x => x.r)) || 1;
   // momentum, 0 to 100: any study day pulls it a fifth of the way towards 55, plus up to 45 more for a big day
@@ -133,6 +133,14 @@ window.sumiRidge = (root, data) => {
   let range = store.get("range", 182), view = store.get("view", "heat"), first = true;
   if (!RANGE[range]) range = 182;
   if (!["heat", "mom"].includes(view)) view = "heat";
+
+  if (mini) {  // the deck overview: just this deck's Days chart, 6 months, no controls
+    root.innerHTML = `<span class="cap">This deck · last 6 months</span><div class="chart heat"><div class="tip" aria-live="polite"></div>
+      <svg tabindex="0" role="img" aria-label="Cards studied in this deck each day. Use the arrow keys to move between days."></svg></div>`;
+    const box = root.querySelector(".chart"), days = DAYS.slice(-182), list = days.concat(DUE.slice(0, 14));
+    const t = days.length - 1, p = days[t].r ? t : t - 1;
+    return mount(box, heatView({ svg: box.querySelector("svg"), days, list, t, p, off: N - 182 }), p);
+  }
 
   // view 1: momentum as a brush stroke. Thick ink when you're strong, a thin dry line when you're slipping
   function momentumView({ svg, list, p, m }) {

@@ -34,7 +34,7 @@ def on_content(web, ctx):
     if not screen:
         return  # editor, dialogs, card previews: left alone
     web.css.append(CSS)
-    if screen == "decks":
+    if screen in ("decks", "overview"):
         web.js.append(JS)
     web.head += (f"<script>document.documentElement.dataset.sumi='{screen}';"
                  f"document.documentElement.dataset.state='{_key(mw.state)}'</script>")
@@ -62,6 +62,18 @@ def on_decks(_browser, content):
         return
     content.stats += (f'<div id="sumi-ridge"></div>'
                       f'<script>sumiRidge(document.getElementById("sumi-ridge"), {data})</script>')
+
+
+def on_overview(_overview, content):
+    # a small Days chart under the due counts: this deck and its subdecks
+    try:
+        did = mw.col.decks.current()["id"]
+        data = _json(_history([did] + [c[1] for c in mw.col.decks.children(did)]))
+    except Exception as e:
+        print("sumi overview:", e)
+        return
+    content.table += (f'<div id="sumi-ridge" class="mini"></div>'
+                      f'<script>sumiRidge(document.getElementById("sumi-ridge"), {data}, true)</script>')
 
 
 # ---- the stats view ----
@@ -118,5 +130,6 @@ def on_js(handled, msg, ctx):
 
 gui_hooks.webview_will_set_content.append(on_content)
 gui_hooks.deck_browser_will_render_content.append(on_decks)
+gui_hooks.overview_will_render_content.append(on_overview)
 gui_hooks.state_did_change.append(on_state)
 gui_hooks.webview_did_receive_js_message.append(on_js)
