@@ -42,6 +42,7 @@ class History(unittest.TestCase):
         self.assertEqual((h["longest"], h["current"]), (2, 2))
         self.assertEqual(h["avg"], 2)  # 5 reviews over 3 study days
         self.assertEqual(h["pct"], 75)  # 3 of the 4 days since the first
+        self.assertEqual(h["total"], [5, 150])  # all time: reviews, secs
 
     def test_streak_survives_an_unstudied_today(self):
         h = ridge.history(DB([rev(1, 1), rev(2, 1), rev(5, 1)]), CUT, 500)

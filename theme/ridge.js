@@ -50,11 +50,14 @@ addEventListener("resize", () => boxes.forEach(b => b.reshow && b.reshow()));
 
 // ---------------- the deck list chart ----------------
 const x0 = 52, x1 = 566, rx = x1 + 26, TOP = 34, BASE = 160, H = 184;
-const VIEWS = { heat: "Heatmap", momentum: "Momentum" };
 const ZONES = [["Slipping", 0, 40], ["Steady", 40, 70], ["Strong", 70, 100]];
 const SAY = { Strong: "You're on top of your reviews", Steady: "Keeping up, a few cards waiting", Slipping: "Cards are piling up" };
 const zone = v => v >= 70 ? "Strong" : v >= 40 ? "Steady" : "Slipping";
 const LETTER = "SMTWTFS";
+const dur = s => s < 60 ? `${Math.round(s)}s` : time(s);  // 4s, 12 min, 3.5 h
+const ICON = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+  stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const CHEVRON = ICON("M9 6l6 6-6 6"), BACK = ICON("M15 6l-6 6 6 6");
 const motion = matchMedia("(prefers-reduced-motion: no-preference)").matches;
 // smooth curve through every point (Catmull-Rom)
 const curve = P => P.reduce((d, c, i) => {
@@ -71,9 +74,8 @@ window.sumiRidge = (root, data) => {
   const step1 = (m, r) => r ? Math.max(m, m + .2 * (55 + 45 * Math.min(1, r / (AVG * 1.25)) - m)) : m * .75;
   const MOM = [], STREAK = [];
   DAYS.reduce(([m, s], x) => { m = step1(m, x.r); s = x.r ? s + 1 : 0; MOM.push(m); STREAK.push(s); return [m, s]; }, [60, 0]);
-  let range = store.get("range", 182), view = store.get("view", "heat"), first = true, sel;
+  let range = store.get("range", 182), first = true;
   if (!RANGE[range]) range = 182;
-  if (!VIEWS[view]) view = "heat";
 
   // view 1: momentum as a brush stroke. Thick ink when you're strong, a thin dry line when you're slipping
   function momentumView({ svg, list, p, m }) {
@@ -163,43 +165,70 @@ window.sumiRidge = (root, data) => {
       keys: { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 } };
   }
 
-  root.innerHTML = `<div class="head"><div class="score"><b></b><div><strong></strong><span></span></div></div>
+  const today = DAYS[N - 1], wk = DAYS.slice(-7), all = data.total || [sum(DAYS, "r"), sum(DAYS, "secs")];
+  const fig = (label, r, s) => `<div><span>${label}</span><b>${r ? `${plural(r, "card", "cards")} · ${dur(s)}` : "Nothing yet"}</b></div>`;
+  root.innerHTML = `<div class="top"><div class="figs">${fig("Today", today.r, today.secs)}${fig("This week", sum(wk, "r"), sum(wk, "secs"))}${fig("All time", all[0], all[1])}</div>
       <div class="week"><div aria-label="The last seven days"></div><em></em></div></div>
+    <div class="chart heat"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
+      aria-label="Cards studied each day, one ink drop per day. Use the arrow keys to move between days."></svg></div>
+    <div class="head"><div class="score"><b></b><strong></strong></div><span class="delta"></span></div>
     <div class="meter" aria-hidden="true"></div>
     <div class="legend"></div>
     <div class="how"><p class="nudge"></p><details><summary class="btn">How it works</summary></details></div>
     <ul class="how-lines" hidden><li>Every study day builds it, and bigger days build it faster.</li>
       <li>A missed day takes a quarter off.</li><li>A few good days win it back.</li></ul>
-    <nav class="range views" aria-label="Chart">${Object.entries(VIEWS).map(([v, t]) => `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav>
-    <div class="chart"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"></svg></div>
-    <div class="foot">${rangeNav()}<button class="btn" data-stats>All stats</button></div>
-    <div class="stats"></div>`;
-  const svg = root.querySelector("svg"), tip = root.querySelector(".tip"), box = root.querySelector(".chart"), q = s => root.querySelector(s);
-  boxes.add(box);
+    <div class="chart mom"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
+      aria-label="Your study momentum each day. Use the left and right arrow keys to read each day."></svg></div>
+    <div class="stats"></div>
+    <div class="foot">${rangeNav()}<button class="btn" data-stats>All stats ${CHEVRON}</button></div>`;
+  const q = s => root.querySelector(s);
+
+  // hover, arrow keys and the readout for one chart
+  function mount(box, v, start) {
+    const svg = box.querySelector("svg"), tip = box.querySelector(".tip"), hdot = el(svg, "circle", { class: "hdot" });
+    svg.setAttribute("viewBox", `0 0 ${W} ${v.h}`);
+    boxes.add(box);
+    let sel;
+    function show(i) {
+      sel = Math.min(v.pts.length - 1, Math.max(0, i));
+      const pt = v.pts[sel];
+      if (v.cursor) ["x1", "y1", "x2", "y2"].forEach((k, j) => v.cursor.setAttribute(k, pt.c[j]));
+      hdot.setAttribute("class", pt.ring ? "hring" : "hdot");
+      hdot.setAttribute("visibility", pt.hide ? "hidden" : "visible");
+      hdot.setAttribute("r", pt.r); hdot.setAttribute("cx", pt.x); hdot.setAttribute("cy", pt.y);
+      tip.innerHTML = pt.html;
+      place(tip, box, pt.x / W * svg.getBoundingClientRect().width);
+    }
+    svg.onpointermove = e => { const b = svg.getBoundingClientRect(), k = W / b.width;
+      show(v.at((e.clientX - b.left) * k, (e.clientY - b.top) * k)); };
+    svg.onpointerleave = svg.onblur = () => show(start);
+    svg.onkeydown = e => { const d = v.keys[e.key], k = d !== undefined ? sel + d : { Home: 0, End: start }[e.key];
+      if (k !== undefined) { e.preventDefault(); show(k); } };
+    box.reshow = () => show(sel);
+    show(start);
+  }
 
   function draw() {
     root.querySelectorAll("[data-r]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.r === range));
-    root.querySelectorAll("[data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === view));
-    svg.innerHTML = `<defs><linearGradient id="sumi-wash" x1="0" x2="0" y1="${TOP}" y2="${BASE}" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="var(--ink)" stop-opacity=".16"/><stop offset="1" stop-color="var(--ink)" stop-opacity="0"/></linearGradient></defs>`;
     const days = DAYS.slice(-range), list = days.concat(DUE.slice(0, range > 200 ? 30 : 14));
     const t = days.length - 1, off = N - range, done = days[t].r > 0, p = done ? t : t - 1;  // p: the last day that's settled
     // past momentum, then where you'll be if you keep going
     const m = list.map((_, i) => i <= p ? MOM[off + i] : null);
     for (let i = p + 1; i < list.length; i++) m[i] = step1(m[i - 1], i === t ? Math.round(AVG) : list[i].r);
 
-    const v = (view === "momentum" ? momentumView : heatView)({ svg, days, list, t, p, off, m });
-    svg.setAttribute("viewBox", `0 0 ${W} ${v.h}`);
-    svg.setAttribute("aria-label", view === "momentum"
-      ? "Your study momentum each day. Use the left and right arrow keys to read each day."
-      : "Cards studied each day, one ink drop per day. Use the arrow keys to move between days.");
-    const hdot = el(svg, "circle", { class: "hdot" });
+    [["heat", heatView], ["mom", momentumView]].forEach(([k, view]) => {
+      const box = q(".chart." + k), svg = box.querySelector("svg");
+      svg.innerHTML = k === "heat" ? "" : `<defs><linearGradient id="sumi-wash" x1="0" x2="0" y1="${TOP}" y2="${BASE}" gradientUnits="userSpaceOnUse">
+        <stop offset="0" stop-color="var(--ink)" stop-opacity=".16"/><stop offset="1" stop-color="var(--ink)" stop-opacity="0"/></linearGradient></defs>`;
+      mount(box, view({ svg, days, list, t, p, off, m }), p);
+      if (!first && motion) svg.animate([{ opacity: .2 }, { opacity: 1 }], { duration: 280, easing: "ease-out" });  // a new range fades in
+    });
 
     // the headline, the meter, a nudge and the last seven days
     const now = Math.round(m[p]), wk = now - Math.round(MOM[off + p - 7]), streak = data.current;
     q(".score b").innerHTML = `${now}<small>/ 100</small>`;
     q(".score strong").textContent = zone(now);
-    q(".score span").textContent = wk > 0 ? `momentum, up ${wk} on last week` : wk < 0 ? `momentum, down ${-wk} on last week` : "momentum, same as last week";
+    q(".delta").textContent = wk > 0 ? `momentum, up ${wk} on last week` : wk < 0 ? `momentum, down ${-wk} on last week` : "momentum, same as last week";
     const next = Math.round(done ? m[t + 1] : m[t]), miss = Math.round(step1(m[p], 0));
     // meter labels: a label is about 13% wide, so marks closer than 16 share one label
     const labels = (next, miss) => {
@@ -230,24 +259,6 @@ window.sumiRidge = (root, data) => {
     q(".week div").innerHTML = days.slice(-7).map((x, k) =>
       `<span><i class="${x.r ? (k === 6 ? "today" : "") : "off"}" style="--s:${(3 + 7 * Math.sqrt(x.r / top7)).toFixed(1)}px"></i>${LETTER[x.d.getDay()]}</span>`).join("");
 
-    function show(i) {
-      sel = Math.min(v.pts.length - 1, Math.max(0, i));
-      const pt = v.pts[sel];
-      if (v.cursor) ["x1", "y1", "x2", "y2"].forEach((k, j) => v.cursor.setAttribute(k, pt.c[j]));
-      hdot.setAttribute("class", pt.ring ? "hring" : "hdot");
-      hdot.setAttribute("visibility", pt.hide ? "hidden" : "visible");
-      hdot.setAttribute("r", pt.r); hdot.setAttribute("cx", pt.x); hdot.setAttribute("cy", pt.y);
-      tip.innerHTML = pt.html;
-      place(tip, box, pt.x / W * svg.getBoundingClientRect().width);
-    }
-    svg.onpointermove = e => { const b = svg.getBoundingClientRect(), k = W / b.width;
-      show(v.at((e.clientX - b.left) * k, (e.clientY - b.top) * k)); };
-    svg.onpointerleave = svg.onblur = () => show(p);
-    svg.onkeydown = e => { const d = v.keys[e.key], k = d !== undefined ? sel + d : { Home: 0, End: p }[e.key];
-      if (k !== undefined) { e.preventDefault(); show(k); } };
-    box.reshow = () => show(sel);
-    show(p);
-
     const studied = days.filter(x => x.r), shown = m.slice(0, p + 1), bi = shown.indexOf(Math.max(...shown));
     q(".stats").innerHTML = !studied.length ? `<span>No reviews in this range yet.</span>` : `<span><b>${data.longest}</b>${data.longest === 1 ? "day" : "days"} longest streak</span>
       <span><b>${Math.round(shown[bi])}</b>best momentum, ${list[bi].d.getDate()} ${mon(list[bi].d)}</span>
@@ -259,9 +270,8 @@ window.sumiRidge = (root, data) => {
   how.ontoggle = () => { q(".how-lines").hidden = !how.open; };
   root.onclick = e => {
     const d = e.target.closest("button") ? e.target.closest("button").dataset : {};
-    if (d.r) { range = +d.r; store.set("range", range); draw(); }
-    if (d.v && d.v !== view) { view = d.v; store.set("view", view); first = true; draw(); }
-    if (d.stats !== undefined) pycmd("sumi:stats");
+    if (d.r && +d.r !== range) { range = +d.r; store.set("range", range); draw(); }
+    if (d.stats !== undefined) openStats();
   };
   draw();
 };
@@ -399,4 +409,38 @@ window.sumiStats = (root, data) => {
   load(data);
   byDeck();
 };
+
+// ---------------- the stats view: swaps in over the deck list, same window ----------------
+const html = document.documentElement;
+const wait = ms => new Promise(r => setTimeout(r, motion ? ms : 0));
+let opening = false;
+function openStats() {
+  if (opening || html.dataset.view === "stats") return;
+  opening = true;
+  pycmd("sumi:stats:full", async d => {
+    if (!d) { opening = false; return; }
+    html.dataset.leaving = ""; await wait(160);  // the deck list fades out first
+    const page = Object.assign(document.createElement("main"), { className: "sumi-stats", id: "sumi-stats" });
+    document.body.appendChild(page);
+    sumiStats(page, d);
+    page.insertAdjacentHTML("afterbegin", `<nav class="back"><button class="btn" data-back>${BACK}Back</button></nav>`);
+    const back = page.querySelector("[data-back]");
+    back.onclick = closeStats;
+    html.dataset.view = "stats"; delete html.dataset.leaving;
+    scrollTo(0, 0); page.classList.add("enter"); back.focus({ preventScroll: true });
+    opening = false;
+  });
+}
+async function closeStats() {
+  const page = document.getElementById("sumi-stats");
+  if (!page) return;
+  html.dataset.leaving = ""; await wait(160);
+  page.remove();
+  boxes.forEach(b => b.isConnected || boxes.delete(b));
+  delete html.dataset.view; delete html.dataset.leaving;
+  html.dataset.enter = ""; setTimeout(() => delete html.dataset.enter, 500);
+  const b = document.querySelector("#sumi-ridge [data-stats]");
+  if (b) b.focus({ preventScroll: true });
+}
+addEventListener("keydown", e => { if (e.key === "Escape" && html.dataset.view === "stats") closeStats(); });
 })();

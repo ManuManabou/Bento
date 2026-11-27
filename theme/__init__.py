@@ -1,12 +1,9 @@
 """Sumi: the Shoji-flavoured look for Anki's own screens (deck list, overview, review, toolbars).
 CSS, a data-sumi key on <html> so the stylesheet knows which screen it is on, the deck list chart
-and its All stats window. Everything here reads the collection; nothing writes to it."""
+and its stats view (drawn in the deck list's own page). Everything here reads the collection; nothing writes to it."""
 import json
 
 from aqt import gui_hooks, mw
-from aqt.qt import QDialog, QTimer, QVBoxLayout
-from aqt.utils import restoreGeom, saveGeom, tooltip
-from aqt.webview import AnkiWebView
 
 from . import ridge
 
@@ -66,7 +63,7 @@ def on_decks(_browser, content):
                       f'<script>sumiRidge(document.getElementById("sumi-ridge"), {data})</script>')
 
 
-# ---- the All stats window ----
+# ---- the stats view ----
 
 def _groups():
     """Top-level decks with their subdecks, as (name, [deck ids])."""
@@ -81,59 +78,32 @@ def _payload(dids=None):
     return {"h": _history(dids), "x": ridge.extras(mw.col.db, mw.col.sched.day_cutoff, dids)}
 
 
-class SumiStats(QDialog):
-    def __init__(self):
-        super().__init__(mw)
-        self.setWindowTitle("Stats")
-        self.groups = _groups()
-        s = mw.col.sched
-        data = _payload()
-        data["decks"] = ridge.decks(mw.col.db, s.day_cutoff, s.today, self.groups)
-        data["names"] = [n for n, _ in self.groups]
-        self.web = AnkiWebView(parent=self, title="sumi stats")
-        self.web.set_bridge_command(lambda _cmd: None, self)  # pycmd messages go through on_js below
-        lay = QVBoxLayout(self)
-        lay.setContentsMargins(0, 0, 0, 0)
-        lay.addWidget(self.web)
-        self.resize(820, 900)
-        restoreGeom(self, "sumiStats")
-        self.web.stdHtml(f'<main class="sumi-stats" id="sumi-stats"></main>'
-                         f'<script>sumiStats(document.getElementById("sumi-stats"), {_json(data)})</script>',
-                         css=[CSS], js=[JS], head="<script>document.documentElement.dataset.sumi='stats'</script>",
-                         context=self)
-
-    def done(self, r):
-        saveGeom(self, "sumiStats")
-        self.web.cleanup()
-        mw._sumi_stats = None
-        super().done(r)
+_seen = []  # the deck picker's decks, as last sent to a stats view
 
 
-def show_stats():
-    d = getattr(mw, "_sumi_stats", None)
-    if d is None:
-        try:
-            d = mw._sumi_stats = SumiStats()
-        except Exception as e:
-            print("sumi stats:", e)
-            return tooltip("Couldn't open the stats.")
-    d.show()
-    d.raise_()
-    d.activateWindow()
+def _full():
+    groups = _groups()
+    _seen[:] = groups
+    s = mw.col.sched
+    data = _payload()
+    data["decks"] = ridge.decks(mw.col.db, s.day_cutoff, s.today, groups)
+    data["names"] = [n for n, _ in groups]
+    return data
 
 
 def on_js(handled, msg, ctx):
-    if msg == "sumi:stats":
-        QTimer.singleShot(0, show_stats)  # open it after the click returns, not inside it
+    # sumi:stats:full opens the view; sumi:stats:<i> is its deck picker (-1 = all decks, else an index into _seen)
+    if not msg.startswith("sumi:stats:") or type(ctx).__name__ != "DeckBrowser":
+        return handled
+    try:
+        arg = msg.rsplit(":", 1)[1]
+        if arg == "full":
+            return True, _full()
+        i = int(arg)
+        return True, _payload(None if i < 0 else _seen[i][1])
+    except Exception as e:  # the page gets None and stays where it is
+        print("sumi stats:", e)
         return True, None
-    if msg.startswith("sumi:stats:") and isinstance(ctx, SumiStats):
-        try:  # the deck picker: -1 = all decks, else an index into the window's groups
-            i = int(msg.rsplit(":", 1)[1])
-            return True, _payload(None if i < 0 else ctx.groups[i][1])
-        except Exception as e:
-            print("sumi stats:", e)
-            return True, None
-    return handled
 
 
 gui_hooks.webview_will_set_content.append(on_content)

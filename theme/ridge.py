@@ -50,6 +50,7 @@ def history(db, cutoff, today, dids=None):
         "pct": round(100 * len(seen) / (max(seen) + 1)) if seen else 0,  # of the days since the first one shown
         "longest": longest,
         "current": current,
+        "total": [sum(v[0] for v in by.values()), sum(v[2] for v in by.values())],  # all time: reviews, secs
     }
 
 
