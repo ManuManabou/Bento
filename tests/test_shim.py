@@ -61,6 +61,13 @@ class ShimTest(unittest.TestCase):
         self.mgr.setWebExports("anki_bundle.mods.heatmap", r"web.*")
         self.assertTrue(served(self.mgr, f"/_addons/{addon}/web/x.js"))
 
+    def test_bundle_own_exports_keep_the_mods(self):  # the theme loads after the mods
+        self.mgr.setWebExports("anki_bundle.mods.heatmap", r"web.*")
+        self.mgr.setWebExports("anki_bundle.theme", r"theme/.*\.css")
+        self.assertTrue(served(self.mgr, "/_addons/anki_bundle/mods/heatmap/web/assets/left.svg"))
+        self.assertTrue(served(self.mgr, "/_addons/anki_bundle/theme/sumi.css"))
+        self.assertFalse(served(self.mgr, "/_addons/anki_bundle/config.json"))
+
     def test_plain_addon_web_exports_untouched(self):
         self.mgr.setWebExports("mimitori", r"web/.*")
         self.assertEqual(self.mgr.getWebExports("mimitori"), r"web/.*")
