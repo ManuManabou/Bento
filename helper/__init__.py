@@ -204,9 +204,10 @@ def on_overview(overview, content):
     content.table += '<div id="ah-stats"></div>'
     name = decks.target(mw.col.decks.current()["name"], "grammar", cfg())
     where = name and (name.split("::", 1)[1], bool(gram_deck_id(mw.col)))
+    top = mw.col.decks.current()["name"].split("::")[0]
 
     def done(res):
-        page = progress.panel_html(dict(res, cfg=cfg(), gram_deck=where))
+        page = progress.panel_html(dict(res, cfg=cfg(), gram_deck=where, top=top))
         overview.web.eval(f"(d => d && (d.innerHTML = {json.dumps(page)}))(document.getElementById('ah-stats'))")
 
     QueryOp(parent=mw, op=stats, success=done).failure(lambda e: None).run_in_background()

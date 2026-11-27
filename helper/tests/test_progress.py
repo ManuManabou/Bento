@@ -30,3 +30,8 @@ h = panel_html(dict(st, gram_deck=("JP::G<x>", False)))
 assert "· in JP › G&lt;x&gt; subdeck" in h and "ah:open" not in h
 assert "<details><summary>Subdecks</summary>" in panel_html(dict(st, cfg={"particle_sub": False, "particle_name": "P", "grammar_sub": True, "grammar_name": "G"}))
 print("ok")
+
+# ruled subdeck rows: where the cards go ("Test ›"), escaped
+h = panel_html(dict(st, cfg={"particle_sub": True, "particle_name": "P", "grammar_sub": False, "grammar_name": "G"}, top="Te<st"))
+assert h.count('class="ah-sub"') == 2 and "Te&lt;st ›" in h and 'aria-label="Grammar subdeck name"' in h
+assert "› <input" not in panel_html(dict(st, cfg={"particle_sub": True, "particle_name": "P", "grammar_sub": False, "grammar_name": "G"}))
