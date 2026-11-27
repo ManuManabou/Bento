@@ -25,7 +25,7 @@ assert 'value="G&quot;&lt;x&gt;"' in h and "pycmd(&#x27;" not in h and "pycmd('a
 # Where grammar cards go: a link only when the subdeck exists
 assert "grammar points</div>" in panel_html(st)
 h = panel_html(dict(st, gram_deck=("Grammar", True)))
-assert "grammar points · in <a onclick=\"pycmd('ah:open:grammar')\">Grammar</a> subdeck" in h
+assert "grammar points · in <a href=\"#\" onclick=\"pycmd('ah:open:grammar');return false\">Grammar</a> subdeck" in h
 h = panel_html(dict(st, gram_deck=("JP::G<x>", False)))
 assert "· in JP › G&lt;x&gt; subdeck" in h and "ah:open" not in h
 assert "<details><summary>Subdecks</summary>" in panel_html(dict(st, cfg={"particle_sub": False, "particle_name": "P", "grammar_sub": True, "grammar_name": "G"}))
