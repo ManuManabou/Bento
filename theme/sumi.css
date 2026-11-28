@@ -13,12 +13,22 @@ html[data-sumi] {
   --fg: var(--ink); --fg-subtle: var(--soft); --border: var(--hair); --border-subtle: var(--hair);
   --canvas-glass: transparent;
 }
+/* light sumi: paper and ink. Anki drops .night-mode in light mode */
+html[data-sumi]:not(.night-mode) { color-scheme: light;
+  --bg: #ebe7de; --page: #f4f1ea; --ink: #1b1b1a; --soft: #6b665c;
+  --hair: rgb(27 27 26 / .13); --rule: rgb(27 27 26 / .30); --acc: #b5432f; }
+/* the body margin showed a darker frame round every page */
+html[data-sumi] { background: var(--page); scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+html[data-sumi] ::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
+html[data-sumi] ::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 4px; border: 2px solid var(--page); }
 html[data-sumi] body { background: var(--page); color: var(--ink); font-family: var(--ui); -webkit-font-smoothing: antialiased; }
-html[data-sumi] :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+/* one focus ring everywhere, keyboard only */
+html[data-sumi] :focus-visible { outline: 1px solid var(--acc); outline-offset: 3px; }
 
 /* paper grain, very quiet */
 html[data-sumi] body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 9999; opacity: .035;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.55 .3' numOctaves='2' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.5'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E"); }
+html[data-sumi]:not(.night-mode) body::after { opacity: .06; mix-blend-mode: multiply; }
 
 /* ---------- top toolbar: soft links, a short vermilion dash under the active one ---------- */
 html[data-sumi="toolbar"] body { background: var(--page); }
@@ -30,17 +40,17 @@ html[data-state="decks"] #decks, html[data-state="overview"] #decks { color: var
 html[data-state="decks"] #decks::after, html[data-state="overview"] #decks::after {
   content: ""; position: absolute; left: 9px; bottom: 1px; width: 12px; height: 2px; background: var(--acc); }
 
-/* ---------- deck list: hairline ledger, Mincho deck names, small ink counts ---------- */
+/* ---------- deck list: hairline ledger, plain deck names, small ink counts ---------- */
 html[data-sumi="decks"] body.fancy center > table { border-collapse: collapse; width: 680px; max-width: 100%; background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
 html[data-sumi="decks"] tr.top-level-drag-row td { padding: 0; height: 4px; font-size: 0; line-height: 0; }
 html[data-sumi="decks"] .current td, html[data-sumi="decks"] tr:hover:not(.top-level-drag-row) td { background: none; border-radius: 0; }
 html[data-sumi="decks"] tr.deck:hover td { background: color-mix(in srgb, var(--ink) 4%, transparent); }
-html[data-sumi="decks"] center > table th { color: var(--soft); font: 500 10px var(--ui); letter-spacing: .12em; text-transform: uppercase;
-  padding: 0 6px 10px; border-bottom: 1px solid var(--rule); }
-html[data-sumi="decks"] body.fancy tr.deck td { border-bottom: 1px solid var(--hair); padding: 11px 6px; }
+html[data-sumi="decks"] center > table th { color: var(--soft); font: 400 12px var(--ui); letter-spacing: .01em;
+  padding: 0 8px 12px; border-bottom: 1px solid var(--rule); }
+html[data-sumi="decks"] body.fancy tr.deck td { border-bottom: 1px solid var(--hair); padding: 12px 8px; }
 html[data-sumi="decks"] tr.deck td:not(.decktd) { font-size: 13px; font-variant-numeric: tabular-nums; }
 html[data-sumi="decks"] a.collapse { visibility: hidden; pointer-events: none; } /* subdecks always show (see __init__) */
-html[data-sumi="decks"] a.deck { color: var(--ink); text-decoration: none; font: 400 17px var(--jp); }
+html[data-sumi="decks"] a.deck { color: var(--ink); text-decoration: none; font: 400 17px var(--ui); }
 html[data-sumi="decks"] tr.current { background: none; }
 html[data-sumi="decks"] tr.current a.deck::before { content: ""; display: inline-block; width: 10px; height: 2px; margin-right: 10px; vertical-align: middle; background: var(--acc); }
 html[data-sumi] .new-count { color: var(--acc); }
@@ -52,34 +62,38 @@ html[data-sumi="decks"] tr.deck:is(:hover, :focus-within) .gears { opacity: .8; 
 html[data-sumi="decks"] :is(#studiedToday, #sts-table) { display: none !important; }
 
 /* ---------- overview ---------- */
-html[data-sumi="overview"] h3 { font: 400 28px/1.2 var(--jp); margin: 18px 0 4px; }
 html[data-sumi="overview"] center > table td { color: var(--soft); font-size: 13px; }
-html[data-sumi="overview"] center > table b { font-weight: 400; font-size: 18px; font-variant-numeric: tabular-nums; }
+html[data-sumi="overview"] center > table b { font-weight: 400; font-size: 20px; font-variant-numeric: tabular-nums; }
 
 /* two columns: what to do now on the left, how you're tracking on the right, the chart under both */
 html[data-sumi="overview"] body > center { width: 720px; margin: 0 auto; padding-top: 30px; display: grid; grid-template-columns: 250px 1fr; column-gap: 64px; text-align: left; }
-html[data-sumi="overview"] h3 { grid-column: 1 / -1; font-size: 32px; margin: 0 0 26px; }
+html[data-sumi="overview"] h3 { grid-column: 1 / -1; font: 400 34px/1.1 var(--ui); letter-spacing: -.01em; margin: 0 0 32px; }
 html[data-sumi="overview"] body > center > table { grid-column: 1; grid-row: 2 / 4; align-self: start; width: 100%; border-collapse: collapse; }
-html[data-sumi="overview"] body > center > table > tbody > tr { display: flex; flex-direction: column; align-items: stretch; gap: 22px; }
+html[data-sumi="overview"] body > center > table > tbody > tr { display: flex; flex-direction: column; align-items: stretch; gap: 32px; }
 html[data-sumi="overview"] body > center > table td { padding: 0; }
 html[data-sumi="overview"] body > center > table table { width: 100%; border-collapse: collapse; }
 html[data-sumi="overview"] body > center > table table tr { border-top: 1px solid var(--hair); }
-html[data-sumi="overview"] body > center > table table td { padding: 9px 0; }
-html[data-sumi="overview"] body > center > table table b { font: 400 18px var(--jp); }
-html[data-sumi="overview"] #study { width: 100%; }
-html[data-sumi="overview"] #study:focus { outline: 1px solid var(--acc); outline-offset: 3px; box-shadow: none; }
+html[data-sumi="overview"] body > center > table table td { padding: 12px 0; }
+html[data-sumi="overview"] body > center > table table td:last-child { text-align: right; }
+/* Anki says "To Review": sentence case like every other label */
+html[data-sumi="overview"] body > center > table table td:first-child { text-transform: lowercase; }
+html[data-sumi="overview"] body > center > table table td:first-child::first-letter { text-transform: uppercase; }
+html[data-sumi="overview"] body > center > table table b { font: 400 20px var(--jp); }
+html[data-sumi="overview"] #study { width: 100%; box-sizing: border-box; margin: 0; }
+html[data-sumi="overview"] #study:focus:not(:focus-visible) { outline: 0; box-shadow: none; }
 /* study hours: plain ledger rows */
 html[data-sumi="overview"] body > center > center { display: block; grid-column: 2; grid-row: 2; }
 html[data-sumi="overview"] #sts-table { display: block; max-width: none; margin: 0; }
 html[data-sumi="overview"] #sts-table .sts-col { display: block; width: auto; max-width: none; }
-html[data-sumi="overview"] #sts-table .flow-vertical { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--hair); }
-html[data-sumi="overview"] #sts-table .flow-vertical > div:first-child { font-size: 13px !important; }
-html[data-sumi="overview"] #sts-table .flow-vertical > div:last-child { font: 400 18px var(--jp) !important; font-variant-numeric: tabular-nums; }
+html[data-sumi="overview"] #sts-table .flow-vertical { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--hair); }
+html[data-sumi="overview"] #sts-table .flow-vertical > div:first-child { font-size: 13px !important; text-transform: lowercase; }
+html[data-sumi="overview"] #sts-table .flow-vertical > div:first-child::first-letter { text-transform: uppercase; }
+html[data-sumi="overview"] #sts-table .flow-vertical > div:last-child { font: 400 20px var(--jp) !important; font-variant-numeric: tabular-nums; }
 /* Bento Helper numbers: ledger rows, no boxes */
 html[data-sumi="overview"] #ah-stats { grid-column: 2; grid-row: 3; max-width: none; margin: 0; }
 html[data-sumi="overview"] #ah-stats .ah-tiles { display: block; }
-html[data-sumi="overview"] #ah-stats .ah-tile { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: 9px 0; border: 0; border-top: 1px solid var(--hair); border-radius: 0; background: none; }
-html[data-sumi="overview"] #ah-stats .ah-num { grid-area: 1 / 2; font: 400 18px var(--jp); color: var(--ink); font-variant-numeric: tabular-nums; }
+html[data-sumi="overview"] #ah-stats .ah-tile { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: 12px 0; border: 0; border-top: 1px solid var(--hair); border-radius: 0; background: none; }
+html[data-sumi="overview"] #ah-stats .ah-num { grid-area: 1 / 2; font: 400 20px var(--jp); color: var(--ink); font-variant-numeric: tabular-nums; }
 html[data-sumi="overview"] #ah-stats .ah-num small { font: 13px var(--ui); color: var(--soft); }
 html[data-sumi="overview"] #ah-stats .ah-lbl { grid-area: 1 / 1; opacity: 1; color: var(--soft); font-size: 13px; }
 html[data-sumi="overview"] #ah-stats .ah-lbl::first-letter { text-transform: uppercase; }
@@ -90,7 +104,7 @@ html[data-sumi="overview"] #ah-stats .ah-bar { grid-column: 1 / -1; color: var(-
 html[data-sumi="overview"] #ah-stats .ah-bar span:first-child { width: 2.2em; }
 html[data-sumi="overview"] #ah-stats .ah-bar i { height: 2px; background: var(--hair); }
 html[data-sumi="overview"] #ah-stats .ah-bar b { background: var(--soft); }
-html[data-sumi="overview"] #ah-stats .ah-week { margin: 0; padding: 9px 0; border-top: 1px solid var(--hair); opacity: 1; color: var(--soft); font-size: 13px; }
+html[data-sumi="overview"] #ah-stats .ah-week { margin: 0; padding: 12px 0; border-top: 1px solid var(--hair); opacity: 1; color: var(--soft); font-size: 13px; }
 /* subdeck settings behind a small toggle */
 html[data-sumi="overview"] #ah-stats details { margin-top: 28px; }
 html[data-sumi="overview"] #ah-stats summary { list-style: none; display: inline-flex; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 6px; color: var(--soft); opacity: 1;
@@ -102,7 +116,7 @@ html[data-sumi="overview"] #ah-stats details[open] summary { color: var(--ink); 
 html[data-sumi="overview"] #ah-stats .ah-subs { margin-top: 16px; color: var(--soft); font-size: 13px; }
 html[data-sumi="overview"] #ah-stats .ah-subs > div { opacity: 1; font-size: 12px; margin: 0 0 8px; }
 html[data-sumi="overview"] #ah-stats .ah-sub { display: grid; grid-template-columns: 14px auto 1fr; align-items: center; column-gap: 12px;
-  margin: 0; padding: 9px 0; border-top: 1px solid var(--hair); cursor: pointer; }
+  margin: 0; padding: 12px 0; border-top: 1px solid var(--hair); cursor: pointer; }
 html[data-sumi="overview"] #ah-stats .ah-sub > span:first-of-type { color: var(--ink); transition: opacity .15s; }
 html[data-sumi="overview"] #ah-stats .ah-path { justify-self: end; display: flex; align-items: baseline; gap: 6px; opacity: 1; transition: opacity .15s; }
 html[data-sumi="overview"] #ah-stats .ah-sub:not(:has(:checked)) :is(span:first-of-type, .ah-path) { opacity: .45; }
@@ -115,6 +129,8 @@ html[data-sumi="overview"] #ah-stats .ah-subs input[type=checkbox] { appearance:
 html[data-sumi="overview"] #ah-stats .ah-subs input[type=checkbox]:hover { border-color: var(--soft); }
 html[data-sumi="overview"] #ah-stats .ah-subs input[type=checkbox]:checked { border-color: var(--acc);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8825f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
+html[data-sumi="overview"]:not(.night-mode) #ah-stats .ah-subs input[type=checkbox]:checked {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b5432f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
 html[data-sumi="overview"] #ah-stats .ah-subs input:focus-visible { outline: 1px solid var(--acc); outline-offset: 2px; }
 /* chart: the readout sits on the caption line as plain text */
 html[data-sumi="overview"] #sumi-ridge.mini { grid-column: 1 / -1; width: 100%; margin-top: 40px; }
@@ -136,9 +152,33 @@ html[data-sumi="review"] .japanese a.lookup b { color: var(--ink); }
 /* the card is 90vh tall, so the page's grain stopped short and left a darker strip above the buttons */
 html[data-sumi="review"] body { min-height: 100vh; }
 html[data-sumi="review"] body.card.nightMode { background: var(--page); }
-/* the meaning is what you came for: as big as the word and in ink, the reading stays the quiet one */
-html[data-sumi="review"] .e4 .rows .m { font-size: 26px; line-height: 1.35; color: var(--ink); }
-@media (max-width: 600px) { html[data-sumi="review"] .e4 .rows .m { font-size: 20px; } }
+/* the word row: one centred dictionary line under the sentence, big enough to read at a glance (傘 かさ · umbrella) */
+html[data-sumi="review"] .e4 table.rows { display: block; width: auto; margin: 36px auto 0; border: 0; text-align: center; }
+html[data-sumi="review"] .e4 .rows tbody { display: block; }
+html[data-sumi="review"] .e4 .rows tr { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 18px; padding: 4px 0; border: 0; }
+html[data-sumi="review"] .e4 .rows td { width: auto; padding: 0; border: 0; line-height: 1.3; }
+html[data-sumi="review"] .e4 .rows .w { font-size: 38px; color: var(--ink); }
+html[data-sumi="review"] .e4 .rows .r { font-size: 30px; color: var(--soft); }
+html[data-sumi="review"] .e4 .rows .m { font-size: 38px; color: var(--ink); }
+html[data-sumi="review"] .e4 .rows .m::before { content: "·"; margin-right: 18px; color: var(--rule); }
+@media (max-width: 600px) { html[data-sumi="review"] .e4 .rows :is(.w, .m) { font-size: 26px; } html[data-sumi="review"] .e4 .rows .r { font-size: 22px; } }
+/* the note type brings its own blue accent and greys: map them onto sumi */
+html[data-sumi] body.card { --ink: #efece4; --muted: var(--soft); --line: var(--hair); --accent: var(--acc); background: var(--page); color: var(--ink); }
+html[data-sumi]:not(.night-mode) body.card { --ink: #1b1b1a; }
+html[data-sumi] .card { --ah-bg: color-mix(in srgb, var(--ink) 4%, var(--page)); --ah-edge: var(--hair); --ah-gram: var(--soft); }
+/* vermilion only for the card's own word; unknown words get a quiet ink line */
+html[data-sumi] .e4 .sent .ah-w.ah-unk { text-decoration-color: var(--rule); }
+html[data-sumi] .e4 .sent .ah-w:is(:hover, .ah-unk:hover) { text-decoration: underline dotted var(--soft); }
+html[data-sumi] .e4 .sent .ah-w.ah-on { background: color-mix(in srgb, var(--ink) 9%, transparent); }
+/* lookup popup: no bold, no badge, quiet buttons, one 8px rhythm */
+html[data-sumi] .ah-pop { padding: 8px 20px; }
+html[data-sumi] .ah-item { padding: 12px 0; }
+html[data-sumi] .ah-word { font-weight: 400; font-size: 24px; }
+html[data-sumi] .ah-read { font-size: 15px; }
+html[data-sumi] .ah-mean { margin: 4px 0 12px; font-size: 15px; color: var(--ink); }
+html[data-sumi] .ah-freq { border: 0; padding: 0; font-size: 12px; letter-spacing: .02em; text-transform: none; color: var(--soft); }
+html[data-sumi] .ah-pop :is(.ah-add, .ah-new, .ah-know) { margin: 0 8px 0 0; padding: 8px 12px; border-color: var(--rule); color: var(--soft); transition: color .15s, border-color .15s, background-color .15s; }
+html[data-sumi] .ah-pop :is(.ah-add, .ah-new, .ah-know):hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); border-color: var(--soft); }
 
 /* ---------- outlined buttons with line icons ---------- */
 html[data-sumi] #study, html[data-sumi="reviewbar"] button[data-ease] {
@@ -153,10 +193,14 @@ html[data-sumi] #study::before, html[data-sumi="reviewbar"] button[data-ease]::b
 html[data-sumi] #study { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M7 4.5v15l12-7.5z'/%3E%3C/svg%3E"); }
 html[data-sumi="reviewbar"] button[data-ease="1"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 3-6.7L3 8'/%3E%3Cpath d='M3 3v5h5'/%3E%3C/svg%3E"); }
 html[data-sumi="reviewbar"] button[data-ease]:not([data-ease="1"]) { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
-html[data-sumi="reviewbar"] #defease { border-color: color-mix(in srgb, var(--ink) 60%, transparent); }
+/* the one solid ink button per screen: Study on the deck page, Pass on the answer */
+html[data-sumi="overview"] #study, html[data-sumi="reviewbar"] #defease { background: var(--ink); color: var(--page); border-color: var(--ink); font-weight: 500; }
+html[data-sumi="overview"] #study:hover, html[data-sumi="reviewbar"] #defease:hover { background: color-mix(in srgb, var(--ink) 86%, var(--page)); border-color: transparent; }
+html[data-sumi] :is(#study, button[data-ease]):active { transform: translateY(1px); }
 html[data-sumi="reviewbar"] button[data-ease] { min-width: 150px; margin: 0 5px; }
 /* the next-due time sits inside the button after the label; Anki floats it above, where it lands on the bar's top line */
 html[data-sumi="reviewbar"] .nobold { position: static; transform: none; color: var(--soft); font-size: 11px; letter-spacing: 0; text-transform: none; }
+html[data-sumi="reviewbar"] #defease .nobold { color: color-mix(in srgb, var(--page) 70%, var(--ink)); }
 
 /* ---------- bottom bars: the same outlined buttons as the chart ---------- */
 html[data-sumi] body:has(#outer) { background: var(--page); border-top: 1px solid var(--hair); }
@@ -178,7 +222,7 @@ html[data-sumi] #sts-table .flow-vertical > div:last-child { color: var(--ink) !
 :is(#sumi-ridge, .sumi-stats) svg { display: block; width: 100%; height: auto; overflow: visible; }
 :is(#sumi-ridge, .sumi-stats) svg text { font-family: var(--ui); font-size: 10px; fill: var(--soft); font-variant-numeric: tabular-nums; }
 :is(#sumi-ridge, .sumi-stats) svg[tabindex] { outline: none; cursor: crosshair; }
-:is(#sumi-ridge, .sumi-stats) :is(button, select, svg, summary):focus-visible { outline: 1px solid var(--rule); outline-offset: 4px; border-radius: 4px; }
+:is(#sumi-ridge, .sumi-stats) :is(button, select, svg, summary):focus-visible { outline: 1px solid var(--acc); outline-offset: 4px; border-radius: 4px; }
 :is(#sumi-ridge, .sumi-stats) .chart { position: relative; margin-top: 24px; }
 :is(#sumi-ridge, .sumi-stats) .tip { position: relative; width: max-content; height: 54px; margin-bottom: 6px; padding: 6px 10px; display: flex;
   flex-direction: column; justify-content: center; gap: 1px; background: var(--bg); border: 1px solid var(--hair); border-radius: 8px;
@@ -202,7 +246,7 @@ html[data-sumi] #sts-table .flow-vertical > div:last-child { color: var(--ink) !
 
 #sumi-ridge { width: 680px; max-width: 100%; margin: 10px auto 0; font-size: 13px; }
 #sumi-ridge .chart[hidden] { display: none; }
-#sumi-ridge .cap { font: 500 10px var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--soft); transition: color .15s; }
+#sumi-ridge .cap { font: 400 12.5px var(--ui); letter-spacing: .01em; color: var(--soft); transition: color .15s; }
 /* the stats row above the chart: today, this week, streak, average, each with a small chart */
 #sumi-ridge .glance { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 24px; margin-top: 30px; text-align: left; }
 #sumi-ridge .glance > div + div { padding-left: 20px; border-left: 1px solid var(--hair); }
@@ -298,8 +342,8 @@ html[data-view="stats"] body > :not(#sumi-stats) { display: none !important; }
   html[data-sumi="overview"] #ah-stats details[open] .ah-subs { animation: settle-in .22s ease-out both; }
 }
 .sumi-stats { max-width: 760px; margin: 0 auto; padding: 40px 24px 80px; }
-.sumi-stats h1 { font: 400 30px/1.3 var(--jp); margin: 0 0 8px; }
-.sumi-stats h2 { font: 400 21px/1.3 var(--jp); margin: 0 0 4px; }
+.sumi-stats h1 { font: 400 30px/1.3 var(--ui); margin: 0 0 8px; }
+.sumi-stats h2 { font: 400 21px/1.3 var(--ui); margin: 0 0 4px; }
 .sumi-stats .sub { color: var(--soft); margin: 0; }
 .sumi-stats section { border-top: 1px solid var(--hair); padding: 32px 0 30px; }
 .sumi-stats .controls { display: flex; flex-wrap: wrap; gap: 14px 32px; align-items: center; margin: 22px 0 36px; }
