@@ -3,3 +3,28 @@
 .editor-toolbar .button-group > :has(> button:is([title^="Superscript"], [title^="Subscript"])),
 .editor-toolbar .button-group > :has(button:is([title^="Text color"], [title^="Text highlight color"])),
 .editor-toolbar .button-group-item:has(button[title="Equations"]) { display: none !important; }
+
+/* Sumi for the Add window and the Browse editor: label above, a quiet dark box per field, orange border while typing.
+   Mostly Anki's own tokens, so its Svelte parts follow along. The card text keeps the note type's font and size. */
+@font-face { font-family: "Murecho"; src: url("fonts/Murecho.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+html:root[class], html:root {  /* Anki sets these on :root[class*=night-mode], so this needs to outrank it */
+  --canvas: #141416; --canvas-elevated: #0f0f11; --canvas-inset: #0f0f11;
+  --fg: #efece4; --fg-subtle: #a8a59d; --border: #333230; --border-subtle: #1e1e1f;
+  --border-focus: #e8825f; --border-radius: 6px; --button-bg: transparent;
+}
+body { background: #141416; color: #efece4; font-family: "Murecho", "Yu Gothic UI", sans-serif; }
+
+/* fields */
+.field-container, .label-container { background: #141416 !important; }
+.label-name { color: #a8a59d; font-size: 12px; }
+.editor-field { box-shadow: none !important; border-color: #333230 !important; border-radius: 6px !important; }
+.editor-field:focus-within { border-color: #e8825f !important; outline: none !important; }
+.editing-area { background: #0f0f11 !important; }
+
+/* toolbar: plain line icons on the page, a faint fill on hover */
+.editor-toolbar button { background: transparent !important; color: #a8a59d !important; border-color: transparent !important; box-shadow: none !important; }
+.editor-toolbar button:hover { background: #1e1e1f !important; color: #efece4 !important; }
+.editor-toolbar button.active { color: #efece4 !important; box-shadow: inset 0 0 0 1px #e8825f !important; border-radius: 6px; }
+.editor-toolbar .label-button { font: 500 10px/1 "Murecho", "Yu Gothic UI", sans-serif; letter-spacing: .12em; text-transform: uppercase;
+  border: 1px solid #333230 !important; border-radius: 6px !important; margin-right: 4px; }
+.editor-toolbar .label-button:hover { border-color: #a8a59d !important; }
