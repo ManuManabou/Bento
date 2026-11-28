@@ -131,7 +131,7 @@ window.sumiRidge = (root, data, mini) => {
   // history before the first day shown is unknown, so warm up as if it looked like the first four weeks
   const seed = DAYS.slice(0, 28).reduce((m, x) => step1(m, x.r), 0);
   DAYS.reduce(([m, s], x) => { m = step1(m, x.r); s = x.r ? s + 1 : 0; MOM.push(m); STREAK.push(s); return [m, s]; }, [seed, 0]);
-  let range = store.get("range", 182), view = store.get("view", "heat"), first = true;
+  let range = store.get("range", 182), view = store.get("view", "heat"), first = true, year = null, heatOff = 0;  // year: All time's page
   if (!RANGE[range] && range !== ALL) range = 182;
   if (!["heat", "mom"].includes(view)) view = "heat";
   // stats hidden: one quiet button to bring them back. The class also hides Bento Helper's numbers
@@ -171,9 +171,13 @@ window.sumiRidge = (root, data, mini) => {
     el(ink, "path", { d: curve(up) + curve(lo).replace(/^M/, "L") + "Z", class: "brush" });
     el(svg, "path", { d: curve(P.slice(p)), class: "keep" + (first && motion ? " fade" : "") });  // if you keep going
 
-    list.forEach((x, i) => { if (x.d.getDate() !== 1) return;
+    const many = list.length > 550;  // years of history: just the years, month names would crowd
+    let named = false;
+    list.forEach((x, i) => { const d = x.d; if (d.getDate() !== 1 || many && d.getMonth()) return;
       el(svg, "line", { x1: X(i), x2: X(i), y1: BASE, y2: BASE + 4, class: "base" });
-      el(svg, "text", { x: X(i), y: BASE + 17, "text-anchor": "middle" }).textContent = mon(x.d); });
+      el(svg, "text", { x: X(i), y: BASE + 17, "text-anchor": "middle" }).textContent = many ? d.getFullYear()
+        : mon(d) + (list.length > 200 && (!named || !d.getMonth()) ? " " + d.getFullYear() : "");
+      named = true; });
     el(svg, "circle", { cx: P[p][0], cy: P[p][1], r: 8, class: "halo" });
     el(svg, "circle", { cx: P[p][0], cy: P[p][1], r: 3.5, class: "now" });
 
@@ -197,23 +201,32 @@ window.sumiRidge = (root, data, mini) => {
     return { h: H, pts, cursor, at: fx => Math.floor((fx - L) / step), keys: { ArrowLeft: -1, ArrowRight: 1 } };
   }
 
-  // view 2: a heatmap in ink drops. Darker, bigger drops for bigger days, a hollow ring for a day off
-  function heatView({ svg, days, list, t, p, off }) {
-    const lead = (list[0].d.getDay() + 6) % 7, weeks = Math.ceil((lead + list.length) / 7);
-    // long ranges wrap into stacked rows of about half a year each, so the drops stay a readable size
-    const rows = Math.ceil(weeks / 30), per = Math.ceil(weeks / rows);
-    const cell = Math.min(20, (x1 - x0) / per), gy = 24, band = 7 * cell + 30, h = gy + rows * band - 2;
-    const at = i => { const w = Math.floor((i + lead) / 7);
-      return [x0 + cell * (w % per + .5), gy + Math.floor(w / per) * band + cell * ((i + lead) % 7 + .5)]; };
+  // view 2: a heatmap in ink drops. Darker, bigger drops for bigger days, a hollow ring for a day off.
+  // Long ranges stack into rows that start on the 1st of a month: 1 year splits near its middle, an All time year into Jan-Jun and Jul-Dec
+  function heatView({ svg, days, list, t, p, off, segs, cols }) {
+    const long = list.length > 200, yr = long && !cols, gap = (a, b) => Math.round((b - a) / 864e5), dow = d => (d.getDay() + 6) % 7;
+    if (!segs) { const mid = long ? list.findIndex((x, i) => i >= list.length / 2 - 15 && x.d.getDate() === 1) : -1;
+      segs = [[0, list[0].d], ...(mid > 0 ? [[mid, list[mid].d]] : [])]; }
+    const rows = segs.map(([s, d], k) => ({ s, e: k + 1 < segs.length ? segs[k + 1][0] - 1 : list.length - 1,
+      a: new Date(d.getFullYear(), d.getMonth(), d.getDate() - dow(d), 12) }));  // a: the Monday each row lines up from
+    const per = cols || Math.max(...rows.map(r => Math.floor(gap(r.a, list[r.e].d) / 7) + 1));
+    const cell = Math.min(20, (x1 - x0) / per), gy = 24, band = 7 * cell + 30, h = gy + rows.length * band - 2;
+    const rowOf = i => rows.findIndex(r => i <= r.e);
+    const at = i => { const k = rowOf(i), d = list[i].d;
+      return [x0 + cell * (Math.floor(gap(rows[k].a, d) / 7) + .5), gy + k * band + cell * (dow(d) + .5)]; };
     const top = Math.max(1, ...days.map(x => x.r)), topDue = Math.max(1, ...list.slice(t + 1).map(x => x.r));
     const size = v => cell * (.12 + .3 * Math.sqrt(v));
 
-    for (let k = 0; k < rows; k++) [["Mon", 0], ["Wed", 2], ["Fri", 4], ["Sun", 6]].forEach(([d, r]) =>
-      el(svg, "text", { x: 0, y: gy + k * band + cell * (r + .5) + 3 }).textContent = d);
+    rows.forEach((_, k) => [["Mon", 0], ["Wed", 2], ["Fri", 4], ["Sun", 6]].forEach(([d, r]) =>
+      el(svg, "text", { x: 0, y: gy + k * band + cell * (r + .5) + 3 }).textContent = d));
+    let named = false;  // 1 year: the first month and each January carry the year
     list.forEach((x, i) => {
-      const [cx, cy] = at(i), row0 = (i + lead) % 7 === 0 && Math.floor((i + lead) / 7) % per === 0;
-      if (x.d.getDate() <= 7 && (i + lead) % 7 === 0 || ((!i || row0) && x.d.getDate() < 20))
-        el(svg, "text", { x: cx - cell / 2 + 2, y: cy - cell * ((i + lead) % 7 + .5) + 7 * cell + 16 }).textContent = mon(x.d);
+      const [cx, cy] = at(i), d = x.d, k = rowOf(i);
+      if (d.getDate() === 1 || i === rows[k].s && d.getDate() < 20) {  // each month's name sits under its first day
+        el(svg, "text", { x: cx - cell / 2 + 2, y: gy + k * band + 7 * cell + 16 }).textContent =
+          mon(d) + (yr && (!named || !d.getMonth()) ? " " + d.getFullYear() : "");
+        named = true;
+      }
       if (i > t) return el(svg, "circle", { cx, cy, r: size(x.r / topDue) * .8, class: "duering" });
       if (!x.r) return el(svg, "circle", { cx, cy, r: Math.max(1.6, cell * .1), class: "miss" });
       const v = x.r / top, age = 1 - i / t;  // fading ink: older days are paler
@@ -241,8 +254,9 @@ window.sumiRidge = (root, data, mini) => {
         html: dayText(x) + (i > p ? "" : s ? `<span>Day ${s} of a streak</span>` : `<span>Streak broken</span>`) };
     });
     const clamp = (v, hi) => Math.max(0, Math.min(hi, Math.floor(v)));
-    return { h, pts, at: (fx, fy) => { const r = clamp((fy - gy) / band, rows - 1);
-        return (r * per + clamp((fx - x0) / cell, per - 1)) * 7 + clamp((fy - gy - r * band) / cell, 6) - lead; },
+    return { h, pts, at: (fx, fy) => { const k = clamp((fy - gy) / band, rows.length - 1), r = rows[k];
+        const i = r.s + gap(list[r.s].d, r.a) + clamp((fx - x0) / cell, per - 1) * 7 + clamp((fy - gy - k * band) / cell, 6);
+        return Math.max(r.s, Math.min(r.e, i)); },
       keys: { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 } };
   }
 
@@ -269,7 +283,8 @@ window.sumiRidge = (root, data, mini) => {
   root.innerHTML = `<div class="ctrl"><nav class="range views" aria-label="Chart">${[["heat", "Heatmap"], ["mom", "Momentum"]].map(([v, t]) =>
       `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav><span class="grow"></span>
       ${rangeNav(true)}<button class="btn" data-stats>All stats ${CHEVRON}</button><button class="btn" data-hide>Hide stats</button></div>
-    <div class="chart heat"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
+    <div class="chart heat"><div class="years" hidden><button class="btn yb" data-y="-1" aria-label="Earlier year">${BACK}</button><b></b>
+      <button class="btn yb" data-y="1" aria-label="Later year">${CHEVRON}</button></div><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Cards studied each day, one ink drop per day. Use the arrow keys to move between days."></svg></div>
     <div class="chart mom"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Your study momentum each day. Use the left and right arrow keys to read each day."></svg></div>
@@ -297,7 +312,7 @@ window.sumiRidge = (root, data, mini) => {
 
   // hover, arrow keys and the readout for one chart
   function mount(box, v, start) {
-    const svg = box.querySelector("svg"), tip = box.querySelector(".tip"), hdot = el(svg, "circle", { class: "hdot" });
+    const svg = box.querySelector(":scope > svg"), tip = box.querySelector(".tip"), hdot = el(svg, "circle", { class: "hdot" });
     svg.setAttribute("viewBox", `0 0 ${W} ${v.h}`);
     boxes.add(box);
     let sel;
@@ -329,11 +344,27 @@ window.sumiRidge = (root, data, mini) => {
     const m = list.map((_, i) => i <= p ? MOM[off + i] : null);
     for (let i = p + 1; i < list.length; i++) m[i] = step1(m[i - 1], i === t || !list[i].r ? Math.round(AVG) : list[i].r);  // nothing due: assume a usual day
 
+    // All time: the heatmap shows one calendar year, Jan-Jun over Jul-Dec, with arrows to page through the years
+    let heat = { days, list, t, p, off };
+    const yb = q(".years"), last = DAYS[N - 1].d.getFullYear(), oldest = DAYS[0].d.getFullYear();
+    yb.hidden = range !== ALL;
+    if (range === ALL) {
+      year = Math.min(last, Math.max(oldest, year ?? last));
+      const s = DAYS.findIndex(x => x.d.getFullYear() === year), now = year === last;
+      const yd = DAYS.slice(s, now ? N : DAYS.findIndex(x => x.d.getFullYear() > year)), yt = yd.length - 1;
+      const yl = now ? yd.concat(DUE.filter(x => x.d.getFullYear() === year)) : yd, j = yl.findIndex(x => x.d.getMonth() > 5);
+      heat = { days: yd, list: yl, t: yt, p: now ? yt - (t - p) : yt, off: s, cols: 28,
+        segs: [[0, new Date(year, j === 0 ? 6 : 0, 1, 12)], ...(j > 0 ? [[j, new Date(year, 6, 1, 12)]] : [])] };
+      yb.querySelector("b").textContent = year;
+      yb.querySelectorAll("[data-y]").forEach(b => { b.disabled = year + +b.dataset.y < oldest || year + +b.dataset.y > last; });
+    }
+    heatOff = heat.off;
     [["heat", heatView], ["mom", momentumView]].forEach(([k, view]) => {
-      const box = q(".chart." + k), svg = box.querySelector("svg");
+      const box = q(".chart." + k), svg = box.querySelector(":scope > svg");
       svg.innerHTML = k === "heat" ? "" : `<defs><linearGradient id="sumi-wash" x1="0" x2="0" y1="${TOP}" y2="${BASE}" gradientUnits="userSpaceOnUse">
         <stop offset="0" stop-color="var(--ink)" stop-opacity=".16"/><stop offset="1" stop-color="var(--ink)" stop-opacity="0"/></linearGradient></defs>`;
-      mount(box, view({ svg, days, list, t, p, off, m }), p);
+      const v = k === "heat" ? view({ svg, ...heat }) : view({ svg, days, list, t, p, off, m });
+      mount(box, v, k === "heat" ? heat.p : p);
       if (!first && motion) svg.animate([{ opacity: .2 }, { opacity: 1 }], { duration: 280, easing: "ease-out" });  // a new range fades in
     });
 
@@ -371,11 +402,13 @@ window.sumiRidge = (root, data, mini) => {
     const b = t.closest("button"), d = b ? b.dataset : {};
     if (d.r && +d.r !== range) { range = +d.r; store.set("range", range); draw(); return; }
     if (d.v) return setView(d.v);
+    if (d.y) { year = (year ?? DAYS[N - 1].d.getFullYear()) + +d.y; draw(); return; }
     if (d.m !== undefined) { const open = msec.classList.contains("closed"); openSec(open); store.set("momsec", open); return; }
     if (d.hide !== undefined) return redraw(false);
     if (d.q !== undefined) { const r = q(".rules"); r.hidden = !r.hidden; b.setAttribute("aria-pressed", !r.hidden); return; }
     const day = t.closest("[data-day]");  // a day in a small chart: show it on the heatmap
-    if (day) { setView("heat"); q(".chart.heat").show(+day.dataset.day - (N - Math.min(range, N))); return; }
+    if (day) { setView("heat"); if (range === ALL && year !== DAYS[N - 1].d.getFullYear()) { year = null; draw(); }
+      q(".chart.heat").show(+day.dataset.day - heatOff); return; }
     const br = t.closest("[data-browse]");
     if (br) return pycmd("sumi:browse:" + br.dataset.browse);
     if (t.closest("[data-stats]")) return openStats();
