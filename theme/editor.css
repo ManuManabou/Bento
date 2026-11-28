@@ -1,0 +1,5 @@
+/* Editor buttons Dan never uses for Japanese: superscript, subscript, the colour pickers and equations.
+   Matched by their English tooltips, so another UI language shows them again. Shortcuts still work. */
+.editor-toolbar .button-group > :has(> button:is([title^="Superscript"], [title^="Subscript"])),
+.editor-toolbar .button-group > :has(button:is([title^="Text color"], [title^="Text highlight color"])),
+.editor-toolbar .button-group-item:has(button[title="Equations"]) { display: none !important; }

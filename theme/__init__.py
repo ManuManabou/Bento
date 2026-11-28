@@ -7,7 +7,8 @@ import sys
 
 import aqt
 from anki.collection import SearchNode
-from aqt import gui_hooks, mw
+from anki.notetypes_pb2 import StockNotetype
+from aqt import gui_hooks, mw, studydeck
 from aqt.browser.sidebar.item import SidebarItem
 from aqt.browser.sidebar.tree import SidebarStage
 from aqt.deckbrowser import DeckBrowser
@@ -19,6 +20,8 @@ from . import ridge
 ADDON = mw.addonManager.addonFromModule(__name__)
 CSS = f"/_addons/{ADDON}/theme/sumi.css"
 JS = f"/_addons/{ADDON}/theme/ridge.js"
+EDITOR_CSS = f"/_addons/{ADDON}/theme/editor.css"
+IO_KIND = StockNotetype.OriginalStockKind.ORIGINAL_STOCK_KIND_IMAGE_OCCLUSION
 mw.addonManager.setWebExports(__name__, r"theme/.*\.(css|svg|woff2|js)")
 
 # context class -> screen key the CSS uses
@@ -38,6 +41,8 @@ def _json(data):
 
 
 def on_content(web, ctx):
+    if type(ctx).__name__ == "Editor":
+        web.css.append(EDITOR_CSS)  # only hides a few buttons; the editor keeps Anki's own look
     screen = SCREENS.get(type(ctx).__name__)
     if not screen:
         return  # editor, dialogs, card previews: left alone
@@ -282,6 +287,8 @@ def on_row(item, is_note, row, _columns):
 
 
 def on_tree(handled, root, stage, _browser):
+    if stage in (SidebarStage.FLAGS, SidebarStage.CARD_STATE, SidebarStage.NOTETYPES):
+        return True  # "handled": Anki skips building these groups
     # a Shortcuts group just above Today
     if stage != SidebarStage.TODAY:
         return handled
@@ -297,6 +304,23 @@ gui_hooks.deck_browser_will_render_content.append(on_decks)
 gui_hooks.overview_will_render_content.append(on_overview)
 gui_hooks.state_did_change.append(on_state)
 gui_hooks.webview_did_receive_js_message.append(on_js)
+
+# ---- extras Dan doesn't use ----
+# deck screen bottom bar: no Get Shared or Import File (File > Import still works)
+DeckBrowser.drawLinks = [l for l in DeckBrowser.drawLinks if l[1] not in ("shared", "import")]
+_study_init = studydeck.StudyDeck.__init__
+
+
+def _no_occlusion(self, *args, **kw):
+    # the Add window's note type picker skips Image Occlusion (Tools > Manage Note Types still has it)
+    names = kw.get("names")
+    if kw.get("geomKey") == "selectModel" and names:
+        io = {m["name"] for m in mw.col.models.all() if m.get("originalStockKind") == IO_KIND}
+        kw["names"] = lambda: [n for n in names() if n not in io]
+    _study_init(self, *args, **kw)
+
+
+studydeck.StudyDeck.__init__ = _no_occlusion
 gui_hooks.browser_will_show.append(on_browse)
 gui_hooks.browser_will_search.append(_load_tints)  # picks up renamed or new subdecks
 gui_hooks.browser_did_fetch_row.append(on_row)
