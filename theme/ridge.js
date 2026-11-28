@@ -43,6 +43,16 @@ function dayText(x) {
     <span>${m} · ${pct(x.r - x.again, x.r)}% right</span>`;
 }
 
+// the deck list's click card: a heading with a small tag, a few figures, and a thin bar for % right
+function card(head, tag, rows, right, off) {
+  return `<div class="ch"><b>${head}</b>${tag ? `<em${off ? ' class="off"' : ""}>${tag}</em>` : ""}</div>`
+    + `<dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`
+    + (right == null ? "" : `<div class="acc"><i style="width:${right}%"></i></div><div class="accl"><span>Right</span><span>${right}%</span></div>`);
+}
+const dayHead = x => fmt(x.d) + (x.today ? " (today)" : "");
+const dayRows = x => x.due ? [["Due", num(x.r)]] : x.r ? [["Reviews", num(x.r)], ["New cards", num(x.fresh)], ["Time", dur(x.secs)]] : [["No reviews", ""]];
+const dayRight = x => x.due || !x.r ? null : pct(x.r - x.again, x.r);
+
 // slide a readout so it sits over px (in the box's own pixels), kept inside the box
 function place(tip, box, px) {
   tip.style.left = Math.min(Math.max(px - tip.offsetWidth / 2, 0), box.clientWidth - tip.offsetWidth) + "px";
@@ -197,9 +207,9 @@ window.sumiRidge = (root, data, mini) => {
     const pts = list.map((x, i) => {
       const v = Math.round(m[i]), dv = i ? v - Math.round(m[i - 1]) : 0;
       return { x: P[i][0], y: P[i][1], c: [X(i), TOP - 8, X(i), BASE], r: 3.5, hide: i === p,
-        html: mo ? `<b>${monthName(x.d)}</b><span>Momentum ${v}${i === p ? " now" : " on average"}</span>`
-          : dayText(x) + (i > p ? `<span>Momentum ${v} if you study</span>`
-          : `<span>Momentum ${v} · ${dv > 0 ? "+" : dv < 0 ? "−" : "±"}${Math.abs(dv)}</span>`) };
+        card: mo ? card(monthName(x.d), "", [[i === p ? "Momentum now" : "Average momentum", v]])
+          : card(dayHead(x), "", [...dayRows(x), i > p ? ["Momentum if you study", v]
+            : ["Momentum", `${v} · ${dv > 0 ? "+" : dv < 0 ? "−" : "±"}${Math.abs(dv)}`]], dayRight(x)) };
     });
     return { h: H, pts, cursor, at: fx => Math.floor((fx - L) / step), keys: { ArrowLeft: -1, ArrowRight: 1 } };
   }
@@ -254,7 +264,8 @@ window.sumiRidge = (root, data, mini) => {
     const pts = list.map((x, i) => {
       const [cx, cy] = at(i), s = STREAK[off + i];
       return { x: cx, y: cy, r: cell * .46, ring: true,
-        html: dayText(x) + (i > p ? "" : s ? `<span>Day ${s} of a streak</span>` : `<span>Streak broken</span>`) };
+        html: dayText(x) + (i > p ? "" : s ? `<span>Day ${s} of a streak</span>` : `<span>Streak broken</span>`),
+        card: card(dayHead(x), i > p ? "" : s ? `Day ${s}` : "Streak broken", dayRows(x), dayRight(x), !s) };
     });
     const clamp = (v, hi) => Math.max(0, Math.min(hi, Math.floor(v)));
     return { h, pts, at: (fx, fy) => { const k = clamp((fy - gy) / band, rows.length - 1), r = rows[k];
@@ -284,8 +295,8 @@ window.sumiRidge = (root, data, mini) => {
       el(svg, "circle", { cx, cy, r: 1.5 + (R - 1.5) * v, class: "dot" + (i === last ? " today" : ""), "fill-opacity": (.2 + .8 * v).toFixed(2) });
     });
     const pts = ms.map((c, i) => { const [x, y] = at(i);
-      return { x, y, r: R + 2, ring: true, html: `<b>${monthName(c.d)}${i === last ? " (so far)" : ""}</b>` + (!c.r ? `<span>No reviews</span>`
-        : `<span>${plural(c.r, "review", "reviews")} · ${plural(c.n, "day", "days")} studied</span><span>${dur(c.secs)} · ${pct(c.r - c.again, c.r)}% right</span>`) }; });
+      return { x, y, r: R + 2, ring: true, card: card(monthName(c.d), i === last ? "So far" : "", !c.r ? [["No reviews", ""]]
+        : [["Reviews", num(c.r)], ["Days studied", num(c.n)], ["Time", dur(c.secs)]], c.r ? pct(c.r - c.again, c.r) : null) }; });
     const clamp = (v, hi) => Math.max(0, Math.min(hi, Math.floor(v)));
     return { h, pts, at: (fx, fy) => clamp((fy - gy) / rh, ny - 1) * 12 + clamp((fx - x0) / pw, 11) - ms[0].d.getMonth(),
       keys: { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -12, ArrowDown: 12 } };
@@ -345,22 +356,37 @@ window.sumiRidge = (root, data, mini) => {
     const svg = box.querySelector(":scope > svg"), tip = box.querySelector(".tip"), hdot = el(svg, "circle", { class: "hdot" });
     svg.setAttribute("viewBox", `0 0 ${W} ${v.h}`);
     boxes.add(box);
-    let sel;
-    function show(i) {
+    let sel, open = null;  // open: the drop whose card is showing. The deck list's card only opens on a click
+    function pin() {  // the card sits beside its drop: to the right, or to the left near the edge
+      tip.hidden = open === null;
+      if (open === null) return;
+      const pt = v.pts[open], b = svg.getBoundingClientRect(), sc = b.width / W, gap = pt.r * sc + 12;
+      const x = pt.x * sc, y = b.top - box.getBoundingClientRect().top + pt.y * sc;
+      tip.innerHTML = pt.card;
+      const w = tip.offsetWidth, h = tip.offsetHeight;
+      tip.style.left = (x + gap + w <= box.clientWidth ? x + gap : x - gap - w) + "px";
+      tip.style.top = Math.max(-8, Math.min(box.clientHeight - h + 8, y - h / 2)) + "px";
+    }
+    function show(i, pick) {
       sel = Math.min(v.pts.length - 1, Math.max(0, i));
       const pt = v.pts[sel];
       if (v.cursor) ["x1", "y1", "x2", "y2"].forEach((k, j) => v.cursor.setAttribute(k, pt.c[j]));
       hdot.setAttribute("class", pt.ring ? "hring" : "hdot");
       hdot.setAttribute("visibility", pt.hide ? "hidden" : "visible");
       hdot.setAttribute("r", pt.r); hdot.setAttribute("cx", pt.x); hdot.setAttribute("cy", pt.y);
-      tip.innerHTML = pt.html;
-      place(tip, box, pt.x / W * svg.getBoundingClientRect().width);
+      if (mini) { tip.innerHTML = pt.html; place(tip, box, pt.x / W * svg.getBoundingClientRect().width); return; }
+      if (pick) open = pick === "toggle" && open === sel ? null : sel;
+      pin();
     }
     svg.onpointermove = e => { const b = svg.getBoundingClientRect(), k = W / b.width;
       show(v.at((e.clientX - b.left) * k, (e.clientY - b.top) * k)); };
-    svg.onpointerleave = svg.onblur = () => show(start);
+    svg.onpointerleave = () => show(open ?? start);
+    svg.onblur = () => { open = null; show(start); };
+    svg.onclick = () => show(sel, "toggle");
     svg.onkeydown = e => { const d = v.keys[e.key], k = d !== undefined ? sel + d : { Home: 0, End: start }[e.key];
-      if (k !== undefined) { e.preventDefault(); show(k); } };
+      if (k !== undefined) { e.preventDefault(); show(k, open !== null); }
+      else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(sel, "toggle"); }
+      else if (e.key === "Escape" && open !== null) { open = null; show(sel); } };
     box.reshow = () => show(sel);
     box.show = show;
     show(start);
@@ -437,7 +463,7 @@ window.sumiRidge = (root, data, mini) => {
     if (d.hide !== undefined) return redraw(false);
     if (d.q !== undefined) { const r = q(".rules"); r.hidden = !r.hidden; b.setAttribute("aria-pressed", !r.hidden); return; }
     const day = t.closest("[data-day]");  // a day in a small chart: show it on the heatmap
-    if (day) { setView("heat"); q(".chart.heat").show(heatAt(+day.dataset.day)); return; }
+    if (day) { setView("heat"); q(".chart.heat").show(heatAt(+day.dataset.day), true); return; }
     const br = t.closest("[data-browse]");
     if (br) return pycmd("sumi:browse:" + br.dataset.browse);
     if (t.closest("[data-stats]")) return openStats();
