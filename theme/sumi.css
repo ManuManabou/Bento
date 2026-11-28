@@ -133,6 +133,12 @@ html[data-sumi] ::selection { background: color-mix(in srgb, var(--acc) 35%, tra
 /* ---------- review: the card's key word in ink with a vermilion underline (styling only, the note type is untouched) ---------- */
 html[data-sumi="review"] .japanese a.lookup { text-decoration: underline 2px var(--acc); text-underline-offset: 8px; }
 html[data-sumi="review"] .japanese a.lookup b { color: var(--ink); }
+/* the card is 90vh tall, so the page's grain stopped short and left a darker strip above the buttons */
+html[data-sumi="review"] body { min-height: 100vh; }
+html[data-sumi="review"] body.card.nightMode { background: var(--page); }
+/* the meaning is what you came for: as big as the word and in ink, the reading stays the quiet one */
+html[data-sumi="review"] .e4 .rows .m { font-size: 26px; line-height: 1.35; color: var(--ink); }
+@media (max-width: 600px) { html[data-sumi="review"] .e4 .rows .m { font-size: 20px; } }
 
 /* ---------- outlined buttons with line icons ---------- */
 html[data-sumi] #study, html[data-sumi="reviewbar"] button[data-ease] {
@@ -149,7 +155,8 @@ html[data-sumi="reviewbar"] button[data-ease="1"] { --icon: url("data:image/svg+
 html[data-sumi="reviewbar"] button[data-ease]:not([data-ease="1"]) { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
 html[data-sumi="reviewbar"] #defease { border-color: color-mix(in srgb, var(--ink) 60%, transparent); }
 html[data-sumi="reviewbar"] button[data-ease] { min-width: 150px; margin: 0 5px; }
-html[data-sumi="reviewbar"] .nobold { color: var(--soft); font-size: 11px; letter-spacing: 0; text-transform: none; }
+/* the next-due time sits inside the button after the label; Anki floats it above, where it lands on the bar's top line */
+html[data-sumi="reviewbar"] .nobold { position: static; transform: none; color: var(--soft); font-size: 11px; letter-spacing: 0; text-transform: none; }
 
 /* ---------- bottom bars: the same outlined buttons as the chart ---------- */
 html[data-sumi] body:has(#outer) { background: var(--page); border-top: 1px solid var(--hair); }
