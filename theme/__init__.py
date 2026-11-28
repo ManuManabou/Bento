@@ -2,11 +2,17 @@
 CSS, a data-sumi key on <html> so the stylesheet knows which screen it is on, the deck list chart
 and its stats view (drawn in the deck list's own page). Everything here reads the collection; nothing writes to it."""
 import json
+import os
+import sys
 
 import aqt
+from anki.collection import SearchNode
 from aqt import gui_hooks, mw
+from aqt.browser.sidebar.item import SidebarItem
+from aqt.browser.sidebar.tree import SidebarStage
 from aqt.deckbrowser import DeckBrowser
 from aqt.operations import QueryOp
+from aqt.qt import QFontDatabase
 
 from . import ridge
 
@@ -189,8 +195,109 @@ if _render_node:
     DeckBrowser._render_deck_node = _open_node
 _study_stats()
 
+
+# ---- the Browse window ----
+# Qt widgets, not a web page, so sumi.css can't reach it: a Qt stylesheet in the same ink, plus soft row tints
+# and a Shortcuts group in the sidebar. Looks only; nothing is written to the collection.
+
+def _font():
+    path = os.path.join(os.path.dirname(__file__), "fonts", "Murecho.woff2")
+    fams = QFontDatabase.applicationFontFamilies(QFontDatabase.addApplicationFont(path))
+    return fams[0] if fams else "Yu Gothic UI"
+
+
+FONT = _font()
+# sumi.css colours; the see-through ones mixed onto the page colour by hand, since Qt can't blend like CSS
+QSS = """
+QMainWindow, #centralwidget, QSplitter, QSplitter::handle { background: #141416; }
+QWidget { font-family: "%s"; color: #efece4; }
+QTableView { background: #141416; color: #efece4; border: none; gridline-color: #1e1e1f; outline: 0;
+  selection-background-color: #432c26; selection-color: #efece4; }
+QHeaderView, QHeaderView::section { background: #0f0f11; color: #a8a59d; border: none; }
+QHeaderView::section { border-bottom: 1px solid #333230; border-right: 1px solid #1e1e1f; padding: 6px 8px; }
+QLineEdit, QComboBox { background: #0f0f11; color: #efece4; border: 1px solid #333230; border-radius: 6px; padding: 4px 8px; }
+QLineEdit:focus, QComboBox:focus { border-color: #e8825f; }
+QComboBox QLineEdit { border: none; padding: 0; background: transparent; }
+QMenuBar { background: #0f0f11; color: #a8a59d; }
+QMenuBar::item { background: transparent; padding: 4px 10px; }
+QMenuBar::item:selected { background: #1e1e1f; color: #efece4; }
+QMenu { background: #141416; border: 1px solid #333230; padding: 4px; }
+QMenu::item { padding: 5px 24px 5px 20px; border-radius: 4px; }
+QMenu::item:selected { background: #432c26; }
+QMenu::separator { height: 1px; background: #333230; margin: 4px 8px; }
+QScrollBar:vertical { background: transparent; width: 10px; margin: 0; }
+QScrollBar:horizontal { background: transparent; height: 10px; margin: 0; }
+QScrollBar::handle { background: #333230; border-radius: 4px; min-height: 30px; min-width: 30px; }
+QScrollBar::handle:hover { background: #4a4844; }
+QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page { background: none; height: 0; width: 0; }
+""" % FONT
+# the sidebar sets its own QTreeView sheet, so ours goes on the end of it
+TREE_QSS = """
+QTreeView { background: #0f0f11; color: #a8a59d; border: none; outline: 0; }
+QTreeView::item:hover { background: #1a1a1c; color: #efece4; }
+QTreeView::item:selected { background: #432c26; color: #efece4; }
+"""
+TINTS = {"grammar": {"light": "#f3e6df", "dark": "#231b18"}, "particle": {"light": "#e2ebe9", "dark": "#161e1d"}}
+_tints = {}  # deck id -> row colour, for Grammar and Particles subdecks (and theirs)
+
+
+def _subs():
+    """(kind, subdeck name) from the helper's settings, e.g. ("grammar", "Grammar")."""
+    helper = sys.modules.get(__name__.rsplit(".", 1)[0] + ".mods.anki_helper")
+    cfg = helper.cfg() if helper else {}
+    out = []
+    for kind, default in (("grammar", "Grammar"), ("particle", "Particles")):
+        parts = [p.strip() for p in str(cfg.get(kind + "_name", default)).split("::") if p.strip()]
+        out.append((kind, "::".join(parts) or default))
+    return out
+
+
+def _load_tints(*_):
+    _tints.clear()
+    subs = _subs()
+    for d in mw.col.decks.all_names_and_ids():
+        rest = d.name.split("::", 1)[1] if "::" in d.name else ""
+        for kind, name in subs:
+            if rest == name or rest.startswith(name + "::"):
+                _tints[d.id] = TINTS[kind]
+
+
+def on_browse(browser):
+    browser.setStyleSheet(QSS)
+    try:
+        browser.sidebar.setStyleSheet(browser.sidebar.styleSheet() + TREE_QSS)
+        browser.table._view.verticalHeader().setDefaultSectionSize(28)
+    except AttributeError as e:  # Anki moved something: the window still opens, just less styled
+        print("sumi browse:", e)
+    _load_tints()
+
+
+def on_row(item, is_note, row, _columns):
+    # flags, marked, suspended and buried keep their own colour
+    if row.color or not _tints:
+        return
+    did = mw.col.db.scalar("select coalesce(nullif(odid, 0), did) from cards where "
+                           + ("nid" if is_note else "id") + " = ? limit 1", item)
+    row.color = _tints.get(did)
+
+
+def on_tree(handled, root, stage, _browser):
+    # a Shortcuts group just above Today
+    if stage != SidebarStage.TODAY:
+        return handled
+    group = SidebarItem("Shortcuts", "icons:heart-outline.svg", expanded=True)
+    for kind, name in _subs():
+        group.add_child(SidebarItem(name.split("::")[-1], "icons:book-outline.svg", search_node=SearchNode(parsable_text=f'"deck:*::{name}"')))  # deck= escapes the *
+    group.add_child(SidebarItem("Added this week", "icons:clock-outline.svg", search_node=SearchNode(added_in_days=7)))
+    root.add_child(group)
+    return handled
+
 gui_hooks.webview_will_set_content.append(on_content)
 gui_hooks.deck_browser_will_render_content.append(on_decks)
 gui_hooks.overview_will_render_content.append(on_overview)
 gui_hooks.state_did_change.append(on_state)
 gui_hooks.webview_did_receive_js_message.append(on_js)
+gui_hooks.browser_will_show.append(on_browse)
+gui_hooks.browser_will_search.append(_load_tints)  # picks up renamed or new subdecks
+gui_hooks.browser_did_fetch_row.append(on_row)
+gui_hooks.browser_will_build_tree.append(on_tree)
