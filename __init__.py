@@ -1,4 +1,4 @@
-"""Anki Bundle: all of Dan's add-ons in one. Each mod loads on its own, so one failure doesn't stop the rest."""
+"""Bento: all of Dan's add-ons in one. Each mod loads on its own, so one failure doesn't stop the rest."""
 import importlib
 import json
 import os
@@ -47,7 +47,7 @@ except OSError:
     pass
 
 
-# --- Tools > Anki Bundle ---
+# --- Tools > Bento ---
 def show_status():
     lines = [f"{'✅' if s == 'loaded' else '⚠️'} {name}: {s.splitlines()[0]}" for key, _, name in modlist.MODS
              for s in [status[key]]]
@@ -85,7 +85,7 @@ def settings(key, name):
     dlg.exec()
 
 
-menu = QMenu("Anki Bundle", mw)
+menu = QMenu("Bento", mw)
 act = QAction("Status", mw)
 act.triggered.connect(show_status)
 menu.addAction(act)

@@ -248,7 +248,7 @@ _tints = {}  # deck id -> row colour, for Grammar and Particles subdecks (and th
 
 def _subs():
     """(kind, subdeck name) from the helper's settings, e.g. ("grammar", "Grammar")."""
-    helper = sys.modules.get(__name__.rsplit(".", 1)[0] + ".mods.anki_helper")
+    helper = sys.modules.get(__name__.rsplit(".", 1)[0] + ".mods.bento_helper")
     cfg = helper.cfg() if helper else {}
     out = []
     for kind, default in (("grammar", "Grammar"), ("particle", "Particles")):

@@ -1,4 +1,4 @@
-# Anki Bundle
+# Bento
 
 All of Dan's Anki add-ons in one add-on. Each one still loads on its own, so if one breaks, the others keep going.
 
@@ -9,13 +9,12 @@ All of Dan's Anki add-ons in one add-on. Each one still loads on its own, so if 
 | AnkiConnect | 2055492159 |
 | FSRS Helper | 759844606 |
 | PassFail | 876946123 |
-| Anki Helper | anki_helper |
-| Mimitori | mimitori |
+| Bento Helper | bento_helper |
 
 ## Build it
 
 1. Run `python sync.py`. It only reads your add-ons, so Anki can stay open.
-2. Find the package in `dist/anki_bundle.ankiaddon`.
+2. Find the package in `dist/bento.ankiaddon`.
 
 `sync.py` copies each add-on from `%APPDATA%\Anki2\addons21` into `bundle/mods`. It keeps your current settings and builds the package. Run it again when an original add-on updates. AnkiWeb updates don't reach the bundle by themselves.
 
@@ -25,26 +24,26 @@ Back up first: **File > Export**, or copy the `Anki2` folder.
 
 1. Open **Tools > Add-ons**.
 2. Turn off each original add-on in the table. Don't delete them.
-3. Click **Install from file** and pick `anki_bundle.ankiaddon`.
+3. Click **Install from file** and pick `bento.ankiaddon`.
 4. Restart Anki.
-5. Open **Tools > Anki Bundle > Status**. Each line should say "loaded".
+5. Open **Tools > Bento > Status**. Each line should say "loaded".
 
 A bundled add-on stays off while its original is still on, so you never get two copies fighting over the same port or hook. Status tells you when that happens.
 
 ## Go back
 
-1. Turn off **Anki Bundle** in **Tools > Add-ons**.
+1. Turn off **Bento** in **Tools > Add-ons**.
 2. Turn the originals back on.
 3. Restart Anki.
 
 ## Settings
 
-- Each add-on's own settings: **Tools > Anki Bundle > Settings**. Add-ons with their own settings window open that. The rest get a small JSON editor.
-- Turn a bundled add-on on or off: the **Config** button for Anki Bundle in **Tools > Add-ons**.
+- Each add-on's own settings: **Tools > Bento > Settings**. Add-ons with their own settings window open that. The rest get a small JSON editor.
+- Turn a bundled add-on on or off: the **Config** button for Bento in **Tools > Add-ons**.
 
 ## How it works
 
-Anki finds an add-on's folder from the first part of its module name. Inside the bundle every add-on would look like `anki_bundle`, so they'd share one config. `bundle/shim.py` tells Anki that `anki_bundle.mods.kanji_grid` lives in `anki_bundle/mods/kanji_grid`. Config, saved files and web files then work the same as before.
+Anki finds an add-on's folder from the first part of its module name. Inside the bundle every add-on would look like `bento`, so they'd share one config. `bundle/shim.py` tells Anki that `bento.mods.kanji_grid` lives in `bento/mods/kanji_grid`. Config, saved files and web files then work the same as before.
 
 ## Tests
 

@@ -33,38 +33,38 @@ def served(mgr, path):
 class ShimTest(unittest.TestCase):
     def setUp(self):
         self.mgr = FakeManager()
-        shim.install(self.mgr, "anki_bundle")
+        shim.install(self.mgr, "bento")
 
     def test_mod_gets_its_own_folder(self):
-        self.assertEqual(self.mgr.addonFromModule("anki_bundle.mods.kanji_grid"), "anki_bundle/mods/kanji_grid")
-        self.assertEqual(self.mgr.addonFromModule("anki_bundle.mods.study_stats.web.view"), "anki_bundle/mods/study_stats")
+        self.assertEqual(self.mgr.addonFromModule("bento.mods.kanji_grid"), "bento/mods/kanji_grid")
+        self.assertEqual(self.mgr.addonFromModule("bento.mods.study_stats.web.view"), "bento/mods/study_stats")
 
     def test_folder_name_maps_to_itself(self):  # FSRS Helper passes the folder back in
-        self.assertEqual(self.mgr.addonFromModule("anki_bundle/mods/fsrs_helper"), "anki_bundle/mods/fsrs_helper")
+        self.assertEqual(self.mgr.addonFromModule("bento/mods/fsrs_helper"), "bento/mods/fsrs_helper")
 
     def test_others_unchanged(self):
-        self.assertEqual(self.mgr.addonFromModule("anki_bundle"), "anki_bundle")
+        self.assertEqual(self.mgr.addonFromModule("bento"), "bento")
         self.assertEqual(self.mgr.addonFromModule("1234567890.web_content"), "1234567890")
-        self.assertEqual(self.mgr.addonFromModule("anki_bundle_other.mods.x"), "anki_bundle_other")
+        self.assertEqual(self.mgr.addonFromModule("bento_other.mods.x"), "bento_other")
 
     def test_web_exports_from_two_mods(self):
-        self.mgr.setWebExports("anki_bundle.mods.study_stats", r"web.*")
-        self.mgr.setWebExports("anki_bundle.mods.anki_helper", r"web/.*")
-        self.assertTrue(served(self.mgr, "/_addons/anki_bundle/mods/study_stats/web/stats.css"))
-        self.assertTrue(served(self.mgr, "/_addons/anki_bundle/mods/anki_helper/web/lookup.js"))
-        self.assertFalse(served(self.mgr, "/_addons/anki_bundle/mods/anki_helper/__init__.py"))
-        self.assertFalse(served(self.mgr, "/_addons/anki_bundle/config.json"))
+        self.mgr.setWebExports("bento.mods.study_stats", r"web.*")
+        self.mgr.setWebExports("bento.mods.bento_helper", r"web/.*")
+        self.assertTrue(served(self.mgr, "/_addons/bento/mods/study_stats/web/stats.css"))
+        self.assertTrue(served(self.mgr, "/_addons/bento/mods/bento_helper/web/lookup.js"))
+        self.assertFalse(served(self.mgr, "/_addons/bento/mods/bento_helper/__init__.py"))
+        self.assertFalse(served(self.mgr, "/_addons/bento/config.json"))
 
     def test_bundle_own_exports_keep_the_mods(self):  # the theme loads after the mods
-        self.mgr.setWebExports("anki_bundle.mods.study_stats", r"web.*")
-        self.mgr.setWebExports("anki_bundle.theme", r"theme/.*\.css")
-        self.assertTrue(served(self.mgr, "/_addons/anki_bundle/mods/study_stats/web/assets/left.svg"))
-        self.assertTrue(served(self.mgr, "/_addons/anki_bundle/theme/sumi.css"))
-        self.assertFalse(served(self.mgr, "/_addons/anki_bundle/config.json"))
+        self.mgr.setWebExports("bento.mods.study_stats", r"web.*")
+        self.mgr.setWebExports("bento.theme", r"theme/.*\.css")
+        self.assertTrue(served(self.mgr, "/_addons/bento/mods/study_stats/web/assets/left.svg"))
+        self.assertTrue(served(self.mgr, "/_addons/bento/theme/sumi.css"))
+        self.assertFalse(served(self.mgr, "/_addons/bento/config.json"))
 
     def test_plain_addon_web_exports_untouched(self):
-        self.mgr.setWebExports("mimitori", r"web/.*")
-        self.assertEqual(self.mgr.getWebExports("mimitori"), r"web/.*")
+        self.mgr.setWebExports("other_addon", r"web/.*")
+        self.assertEqual(self.mgr.getWebExports("other_addon"), r"web/.*")
 
 
 if __name__ == "__main__":

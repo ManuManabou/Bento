@@ -6,6 +6,5 @@ MODS = [
     ("ankiconnect", "2055492159", "AnkiConnect"),
     ("fsrs_helper", "759844606", "FSRS Helper"),
     ("passfail", "876946123", "PassFail"),
-    ("anki_helper", "anki_helper", "Anki Helper"),
-    ("mimitori", "mimitori", "Mimitori"),
+    ("bento_helper", "bento_helper", "Bento Helper"),
 ]
