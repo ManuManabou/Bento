@@ -65,7 +65,7 @@ html[data-sumi="decks"] tr.deck:is(:hover, :focus-within) .gears { opacity: .8; 
 /* Anki's "studied N cards" line and the Study Stats block: their numbers live in the chart's top row now */
 html[data-sumi="decks"] :is(#studiedToday, #sts-table) { display: none !important; }
 /* deck list: start a little way down the page so it doesn't hang off the top */
-html[data-sumi="decks"] body { padding-top: clamp(24px, 9vh, 110px); }
+html[data-sumi="decks"] body { padding-top: clamp(20px, 5vh, 64px); }
 
 /* ---------- overview ---------- */
 html[data-sumi="overview"] center > table td { color: var(--soft); font-size: 13px; }
@@ -286,6 +286,7 @@ html[data-sumi] #sts-table .flow-vertical > div:last-child { color: var(--ink) !
 #sumi-ridge .glance .g-avg { stroke: var(--acc); stroke-width: 1; stroke-dasharray: 3 3; }
 /* one controls row under the chart */
 #sumi-ridge .ctrl { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+#sumi-ridge > .ctrl:first-child { margin-top: 36px; }  /* deck list: the toggles head the heatmap */
 #sumi-ridge .grow { flex: 1; }
 /* the momentum section: a dial, four numbers and a nudge. Hide/Show folds it away */
 #sumi-ridge .msec { margin-top: 26px; border-top: 1px solid var(--hair); padding-top: 14px; text-align: left; }
