@@ -38,8 +38,13 @@ def _fits(h, q):
 
 # ponytail: Jisho doesn't undo every verb ending (楽しめる), so trim the end until a hit fits.
 # Up to ~7 requests in the worst case. A real deinflector (like Yomitan's rules) if this misses too often.
-def lookup(text: str, tail: str = "") -> list:
-    """text is the tapped word, tail the kana after it in the sentence (見 + ました)."""
+def lookup(text: str, tail: str = "", bases=()) -> list:
+    """text is the tapped word, tail the kana after it in the sentence (見 + ました).
+    bases are dictionary forms the page worked out (持っていき → 持つ): the first one Jisho knows wins."""
+    for b in bases:
+        good = [h for h in _get(b) if h["word"] == b]
+        if good:
+            return good
     q, first = text + tail[:4], []
     for n in range(len(q), max(len(text) - 3, 0), -1):
         hits = _get(q[:n])

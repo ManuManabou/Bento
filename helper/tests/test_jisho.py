@@ -35,4 +35,10 @@ assert [h["word"] for h in jisho.lookup("くれ", "てる")] == ["暮れる", "�
 # Nothing fits anywhere: fall back to the first hits rather than nothing
 fake({"読んで": [H("読んで字のごとく", "よんでじのごとく")]})
 assert jisho.lookup("読", "んで") == [H("読んで字のごとく", "よんでじのごとく")]
+# Bases from the page win: 持っていき tries 持う (no exact hit), then 持つ, and never trims
+fake({"持う": [H("持つ", "もつ")], "持つ": [H("持つ", "もつ"), H("持つ者", "もつもの")]})
+assert jisho.lookup("持っていき", "な", ["持う", "持つ"]) == [H("持つ", "もつ")] and calls == ["持う", "持つ"]
+# No base Jisho knows: back to trimming
+fake({"持っていき": [H("持つ", "もつ")]})
+assert jisho.lookup("持っていき", "", ["持う"]) == [H("持つ", "もつ")]
 print("ok")

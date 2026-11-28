@@ -80,7 +80,7 @@ def show(res):
     mw.reviewer.web.eval(f"window.ahShow && ahShow({json.dumps(res)})")
 
 
-def lookup(surface, tail=""):
+def lookup(surface, tail="", bases=()):
     note = mw.reviewer.card.note()
 
     def done(fut):
@@ -95,7 +95,7 @@ def lookup(surface, tail=""):
 
     # Any language: Jisho for Japanese, Wiktionary for the rest.
     source = jisho if wiktionary.pick(surface) == "ja" else wiktionary
-    mw.taskman.run_in_background(lambda: source.lookup(surface, tail), done)
+    mw.taskman.run_in_background(lambda: jisho.lookup(surface, tail, bases) if source is jisho else source.lookup(surface, tail), done)
 
 
 def add(d):
@@ -153,7 +153,7 @@ def on_message(handled, message, context):
     if mw.reviewer.card:
         if message.startswith("ah:lookup:"):
             d = json.loads(message[len("ah:lookup:"):])
-            lookup(d["surface"], d.get("tail", ""))
+            lookup(d["surface"], d.get("tail", ""), d.get("bases") or ())
         elif message.startswith("ah:add:"):
             add(json.loads(message[len("ah:add:"):]))
         elif message.startswith("ah:new:"):
