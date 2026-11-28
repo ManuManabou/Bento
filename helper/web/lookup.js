@@ -1,3 +1,65 @@
+// <deinflect> Undo Japanese verb and adjective endings, Yomitan style: 持っていき → 持つ (て-form + ていく + stem).
+// Returns [{base, why:[...]}], fewest steps first. Only dictionary forms (verbs, い-adjectives) come back.
+function ahDeinflect(word) {
+  var V1 = 1, V5 = 2, VK = 4, VS = 8, ADJ = 16, TE = 32, STEM = 64, FIN = 128, DICT = 31;
+  var R = ahDeinflect.rules;
+  if (!R) {
+    R = ahDeinflect.rules = [];
+    var r = function (i, o, it, ot, why) { R.push([i, o, it, ot, why]); };
+    var U = 'うくぐすつぬぶむる', A = 'わかがさたなばまら', I = 'いきぎしちにびみり', E = 'えけげせてねべめれ', O = 'おこごそとのぼもろ';
+    var NEG = ['ない', 'なかった', 'なくて', 'なければ', 'ず'];
+    for (var x = 0; x < 9; x++) {
+      r(I[x], U[x], STEM, V5, 'stem');
+      NEG.forEach(function (s) { r(A[x] + s, U[x], FIN | TE, V5, 'negative'); });
+      r(A[x] + 'れる', U[x], V1, V5, 'passive');
+      r(A[x] + 'せる', U[x], V1, V5, 'causative');
+      r(E[x] + 'る', U[x], V1, V5, 'potential');
+      r(E[x] + 'ば', U[x], FIN, V5, 'if');
+      r(O[x] + 'う', U[x], FIN, V5, "let's");
+    }
+    r('', 'る', STEM, V1, 'stem');
+    NEG.forEach(function (s) { r(s, 'る', FIN | TE, V1, 'negative'); r('し' + s, 'する', FIN | TE, VS, 'negative'); r('こ' + s, 'くる', FIN | TE, VK, 'negative'); });
+    r('られる', 'る', V1, V1, 'passive'); r('させる', 'る', V1, V1, 'causative');
+    r('れば', 'る', FIN, V1, 'if'); r('よう', 'る', FIN, V1, "let's");
+    r('し', 'する', STEM, VS, 'stem'); r('される', 'する', V1, VS, 'passive'); r('させる', 'する', V1, VS, 'causative');
+    r('すれば', 'する', FIN, VS, 'if'); r('しよう', 'する', FIN, VS, "let's");
+    r('き', 'くる', STEM, VK, 'stem');
+    [['て', 'で', 'て-form', TE], ['た', 'だ', 'past', FIN], ['たら', 'だら', 'if', FIN], ['たり', 'だり', '-tari', FIN]].forEach(function (e) {
+      var t = e[0], d = e[1], why = e[2], it = e[3];
+      ['う', 'つ', 'る', 'く'].forEach(function (u) { r('っ' + t, u, it, V5, why); });  // く: 行って
+      r('い' + t, 'く', it, V5, why); r('い' + d, 'ぐ', it, V5, why); r('し' + t, 'す', it, V5, why);
+      ['む', 'ぶ', 'ぬ'].forEach(function (u) { r('ん' + d, u, it, V5, why); });
+      r(t, 'る', it, V1, why); r('し' + t, 'する', it, VS, why); r('き' + t, 'くる', it, VK, why);
+    });
+    // helpers after the て-form: 持って + いく
+    [['いる', V1], ['る', V1], ['いく', V5], ['く', V5], ['くる', VK], ['しまう', V5], ['おく', V5], ['ある', V5],
+     ['みる', V1], ['あげる', V1], ['くれる', V1], ['もらう', V5]].forEach(function (a) {
+      r('て' + a[0], 'て', a[1], TE, 'て' + a[0]); r('で' + a[0], 'で', a[1], TE, 'て' + a[0]);
+    });
+    r('ちゃう', 'て', V5, TE, 'てしまう'); r('じゃう', 'で', V5, TE, 'てしまう'); r('とく', 'て', V5, TE, 'ておく'); r('どく', 'で', V5, TE, 'ておく');
+    ['ます', 'ました', 'ません', 'ませんでした', 'ましょう', 'まして'].forEach(function (s) { r(s, '', FIN | TE, STEM, 'polite'); });
+    ['たい', 'たかった', 'たくない', 'たくて'].forEach(function (s) { r(s, '', FIN | TE, STEM, 'want to'); });
+    [['かった', 'past'], ['くない', 'negative'], ['くなかった', 'negative'], ['くて', 'て-form'], ['く', 'adverb'], ['ければ', 'if']].forEach(function (a) {
+      r(a[0], 'い', FIN | TE, ADJ, a[1]);
+    });
+  }
+  var out = [], seen = {}, q = [{ w: word, t: 255, why: [] }];
+  while (q.length) {
+    var c = q.shift();
+    if (c.why.length && (c.t & DICT) && !out.some(function (o) { return o.base === c.w; })) out.push({ base: c.w, why: c.why });
+    if (c.why.length >= 6) continue;
+    R.forEach(function (x) {
+      if (!(c.t & x[2]) || c.w.length <= x[0].length || c.w.slice(c.w.length - x[0].length) !== x[0]) return;
+      var w = c.w.slice(0, c.w.length - x[0].length) + x[1], key = w + '|' + x[3];
+      if (seen[key]) return;
+      seen[key] = 1;
+      q.push({ w: w, t: x[3], why: c.why.concat(x[4]) });
+    });
+  }
+  return out;
+}
+// </deinflect>
+
 // Anki Helper: tap a word (or drag over text) in the sentence on the answer side to look it up.
 // + Add puts it on the note.
 (function () {
@@ -23,6 +85,30 @@
       else f.append(s.segment);
     }
     t.replaceWith(f);
+  });
+
+  // Whole words: the segmenter splits 持っていき into 持|って|いき. Join a kanji word with the kana after it
+  // when the rules below can undo the ending back to a dictionary form (持つ), and keep that form for the lookup.
+  var NOJOIN = ['が', 'を', 'は', 'へ', 'と', 'も', 'の', 'や', 'か', 'から', 'まで', 'より', 'ね', 'よ', 'な', 'に'];
+  sent.querySelectorAll('.ah-w').forEach(function (w) {
+    if (!w.isConnected || !/[㐀-鿿]/.test(w.textContent)) return;
+    var stem = w.textContent.replace(/[ぁ-ゖ]+$/, ''), run = [], n = w;
+    while (run.length < 5 && (n = n.nextSibling) && n.nodeType === 1 && n.classList.contains('ah-w') && /^[ぁ-ゖ]+$/.test(n.textContent)) run.push(n);
+    // a particle can't start the ending; で/だ only after ん/い (読んで, 泳いだ)
+    var first = run[0] && run[0].textContent;
+    if (first && (/^[でだ]/.test(first) ? !/[んい]$/.test(w.textContent) : NOJOIN.indexOf(first) >= 0)) run = [];
+    for (var k = run.length; k >= 0; k--) {
+      var text = w.textContent + run.slice(0, k).map(function (x) { return x.textContent; }).join('');
+      if (text === stem) break;  // a bare kanji word has no ending to undo
+      var bases = ahDeinflect(text).filter(function (b) {
+        return b.base.indexOf(stem) === 0 && b.base.length - stem.length <= 2 && /^[ぁ-ゖ]*$/.test(b.base.slice(stem.length));
+      });
+      if (!bases.length) continue;
+      run.slice(0, k).forEach(function (x) { x.remove(); });
+      w.textContent = text;
+      w.ahBases = bases;
+      break;
+    }
   });
 
   // known-words: underline words that aren't on a mature card (needs window.ahKnown from Python)
@@ -98,7 +184,7 @@
     pop.replaceChildren.apply(pop, gramNodes(c).concat(el('div', 'ah-msg', 'Looking up…')));
     pop.hidden = false;
     place();
-    pycmd('ah:lookup:' + JSON.stringify({ surface: c.text, tail: c.tail || '' }));
+    pycmd('ah:lookup:' + JSON.stringify({ surface: c.text, tail: c.tail || '', bases: (c.bases || []).map(function (b) { return b.base; }).slice(0, 6) }));
   }
   // Grammar items for the tapped word: shown first, straight from local data (no lookup)
   function gramNodes(c) {
@@ -160,7 +246,7 @@
     var w = e.target.closest('.ah-w');
     if (fromDrag || !w) return;
     e.stopPropagation();
-    open({ text: w.textContent, tail: tailAfter(w), span: w, rect: function () { return w.getBoundingClientRect(); } });
+    open({ text: w.textContent, tail: tailAfter(w), span: w, bases: w.ahBases, rect: function () { return w.getBoundingClientRect(); } });
   });
   // Page-wide listeners: this script runs again on every answer, so drop the last run's first
   function onDoc(e) {
@@ -186,6 +272,9 @@
       pop.replaceChildren.apply(pop, gramNodes(cur).concat(el('div', 'ah-msg', res.error)));
     } else {
       pop.replaceChildren.apply(pop, gramNodes(cur));
+      // which form this is: 持つ · て-form + ていく + stem
+      var form = (cur.bases || []).filter(function (b) { return res.items.some(function (it) { return it.word === b.base; }); })[0];
+      if (form) pop.append(el('div', 'ah-form', form.base + ' · ' + form.why.slice().reverse().join(' + ')));
       res.items.forEach(function (it) {
         var head = el('div', 'ah-head');
         head.append(el('span', 'ah-word', it.word));
