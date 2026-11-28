@@ -63,6 +63,11 @@ class History(unittest.TestCase):
         h = ridge.history(DB([rev(a, 1) for a in range(1, 400)]), CUT, 500)  # 399 days, today not done yet
         self.assertEqual((h["current"], h["longest"]), (399, 399))
 
+    def test_all_time_reaches_the_first_review(self):
+        h = ridge.history(DB([rev(500, 1), rev(1, 1)]), CUT, 500)
+        self.assertEqual(len(h["days"]), 501)
+        self.assertEqual(h["days"][0], [1, 0, 30, 0])
+
     def test_due_forecast(self):
         due = [(501, 2), (501, 2), (503, 3), (500, 2), (498, 2), (531, 2),  # today, overdue, too late
                (CUT - 60, 1), (CUT + 60, 1)]  # learning: due before today ends counts as waiting, after doesn't

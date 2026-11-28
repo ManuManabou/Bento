@@ -18,7 +18,8 @@ const store = {  // the picked range and view, kept between visits
   get(k, d) { try { const v = JSON.parse(localStorage.getItem("sumi:" + k)); return v ?? d; } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem("sumi:" + k, JSON.stringify(v)); } catch (e) { } },
 };
-const rangeNav = () => `<nav class="range" aria-label="How far back">${Object.entries(RANGE)
+const ALL = 9999;  // All time: the deck list chart only (All stats sums by these fixed windows)
+const rangeNav = all => `<nav class="range" aria-label="How far back">${Object.entries(all ? { ...RANGE, [ALL]: "All time" } : RANGE)
   .map(([v, t]) => `<button class="btn" data-r="${v}">${t}</button>`).join("")}</nav>`;
 
 // ridge.py's history -> days (oldest first, the last one is today) and the days ahead with cards due
@@ -122,7 +123,7 @@ function dial(now, next, miss, z) {
 
 window.sumiRidge = (root, data, mini) => {
   const { days: DAYS, due: DUE } = unpack(data), N = DAYS.length;
-  const AVG = mean(DAYS.filter(x => x.r).map(x => x.r)) || 1;
+  const YEAR = DAYS.slice(-365), AVG = mean(YEAR.filter(x => x.r).map(x => x.r)) || 1;  // one average everywhere: the last year's
   // momentum, 0 to 100: any study day pulls it a fifth of the way towards 55, plus up to 45 more for a big day
   // (1.25x your average fills it). A missed day takes a quarter off. Studying never costs you momentum.
   const step1 = (m, r) => r ? Math.max(m, m + .2 * (55 + 45 * Math.min(1, r / (AVG * 1.25)) - m)) : m * .75;
@@ -131,7 +132,7 @@ window.sumiRidge = (root, data, mini) => {
   const seed = DAYS.slice(0, 28).reduce((m, x) => step1(m, x.r), 0);
   DAYS.reduce(([m, s], x) => { m = step1(m, x.r); s = x.r ? s + 1 : 0; MOM.push(m); STREAK.push(s); return [m, s]; }, [seed, 0]);
   let range = store.get("range", 182), view = store.get("view", "heat"), first = true;
-  if (!RANGE[range]) range = 182;
+  if (!RANGE[range] && range !== ALL) range = 182;
   if (!["heat", "mom"].includes(view)) view = "heat";
   // stats hidden: one quiet button to bring them back. The class also hides Bento Helper's numbers
   const on = store.get("stats", true), redraw = v => { store.set("stats", v); sumiRidge(root, data, mini); };
@@ -196,17 +197,20 @@ window.sumiRidge = (root, data, mini) => {
   // view 2: a heatmap in ink drops. Darker, bigger drops for bigger days, a hollow ring for a day off
   function heatView({ svg, days, list, t, p, off }) {
     const lead = (list[0].d.getDay() + 6) % 7, weeks = Math.ceil((lead + list.length) / 7);
-    const cell = Math.min(20, (x1 - x0) / weeks), gy = 24, h = gy + 7 * cell + 28;
-    const at = i => [x0 + cell * (Math.floor((i + lead) / 7) + .5), gy + cell * ((i + lead) % 7 + .5)];
+    // long ranges wrap into stacked rows of about half a year each, so the drops stay a readable size
+    const rows = Math.ceil(weeks / 30), per = Math.ceil(weeks / rows);
+    const cell = Math.min(20, (x1 - x0) / per), gy = 24, band = 7 * cell + 30, h = gy + rows * band - 2;
+    const at = i => { const w = Math.floor((i + lead) / 7);
+      return [x0 + cell * (w % per + .5), gy + Math.floor(w / per) * band + cell * ((i + lead) % 7 + .5)]; };
     const top = Math.max(1, ...days.map(x => x.r)), topDue = Math.max(1, ...list.slice(t + 1).map(x => x.r));
     const size = v => cell * (.12 + .3 * Math.sqrt(v));
 
-    [["Mon", 0], ["Wed", 2], ["Fri", 4], ["Sun", 6]].forEach(([d, r]) =>
-      el(svg, "text", { x: 0, y: gy + cell * (r + .5) + 3 }).textContent = d);
+    for (let k = 0; k < rows; k++) [["Mon", 0], ["Wed", 2], ["Fri", 4], ["Sun", 6]].forEach(([d, r]) =>
+      el(svg, "text", { x: 0, y: gy + k * band + cell * (r + .5) + 3 }).textContent = d);
     list.forEach((x, i) => {
-      const [cx, cy] = at(i);
-      if (x.d.getDate() <= 7 && (i + lead) % 7 === 0 || (!i && x.d.getDate() < 20))
-        el(svg, "text", { x: cx - cell / 2 + 2, y: gy + 7 * cell + 16 }).textContent = mon(x.d);
+      const [cx, cy] = at(i), row0 = (i + lead) % 7 === 0 && Math.floor((i + lead) / 7) % per === 0;
+      if (x.d.getDate() <= 7 && (i + lead) % 7 === 0 || ((!i || row0) && x.d.getDate() < 20))
+        el(svg, "text", { x: cx - cell / 2 + 2, y: cy - cell * ((i + lead) % 7 + .5) + 7 * cell + 16 }).textContent = mon(x.d);
       if (i > t) return el(svg, "circle", { cx, cy, r: size(x.r / topDue) * .8, class: "duering" });
       if (!x.r) return el(svg, "circle", { cx, cy, r: Math.max(1.6, cell * .1), class: "miss" });
       const v = x.r / top, age = 1 - i / t;  // fading ink: older days are paler
@@ -217,7 +221,7 @@ window.sumiRidge = (root, data, mini) => {
     // the range rail doubles as the key: each figure sits beside a drop of its own size
     const studied = days.filter(x => x.r).map(x => x.r);
     if (studied.length) {
-      const marks = [["Best day", Math.max(...studied)], ["Average day", mean(studied)], ["Lightest day", Math.min(...studied)]];
+      const marks = [["Best day", Math.max(...studied)], ["Average day", AVG], ["Lightest day", Math.min(...studied)]];
       const gap = Math.min(36, (7 * cell - 12) / 2);
       el(svg, "line", { x1: rx, x2: rx, y1: gy + 6, y2: gy + 6 + 2 * gap, class: "rail" });
       marks.forEach(([label, v], k) => {
@@ -233,14 +237,16 @@ window.sumiRidge = (root, data, mini) => {
       return { x: cx, y: cy, r: cell * .46, ring: true,
         html: dayText(x) + (i > p ? "" : s ? `<span>Day ${s} of a streak</span>` : `<span>Streak broken</span>`) };
     });
-    return { h, pts, at: (fx, fy) => Math.floor((fx - x0) / cell) * 7 + Math.max(0, Math.min(6, Math.floor((fy - gy) / cell))) - lead,
+    const clamp = (v, hi) => Math.max(0, Math.min(hi, Math.floor(v)));
+    return { h, pts, at: (fx, fy) => { const r = clamp((fy - gy) / band, rows - 1);
+        return (r * per + clamp((fx - x0) / cell, per - 1)) * 7 + clamp((fy - gy - r * band) / cell, 6) - lead; },
       keys: { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 } };
   }
 
   // the stats row: today, this week, streak, average. These don't change with the range
   function glance() {
     const x = DAYS[N - 1], wk = DAYS.slice(-7), prev = DAYS.slice(-14, -7), wr = sum(wk, "r"), pr = sum(prev, "r");
-    const studied = DAYS.filter(x => x.r), avg = Math.round(mean(studied.map(x => x.r)));
+    const studied = YEAR.filter(x => x.r), avg = Math.round(AVG);
     const ch = pr ? Math.round(100 * (wr - pr) / pr) : 0, cur = data.current, best = data.longest;
     // the current run: back from today (or yesterday, if today isn't done yet) to the last day off
     let e = x.r ? N - 1 : N - 2, s = e; while (s >= 0 && DAYS[s].r) s--;
@@ -254,12 +260,12 @@ window.sumiRidge = (root, data, mini) => {
         !wr ? "Nothing yet this week" : `${dur(sum(wk, "secs"))}${pr ? ` · <em>${ch >= 0 ? "up" : "down"} ${Math.abs(ch)}%</em> on last` : ""}`)
       + cell("Streak", cur, cur === 1 ? "day" : "days", gStreak(DAYS.slice(-14), N - 14, run),
         !cur ? "Study today to start one" : cur >= best ? "Your longest yet" : `longest ${best} · ${best - cur + 1} to beat it`)
-      + cell("Average", avg, "a day", gAvg(DAYS.slice(-30), N - 30, avg), `studied ${pct(studied.length, N - DAYS.findIndex(x => x.r))}% of days`,
+      + cell("Average", avg, "a day", gAvg(DAYS.slice(-30), N - 30, avg), `studied ${pct(studied.length, YEAR.length - YEAR.findIndex(x => x.r))}% of days`,
         ` class="act" data-stats role="button" tabindex="0" aria-label="Open All stats"`);
   }
   root.innerHTML = `<div class="ctrl"><nav class="range views" aria-label="Chart">${[["heat", "Heatmap"], ["mom", "Momentum"]].map(([v, t]) =>
       `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav><span class="grow"></span>
-      ${rangeNav()}<button class="btn" data-stats>All stats ${CHEVRON}</button><button class="btn" data-hide>Hide stats</button></div>
+      ${rangeNav(true)}<button class="btn" data-stats>All stats ${CHEVRON}</button><button class="btn" data-hide>Hide stats</button></div>
     <div class="chart heat"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Cards studied each day, one ink drop per day. Use the arrow keys to move between days."></svg></div>
     <div class="chart mom"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
@@ -315,7 +321,7 @@ window.sumiRidge = (root, data, mini) => {
   function draw() {
     root.querySelectorAll("[data-r]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.r === range));
     const days = DAYS.slice(-range), list = days.concat(DUE.slice(0, range > 200 ? 30 : 14));
-    const t = days.length - 1, off = N - range, done = days[t].r > 0, p = done ? t : t - 1;  // p: the last day that's settled
+    const t = days.length - 1, off = N - days.length, done = days[t].r > 0, p = done ? t : t - 1;  // p: the last day that's settled
     // past momentum, then where you'll be if you keep going
     const m = list.map((_, i) => i <= p ? MOM[off + i] : null);
     for (let i = p + 1; i < list.length; i++) m[i] = step1(m[i - 1], i === t || !list[i].r ? Math.round(AVG) : list[i].r);  // nothing due: assume a usual day
@@ -366,7 +372,7 @@ window.sumiRidge = (root, data, mini) => {
     if (d.hide !== undefined) return redraw(false);
     if (d.q !== undefined) { const r = q(".rules"); r.hidden = !r.hidden; b.setAttribute("aria-pressed", !r.hidden); return; }
     const day = t.closest("[data-day]");  // a day in a small chart: show it on the heatmap
-    if (day) { setView("heat"); q(".chart.heat").show(+day.dataset.day - (N - range)); return; }
+    if (day) { setView("heat"); q(".chart.heat").show(+day.dataset.day - (N - Math.min(range, N))); return; }
     const br = t.closest("[data-browse]");
     if (br) return pycmd("sumi:browse:" + br.dataset.browse);
     if (t.closest("[data-stats]")) return openStats();

@@ -2,7 +2,7 @@
 No Anki imports, so tests can pass a fake db."""
 import time
 
-DAYS, AHEAD = 365, 30
+DAYS, AHEAD = 365, 30  # the chart gets at least DAYS, more when history goes back further (All time)
 WINDOWS = (90, 182, 365)  # the range buttons: 3 months, 6 months, 1 year
 
 
@@ -56,10 +56,12 @@ def history(db, cutoff, today, dids=None):
     """cutoff: when today ends (epoch secs). today: the scheduler's day number. dids: decks to count, None = all."""
     start = (cutoff - DAYS * 86400) * 1000
     day0 = (cutoff - 86400) * 1000  # when today started
-    by = {**_past_days(db, cutoff, dids, start, day0), **_days(db, cutoff, dids, day0, cutoff * 1000)}
-    days = [by.get(a, [0, 0, 0, 0]) for a in range(DAYS - 1, -1, -1)]
+    old = _old_days(db, cutoff, dids, start)
+    span = max(DAYS, max(old, default=-1) + 1)  # back to the first study day, for All time
+    by = {**_past_days(db, cutoff, dids, (cutoff - span * 86400) * 1000, day0), **_days(db, cutoff, dids, day0, cutoff * 1000)}
+    days = [by.get(a, [0, 0, 0, 0]) for a in range(span - 1, -1, -1)]
 
-    studied = set(by) | _old_days(db, cutoff, dids, start)
+    studied = set(by) | old
     longest = run = 0
     prev = None
     for a in sorted(studied, reverse=True):  # oldest first, all of history
