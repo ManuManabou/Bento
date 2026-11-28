@@ -151,6 +151,9 @@ window.sumiRidge = (root, data, mini) => {
 
   // view 1: momentum as a brush stroke. Thick ink when you're strong, a thin dry line when you're slipping
   function momentumView({ svg, list, p, m }) {
+    // 1 year and All time get a taller stroke, so the long line keeps its ups and downs
+    const BASE = list.length > 200 ? 280 : 160, H = BASE + 24;
+    svg.querySelector("#sumi-wash").setAttribute("y2", BASE);
     const L = 2, step = (x1 - L) / list.length, X = i => L + step * (i + .5), Y = v => BASE - (BASE - TOP) * v / 100;
     const cursor = el(svg, "line", { class: "cursor" });
     el(svg, "line", { x1: L, x2: x1, y1: BASE, y2: BASE, class: "base" });
