@@ -52,10 +52,14 @@ html[data-sumi="decks"] tr.deck td:not(.decktd) { font-size: 13px; font-variant-
 html[data-sumi="decks"] a.collapse { visibility: hidden; pointer-events: none; } /* subdecks always show (see __init__) */
 html[data-sumi="decks"] a.deck { color: var(--ink); text-decoration: none; font: 400 17px var(--ui); }
 html[data-sumi="decks"] tr.current { background: none; }
-html[data-sumi="decks"] tr.current a.deck::before { content: ""; display: inline-block; width: 10px; height: 2px; margin-right: 10px; vertical-align: middle; background: var(--acc); }
+/* current deck: a 2px accent bar on the row edge, so the name stays in line */
+html[data-sumi="decks"] tr.current td.decktd { box-shadow: inset 2px 0 var(--acc); }
+/* Anki indents subdecks with nbsp; widen them so the tree reads (word-spacing hits nbsp), names keep normal spaces */
+html[data-sumi="decks"] td.decktd { padding-left: 16px; word-spacing: 3px; }
+html[data-sumi="decks"] a.deck { word-spacing: normal; }
 html[data-sumi] .new-count { color: var(--acc); }
 html[data-sumi] .learn-count, html[data-sumi] .review-count { color: var(--ink); }
-html[data-sumi] .zero-count { color: var(--soft); }
+html[data-sumi] .zero-count { color: var(--rule); }
 html[data-sumi="decks"] .gears { opacity: 0; transition: opacity .15s; }
 html[data-sumi="decks"] tr.deck:is(:hover, :focus-within) .gears { opacity: .8; }
 /* Anki's "studied N cards" line and the Study Stats block: their numbers live in the chart's top row now */
@@ -228,6 +232,10 @@ html[data-sumi] #sts-table .flow-vertical > div:last-child { color: var(--ink) !
   flex-direction: column; justify-content: center; gap: 1px; background: var(--bg); border: 1px solid var(--hair); border-radius: 8px;
   font-size: 12px; line-height: 1.35; color: var(--soft); font-variant-numeric: tabular-nums; }
 :is(#sumi-ridge, .sumi-stats) .tip b { font-weight: 400; color: var(--ink); }
+/* deck list: the readout is one plain line at the chart's top right, no box */
+#sumi-ridge .chart { margin-top: 40px; }
+#sumi-ridge .chart .tip { position: absolute; top: -26px; right: 0; left: auto !important; height: auto; margin: 0; padding: 0;
+  border: 0; background: none; flex-direction: row; gap: 8px; }
 @media (prefers-reduced-motion: no-preference) { :is(#sumi-ridge, .sumi-stats) .tip { transition: left .12s ease-out; } }
 /* buttons: rounded rectangle, hairline border, small caps label; the picked one gets the accent border */
 :is(#sumi-ridge, .sumi-stats) .btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--rule);
@@ -263,7 +271,10 @@ html[data-sumi] #sts-table .flow-vertical > div:last-child { color: var(--ink) !
 #sumi-ridge .glance .g-ink { fill: var(--ink); opacity: .85; }
 #sumi-ridge .glance .g-acc { fill: var(--acc); }
 #sumi-ridge .glance .g-wait { fill: none; stroke: var(--acc); }
-#sumi-ridge .glance .g-ghost { fill: var(--hair); }
+/* this week: slim bars on a hairline, no ghost boxes (the text says up or down on last week) */
+#sumi-ridge .glance .g:has(.g-ghost) { border-bottom: 1px solid var(--hair); }
+#sumi-ridge .glance .g-ghost { display: none; }
+#sumi-ridge .glance .g:has(.g-ghost) :is(.g-ink, .g-acc) { opacity: 1; rx: 1px; }
 #sumi-ridge .glance .g-old { fill: var(--soft); opacity: .35; }
 #sumi-ridge .glance .g-miss { fill: none; stroke: var(--hair); }
 #sumi-ridge .glance .g-tick { stroke: var(--soft); stroke-width: 1; }
