@@ -8,18 +8,18 @@
    Mostly Anki's own tokens, so its Svelte parts follow along. The card text keeps the note type's font and size. */
 @font-face { font-family: "Murecho"; src: url("fonts/Murecho.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 html:root[class], html:root {  /* Anki sets these on :root[class*=night-mode], so this needs to outrank it */
-  --canvas: #141416; --canvas-elevated: #0f0f11; --canvas-inset: #0f0f11;
+  --canvas: #181512; --canvas-elevated: #110f0c; --canvas-inset: #110f0c;
   --fg: #efece4; --fg-subtle: #a8a59d; --border: #333230; --border-subtle: #1e1e1f;
   --border-focus: #e8825f; --border-radius: 6px; --button-bg: transparent;
 }
-body { background: #141416; color: #efece4; font-family: "Murecho", "Yu Gothic UI", sans-serif; }
+body { background: #181512; color: #efece4; font-family: "Murecho", "Yu Gothic UI", sans-serif; }
 
 /* fields */
-.field-container, .label-container { background: #141416 !important; }
+.field-container, .label-container { background: #181512 !important; }
 .label-name { color: #a8a59d; font-size: 12px; }
 .editor-field { box-shadow: none !important; border-color: #333230 !important; border-radius: 6px !important; }
 .editor-field:focus-within { border-color: #e8825f !important; outline: none !important; }
-.editing-area { background: #0f0f11 !important; }
+.editing-area { background: #110f0c !important; }
 
 /* toolbar: plain line icons on the page, a faint fill on hover */
 .editor-toolbar button { background: transparent !important; color: #a8a59d !important; border-color: transparent !important; box-shadow: none !important; }

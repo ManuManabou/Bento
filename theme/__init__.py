@@ -214,19 +214,19 @@ def _font():
 FONT = _font()
 # sumi.css colours; the see-through ones mixed onto the page colour by hand, since Qt can't blend like CSS
 QSS = """
-QMainWindow, #centralwidget, QSplitter, QSplitter::handle { background: #141416; }
+QMainWindow, #centralwidget, QSplitter, QSplitter::handle { background: #181512; }
 QWidget { font-family: "%s"; color: #efece4; }
-QTableView { background: #141416; color: #efece4; border: none; gridline-color: #1e1e1f; outline: 0;
+QTableView { background: #181512; color: #efece4; border: none; gridline-color: #1e1e1f; outline: 0;
   selection-background-color: #432c26; selection-color: #efece4; }
-QHeaderView, QHeaderView::section { background: #0f0f11; color: #a8a59d; border: none; }
+QHeaderView, QHeaderView::section { background: #110f0c; color: #a8a59d; border: none; }
 QHeaderView::section { border-bottom: 1px solid #333230; border-right: 1px solid #1e1e1f; padding: 6px 8px; }
-QLineEdit, QComboBox { background: #0f0f11; color: #efece4; border: 1px solid #333230; border-radius: 6px; padding: 4px 8px; }
+QLineEdit, QComboBox { background: #110f0c; color: #efece4; border: 1px solid #333230; border-radius: 6px; padding: 4px 8px; }
 QLineEdit:focus, QComboBox:focus { border-color: #e8825f; }
 QComboBox QLineEdit { border: none; padding: 0; background: transparent; }
-QMenuBar { background: #0f0f11; color: #a8a59d; }
+QMenuBar { background: #110f0c; color: #a8a59d; }
 QMenuBar::item { background: transparent; padding: 4px 10px; }
 QMenuBar::item:selected { background: #1e1e1f; color: #efece4; }
-QMenu { background: #141416; border: 1px solid #333230; padding: 4px; }
+QMenu { background: #181512; border: 1px solid #333230; padding: 4px; }
 QMenu::item { padding: 5px 24px 5px 20px; border-radius: 4px; }
 QMenu::item:selected { background: #432c26; }
 QMenu::separator { height: 1px; background: #333230; margin: 4px 8px; }
@@ -238,7 +238,7 @@ QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::su
 """ % FONT
 # the sidebar sets its own QTreeView sheet, so ours goes on the end of it
 TREE_QSS = """
-QTreeView { background: #0f0f11; color: #a8a59d; border: none; outline: 0; }
+QTreeView { background: #110f0c; color: #a8a59d; border: none; outline: 0; }
 QTreeView::item:hover { background: #1a1a1c; color: #efece4; }
 QTreeView::item:selected { background: #432c26; color: #efece4; }
 """
@@ -280,10 +280,10 @@ def on_browse(browser):
 # ---- the Add window ----
 # The fields are a web page (editor.css). Around them is Qt: Type and Deck pickers, and Help/History/Close/Add.
 ADD_QSS = """
-QDialog, QMainWindow, #centralwidget { background: #141416; }
+QDialog, QMainWindow, #centralwidget { background: #181512; }
 QWidget { font-family: "%s"; color: #efece4; }
 QLabel { color: #a8a59d; }
-QPushButton { background: #0f0f11; color: #efece4; border: 1px solid #333230; border-radius: 6px; padding: 5px 10px; }
+QPushButton { background: #110f0c; color: #efece4; border: 1px solid #333230; border-radius: 6px; padding: 5px 10px; }
 QPushButton:hover { border-color: #a8a59d; }
 QPushButton:focus { border-color: #e8825f; outline: 0; }
 QDialogButtonBox QPushButton { background: transparent; color: #a8a59d; padding: 7px 12px; min-width: 56px; }
