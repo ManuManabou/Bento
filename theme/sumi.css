@@ -5,7 +5,7 @@
 @font-face { font-family: "Zen Old Mincho"; src: url("fonts/ZenOldMincho.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 html[data-sumi] {
   color-scheme: dark;
-  --bg: #0f0f11; --page: #141416; --ink: #efece4; --soft: #a8a59d;
+  --bg: #110f0c; --page: #181512; --ink: #efece4; --soft: #a8a59d;
   --hair: rgb(239 236 228 / .14); --rule: rgb(239 236 228 / .32); --acc: #e8825f;
   --ui: "Murecho", "Yu Gothic UI", "Segoe UI", sans-serif; --jp: "Zen Old Mincho", "Yu Mincho", serif;
   /* Anki's own tokens, so anything built on them follows along */
