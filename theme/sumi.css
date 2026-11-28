@@ -255,7 +255,8 @@ html[data-sumi] #sts-table .flow-vertical > div:last-child { color: var(--ink) !
 #sumi-ridge .tip .accl { display: flex; justify-content: space-between; margin-top: 5px; color: var(--soft); }
 @media (prefers-reduced-motion: no-preference) { :is(#sumi-ridge, .sumi-stats) .tip { transition: left .12s ease-out; } }
 /* buttons: rounded rectangle, hairline border, small caps label; the picked one gets the accent border */
-:is(#sumi-ridge, .sumi-stats) .btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--rule);
+/* fixed height so buttons with an icon match the plain ones; no margin, Anki's 0 4px pushed edges in */
+:is(#sumi-ridge, .sumi-stats) .btn { display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; margin: 0; padding: 0 10px; border: 1px solid var(--rule);
   border-radius: 6px; background: none; color: var(--soft); font: 500 10px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase;
   text-decoration: none; cursor: pointer; transition: color .15s, border-color .15s, transform .15s; }
 :is(#sumi-ridge, .sumi-stats) .btn svg { width: 13px; height: 13px; flex: none; display: inline; }
@@ -313,8 +314,6 @@ html[data-sumi="decks"] #sumi-ridge > .msec { grid-column: 1 / -1; grid-row: 4; 
 html[data-sumi="decks"] #sumi-ridge > .ctrl > [data-stats] { grid-area: 5 / 1; justify-self: start; margin: 32px 0 0; }
 html[data-sumi="decks"] #sumi-ridge > .ctrl > [data-hide] { grid-area: 5 / 3; justify-self: end; margin: 32px 0 0; }
 html[data-sumi="decks"] #sumi-ridge .glance > div + div { border-left: 0; padding-left: 0; }
-/* Anki gives buttons a side margin; drop it so every row ends flush with the deck table */
-html[data-sumi="decks"] #sumi-ridge .btn { margin-right: 0; }
 /* toggle groups join up: shared edges, outer corners only */
 html[data-sumi="decks"] #sumi-ridge .range { gap: 0; }
 html[data-sumi="decks"] #sumi-ridge .range .btn { border-radius: 0; margin-left: -1px; }
@@ -324,7 +323,7 @@ html[data-sumi="decks"] #sumi-ridge .range .btn:is([aria-pressed="true"], :hover
 #sumi-ridge .grow { flex: 1; }
 /* the momentum section: a dial, four numbers and a nudge. Hide/Show folds it away */
 #sumi-ridge .msec { margin-top: 26px; border-top: 1px solid var(--hair); padding-top: 14px; text-align: left; }
-#sumi-ridge .mhead { display: flex; align-items: center; gap: 12px; }
+#sumi-ridge .mhead { display: flex; align-items: baseline; gap: 12px; }
 /* stats turned off: Study Stats and Bento Helper's numbers go too, the subdeck picker stays */
 html.sumi-nostats :is(#sts-table, #ah-stats .ah-tiles, #ah-stats .ah-week) { display: none; }
 /* if the study hours box held nothing else, drop it and let the subdeck picker move up into its row */
@@ -335,7 +334,7 @@ html.sumi-nostats #ah-stats details { margin-top: 0; }
 #sumi-ridge .mhead .sum { font-size: 13px; color: var(--soft); }
 #sumi-ridge .mhead .sum b { font: 400 17px var(--jp); color: var(--ink); margin-right: 4px; }
 #sumi-ridge .qbtn { width: 26px; height: 26px; padding: 0; border: 1px solid var(--rule); border-radius: 50%; background: none;
-  color: var(--soft); font: 500 12px var(--ui); cursor: pointer; transition: color .15s, border-color .15s; }
+  margin: 0; color: var(--soft); font: 500 12px var(--ui); cursor: pointer; transition: color .15s, border-color .15s; }
 #sumi-ridge .qbtn:hover { color: var(--ink); border-color: var(--soft); }
 #sumi-ridge .qbtn[aria-pressed="true"] { border-color: var(--acc); color: var(--ink); }
 #sumi-ridge .mbody { margin-top: 16px; }
@@ -392,7 +391,8 @@ html[data-view="stats"] body > :not(#sumi-stats) { display: none !important; }
   .sumi-stats.enter > :nth-child(n+8) { animation-delay: 245ms; }
   html[data-enter] body > center { animation: view-in .32s cubic-bezier(.22,1,.36,1) both; }
   /* moving between the deck list, a deck and study: the new page fades up */
-  html[data-arrive] body { animation: view-in .28s cubic-bezier(.22,1,.36,1) both; }
+  /* backwards, not both: a kept transform pins the fixed grain layer to the body, so it stopped short of the bottom bar */
+  html[data-arrive] body { animation: view-in .28s cubic-bezier(.22,1,.36,1) backwards; }
   /* the helper numbers load a moment after the page, so they settle in rather than pop */
   html[data-sumi="overview"] #ah-stats > * { animation: settle-in .3s cubic-bezier(.22,1,.36,1) both; }
   html[data-sumi="overview"] #ah-stats details[open] .ah-subs { animation: settle-in .22s ease-out both; }
@@ -403,7 +403,7 @@ html[data-view="stats"] body > :not(#sumi-stats) { display: none !important; }
 .sumi-stats .sub { color: var(--soft); margin: 0; }
 .sumi-stats section { border-top: 1px solid var(--hair); padding: 32px 0 30px; }
 .sumi-stats .controls { display: flex; flex-wrap: wrap; gap: 14px 32px; align-items: center; margin: 22px 0 36px; }
-.sumi-stats select { background: var(--bg); color: var(--ink); border: 1px solid var(--hair); border-radius: 6px; font: 13px var(--ui); padding: 5px 8px; }
+.sumi-stats select { background: var(--bg); color: var(--ink); border: 1px solid var(--hair); border-radius: 6px; font: 13px var(--ui); height: 24px; box-sizing: border-box; padding: 0 8px; }
 .sumi-stats dl { margin: 18px 0 0; }
 .sumi-stats dl div { display: flex; justify-content: space-between; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--hair); }
 .sumi-stats dt { color: var(--soft); }
