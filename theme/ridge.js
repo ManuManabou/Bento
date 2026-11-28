@@ -133,10 +133,16 @@ window.sumiRidge = (root, data, mini) => {
   let range = store.get("range", 182), view = store.get("view", "heat"), first = true;
   if (!RANGE[range]) range = 182;
   if (!["heat", "mom"].includes(view)) view = "heat";
+  // stats hidden: one quiet button to bring them back. The class also hides Bento Helper's numbers
+  const on = store.get("stats", true), redraw = v => { store.set("stats", v); sumiRidge(root, data, mini); };
+  document.documentElement.classList.toggle("sumi-nostats", !on);
+  if (!on) { root.innerHTML = `<button class="btn" data-show>Show stats</button>`; root.firstChild.onclick = () => redraw(true); return; }
 
   if (mini) {  // the deck overview: just this deck's Days chart, 6 months, no controls
     root.innerHTML = `<span class="cap">Last 6 months</span><div class="chart heat"><div class="tip" aria-live="polite"></div>
-      <svg tabindex="0" role="img" aria-label="Cards studied in this deck each day. Use the arrow keys to move between days."></svg></div>`;
+      <svg tabindex="0" role="img" aria-label="Cards studied in this deck each day. Use the arrow keys to move between days."></svg></div>
+      <div class="ctrl"><span class="grow"></span><button class="btn" data-hide>Hide stats</button></div>`;
+    root.querySelector("[data-hide]").onclick = () => redraw(false);
     const box = root.querySelector(".chart"), days = DAYS.slice(-182), list = days.concat(DUE.slice(0, 14));
     const t = days.length - 1, p = days[t].r ? t : t - 1;
     return mount(box, heatView({ svg: box.querySelector("svg"), days, list, t, p, off: N - 182 }), p);
@@ -258,7 +264,7 @@ window.sumiRidge = (root, data, mini) => {
       aria-label="Your study momentum each day. Use the left and right arrow keys to read each day."></svg></div>
     <div class="ctrl"><nav class="range views" aria-label="Chart">${[["heat", "Days"], ["mom", "Momentum"]].map(([v, t]) =>
       `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav><span class="grow"></span>
-      ${rangeNav()}<button class="btn" data-stats>All stats ${CHEVRON}</button></div>
+      ${rangeNav()}<button class="btn" data-stats>All stats ${CHEVRON}</button><button class="btn" data-hide>Hide stats</button></div>
     <section class="msec"><div class="mhead"><span class="cap">Momentum</span><span class="sum"></span><span class="grow"></span>
       <button class="qbtn" data-q aria-pressed="false" aria-label="How momentum works" title="How it works">?</button>
       <button class="btn" data-m aria-expanded="true">Hide</button></div>
@@ -357,6 +363,7 @@ window.sumiRidge = (root, data, mini) => {
     if (d.r && +d.r !== range) { range = +d.r; store.set("range", range); draw(); return; }
     if (d.v) return setView(d.v);
     if (d.m !== undefined) { const open = msec.classList.contains("closed"); openSec(open); store.set("momsec", open); return; }
+    if (d.hide !== undefined) return redraw(false);
     if (d.q !== undefined) { const r = q(".rules"); r.hidden = !r.hidden; b.setAttribute("aria-pressed", !r.hidden); return; }
     const day = t.closest("[data-day]");  // a day in a small chart: show it on the heatmap
     if (day) { setView("heat"); q(".chart.heat").show(+day.dataset.day - (N - range)); return; }

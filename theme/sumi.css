@@ -288,6 +288,13 @@ html[data-sumi] #sts-table .flow-vertical > div:last-child { color: var(--ink) !
 /* the momentum section: a dial, four numbers and a nudge. Hide/Show folds it away */
 #sumi-ridge .msec { margin-top: 26px; border-top: 1px solid var(--hair); padding-top: 14px; text-align: left; }
 #sumi-ridge .mhead { display: flex; align-items: center; gap: 12px; }
+/* stats turned off: Study Stats and Bento Helper's numbers go too, the subdeck picker stays */
+html.sumi-nostats :is(#sts-table, #ah-stats .ah-tiles, #ah-stats .ah-week) { display: none; }
+/* if the study hours box held nothing else, drop it and let the subdeck picker move up into its row */
+html.sumi-nostats[data-sumi="overview"] body > center > center:not(:has(> :not(#sts-table))) { display: none; }
+html.sumi-nostats[data-sumi="overview"] body > center > center:not(:has(> :not(#sts-table))) ~ #ah-stats { grid-row: 2; align-self: start; }
+html.sumi-nostats #ah-stats details { margin-top: 0; }
+#sumi-ridge > [data-show] { margin: 0; }
 #sumi-ridge .mhead .sum { font-size: 13px; color: var(--soft); }
 #sumi-ridge .mhead .sum b { font: 400 17px var(--jp); color: var(--ink); margin-right: 4px; }
 #sumi-ridge .qbtn { width: 26px; height: 26px; padding: 0; border: 1px solid var(--rule); border-radius: 50%; background: none;
