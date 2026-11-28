@@ -1,4 +1,4 @@
-"""Anki Helper: tap a word on the answer side to look it up on Jisho, + Add puts it on the note."""
+"""Bento Helper: tap a word on the answer side to look it up on Jisho, + Add puts it on the note."""
 import json
 
 from aqt import gui_hooks, mw
@@ -132,7 +132,7 @@ def make_new(d, kind=None):
     for f in ("Audio", "Screenshot"):
         if f in note and f in old:
             note[f] = old[f]
-    note.tags = ["anki-helper"]
+    note.tags = ["bento"]
     did, conf = card.odid or card.did, cfg()  # odid is set while the card sits in a filtered deck
     CollectionOp(parent=mw, op=lambda col: add_new(col, note, did, kind, conf)).success(
         lambda _: new_done(key, deck=mw.col.decks.name(note.cards()[0].did))).failure(lambda e: new_done(key, str(e))).run_in_background()

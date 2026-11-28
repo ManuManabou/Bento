@@ -28,7 +28,7 @@ def parse(data: dict, hint: str = "", limit: int = 3) -> list:
 
 
 def _get(word):
-    req = urllib.request.Request(API + urllib.parse.quote(word), headers={"User-Agent": "anki-helper"})
+    req = urllib.request.Request(API + urllib.parse.quote(word), headers={"User-Agent": "bento-helper"})
     try:
         with urllib.request.urlopen(req, timeout=8) as r:
             return json.load(r)

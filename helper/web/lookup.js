@@ -60,7 +60,7 @@ function ahDeinflect(word) {
 }
 // </deinflect>
 
-// Anki Helper: tap a word (or drag over text) in the sentence on the answer side to look it up.
+// Bento Helper: tap a word (or drag over text) in the sentence on the answer side to look it up.
 // + Add puts it on the note.
 (function () {
   var sent = document.querySelector('.e4.back .sent');
