@@ -6,7 +6,6 @@
     "ankiconnect": true,
     "fsrs_helper": true,
     "passfail": true,
-    "anki_helper": true,
-    "mimitori": true
+    "bento_helper": true
   }
 }

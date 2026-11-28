@@ -75,7 +75,7 @@ html[data-sumi="overview"] #sts-table .sts-col { display: block; width: auto; ma
 html[data-sumi="overview"] #sts-table .flow-vertical { display: flex; justify-content: space-between; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--hair); }
 html[data-sumi="overview"] #sts-table .flow-vertical > div:first-child { font-size: 13px !important; }
 html[data-sumi="overview"] #sts-table .flow-vertical > div:last-child { font: 400 18px var(--jp) !important; font-variant-numeric: tabular-nums; }
-/* Anki Helper numbers: ledger rows, no boxes */
+/* Bento Helper numbers: ledger rows, no boxes */
 html[data-sumi="overview"] #ah-stats { grid-column: 2; grid-row: 3; max-width: none; margin: 0; }
 html[data-sumi="overview"] #ah-stats .ah-tiles { display: block; }
 html[data-sumi="overview"] #ah-stats .ah-tile { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: 9px 0; border: 0; border-top: 1px solid var(--hair); border-radius: 0; background: none; }

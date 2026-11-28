@@ -4,4 +4,4 @@
 
 A bundled add-on also stays off while its original copy is still installed and on, so the two don't clash.
 
-Each add-on's own settings live under **Tools > Anki Bundle > Settings**.
+Each add-on's own settings live under **Tools > Bento > Settings**.

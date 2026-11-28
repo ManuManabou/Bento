@@ -1,8 +1,8 @@
 """Make add-ons inside the bundle act as if they were installed on their own.
 
 Anki finds an add-on's folder from the first part of its module name. A mod at
-anki_bundle.mods.kanji_grid would look like "anki_bundle", so it would share
-the bundle's config. The patch maps it to "anki_bundle/mods/kanji_grid", the
+bento.mods.kanji_grid would look like "bento", so it would share
+the bundle's config. The patch maps it to "bento/mods/kanji_grid", the
 real folder, so config.json, meta.json and user_files all work as before.
 
 No Anki imports: it patches the manager it gets, so tests can pass a fake one.

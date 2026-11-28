@@ -1,4 +1,4 @@
-"""Copy the installed add-ons into bundle/mods and build dist/anki_bundle.ankiaddon.
+"""Copy the installed add-ons into bundle/mods and build dist/bento.ankiaddon.
 
 Run it again whenever an original add-on updates: AnkiWeb updates don't reach the bundle.
 Usage: python sync.py [addons21 folder]
@@ -54,7 +54,7 @@ def sync(src_root):
 
 def build():
     os.makedirs(os.path.join(ROOT, "dist"), exist_ok=True)
-    out = os.path.join(ROOT, "dist", "anki_bundle.ankiaddon")
+    out = os.path.join(ROOT, "dist", "bento.ankiaddon")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for here, dirs, files in os.walk(BUNDLE):
             dirs[:] = [d for d in dirs if d not in NOT_IN_PACKAGE]
