@@ -20,7 +20,7 @@ def parse(data: dict, limit: int = 3) -> list:
 
 
 def _get(text):
-    req = urllib.request.Request(API + urllib.parse.quote(text), headers={"User-Agent": "anki-helper"})
+    req = urllib.request.Request(API + urllib.parse.quote(text), headers={"User-Agent": "bento-helper"})
     with urllib.request.urlopen(req, timeout=8) as r:
         return parse(json.load(r))
 

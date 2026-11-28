@@ -1,4 +1,4 @@
-/* Anki Helper word popup. Uses the card's own colour variables. */
+/* Bento Helper word popup. Uses the card's own colour variables. */
 .card { --ah-bg: #ffffff; --ah-edge: rgba(0, 0, 0, .1); --ah-gram: #c98a1b; }
 .card.night_mode, .card.nightMode { --ah-bg: #1e1e1c; --ah-edge: rgba(255, 255, 255, .1); --ah-gram: #e0a84a; }
 
