@@ -360,8 +360,10 @@ window.sumiRidge = (root, data, mini) => {
     function pin() {  // the card sits beside its drop: to the right, or to the left near the edge
       tip.hidden = open === null;
       if (open === null) return;
-      const pt = v.pts[open], b = svg.getBoundingClientRect(), sc = b.width / W, gap = pt.r * sc + 12;
-      const x = pt.x * sc, y = b.top - box.getBoundingClientRect().top + pt.y * sc;
+      // z: the page's zoom on wide windows. Screen sizes are divided by it, the card's left and top are unzoomed
+      const bb = box.getBoundingClientRect(), z = bb.width / box.offsetWidth || 1;
+      const pt = v.pts[open], b = svg.getBoundingClientRect(), sc = b.width / z / W, gap = pt.r * sc + 12;
+      const x = pt.x * sc, y = (b.top - bb.top) / z + pt.y * sc;
       tip.innerHTML = pt.card;
       const w = tip.offsetWidth, h = tip.offsetHeight;
       tip.style.left = (x + gap + w <= box.clientWidth ? x + gap : x - gap - w) + "px";
