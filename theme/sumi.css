@@ -236,14 +236,6 @@ html[data-sumi] #sts-table .flow-vertical > div:last-child { color: var(--ink) !
 :is(#sumi-ridge, .sumi-stats) .tip b { font-weight: 400; color: var(--ink); }
 /* deck list: the readout is one plain line at the chart's top right, no box */
 #sumi-ridge .chart { margin-top: 40px; }
-/* All time: the year sits large at the chart's top left, arrows either side */
-#sumi-ridge .chart .years { position: absolute; top: -40px; left: 0; display: flex; align-items: center; gap: 12px; }
-#sumi-ridge .chart .years[hidden] { display: none; }
-#sumi-ridge .chart.heat:has(> .years:not([hidden])) { margin-top: 68px; }
-#sumi-ridge .chart .years b { font: 400 24px/1 var(--jp); color: var(--ink); font-variant-numeric: tabular-nums; }
-#sumi-ridge .chart .years .btn { width: 28px; height: 28px; padding: 0; margin: 0; display: grid; place-items: center; }
-#sumi-ridge .chart .years .btn:disabled { opacity: .3; pointer-events: none; }
-#sumi-ridge .chart .years svg { width: 14px; height: 14px; }
 #sumi-ridge .chart .tip { position: absolute; top: -26px; right: 0; left: auto !important; height: auto; margin: 0; padding: 0;
   border: 0; background: none; flex-direction: row; gap: 8px; }
 @media (prefers-reduced-motion: no-preference) { :is(#sumi-ridge, .sumi-stats) .tip { transition: left .12s ease-out; } }
@@ -361,6 +353,7 @@ html.sumi-nostats #ah-stats details { margin-top: 0; }
 #sumi-ridge .halo { fill: var(--acc); fill-opacity: .16; }
 #sumi-ridge .hdot { fill: var(--page); stroke: var(--ink); stroke-width: 1.5; }
 #sumi-ridge svg text.big { font-size: 13px; fill: var(--ink); }
+#sumi-ridge svg text.yr { font: 400 17px var(--jp); fill: var(--ink); }  /* All time: the year at the start of each row */
 @media (prefers-reduced-motion: no-preference) {
   #sumi-ridge .fade { opacity: 0; animation: sumi-show .6s .8s ease-out forwards; }
   @keyframes sumi-show { to { opacity: 1; } }
