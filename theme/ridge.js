@@ -257,7 +257,7 @@ window.sumiRidge = (root, data, mini) => {
       + cell("Average", avg, "a day", gAvg(DAYS.slice(-30), N - 30, avg), `studied ${pct(studied.length, N - DAYS.findIndex(x => x.r))}% of days`,
         ` class="act" data-stats role="button" tabindex="0" aria-label="Open All stats"`);
   }
-  root.innerHTML = `<div class="ctrl"><nav class="range views" aria-label="Chart">${[["heat", "Days"], ["mom", "Momentum"]].map(([v, t]) =>
+  root.innerHTML = `<div class="ctrl"><nav class="range views" aria-label="Chart">${[["heat", "Heatmap"], ["mom", "Momentum"]].map(([v, t]) =>
       `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav><span class="grow"></span>
       ${rangeNav()}<button class="btn" data-stats>All stats ${CHEVRON}</button><button class="btn" data-hide>Hide stats</button></div>
     <div class="chart heat"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
@@ -276,7 +276,7 @@ window.sumiRidge = (root, data, mini) => {
   const msec = q(".msec");
   const openSec = open => { msec.classList.toggle("closed", !open); q("[data-m]").textContent = open ? "Hide" : "Show";
     q("[data-m]").setAttribute("aria-expanded", open); };
-  openSec(store.get("momsec", true));
+  openSec(store.get("momsec", false));  // folded to its one line until asked
   // one chart slot: the Days / Momentum toggle picks which one shows
   function showView(fade) {
     root.querySelectorAll("[data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === view));

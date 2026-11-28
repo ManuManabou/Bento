@@ -286,7 +286,26 @@ html[data-sumi] #sts-table .flow-vertical > div:last-child { color: var(--ink) !
 #sumi-ridge .glance .g-avg { stroke: var(--acc); stroke-width: 1; stroke-dasharray: 3 3; }
 /* one controls row under the chart */
 #sumi-ridge .ctrl { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-#sumi-ridge > .ctrl:first-child { margin-top: 36px; }  /* deck list: the toggles head the heatmap */
+/* deck list: chart toggles head the heatmap, page actions (All stats, Hide stats) sit in a footer row at the end */
+html[data-sumi="decks"] #sumi-ridge { display: grid; grid-template-columns: auto 1fr auto; column-gap: 8px; }
+html[data-sumi="decks"] #sumi-ridge > .ctrl { display: contents; }
+html[data-sumi="decks"] #sumi-ridge > .ctrl > .grow { display: none; }
+html[data-sumi="decks"] #sumi-ridge > .ctrl > nav.views { grid-area: 1 / 1; margin-top: 36px; }
+html[data-sumi="decks"] #sumi-ridge > .ctrl > nav.range:not(.views) { grid-area: 1 / 3; margin-top: 36px; }
+html[data-sumi="decks"] #sumi-ridge > .chart { grid-column: 1 / -1; grid-row: 2; }
+html[data-sumi="decks"] #sumi-ridge > .glance { grid-column: 1 / -1; grid-row: 3; margin-top: 48px; }
+html[data-sumi="decks"] #sumi-ridge > .msec { grid-column: 1 / -1; grid-row: 4; margin-top: 40px; border-top: 0; padding-top: 0; }
+html[data-sumi="decks"] #sumi-ridge > .ctrl > [data-stats] { grid-area: 5 / 1; justify-self: start; margin: 32px 0 0; }
+html[data-sumi="decks"] #sumi-ridge > .ctrl > [data-hide] { grid-area: 5 / 3; justify-self: end; margin: 32px 0 0; }
+html[data-sumi="decks"] #sumi-ridge .glance > div + div { border-left: 0; padding-left: 0; }
+/* Anki gives buttons a side margin; drop it so every row ends flush with the deck table */
+html[data-sumi="decks"] #sumi-ridge .btn { margin-right: 0; }
+/* toggle groups join up: shared edges, outer corners only */
+html[data-sumi="decks"] #sumi-ridge .range { gap: 0; }
+html[data-sumi="decks"] #sumi-ridge .range .btn { border-radius: 0; margin-left: -1px; }
+html[data-sumi="decks"] #sumi-ridge .range .btn:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+html[data-sumi="decks"] #sumi-ridge .range .btn:last-child { border-radius: 0 6px 6px 0; }
+html[data-sumi="decks"] #sumi-ridge .range .btn:is([aria-pressed="true"], :hover) { position: relative; z-index: 1; }
 #sumi-ridge .grow { flex: 1; }
 /* the momentum section: a dial, four numbers and a nudge. Hide/Show folds it away */
 #sumi-ridge .msec { margin-top: 26px; border-top: 1px solid var(--hair); padding-top: 14px; text-align: left; }
