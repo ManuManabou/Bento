@@ -257,14 +257,14 @@ window.sumiRidge = (root, data, mini) => {
       + cell("Average", avg, "a day", gAvg(DAYS.slice(-30), N - 30, avg), `studied ${pct(studied.length, N - DAYS.findIndex(x => x.r))}% of days`,
         ` class="act" data-stats role="button" tabindex="0" aria-label="Open All stats"`);
   }
-  root.innerHTML = `<div class="glance">${glance()}</div>
-    <div class="chart heat"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
+  root.innerHTML = `<div class="chart heat"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Cards studied each day, one ink drop per day. Use the arrow keys to move between days."></svg></div>
     <div class="chart mom"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Your study momentum each day. Use the left and right arrow keys to read each day."></svg></div>
     <div class="ctrl"><nav class="range views" aria-label="Chart">${[["heat", "Days"], ["mom", "Momentum"]].map(([v, t]) =>
       `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav><span class="grow"></span>
       ${rangeNav()}<button class="btn" data-stats>All stats ${CHEVRON}</button><button class="btn" data-hide>Hide stats</button></div>
+    <div class="glance">${glance()}</div>
     <section class="msec"><div class="mhead"><span class="cap">Momentum</span><span class="sum"></span><span class="grow"></span>
       <button class="qbtn" data-q aria-pressed="false" aria-label="How momentum works" title="How it works">?</button>
       <button class="btn" data-m aria-expanded="true">Hide</button></div>
