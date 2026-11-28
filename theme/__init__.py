@@ -13,7 +13,7 @@ from aqt.browser.sidebar.item import SidebarItem
 from aqt.browser.sidebar.tree import SidebarStage
 from aqt.deckbrowser import DeckBrowser
 from aqt.operations import QueryOp
-from aqt.qt import QFontDatabase
+from aqt.qt import QFont, QFontDatabase
 
 from . import ridge
 
@@ -277,6 +277,34 @@ def on_browse(browser):
     _load_tints()
 
 
+# ---- the Add window ----
+# The fields are a web page (editor.css). Around them is Qt: Type and Deck pickers, and Help/History/Close/Add.
+ADD_QSS = """
+QDialog, QMainWindow, #centralwidget { background: #141416; }
+QWidget { font-family: "%s"; color: #efece4; }
+QLabel { color: #a8a59d; }
+QPushButton { background: #0f0f11; color: #efece4; border: 1px solid #333230; border-radius: 6px; padding: 5px 10px; }
+QPushButton:hover { border-color: #a8a59d; }
+QPushButton:focus { border-color: #e8825f; outline: 0; }
+QDialogButtonBox QPushButton { background: transparent; color: #a8a59d; padding: 7px 12px; min-width: 56px; }
+QDialogButtonBox QPushButton:hover { color: #efece4; border-color: #a8a59d; }
+QDialogButtonBox QPushButton#sumiMain { color: #efece4; border-color: #9a978f; }
+""" % FONT
+
+
+def on_add(addcards):
+    addcards.setStyleSheet(ADD_QSS)
+    for b in addcards.form.buttonBox.buttons():
+        f = QFont(b.font())  # Qt sheets can't do capitals or letter-spacing
+        f.setPixelSize(10)
+        f.setWeight(QFont.Weight.Medium)
+        f.setCapitalization(QFont.Capitalization.AllUppercase)
+        f.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 112)
+        b.setFont(f)
+    addcards.addButton.setObjectName("sumiMain")
+    addcards.addButton.style().polish(addcards.addButton)
+
+
 def on_row(item, is_note, row, _columns):
     # flags, marked, suspended and buried keep their own colour
     if row.color or not _tints:
@@ -325,3 +353,4 @@ gui_hooks.browser_will_show.append(on_browse)
 gui_hooks.browser_will_search.append(_load_tints)  # picks up renamed or new subdecks
 gui_hooks.browser_did_fetch_row.append(on_row)
 gui_hooks.browser_will_build_tree.append(on_tree)
+gui_hooks.add_cards_did_init.append(on_add)
