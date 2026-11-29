@@ -1,0 +1,9 @@
+{
+    "particle_sub": false,
+    "particle_name": "Particles",
+    "grammar_sub": true,
+    "grammar_name": "Grammar",
+    "furigana": "smart",
+    "lookup": "on",
+    "jlpt": "on"
+}

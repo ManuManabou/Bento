@@ -1,0 +1,60 @@
+/* Bento Helper settings. Card pages have --accent/--line, the Sumi deck page has --acc/--hair, Anki has --fg/--border. */
+#ah-gear, #ah-prefs { --ahp-acc: var(--accent, var(--acc, var(--fg))); --ahp-line: var(--line, var(--hair, var(--border)));
+        --ahp-ink: var(--ink, var(--fg)); --ahp-soft: var(--muted, var(--soft, var(--fg-subtle))); }
+
+/* furigana: off drops readings; smart hides them over known kanji (hidden, not removed, so the line doesn't jump) */
+html.ah-furi-off ruby rt, html.ah-furi-off ruby rp { display: none; }
+ruby.ah-known rt, ruby.ah-known rp { visibility: hidden; }
+/* the JLPT tile: off folds it away (outranks Sumi's #ah-stats .ah-tile). It fades and folds both ways on a toggle;
+   html.ah-anim is set for a moment by the gear, so a page load just shows it */
+html #ah-stats .ah-tile.ah-wide { interpolate-size: allow-keywords; transition: opacity .22s ease, height .28s cubic-bezier(.2, .8, .2, 1),
+  padding .28s cubic-bezier(.2, .8, .2, 1), border-top-width .28s, display .28s allow-discrete; }
+html.ah-jlpt-off #ah-stats .ah-tile.ah-wide { display: none; opacity: 0; height: 0; padding-block: 0; border-top-width: 0; overflow: clip; }
+@starting-style { html.ah-anim #ah-stats .ah-tile.ah-wide { opacity: 0; height: 0; padding-block: 0; border-top-width: 0; overflow: clip; } }
+@media (prefers-reduced-motion: reduce) { html #ah-stats .ah-tile.ah-wide { transition: none; } }
+
+/* the gear: round, icon-only, like the light/dark switch in the toolbar */
+#ah-gear { position: fixed; top: 12px; right: 12px; z-index: 60; box-sizing: border-box; width: 28px; height: 28px; padding: 0; margin: 0;
+  display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--ahp-line); background: none;
+  color: var(--ahp-soft); cursor: pointer; box-shadow: none; transition: color .15s, border-color .15s; }
+#ah-gear:hover, #ah-gear[aria-expanded="true"] { color: var(--ahp-acc); border-color: var(--ahp-acc); }
+#ah-gear:focus-visible { outline: 1px solid var(--ahp-acc); outline-offset: 3px; }
+
+/* inside Bento the panel is zoomed (--cz, else the page's --z), so its height limit is divided by it to stay on screen */
+#ah-prefs { position: fixed; top: 48px; right: 12px; z-index: 60; width: 300px; max-height: calc((100vh - 64px) / var(--cz, var(--z, 1))); overflow-y: auto;
+  box-sizing: border-box; padding: 4px 16px 8px;
+  border-radius: 8px; border: 1px solid var(--ahp-line); background: var(--ah-bg, var(--page, var(--canvas-elevated)));
+  color: var(--ahp-ink); text-align: left; font: 14px/1.45 var(--ui, inherit); box-shadow: 0 12px 32px rgba(0, 0, 0, .22);
+  transition: opacity .2s ease, transform .24s cubic-bezier(.22, 1, .36, 1), display .24s allow-discrete; }
+/* it fades and drops in, and fades back out on close */
+#ah-prefs[hidden] { display: none; opacity: 0; transform: translateY(-4px); }
+@starting-style { #ah-prefs { opacity: 0; transform: translateY(-4px); } }
+/* with Bento's Look and Add-ons there are four groups: two columns, so it all fits without a scroll */
+#ah-prefs.ah-two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; width: 600px; }
+#ah-prefs.ah-two[hidden] { display: none; }
+@media (max-width: 900px) { #ah-prefs.ah-two { grid-template-columns: 1fr; width: 300px; } }
+.ah-pref { padding: 10px 0; }
+.ah-pref + .ah-pref { border-top: 1px solid var(--ahp-line); }
+/* the four groups: a small uppercase name over each */
+.ah-group + .ah-group { margin-top: 8px; border-top: 1px solid var(--ahp-line); }
+#ah-prefs .ah-group-name { margin: 14px 0 2px; font: 500 10px/1 var(--ui, inherit); letter-spacing: .14em; text-transform: uppercase;
+  color: var(--ahp-soft); }
+.ah-foot { margin: 2px 0 10px; }
+/* shown/hidden, on/off: the name (and a line on it) on the left, one button on the right */
+.ah-flip { display: flex; align-items: center; gap: 12px; }
+.ah-flip > div { flex: 1; }
+.ah-flip-name { font-size: 13.5px; }
+.ah-flip .ah-pref-hint { margin-top: 2px; line-height: 1.4; }
+.ah-pref-label { font-size: 12px; color: var(--ahp-soft); margin-bottom: 8px; }
+.ah-pref-hint { font-size: 12px; color: var(--ahp-soft); margin-top: 8px; }
+
+/* segment toggle: Bento's one button recipe (28px, 11px caps, --rule border), the picked one gets the accent border */
+.ah-seg { display: flex; gap: 6px; }
+#ah-prefs .ah-seg button, #ah-prefs .ah-flip > button { flex: 1; font: inherit; font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase;
+  line-height: 1; box-sizing: border-box; height: 28px; padding: 0 12px; margin: 0; border-radius: 6px; border: 1px solid var(--rule, var(--ahp-line)); background: transparent;
+  color: var(--ahp-soft); box-shadow: none; cursor: pointer; }
+#ah-prefs .ah-flip > button { flex: none; width: 84px; }
+#ah-prefs .ah-seg button:hover, #ah-prefs .ah-flip > button:hover { color: var(--ahp-ink); }
+#ah-prefs button[aria-pressed="true"] { border-color: var(--ahp-acc); color: var(--ahp-acc); }
+#ah-prefs button:focus-visible { outline: 1px solid var(--ahp-acc); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { #ah-prefs { transition: none; } }

@@ -1,0 +1,345 @@
+// <deinflect> Undo Japanese verb and adjective endings, Yomitan style: 持っていき → 持つ (て-form + ていく + stem).
+// Returns [{base, why:[...]}], fewest steps first. Only dictionary forms (verbs, い-adjectives) come back.
+function ahDeinflect(word) {
+  var V1 = 1, V5 = 2, VK = 4, VS = 8, ADJ = 16, TE = 32, STEM = 64, FIN = 128, DICT = 31;
+  var R = ahDeinflect.rules;
+  if (!R) {
+    R = ahDeinflect.rules = [];
+    var r = function (i, o, it, ot, why) { R.push([i, o, it, ot, why]); };
+    var U = 'うくぐすつぬぶむる', A = 'わかがさたなばまら', I = 'いきぎしちにびみり', E = 'えけげせてねべめれ', O = 'おこごそとのぼもろ';
+    var NEG = ['ない', 'なかった', 'なくて', 'なければ', 'ず'];
+    for (var x = 0; x < 9; x++) {
+      r(I[x], U[x], STEM, V5, 'stem');
+      NEG.forEach(function (s) { r(A[x] + s, U[x], FIN | TE, V5, 'negative'); });
+      r(A[x] + 'れる', U[x], V1, V5, 'passive');
+      r(A[x] + 'せる', U[x], V1, V5, 'causative');
+      r(E[x] + 'る', U[x], V1, V5, 'potential');
+      r(E[x] + 'ば', U[x], FIN, V5, 'if');
+      r(O[x] + 'う', U[x], FIN, V5, "let's");
+    }
+    r('', 'る', STEM, V1, 'stem');
+    NEG.forEach(function (s) { r(s, 'る', FIN | TE, V1, 'negative'); r('し' + s, 'する', FIN | TE, VS, 'negative'); r('こ' + s, 'くる', FIN | TE, VK, 'negative'); });
+    r('られる', 'る', V1, V1, 'passive'); r('させる', 'る', V1, V1, 'causative');
+    r('れば', 'る', FIN, V1, 'if'); r('よう', 'る', FIN, V1, "let's");
+    r('し', 'する', STEM, VS, 'stem'); r('される', 'する', V1, VS, 'passive'); r('させる', 'する', V1, VS, 'causative');
+    r('すれば', 'する', FIN, VS, 'if'); r('しよう', 'する', FIN, VS, "let's");
+    r('き', 'くる', STEM, VK, 'stem');
+    [['て', 'で', 'て-form', TE], ['た', 'だ', 'past', FIN], ['たら', 'だら', 'if', FIN], ['たり', 'だり', '-tari', FIN]].forEach(function (e) {
+      var t = e[0], d = e[1], why = e[2], it = e[3];
+      ['う', 'つ', 'る', 'く'].forEach(function (u) { r('っ' + t, u, it, V5, why); });  // く: 行って
+      r('い' + t, 'く', it, V5, why); r('い' + d, 'ぐ', it, V5, why); r('し' + t, 'す', it, V5, why);
+      ['む', 'ぶ', 'ぬ'].forEach(function (u) { r('ん' + d, u, it, V5, why); });
+      r(t, 'る', it, V1, why); r('し' + t, 'する', it, VS, why); r('き' + t, 'くる', it, VK, why);
+    });
+    // helpers after the て-form: 持って + いく
+    [['いる', V1], ['る', V1], ['いく', V5], ['く', V5], ['くる', VK], ['しまう', V5], ['おく', V5], ['ある', V5],
+     ['みる', V1], ['あげる', V1], ['くれる', V1], ['もらう', V5]].forEach(function (a) {
+      r('て' + a[0], 'て', a[1], TE, 'て' + a[0]); r('で' + a[0], 'で', a[1], TE, 'て' + a[0]);
+    });
+    r('ちゃう', 'て', V5, TE, 'てしまう'); r('じゃう', 'で', V5, TE, 'てしまう'); r('とく', 'て', V5, TE, 'ておく'); r('どく', 'で', V5, TE, 'ておく');
+    ['ます', 'ました', 'ません', 'ませんでした', 'ましょう', 'まして'].forEach(function (s) { r(s, '', FIN | TE, STEM, 'polite'); });
+    ['たい', 'たかった', 'たくない', 'たくて'].forEach(function (s) { r(s, '', FIN | TE, STEM, 'want to'); });
+    [['かった', 'past'], ['くない', 'negative'], ['くなかった', 'negative'], ['くて', 'て-form'], ['く', 'adverb'], ['ければ', 'if']].forEach(function (a) {
+      r(a[0], 'い', FIN | TE, ADJ, a[1]);
+    });
+  }
+  var out = [], seen = {}, q = [{ w: word, t: 255, why: [] }];
+  while (q.length) {
+    var c = q.shift();
+    if (c.why.length && (c.t & DICT) && !out.some(function (o) { return o.base === c.w; })) out.push({ base: c.w, why: c.why });
+    if (c.why.length >= 6) continue;
+    R.forEach(function (x) {
+      if (!(c.t & x[2]) || c.w.length <= x[0].length || c.w.slice(c.w.length - x[0].length) !== x[0]) return;
+      var w = c.w.slice(0, c.w.length - x[0].length) + x[1], key = w + '|' + x[3];
+      if (seen[key]) return;
+      seen[key] = 1;
+      q.push({ w: w, t: x[3], why: c.why.concat(x[4]) });
+    });
+  }
+  return out;
+}
+// </deinflect>
+
+// Bento Helper: tap a word (or drag over text) in the sentence on the answer side to look it up.
+// + Add puts it on the note.
+(function () {
+  var sent = document.querySelector('.e4.back .sent');
+  if (!sent || sent.dataset.ah || !(window.Intl && Intl.Segmenter)) return;
+  sent.dataset.ah = '1';
+
+  // Wrap each word in a span. Skip readings (rt/rp), Jisho links and audio buttons.
+  var seg = new Intl.Segmenter('ja', { granularity: 'word' });
+  // Any language: text without kana/kanji splits with the default locale (spaces, apostrophes, hyphens).
+  var segAny = new Intl.Segmenter(undefined, { granularity: 'word' });
+  var JA = /[぀-ヿ㐀-鿿]/;
+  var skip = { acceptNode: function (n) {
+    return n.parentElement.closest('rt, rp, a, .replay-button') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+  } };
+  var walk = document.createTreeWalker(sent, NodeFilter.SHOW_TEXT, skip);
+  var texts = [];
+  while (walk.nextNode()) texts.push(walk.currentNode);
+  texts.forEach(function (t) {
+    var f = document.createDocumentFragment();
+    for (var s of (JA.test(t.data) ? seg : segAny).segment(t.data)) {
+      if (s.isWordLike) {
+        var w = f.appendChild(el('span', 'ah-w', s.segment));
+        w.tabIndex = 0;  // Tab reaches each word, Enter or Space opens it (below)
+        w.setAttribute('role', 'button');
+      }
+      else f.append(s.segment);
+    }
+    t.replaceWith(f);
+  });
+
+  // Whole words: the segmenter splits 持っていき into 持|って|いき. Join a kanji word with the kana after it
+  // when the rules below can undo the ending back to a dictionary form (持つ), and keep that form for the lookup.
+  var NOJOIN = ['が', 'を', 'は', 'へ', 'と', 'も', 'の', 'や', 'か', 'から', 'まで', 'より', 'ね', 'よ', 'な', 'に'];
+  sent.querySelectorAll('.ah-w').forEach(function (w) {
+    if (!w.isConnected || !/[㐀-鿿]/.test(w.textContent)) return;
+    var stem = w.textContent.replace(/[ぁ-ゖ]+$/, ''), run = [], n = w;
+    while (run.length < 5 && (n = n.nextSibling) && n.nodeType === 1 && n.classList.contains('ah-w') && /^[ぁ-ゖ]+$/.test(n.textContent)) run.push(n);
+    // a particle can't start the ending; で/だ only after ん/い (読んで, 泳いだ)
+    var first = run[0] && run[0].textContent;
+    if (first && (/^[でだ]/.test(first) ? !/[んい]$/.test(w.textContent) : NOJOIN.indexOf(first) >= 0)) run = [];
+    for (var k = run.length; k >= 0; k--) {
+      var text = w.textContent + run.slice(0, k).map(function (x) { return x.textContent; }).join('');
+      if (text === stem) break;  // a bare kanji word has no ending to undo
+      var bases = ahDeinflect(text).filter(function (b) {
+        return b.base.indexOf(stem) === 0 && b.base.length - stem.length <= 2 && /^[ぁ-ゖ]*$/.test(b.base.slice(stem.length));
+      });
+      if (!bases.length) continue;
+      run.slice(0, k).forEach(function (x) { x.remove(); });
+      w.textContent = text;
+      w.ahBases = bases;
+      break;
+    }
+  });
+
+  // known-words: underline words that aren't on a mature card (needs window.ahKnown from Python)
+  (function () {
+    var known = window.ahKnown || [];
+    if (!known.length) return;
+    var stems = known.map(function (k) { return k.replace(/[ぁ-ゖァ-ヶー]+$/, ''); }).filter(Boolean);
+    sent.querySelectorAll('.ah-w').forEach(function (w) {
+      var t = w.textContent;
+      if (/^[ぁ-ゖァ-ヶー]{1,2}$/.test(t)) return;
+      // Known if exact, or a known stem followed only by kana (見る → 見, 見た; not 見解)
+      if (known.indexOf(t) < 0 && !stems.some(function (s) { return t.indexOf(s) === 0 && /^[ぁ-ゖ]*$/.test(t.slice(s.length)); })) w.classList.add('ah-unk');
+    });
+  })();
+
+  // grammar: dotted amber line under grammar not yet met on a mature card (needs window.ahGrammar from Python)
+  (function () {
+    var pts = window.ahGrammar || [];
+    if (!pts.length) return;
+    var text = '', map = [], tw = document.createTreeWalker(sent, NodeFilter.SHOW_TEXT, skip);
+    while (tw.nextNode()) {
+      var n = tw.currentNode;
+      map.push({ a: text.length, b: text.length + n.data.length, w: n.parentElement.closest('.ah-w') });
+      text += n.data;
+    }
+    pts.forEach(function (g) {
+      var rx, m;
+      try { rx = new RegExp(g.rx, 'g'); } catch (e) { return; }
+      while ((m = rx.exec(text))) {
+        if (!m[0]) { rx.lastIndex++; continue; }
+        var a = m.index, b = a + m[0].length;
+        map.forEach(function (t) {
+          if (!t.w || t.a >= b || t.b <= a) return;
+          t.w.classList.add('ah-gram');
+          t.w.ahGram = t.w.ahGram || [];
+          if (t.w.ahGram.indexOf(g) < 0) t.w.ahGram.push(g);
+          t.w.ahGramText = t.w.ahGramText || {};
+          if (!t.w.ahGramText[g.label]) t.w.ahGramText[g.label] = m[0];  // text to bold on a grammar card
+        });
+      }
+    });
+  })();
+
+  document.querySelectorAll('.ah-pop').forEach(function (e) { e.remove(); });  // left from the last redraw
+  var pop = el('div', 'ah-pop');
+  pop.hidden = true;
+  document.body.append(pop);
+  var cur = null;  // {text, rect(), span}
+  var subs = window.ahSubs || {};  // subdeck names from Python, null when not routed
+  function newLabel(sub) { return 'New card' + (sub ? ' → ' + sub : ''); }
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    e.className = cls;
+    if (text) e.textContent = text;
+    return e;
+  }
+  function close() {
+    pop.hidden = true;
+    if (cur && cur.span) cur.span.classList.remove('ah-on');
+    cur = null;
+  }
+  // under the word, unless that runs off the screen or covers the card's meaning table (.rows): then above it
+  function place() {
+    var r = cur.rect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    var left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8));
+    var top = r.bottom + 10, above = r.top - h - 10;
+    var rows = document.querySelector('.rows'), rr = rows && !(cur.span && rows.contains(cur.span)) && rows.getBoundingClientRect();
+    var covers = rr && rr.top < top + h && rr.bottom > top && rr.left < left + w && rr.right > left;
+    if ((top + h > innerHeight - 8 || covers) && above >= 8) top = above;
+    pop.style.left = left + scrollX + 'px';
+    pop.style.top = Math.max(8, Math.min(top, innerHeight - h - 8)) + scrollY + 'px';
+  }
+  function open(c) {
+    close();
+    cur = c;
+    if (c.span) c.span.classList.add('ah-on');
+    pop.replaceChildren.apply(pop, gramNodes(c).concat(el('div', 'ah-msg', 'Looking up…')));
+    pop.hidden = false;
+    place();
+    pycmd('ah:lookup:' + JSON.stringify({ surface: c.text, tail: c.tail || '', bases: (c.bases || []).map(function (b) { return b.base; }).slice(0, 6) }));
+  }
+  // Grammar items for the tapped word: shown first, straight from local data (no lookup)
+  function gramNodes(c) {
+    return ((c && c.span && c.span.ahGram) || []).filter(function (g) { return !g.known; }).map(function (g) {
+      var head = el('div', 'ah-head');
+      head.append(el('span', 'ah-word', g.label), el('span', 'ah-freq ah-gtag', 'grammar · ' + g.level));
+      var kb = el('button', 'ah-know', 'I know this');
+      kb.onclick = function (e) {
+        e.stopPropagation();
+        kb.disabled = true;
+        kb.textContent = 'Known';
+        g.known = true;
+        sent.querySelectorAll('.ah-gram').forEach(function (w) {
+          if (w.ahGram.every(function (x) { return x.known; })) w.classList.remove('ah-gram');
+        });
+        pycmd('ah:knowgram:' + JSON.stringify({ label: g.label }));
+      };
+      var nb = el('button', 'ah-new', newLabel(subs.grammar));
+      nb.dataset.word = g.label;
+      nb.onclick = function (e) {
+        e.stopPropagation();
+        nb.disabled = true;
+        nb.textContent = 'Making…';
+        var match = (c.span.ahGramText || {})[g.label] || c.text;
+        pycmd('ah:newgram:' + JSON.stringify({ label: g.label, meaning: g.meaning, match: match }));
+      };
+      var item = el('div', 'ah-item ah-gitem');
+      item.append(head, el('div', 'ah-mean', g.meaning), nb, ' ', kb);
+      return item;
+    });
+  }
+  // Kana straight after a tapped word (見|ました), so the dictionary can find 見る
+  function tailAfter(w) {
+    var r = document.createRange();
+    r.setStartAfter(w);
+    r.setEnd(sent, sent.childNodes.length);
+    var f = r.cloneContents();
+    f.querySelectorAll('rt, rp').forEach(function (x) { x.remove(); });
+    return (f.textContent.match(/^[ぁ-ゖ]+/) || [''])[0].slice(0, 4);
+  }
+  // Selected text, without ruby readings
+  function picked() {
+    var s = getSelection();
+    if (s.isCollapsed || !sent.contains(s.anchorNode) || !sent.contains(s.focusNode)) return null;
+    var range = s.getRangeAt(0), frag = range.cloneContents();
+    frag.querySelectorAll('rt, rp').forEach(function (r) { r.remove(); });
+    var text = frag.textContent.trim();
+    return text && { text: text, rect: function () { return range.getBoundingClientRect(); } };
+  }
+
+  // Tap a word, or drag over any part of the sentence when the split is wrong
+  var fromDrag = false;
+  sent.addEventListener('mouseup', function () {
+    var p = picked();
+    fromDrag = !!p;
+    if (p) open(p);
+  });
+  function openWord(w) {
+    open({ text: w.textContent, tail: tailAfter(w), span: w, bases: w.ahBases, rect: function () { return w.getBoundingClientRect(); } });
+  }
+  sent.addEventListener('click', function (e) {
+    var w = e.target.closest('.ah-w');
+    if (fromDrag || !w) return;
+    e.stopPropagation();
+    openWord(w);
+  });
+  // keyboard: stop the key here so the card doesn't also take it as show-answer or a grade
+  sent.addEventListener('keydown', function (e) {
+    var w = e.target.closest && e.target.closest('.ah-w');
+    if (!w || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openWord(w);
+  });
+  // Page-wide listeners: this script runs again on every answer, so drop the last run's first
+  function onDoc(e) {
+    if (fromDrag) { fromDrag = false; return; }
+    if (!pop.hidden && !pop.contains(e.target)) close();
+  }
+  function onKey(e) {
+    if (e.key === 'Escape' && !pop.hidden) close();
+  }
+  if (window.ahOff) window.ahOff();
+  document.addEventListener('click', onDoc);
+  document.addEventListener('keydown', onKey);
+  window.ahOff = function () {
+    document.removeEventListener('click', onDoc);
+    document.removeEventListener('keydown', onKey);
+    window.ahOff = null;
+  };
+
+  // Python calls this with {surface, items:[{word, reading, meaning, exists}]} or {surface, error}
+  window.ahShow = function (res) {
+    if (!cur || res.surface !== cur.text) return;
+    if (res.error) {
+      pop.replaceChildren.apply(pop, gramNodes(cur).concat(el('div', 'ah-msg', res.error)));
+    } else {
+      pop.replaceChildren.apply(pop, gramNodes(cur));
+      // which form this is: 持つ · て-form + ていく + stem
+      var form = (cur.bases || []).filter(function (b) { return res.items.some(function (it) { return it.word === b.base; }); })[0];
+      if (form) pop.append(el('div', 'ah-form', form.base + ' · ' + form.why.slice().reverse().join(' + ')));
+      res.items.forEach(function (it) {
+        var head = el('div', 'ah-head');
+        head.append(el('span', 'ah-word', it.word));
+        if (it.reading && it.reading !== it.word) head.append(el('span', 'ah-read', it.reading));
+        if (typeof it.freq === 'number' && it.band) head.append(el('span', 'ah-freq', it.band));  // frequency tag
+        var b = el('button', 'ah-add', it.exists ? 'Already on card' : 'Add to card');
+        b.disabled = !!it.exists;
+        b.onclick = function (e) {
+          e.stopPropagation();
+          b.disabled = true;
+          b.textContent = 'Adding…';
+          pycmd('ah:add:' + JSON.stringify({ surface: res.surface, word: it.word, reading: it.reading, meaning: it.meaning }));
+        };
+        // or make a new card for the word
+        var nb = el('button', 'ah-new', newLabel(it.particle && subs.particle));
+        nb.onclick = function (e) {
+          e.stopPropagation();
+          nb.disabled = true;
+          nb.textContent = 'Making…';
+          nb.dataset.word = it.word;
+          pycmd('ah:new:' + JSON.stringify({ surface: res.surface, word: it.word, reading: it.reading, meaning: it.meaning, particle: !!it.particle }));
+        };
+        // I know this: remembered in Python, underline goes at once
+        var kb = el('button', 'ah-know', 'I know this');
+        kb.onclick = function (e) {
+          e.stopPropagation();
+          kb.disabled = true;
+          kb.textContent = 'Known';
+          if (cur && cur.span) cur.span.classList.remove('ah-unk');
+          pycmd('ah:know:' + JSON.stringify({ word: it.word }));
+        };
+        var item = el('div', 'ah-item');
+        item.append(head, el('div', 'ah-mean', it.meaning), b, ' ', nb, ' ', kb);
+        pop.append(item);
+      });
+    }
+    place();
+  };
+
+  // Python calls this with {word, ok, error} after making a new card (feature 2)
+  window.ahNewDone = function (r) {
+    pop.querySelectorAll('.ah-new').forEach(function (b) {
+      if (b.dataset.word !== r.word) return;
+      b.textContent = r.ok ? 'Card made' + (r.deck ? ' → ' + r.deck : '') : r.error || 'Failed';
+      b.disabled = r.ok;  // on error the button stays clickable to retry
+    });
+  };
+})();
