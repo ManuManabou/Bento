@@ -144,10 +144,19 @@ html[data-sumi="overview"] #sumi-ridge.mini .chart { margin-top: 12px; }
 html[data-sumi="overview"] #sumi-ridge.mini .tip { position: absolute; top: -27px; right: 0; left: auto !important; height: auto; margin: 0; padding: 0; border: 0;
   background: none; flex-direction: row; gap: 8px; font-size: 12px; }
 /* 等高線 contour lines (ridge.js): fill the empty gutter right of the column, less a 48px breath, and fade out before the content and the top */
-html[data-sumi="overview"] #sumi-contours { position: fixed; right: 0; bottom: 0; width: calc((100vw - 760px) / 2 - 48px); height: 100vh; pointer-events: none;
+html:is([data-sumi="overview"], [data-sumi="congrats"]) #sumi-contours { position: fixed; right: 0; bottom: 0; width: calc((100vw - 760px) / 2 - 48px); height: 100vh; pointer-events: none;
   -webkit-mask-image: radial-gradient(farthest-side at 100% 100%, #000 68%, transparent); }
 #sumi-contours svg { display: block; width: 100%; height: 100%; }
 #sumi-contours path { fill: none; stroke: var(--ink); stroke-opacity: .09; stroke-width: 1; vector-effect: non-scaling-stroke; }
+/* congrats: Anki's "finished this deck" page, a Svelte page themed from on_style. Same column and title as the deck page */
+html[data-sumi="congrats"] .container { max-width: 760px; margin: 0 auto; padding: 30px 0 0; }
+html[data-sumi="congrats"] .col { justify-content: flex-start; }
+html[data-sumi="congrats"] .congrats { text-align: left; max-width: 34em; padding: 0; }
+html[data-sumi="congrats"] .congrats h1 { font: 400 34px/1.15 var(--ui); letter-spacing: -.01em; margin: 0 0 24px; color: var(--ink); }
+html[data-sumi="congrats"] .congrats p { font-size: 15px; line-height: 1.6; color: var(--soft); margin: 0 0 12px; }
+html[data-sumi="congrats"] .congrats p:empty { display: none; }
+html[data-sumi="congrats"] .congrats a { color: var(--ink); text-decoration: underline 1px var(--acc); text-underline-offset: 4px; }
+html[data-sumi="congrats"] .congrats a:hover { color: var(--acc); }
 /* narrow window: one column, Study first */
 @media (max-width: 760px) {
   html[data-sumi="overview"] body > center { width: auto; max-width: 440px; padding: 24px 16px 0; grid-template-columns: 1fr; }

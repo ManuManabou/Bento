@@ -58,6 +58,17 @@ def on_content(web, ctx):
                      f"document.documentElement.dataset.arrive='';sessionStorage.sumiPage='{page}'}})()</script>")
 
 
+def on_style(web):
+    # the "finished this deck" page is a Svelte page, so on_content never sees it: theme it once it has loaded
+    if web is not mw.web or not web.url().path().endswith("/congrats"):
+        return
+    web.eval("(function(){var h=document.documentElement;if(h.dataset.sumi)return;"
+             "h.dataset.sumi='congrats';h.dataset.state='overview';"
+             f"var l=document.createElement('link');l.rel='stylesheet';l.href='{CSS}';document.head.appendChild(l);"
+             f"var s=document.createElement('script');s.src='{JS}';s.onload=function(){{sumiContours()}};"
+             "document.head.appendChild(s)})()")
+
+
 def on_state(new, _old):
     # the toolbar isn't redrawn between screens, so tell it where we are (for the active-link dash)
     try:
@@ -330,6 +341,7 @@ def on_tree(handled, root, stage, _browser):
     return handled
 
 gui_hooks.webview_will_set_content.append(on_content)
+gui_hooks.webview_did_inject_style_into_page.append(on_style)
 gui_hooks.deck_browser_will_render_content.append(on_decks)
 gui_hooks.overview_will_render_content.append(on_overview)
 gui_hooks.state_did_change.append(on_state)
