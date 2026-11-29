@@ -81,7 +81,11 @@ function ahDeinflect(word) {
   texts.forEach(function (t) {
     var f = document.createDocumentFragment();
     for (var s of (JA.test(t.data) ? seg : segAny).segment(t.data)) {
-      if (s.isWordLike) f.append(el('span', 'ah-w', s.segment));
+      if (s.isWordLike) {
+        var w = f.appendChild(el('span', 'ah-w', s.segment));
+        w.tabIndex = 0;  // Tab reaches each word, Enter or Space opens it (below)
+        w.setAttribute('role', 'button');
+      }
       else f.append(s.segment);
     }
     t.replaceWith(f);
@@ -171,11 +175,16 @@ function ahDeinflect(word) {
     if (cur && cur.span) cur.span.classList.remove('ah-on');
     cur = null;
   }
+  // under the word, unless that runs off the screen or covers the card's meaning table (.rows): then above it
   function place() {
-    var r = cur.rect();
-    var left = r.left + r.width / 2 - pop.offsetWidth / 2;
-    pop.style.left = Math.max(8, Math.min(left, innerWidth - pop.offsetWidth - 8)) + scrollX + 'px';
-    pop.style.top = r.bottom + scrollY + 10 + 'px';
+    var r = cur.rect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    var left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8));
+    var top = r.bottom + 10, above = r.top - h - 10;
+    var rows = document.querySelector('.rows'), rr = rows && !(cur.span && rows.contains(cur.span)) && rows.getBoundingClientRect();
+    var covers = rr && rr.top < top + h && rr.bottom > top && rr.left < left + w && rr.right > left;
+    if ((top + h > innerHeight - 8 || covers) && above >= 8) top = above;
+    pop.style.left = left + scrollX + 'px';
+    pop.style.top = Math.max(8, Math.min(top, innerHeight - h - 8)) + scrollY + 'px';
   }
   function open(c) {
     close();
@@ -242,11 +251,22 @@ function ahDeinflect(word) {
     fromDrag = !!p;
     if (p) open(p);
   });
+  function openWord(w) {
+    open({ text: w.textContent, tail: tailAfter(w), span: w, bases: w.ahBases, rect: function () { return w.getBoundingClientRect(); } });
+  }
   sent.addEventListener('click', function (e) {
     var w = e.target.closest('.ah-w');
     if (fromDrag || !w) return;
     e.stopPropagation();
-    open({ text: w.textContent, tail: tailAfter(w), span: w, bases: w.ahBases, rect: function () { return w.getBoundingClientRect(); } });
+    openWord(w);
+  });
+  // keyboard: stop the key here so the card doesn't also take it as show-answer or a grade
+  sent.addEventListener('keydown', function (e) {
+    var w = e.target.closest && e.target.closest('.ah-w');
+    if (!w || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    openWord(w);
   });
   // Page-wide listeners: this script runs again on every answer, so drop the last run's first
   function onDoc(e) {
@@ -280,7 +300,7 @@ function ahDeinflect(word) {
         head.append(el('span', 'ah-word', it.word));
         if (it.reading && it.reading !== it.word) head.append(el('span', 'ah-read', it.reading));
         if (typeof it.freq === 'number' && it.band) head.append(el('span', 'ah-freq', it.band));  // frequency tag
-        var b = el('button', 'ah-add', it.exists ? 'Already on card' : '+ Add');
+        var b = el('button', 'ah-add', it.exists ? 'Already on card' : 'Add to card');
         b.disabled = !!it.exists;
         b.onclick = function (e) {
           e.stopPropagation();
@@ -288,7 +308,7 @@ function ahDeinflect(word) {
           b.textContent = 'Adding…';
           pycmd('ah:add:' + JSON.stringify({ surface: res.surface, word: it.word, reading: it.reading, meaning: it.meaning }));
         };
-        // New card (feature 2)
+        // or make a new card for the word
         var nb = el('button', 'ah-new', newLabel(it.particle && subs.particle));
         nb.onclick = function (e) {
           e.stopPropagation();
