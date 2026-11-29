@@ -74,17 +74,18 @@ html[data-sumi="decks"] tr.deck:is(:hover, :focus-within) .gears { opacity: .8; 
 /* Anki's "studied N cards" line and the Study Stats block: their numbers live in the chart's top row now */
 html[data-sumi="decks"] :is(#studiedToday, #sts-table) { display: none !important; }
 /* deck list: start a little way down the page so it doesn't hang off the top */
-html[data-sumi="decks"] body { padding-top: clamp(8px, 2vh, 24px); }
+html[data-sumi="decks"] body { padding-top: clamp(16px, 4vh, 48px); }
 html:is([data-sumi="decks"], [data-sumi="overview"]) body { margin-top: 0; }  /* Anki's 30px, times the zoom, pushed the page down into a scroll bar */
-/* wide windows: the deck list and deck page grow with the window, up to 130% on a full HD screen.
+/* wide windows: the deck list and deck page grow with the window, up to 110% on a full HD screen (85% of the old steps, so the
+   deck list and its stats fit one screen with room top and bottom).
    Same zoom on both, so moving between them doesn't change the text size. --col is each page's column width */
 html[data-sumi="decks"] { --col: 680px; } html[data-sumi="overview"] { --col: 760px; }
-html:is([data-sumi="decks"], [data-sumi="overview"]) { --z: 1; }
+html:is([data-sumi="decks"], [data-sumi="overview"]) { --z: .85; }
 html:is([data-sumi="decks"], [data-sumi="overview"]) body { zoom: var(--z); }
 /* each step also needs the height for it: a wide but short window (a maximised 1080p screen) kept the big zoom and grew a scroll bar */
-@media (min-width: 1540px) and (min-height: 920px) { html:is([data-sumi="decks"], [data-sumi="overview"]) { --z: 1.1; } }
-@media (min-width: 1680px) and (min-height: 1000px) { html:is([data-sumi="decks"], [data-sumi="overview"]) { --z: 1.2; } }
-@media (min-width: 1820px) and (min-height: 1080px) { html:is([data-sumi="decks"], [data-sumi="overview"]) { --z: 1.3; } }
+@media (min-width: 1540px) and (min-height: 920px) { html:is([data-sumi="decks"], [data-sumi="overview"]) { --z: .94; } }
+@media (min-width: 1680px) and (min-height: 1000px) { html:is([data-sumi="decks"], [data-sumi="overview"]) { --z: 1.02; } }
+@media (min-width: 1820px) and (min-height: 1080px) { html:is([data-sumi="decks"], [data-sumi="overview"]) { --z: 1.1; } }
 
 /* ---------- overview ---------- */
 html[data-sumi="overview"] center > table td { color: var(--soft); font-size: 13px; }
@@ -384,7 +385,11 @@ html[data-sumi="decks"] #sumi-ridge .glance > div + div { border-left: 0; paddin
 html[data-sumi="decks"] #sumi-ridge > .ctrl .btn.ico[aria-expanded="true"] { border-color: var(--acc); color: var(--ink); }
 #sumi-ridge .menu { position: absolute; right: 0; top: 32px; z-index: 5; width: 340px; padding: 4px 18px 14px; text-align: left;
   background: var(--page); border: 1px solid var(--rule); border-radius: 8px; box-shadow: 0 12px 32px rgb(0 0 0 / .35); }
-#sumi-ridge .menu[hidden] { display: none; }
+/* fades and drops in from the icon, and back out. [hidden] keeps it in the page (visibility, not display) so the way out can run */
+#sumi-ridge .menu { transform-origin: top right; transition: opacity .18s ease-out, transform .18s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
+#sumi-ridge .menu[hidden] { display: block; visibility: hidden; opacity: 0; transform: translateY(-6px) scale(.98); pointer-events: none;
+  transition: opacity .12s ease-in, transform .12s ease-in, visibility 0s .12s; }
+@media (prefers-reduced-motion: reduce) { #sumi-ridge .menu, #sumi-ridge .menu[hidden] { transition: none; } }
 #sumi-ridge .menu .it { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 12px 0; border-bottom: 1px solid var(--hair); }
 #sumi-ridge .menu .it b { font: 400 13.5px var(--ui); color: var(--ink); }
 #sumi-ridge .menu .it p { grid-column: 1; margin: 0; font-size: 12px; line-height: 1.5; color: var(--soft); }
