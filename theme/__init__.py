@@ -91,8 +91,10 @@ def on_overview(_overview, content):
         print("sumi overview:", e)
         return
     content.table = content.table.replace(":</td>", "</td>")  # "New" not "New:" in the ledger rows
+    # nothing due: Study Now drops to an outline. The contour lines fill the empty right side (deck page only)
+    nodue = "document.documentElement.dataset.nodue='';" if not sum(mw.col.sched.counts()) else ""
     content.table += (f'<div id="sumi-ridge" class="mini"></div>'
-                      f'<script>sumiRidge(document.getElementById("sumi-ridge"), {data}, true)</script>')
+                      f'<script>{nodue}sumiRidge(document.getElementById("sumi-ridge"), {data}, true);sumiContours()</script>')
 
 
 # ---- the stats view ----
