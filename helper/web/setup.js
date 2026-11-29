@@ -4,14 +4,22 @@
   const send = (d) => pycmd('ah:setup:' + JSON.stringify(d));
   const LANGS = window.AH_LANGS;  // langs.js
   const NOTE = { ja: 'Everything', zh: 'Look-up and word counts', sp: 'Look-up and word counts', other: 'Look-up from Wiktionary' };
-  const gets = (k) => [
-    ['Hover a word', k === 'ja' ? 'Meaning and reading from JMdict' : k === 'zh' ? 'Meaning from Wiktionary, Chinese entries only' : 'Meaning from Wiktionary'],
-    ['Words you know', k === 'zh' ? 'Counted by character' : 'Counted from your bold words'],
-    ['Study these', 'Cards with just one new word, first'],
-    ['Furigana', k === 'ja' ? 'Readings over kanji you don’t know yet' : null],
-    ['JLPT levels', k === 'ja' ? 'N5 to N1, from what you know' : null],
-    ['Grammar and pitch', k === 'ja' ? 'Grammar points and pitch accent' : null],
-  ];
+  const FIRST = { py: 'Pinyin', ro: 'Romanisation', g: 'Gender' };  // the language's own help leads its line in the list
+  const note = (l) => { const f = l.help.map((h) => FIRST[h]).find(Boolean); return f ? f + ', look-up and word counts' : NOTE[l.kind]; };
+  const gets = (l) => {
+    const k = l.kind, has = (h) => l.help.includes(h);
+    return [
+      ['Hover a word', k === 'ja' ? 'Meaning and reading from JMdict' : k === 'zh' ? 'Meaning from Wiktionary, Chinese entries only' : 'Meaning from Wiktionary'],
+      ['Words you know', k === 'zh' ? 'Counted by character' : 'Counted from your bold words'],
+      ['Study these', 'Cards with just one new word, first'],
+      ['Furigana', k === 'ja' ? 'Readings over kanji you don’t know yet' : null],
+      ['Pinyin', has('py') ? 'Tone-coloured, over characters you don’t know yet' : null],
+      ['Romanisation', has('ro') ? 'Over words you don’t know yet' : null],
+      [has('g') ? 'Gender and IPA' : 'IPA', has('g') ? 'In the pop-up: the article, gender and pronunciation' : has('ipa') ? 'Pronunciation in the pop-up' : null],
+      ['JLPT levels', k === 'ja' ? 'N5 to N1, from what you know' : null],
+      ['Grammar and pitch', k === 'ja' ? 'Grammar points and pitch accent' : null],
+    ];
+  };
   const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
 
   const root = el('<section class="bh" aria-label="Set up Bento"></section>');
@@ -46,13 +54,13 @@
   (S.decks || []).forEach(([id, name]) => sel.add(new Option(name, id)));
   root.querySelector('.use').hidden = !sel.options.length;
 
-  ul.innerHTML = LANGS.map((l, i) => `<li role="option" id="lp-${i}"${l.kind === 'other' ? ' class="sep"' : ''}><span class="nat">${l.nat || l.en}</span><span>${l.nat ? l.en : ''}</span><small>${NOTE[l.kind]}</small></li>`).join('');
+  ul.innerHTML = LANGS.map((l, i) => `<li role="option" id="lp-${i}"${l.kind === 'other' ? ' class="sep"' : ''}><span class="nat">${l.nat || l.en}</span><span>${l.nat ? l.en : ''}</span><small>${note(l)}</small></li>`).join('');
   const items = [...ul.children];
   let pick = 0, cur = 0;
   const name = () => LANGS[pick].kind === 'other' ? own.value.trim() : LANGS[pick].en;
   const draw = () => {
     root.querySelector('.nm').textContent = name() || 'new';
-    root.querySelector('dl').innerHTML = gets(LANGS[pick].kind).filter(([, v]) => v).map(([f, v]) => `<dt>${f}</dt><dd>${v}</dd>`).join('');  // only what this language gets
+    root.querySelector('dl').innerHTML = gets(LANGS[pick]).filter(([, v]) => v).map(([f, v]) => `<dt>${f}</dt><dd>${v}</dd>`).join('');  // only what this language gets
   };
   const show = (i) => { cur = i; items.forEach((li, j) => li.classList.toggle('cur', j === i)); ul.setAttribute('aria-activedescendant', 'lp-' + i); items[i].scrollIntoView({ block: 'nearest' }); };
   const open = (o) => { ul.classList.toggle('open', o); btn.setAttribute('aria-expanded', o); if (o) { show(pick); ul.focus(); } };
