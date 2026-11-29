@@ -25,6 +25,10 @@ ADDON = mw.addonManager.addonFromModule(__name__)
 CSS = f"/_addons/{ADDON}/theme/sumi.css"
 JS = f"/_addons/{ADDON}/theme/ridge.js"
 EDITOR_CSS = f"/_addons/{ADDON}/theme/editor.css"
+# deck list and deck page zoom follows the window, so any screen gets the page at a size that fills it: 960px is the
+# deck list with its stats at 100%, 1700px the width it looks right at. Kept between 80% (small laptops scroll) and 150%
+ZOOM = ("<script>(function(){var h=document.documentElement;function z(){h.style.setProperty('--z',"
+        "Math.max(.8,Math.min(1.5,innerWidth/1700,innerHeight/960)).toFixed(3))}z();addEventListener('resize',z)})()</script>")
 IO_KIND = StockNotetype.OriginalStockKind.ORIGINAL_STOCK_KIND_IMAGE_OCCLUSION
 mw.addonManager.setWebExports(__name__, r"theme/.*\.(css|svg|woff2|js)")
 # top bar, after Sync: a sun in dark mode (to go light), a moon in light mode. sumi.css shows the right one
@@ -66,6 +70,8 @@ def on_content(web, ctx):
         web.js.append(JS)
     web.head += (f"<script>document.documentElement.dataset.sumi='{screen}';"
                  f"document.documentElement.dataset.state='{_key(mw.state)}'</script>")
+    if screen in ("decks", "overview"):
+        web.head += ZOOM
     if screen in ("decks", "overview", "review"):
         # fade in only when arriving from another screen or deck, not when the same page redraws (a deck collapsed)
         page = f"{screen}:{mw.col.decks.current()['id']}" if screen == "overview" and mw.col else screen

@@ -76,16 +76,12 @@ html[data-sumi="decks"] :is(#studiedToday, #sts-table) { display: none !importan
 /* deck list: start a little way down the page so it doesn't hang off the top */
 html[data-sumi="decks"] body { padding-top: clamp(16px, 4vh, 48px); }
 html:is([data-sumi="decks"], [data-sumi="overview"]) body { margin-top: 0; }  /* Anki's 30px, times the zoom, pushed the page down into a scroll bar */
-/* wide windows: the deck list and deck page grow with the window, up to 110% on a full HD screen (85% of the old steps, so the
-   deck list and its stats fit one screen with room top and bottom).
+/* the deck list and deck page grow and shrink with the window: --z is set from the window size by the head script in
+   __init__.py (smooth, any screen), so the deck list and its stats fill one screen. .85 is the fallback if that script fails.
    Same zoom on both, so moving between them doesn't change the text size. --col is each page's column width */
 html[data-sumi="decks"] { --col: 680px; } html[data-sumi="overview"] { --col: 760px; }
 html:is([data-sumi="decks"], [data-sumi="overview"]) { --z: .85; }
 html:is([data-sumi="decks"], [data-sumi="overview"]) body { zoom: var(--z); }
-/* each step also needs the height for it: a wide but short window (a maximised 1080p screen) kept the big zoom and grew a scroll bar */
-@media (min-width: 1540px) and (min-height: 920px) { html:is([data-sumi="decks"], [data-sumi="overview"]) { --z: .94; } }
-@media (min-width: 1680px) and (min-height: 1000px) { html:is([data-sumi="decks"], [data-sumi="overview"]) { --z: 1.02; } }
-@media (min-width: 1820px) and (min-height: 1080px) { html:is([data-sumi="decks"], [data-sumi="overview"]) { --z: 1.1; } }
 
 /* ---------- overview ---------- */
 html[data-sumi="overview"] center > table td { color: var(--soft); font-size: 13px; }
@@ -371,11 +367,11 @@ html[data-sumi] #sts-table .flow-vertical > div:last-child { color: var(--ink) !
 #sumi-ridge .ctrl { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 /* deck list: one hairline row over the chart. Views on the left; range, All stats and the sections menu on the right */
 html[data-sumi="decks"] #sumi-ridge > .ctrl { margin-top: 50px; padding-bottom: 14px; border-bottom: 1px solid var(--hair); }
-html[data-sumi="decks"] #sumi-ridge > .ctrl .btn { height: 22px; padding: 0 9px; border-color: var(--hair); font-size: 9.5px; }
+html[data-sumi="decks"] #sumi-ridge > .ctrl .btn { height: 28px; padding: 0 12px; border-color: var(--hair); font-size: 12px; }
 html[data-sumi="decks"] #sumi-ridge > .ctrl .btn:hover { border-color: var(--soft); }
 html[data-sumi="decks"] #sumi-ridge > .ctrl .btn[aria-pressed="true"] { border-color: var(--acc); }
-html[data-sumi="decks"] #sumi-ridge > .ctrl .btn.ico { width: 22px; padding: 0; justify-content: center; border-radius: 50%; }
-html[data-sumi="decks"] #sumi-ridge > .ctrl .btn.ico svg { width: 12px; height: 12px; }
+html[data-sumi="decks"] #sumi-ridge > .ctrl .btn.ico { width: 28px; padding: 0; justify-content: center; border-radius: 50%; }
+html[data-sumi="decks"] #sumi-ridge > .ctrl .btn.ico svg { width: 14px; height: 14px; }
 html[data-sumi="decks"] #sumi-ridge > .ctrl > [data-stats] { margin-left: 6px; }
 html[data-sumi="decks"] #sumi-ridge > .chart { margin-top: 22px; }
 html[data-sumi="decks"] #sumi-ridge > .glance { margin-top: 48px; }
