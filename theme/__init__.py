@@ -28,7 +28,13 @@ EDITOR_CSS = f"/_addons/{ADDON}/theme/editor.css"
 # deck list and deck page zoom follows the window, so any screen gets the page at a size that fills it: 960px is the
 # deck list with its stats at 100%, 1700px the width it looks right at. Kept between 80% (small laptops scroll) and 150%
 ZOOM = ("<script>(function(){var h=document.documentElement;function z(){h.style.setProperty('--z',"
-        "Math.max(.8,Math.min(1.5,innerWidth/1700,innerHeight/960)).toFixed(3))}z();addEventListener('resize',z)})()</script>")
+        "Math.max(.8,Math.min(1.5,innerWidth/1700,innerHeight/960)).toFixed(3))}z();addEventListener('resize',z);"
+        # once the page is up (and the boot hold is gone), later size changes glide (sumi.css data-glide)
+        "setTimeout(function g(){'boot' in h.dataset?setTimeout(g,100):h.dataset.glide=''},150)})()</script>")
+# Anki's first page is drawn before the window has its final size, so it jumps a few times. On the first page of a
+# session the deck list stays blank until resizing has been quiet for 300ms (1.6s at most), then fades up once
+BOOT = ("h.dataset.boot='';h.dataset.arrive='';var t,d=function(){delete h.dataset.boot;removeEventListener('resize',r)},"
+        "r=function(){clearTimeout(t);t=setTimeout(d,300)};addEventListener('resize',r);addEventListener('load',r);setTimeout(d,1600);")
 IO_KIND = StockNotetype.OriginalStockKind.ORIGINAL_STOCK_KIND_IMAGE_OCCLUSION
 mw.addonManager.setWebExports(__name__, r"theme/.*\.(css|svg|woff2|js)")
 # top bar, after Sync: a sun in dark mode (to go light), a moon in light mode. sumi.css shows the right one
@@ -77,8 +83,9 @@ def on_content(web, ctx):
         page = f"{screen}:{mw.col.decks.current()['id']}" if screen == "overview" and mw.col else screen
         # the deck page also holds itself hidden on arrival until its late stats blocks are in (sumiHold), 600ms at most
         hold = ("h.dataset.hold='';setTimeout(function(){delete h.dataset.hold},600);" if screen == "overview" else "")
-        web.head += (f"<script>(function(){{var h=document.documentElement,l=sessionStorage.sumiPage;if(l&&l!=='{page}')"
-                     f"{{h.dataset.arrive='';{hold}}}sessionStorage.sumiPage='{page}'}})()</script>")
+        boot = BOOT if screen in ("decks", "overview") else ""
+        web.head += (f"<script>(function(){{var h=document.documentElement,l=sessionStorage.sumiPage;if(!l){{{boot}}}"
+                     f"else if(l!=='{page}'){{h.dataset.arrive='';{hold}}}sessionStorage.sumiPage='{page}'}})()</script>")
     if screen == "toolbar":
         web.body += THEME_BUTTON
 
