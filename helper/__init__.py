@@ -80,7 +80,8 @@ def inject(text, card, kind):
     if kind not in ("reviewQuestion", "reviewAnswer"):
         return text
     try:
-        gear = prefs_html(decks.gear_keys(japanese(mw.col)))
+        # a card: just the reading settings (JLPT readiness lives on the deck page)
+        gear = prefs_html(tuple(k for k in decks.gear_keys(japanese(mw.col)) if k != "jlpt"))
     except Exception:
         gear = ""
     if kind == "reviewQuestion":  # Anki keeps the page between sides, so drop the answer-side popup and listeners
