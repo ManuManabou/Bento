@@ -1,4 +1,4 @@
-"""Readings over words not known yet: pinyin over Chinese (from CC-CEDICT, see data/CEDICT_CREDIT.txt).
+"""Readings over words not known yet: pinyin over Chinese (from CC-CEDICT, see data/CEDICT_CREDIT.txt), romanisation over Korean and Russian.
 annotate() rewrites card HTML text only: never inside tags, script, style, textarea or an existing <ruby>."""
 import functools, pathlib, re, sqlite3, unicodedata
 
@@ -8,7 +8,20 @@ PART = re.compile(r"(<(script|style|textarea|ruby)\b.*?</\2\s*>|<[^>]*>)", re.S 
 HAN = re.compile(r"([㐀-鿿豈-﫿]+)")
 MARKS = {1: "̄", 2: "́", 3: "̌", 4: "̀"}
 LONG = 8  # longest word tried in the greedy match
-LANGS = ("Chinese",)
+LANGS = ("Chinese", "Korean", "Russian")
+WORD = {"Korean": re.compile(r"[가-힣]+"), "Russian": re.compile(r"[Ѐ-ӿ́]+")}
+
+# Korean, Revised Romanisation: initials, vowels, finals (as jamo; two for a double final)
+KO_I = "ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"
+KO_IR = {i: r.strip("-") for i, r in zip(KO_I, "g kk n d tt r m b pp s ss - j jj ch k t p h".split())}
+KO_V = "a ae ya yae eo e yeo ye o wa wae oe yo u wo we wi yu eu ui i".split()
+KO_F = [""] + "ㄱ ㄲ ㄱㅅ ㄴ ㄴㅈ ㄴㅎ ㄷ ㄹ ㄹㄱ ㄹㅁ ㄹㅂ ㄹㅅ ㄹㅌ ㄹㅍ ㄹㅎ ㅁ ㅂ ㅂㅅ ㅅ ㅆ ㅇ ㅈ ㅊ ㅋ ㅌ ㅍ ㅎ".split()
+KO_FR = {"": ""}  # how a final sounds before a consonant or at the end
+for _s, _fs in {"k": "ㄱ ㄲ ㅋ ㄱㅅ ㄹㄱ", "n": "ㄴ ㄴㅈ ㄴㅎ", "t": "ㄷ ㅅ ㅆ ㅈ ㅊ ㅌ ㅎ", "l": "ㄹ ㄹㅂ ㄹㅅ ㄹㅌ ㄹㅎ",
+                "m": "ㅁ ㄹㅁ", "p": "ㅂ ㅍ ㅂㅅ ㄹㅍ", "ng": "ㅇ"}.items():
+    KO_FR.update(dict.fromkeys(_fs.split(), _s))
+RU = dict(zip("абвгдеёжзийклмнопрстуфхцчшщъыьэюя",
+              "a b v g d e yo zh z i y k l m n o p r s t u f kh ts ch sh shch - y - e yu ya".replace("-", "").split(" ")))
 
 
 @functools.lru_cache(maxsize=4)
@@ -54,13 +67,69 @@ def _zh(text, known, db):
     return "".join(out)
 
 
+def ko_rr(word):
+    """Hangul -> Revised Romanisation with the sound changes between syllables: 한국어 -> hangugeo, 신라 -> silla.
+    ponytail: no palatalisation (같이 gachi comes out gati) and no hyphens; a dictionary fixes both."""
+    syl = []
+    for ch in word:
+        n = ord(ch) - 0xAC00
+        syl.append([KO_I[n // 588], n // 28 % 21, KO_F[n % 28]])
+    for a, b in zip(syl, syl[1:]):
+        f, i = a[2], b[0]
+        if i == "ㅇ" and f and f != "ㅇ":  # liaison: the final moves over (ㅎ goes silent)
+            f = f.rstrip("ㅎ")
+            if f:
+                b[0], f = f[-1], f[:-1]
+        elif f.endswith("ㅎ") and i in "ㄱㄷㅈ":  # 좋고 joko
+            b[0], f = "ㅋㅌㅊ"["ㄱㄷㅈ".index(i)], f[:-1]
+        elif i == "ㅎ" and KO_FR[f] in ("k", "t", "p"):  # 축하 chuka
+            b[0], f = "ㅋㅌㅍ"["ktp".index(KO_FR[f])], f[:-1]
+        elif i == "ㄹ" and KO_FR[f] in ("n", "l"):  # 신라 silla
+            f = "ㄹ"
+        elif i == "ㄴ" and KO_FR[f] == "l":  # 설날 seollal
+            b[0] = "ㄹ"
+        elif i == "ㄹ" and f:  # 종로 jongno, 독립 dongnip
+            b[0] = "ㄴ"
+        if b[0] in "ㄴㅁ" and KO_FR[f] in ("k", "t", "p"):  # nasalisation: 합니다 hamnida
+            f = {"k": "ㅇ", "t": "ㄴ", "p": "ㅁ"}[KO_FR[f]]
+        a[2] = f
+    out = []
+    for k, (i, v, f) in enumerate(syl):
+        out.append(("l" if i == "ㄹ" and k and KO_FR[syl[k - 1][2]] == "l" else KO_IR[i]) + KO_V[v] + KO_FR[f])
+    return "".join(out)
+
+
+def ru_latin(word):
+    """Cyrillic -> Latin, stress marks dropped: Привет -> Privet, щи -> shchi."""
+    out = []
+    for ch in word.replace("́", ""):
+        lat = RU.get(ch.lower(), ch)
+        out.append(lat.capitalize() if ch.isupper() else lat)
+    return "".join(out)
+
+
+def _words(text, lang, known):
+    """Romanisation over each word not known yet (key: lower case, no stress marks)."""
+    fn = ko_rr if lang == "Korean" else ru_latin
+    def one(m):
+        w = m.group(0)
+        if w.lower().replace("́", "") in known:
+            return w
+        return f'<ruby class="ah-ro">{w}<rt>{fn(w)}</rt></ruby>'
+    return WORD[lang].sub(one, text)
+
+
 def annotate(html, lang, known, db_path=None):
-    """Card HTML with readings over units not in known (Chinese: single characters)."""
+    """Card HTML with readings over units not in known (Chinese: single characters; Korean, Russian: words)."""
     if lang not in LANGS:
         return html
-    db = _db(str(db_path or DB))
+    if lang == "Chinese":
+        db = _db(str(db_path or DB))
+        fix = lambda t: _zh(t, known, db)
+    else:
+        fix = lambda t: _words(t, lang, known)
     out, last = [], 0
     for m in PART.finditer(html):
-        out += [_zh(html[last:m.start()], known, db), m.group(1)]
+        out += [fix(html[last:m.start()]), m.group(1)]
         last = m.end()
-    return "".join(out + [_zh(html[last:], known, db)])
+    return "".join(out + [fix(html[last:])])

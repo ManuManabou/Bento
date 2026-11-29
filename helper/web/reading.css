@@ -1,6 +1,7 @@
-/* Pinyin over characters not known yet. Tone marks stay, so colour is never the only cue. */
+/* Readings over words not known yet: pinyin (tone marks stay, so colour is never the only cue), romanisation. */
 ruby.ah-py rt { font-size: .5em; letter-spacing: .02em; }
 ruby.ah-py rt .ah-k { visibility: hidden; }  /* known: hidden, not removed, so the line doesn't jump */
+ruby.ah-ro rt { font-size: .45em; letter-spacing: .02em; color: var(--muted, #6b6b66); }
 .ah-t1 { color: #b8460b; }
 .ah-t2 { color: #0b7a55; }
 .ah-t3 { color: #0b5fa5; }

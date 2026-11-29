@@ -332,7 +332,7 @@ def bento_look(text, card, kind):
 
 
 def readings(text, card, kind):
-    """Pinyin over characters not known yet. Until the known-words scan is fresh every reading shows, like smart furigana."""
+    """Pinyin over Chinese characters, romanisation over Korean and Russian words, not known yet. Until the known-words scan is fresh every reading shows, like smart furigana."""
     if not kind.startswith(("review", "preview")):
         return text
     try:
