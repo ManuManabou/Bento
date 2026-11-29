@@ -70,8 +70,9 @@ def inject(text, card, kind):
             ks += _js("ahKnown", sorted(known.known_words(mw.col)))
             ks += _js("ahGrammar", [{k: p[k] for k in ("label", "level", "meaning", "rx")}
                                     for p in grammar.load() if p["label"] not in have])
-        if kanji.fresh(mw.col):  # smart furigana: until the scan is done, every reading stays
-            ks += _js("ahKanji", "".join(sorted(kanji.known_kanji(mw.col))))
+        # smart furigana: off, or until the scan is done, every reading stays ("" also clears a value left from the last card)
+        on = c.get("smart_furigana", True) and kanji.fresh(mw.col)
+        ks += _js("ahKanji", "".join(sorted(kanji.known_kanji(mw.col))) if on else "")
         warm()  # no-op once both scans are fresh
     except Exception:
         pass
@@ -202,6 +203,7 @@ def stats(col):  # read-only, runs in a QueryOp
         "known": len(words), "cov": progress.coverage(words, freq.rank), "week": sorted(week),
         "grammar": [(lv, sum(p["label"] in have for p in points if p["level"] == lv),
                      sum(p["level"] == lv for p in points)) for lv in levels],
+        "jlpt": progress.jlpt(words),
     }
 
 

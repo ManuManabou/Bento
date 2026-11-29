@@ -35,3 +35,13 @@ print("ok")
 h = panel_html(dict(st, cfg={"particle_sub": True, "particle_name": "P", "grammar_sub": False, "grammar_name": "G"}, top="Te<st"))
 assert h.count('class="ah-sub"') == 2 and "Te&lt;st ›" in h and 'aria-label="Grammar subdeck name"' in h
 assert "› <input" not in panel_html(dict(st, cfg={"particle_sub": True, "particle_name": "P", "grammar_sub": False, "grammar_name": "G"}))
+
+# JLPT readiness: share of each level's list you know, any written form counts once
+from progress import jlpt, jlpt_words
+lists = (("N5", ("会う",)), ("N5", ("足", "脚")), ("N5", ("青",)), ("N4", ("脚",)), ("N3", ("期待",)))
+assert jlpt({"会う", "脚"}, lists) == [("N5", 2, 3), ("N4", 1, 1), ("N3", 0, 1)]
+real = jlpt_words()
+assert [lv for lv, *_ in jlpt(set(), real)] == ["N5", "N4", "N3", "N2", "N1"] and len(real) > 7000
+h = panel_html(dict(st, jlpt=[("N5", 2, 3), ("N1", 0, 0)]))
+assert "JLPT words you know" in h and "67%<small> of 3</small>" in h and "You know about 0% of N1 words" in h
+assert "JLPT words" not in panel_html(st)  # no numbers yet, no tile

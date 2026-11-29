@@ -1,5 +1,25 @@
 """Progress numbers and the deck-screen panel. Pure, no Anki imports."""
+import functools
 import html
+import os
+
+JLPT = os.path.join(os.path.dirname(__file__), "data", "jlpt.tsv")  # built by tools/build_jlpt.py
+
+
+@functools.lru_cache(maxsize=None)
+def jlpt_words(path=JLPT):
+    """[(level, (form, form…)), …] from jlpt.tsv, N5 first."""
+    with open(path, encoding="utf-8") as f:
+        return tuple((lv, tuple(forms.split(";"))) for lv, forms in (l.rstrip("\n").split("\t") for l in f if l.strip()))
+
+
+def jlpt(known, words=None):
+    """[(level, known, total), …], N5 to N1. A word counts once any of its written forms is a known word."""
+    out = {}
+    for lv, forms in words or jlpt_words():
+        k, t = out.get(lv, (0, 0))
+        out[lv] = (k + any(w in known for w in forms), t + 1)
+    return [(lv, k, t) for lv, (k, t) in out.items()]
 
 
 def coverage(known, rank_fn, top=20000):
@@ -22,6 +42,9 @@ CSS = """<style>
 .ah-bar i { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in srgb, currentColor 12%, transparent); overflow: hidden; }
 .ah-bar b { display: block; height: 100%; background: color-mix(in srgb, currentColor 55%, transparent); }
 .ah-week { margin-top: 10px; line-height: 1.6; }
+.ah-wide { grid-column: 1 / -1; }
+.ah-wide .ah-bar span:first-child { width: 2em; }
+.ah-wide .ah-bar span:last-child { width: 7em; text-align: right; }
 #ah-stats details { margin-top: 14px; }
 #ah-stats summary { cursor: pointer; font-size: 12px; opacity: .6; }
 .ah-subs { margin-top: 6px; font-size: 12px; }
@@ -48,6 +71,13 @@ def panel_html(s) -> str:
         (f"{gk}<small> / {gt}</small>", "grammar points" + gram_where(s.get("gram_deck")), bars),
     ]
     out = "".join(f'<div class="ah-tile"><div class="ah-num">{n}</div><div class="ah-lbl">{l}</div>{x}</div>' for n, l, x in tiles)
+    if s.get("jlpt"):  # full-width tile: one bar per level, "62% of 2,075"
+        pct = lambda k, t: round(100 * k / t) if t else 0
+        rows = "".join(
+            f'<div class="ah-bar" title="You know about {pct(k, t)}% of {e(lv)} words"><span>{e(lv)}</span>'
+            f'<i><b style="width:{pct(k, t)}%"></b></i><span>{pct(k, t)}%<small> of {t:,}</small></span></div>'
+            for lv, k, t in s["jlpt"])
+        out += f'<div class="ah-tile ah-wide"><div class="ah-lbl">JLPT words you know</div>{rows}</div>'
     shown = "、".join(e(w) for w in week[:30]) + (f" and {len(week) - 30} more" if len(week) > 30 else "")
     line = f"This week: {shown}" if week else "Nothing new this week yet."
     return f'{CSS}<div class="ah-tiles">{out}</div><div class="ah-week">{line}</div>{subs_html(s.get("cfg"), s.get("top"))}'
@@ -68,7 +98,10 @@ def subs_html(cfg, top=None) -> str:
         f'<span>{title}</span><span class="ah-path">{where}<input type="text" data-k="{k}_name" value="{e(cfg[k + "_name"])}"'
         f' aria-label="{title} subdeck name" onchange="{SEND}"></span></label>'
         for k, title in (("particle", "Particles"), ("grammar", "Grammar")))
-    return f'<details><summary>Subdecks</summary><div class="ah-subs"><div>New cards go to their own subdeck</div>{rows}</div></details>'
+    furi = (f'<label class="ah-sub"><input type="checkbox" data-k="smart_furigana" onchange="{SEND}"'
+            f'{" checked" if cfg.get("smart_furigana", True) else ""}><span>Smart furigana: hide readings over kanji you know</span></label>')
+    return (f'<details><summary>Subdecks</summary><div class="ah-subs"><div>New cards go to their own subdeck</div>{rows}</div></details>'
+            f'<div class="ah-subs">{furi}</div>')
 
 
 def gram_where(deck) -> str:
