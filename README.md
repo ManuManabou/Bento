@@ -54,3 +54,5 @@ python -m unittest discover -s tests
 ## Licences
 
 Each add-on keeps its own licence file. This bundle is for personal use only: don't publish it.
+
+Bento Helper's offline dictionary (`mods/bento_helper/data/jmdict.db`) is built from JMdict, the property of the Electronic Dictionary Research and Development Group (EDRDG), used under CC BY-SA 4.0 in conformance with the Group's licence (https://www.edrdg.org/edrdg/licence.html). The shortened copy is shared under the same licence. Full credit: `mods/bento_helper/data/JMDICT_CREDIT.txt`.
