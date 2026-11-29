@@ -52,8 +52,7 @@
   const name = () => LANGS[pick].kind === 'other' ? own.value.trim() : LANGS[pick].en;
   const draw = () => {
     root.querySelector('.nm').textContent = name() || 'new';
-    root.querySelector('dl').innerHTML = gets(LANGS[pick].kind).map(([f, v]) =>
-      v ? `<dt>${f}</dt><dd>${v}</dd>` : `<dt class="off">${f}</dt><dd class="off">Japanese only</dd>`).join('');
+    root.querySelector('dl').innerHTML = gets(LANGS[pick].kind).filter(([, v]) => v).map(([f, v]) => `<dt>${f}</dt><dd>${v}</dd>`).join('');  // only what this language gets
   };
   const show = (i) => { cur = i; items.forEach((li, j) => li.classList.toggle('cur', j === i)); ul.setAttribute('aria-activedescendant', 'lp-' + i); items[i].scrollIntoView({ block: 'nearest' }); };
   const open = (o) => { ul.classList.toggle('open', o); btn.setAttribute('aria-expanded', o); if (o) { show(pick); ul.focus(); } };
