@@ -403,6 +403,8 @@ html[data-sumi="decks"] #sumi-ridge > .ctrl .btn.ico[aria-expanded="true"] { bor
   margin-top .28s cubic-bezier(.2, .8, .2, 1), display .28s allow-discrete; }
 html[data-sumi="decks"] :is(#sumi-ridge.no-chart > .chart, #sumi-ridge.no-row > .glance, #sumi-ridge.no-mom > .msec) {
   display: none; opacity: 0; height: 0; margin-top: 0; overflow: clip; }
+/* the Heatmap/Momentum switch hides one chart with [hidden]: that must go at once, not linger for the fold */
+#sumi-ridge > .chart[hidden] { transition: none; }
 @starting-style { html[data-sumi="decks"] #sumi-ridge.anim > :is(.chart, .glance, .msec) { opacity: 0; height: 0; margin-top: 0; overflow: clip; } }
 #sumi-ridge > .ctrl > nav { transition: opacity .22s ease, visibility 0s; }
 #sumi-ridge.no-chart > .ctrl > nav { visibility: hidden; opacity: 0; transition: opacity .22s ease, visibility 0s .22s; }
