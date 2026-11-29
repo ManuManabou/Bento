@@ -99,7 +99,7 @@ def on_content(web, ctx):
     if screen in ("decks", "overview", "review"):
         web.head += CORNER_ZOOM
     if screen in ("decks", "overview", "review"):
-        web.head += _gear()
+        web.head += _gear(screen)
         # fade in only when arriving from another screen or deck, not when the same page redraws (a deck collapsed)
         page = f"{screen}:{mw.col.decks.current()['id']}" if screen == "overview" and mw.col else screen
         # the deck page also holds itself hidden on arrival until its late stats blocks are in (sumiHold), 600ms at most
@@ -230,25 +230,28 @@ def _bento():
     return mw.addonManager.getConfig(BUNDLE) or {}
 
 
-def _gear():
-    """The Look and Add-ons groups for Bento Helper's gear, and motion off when asked (sumi.css data-still)."""
+def _gear(screen):
+    """The Look and Add-ons groups for Bento Helper's gear, and motion off when asked (sumi.css data-still).
+    The card screen gets no Add-ons group: card scripts share that page, so _set ignores mods sent from it."""
     c = _bento()
     still = c.get("motion") == "reduced"
     look = {"theme": next((k for k, t in THEMES.items() if t == mw.pm.theme()), "system"),
             "motion": "reduced" if still else "on"}
-    mods = [[k, name, c.get("mods", {}).get(k, True)] for k, _orig, name in modlist.MODS if k != "bento_helper"]
+    mods = [] if screen == "review" else [[k, name, c.get("mods", {}).get(k, True)]
+                                          for k, _orig, name in modlist.MODS if k != "bento_helper"]
     return ("<script>window.bentoGear=" + _json({"look": look, "mods": mods}) + ";"
             + ("document.documentElement.dataset.still='';" if still else "") + "</script>")
 
 
-def _set(d):
-    """bento:set from the gear: theme and motion now, an add-on on or off at the next start."""
+def _set(d, mods_ok):
+    """bento:set from the gear: theme and motion now, an add-on on or off at the next start (deck list and deck page only)."""
     c = _bento()
-    if d.get("theme") in THEMES and THEMES[d["theme"]] != mw.pm.theme():
+    if isinstance(d.get("theme"), str) and d["theme"] in THEMES and THEMES[d["theme"]] != mw.pm.theme():
         _flip_theme(THEMES[d["theme"]])
-    if d.get("motion") in ("on", "reduced"):
+    if isinstance(d.get("motion"), str) and d["motion"] in ("on", "reduced"):
         c["motion"] = d["motion"]
-    for k, v in (d.get("mods") or {}).items():
+    mods = d.get("mods") if mods_ok else None
+    for k, v in (mods if isinstance(mods, dict) else {}).items():
         if k in {m[0] for m in modlist.MODS} and isinstance(v, bool):
             c.setdefault("mods", {})[k] = v
     mw.addonManager.writeConfig(BUNDLE, c)
@@ -284,7 +287,12 @@ def on_js(handled, msg, ctx):
         mw.moveToState("overview" if mw.state == "review" else "deckBrowser")
         return True, None
     if msg.startswith("bento:set:"):
-        _set(json.loads(msg[10:]))
+        try:
+            d = json.loads(msg[10:])
+        except ValueError:
+            return True, None
+        if isinstance(d, dict):
+            _set(d, type(ctx).__name__ in ("DeckBrowser", "Overview"))
         return True, None
     # sumi:stats:full opens the view; sumi:stats:<i> is its deck picker (-1 = all decks, else an index into _seen)
     # sumi:browse:today / :again opens the Browse window on today's cards (read only)

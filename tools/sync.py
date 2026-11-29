@@ -17,6 +17,8 @@ from modlist import MODS  # noqa: E402
 # meta.json and user_files are personal: settings, word lists, review logs. They never ship
 SKIP = shutil.ignore_patterns("__pycache__", "*.pyc", "meta.json", "user_files")
 NOT_IN_PACKAGE = {"__pycache__", "meta.json", "load_log.txt", "user_files"}
+# never shipped from your own setup: an AnkiConnect key, or the extra sites you let talk to it
+PRIVATE = {"apiKey", "webCorsOriginList"}
 
 
 def keep_settings(src, dst):
@@ -33,7 +35,7 @@ def keep_settings(src, dst):
     if os.path.exists(path):
         with open(path, encoding="utf-8") as f:
             conf = json.load(f)
-    conf.update(mine)
+    conf.update({k: v for k, v in mine.items() if k not in PRIVATE})
     with open(path, "w", encoding="utf-8") as f:
         json.dump(conf, f, indent=2, ensure_ascii=False)
 

@@ -33,6 +33,14 @@ class SyncTest(unittest.TestCase):
         with open(os.path.join(dst, "config.json"), encoding="utf-8") as f:
             self.assertEqual(json.load(f), {"port": 9000, "other": 1})
 
+    def test_keep_settings_never_ships_key_or_origins(self):  # AnkiConnect: your key and dev-server sites stay yours
+        src, dst = os.path.join(self.src, "a"), os.path.join(self.src, "b")
+        self.write("a/meta.json", json.dumps({"config": {"apiKey": "secret", "webCorsOriginList": ["http://localhost:5173"], "port": 1}}))
+        self.write("b/config.json", json.dumps({"apiKey": None, "webCorsOriginList": ["http://localhost"]}))
+        sync.keep_settings(src, dst)
+        with open(os.path.join(dst, "config.json"), encoding="utf-8") as f:
+            self.assertEqual(json.load(f), {"apiKey": None, "webCorsOriginList": ["http://localhost"], "port": 1})
+
     def test_keep_settings_without_meta_leaves_config(self):
         src, dst = os.path.join(self.src, "a"), os.path.join(self.src, "b")
         self.write("b/config.json", '{"x": 1}')
