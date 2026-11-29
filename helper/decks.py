@@ -16,6 +16,17 @@ def is_japanese(notes) -> bool:
     return bool(notes) and 2 * sum(bool(KANA.search(n)) for n in notes) >= len(notes)
 
 
+HAN = re.compile("[㐀-鿿豈-﫿]")
+HANGUL = re.compile("[가-힣]")
+
+
+def guess(notes):
+    """'Japanese', 'Chinese', 'Korean' or None, from the script most notes use. Latin-script languages can't be told apart."""
+    notes = list(notes)
+    most = lambda rx: bool(notes) and 2 * sum(bool(rx.search(n)) for n in notes) >= len(notes)
+    return "Japanese" if is_japanese(notes) else "Chinese" if most(HAN) else "Korean" if most(HANGUL) else None
+
+
 def has_targets(notes) -> bool:
     """Sentence cards with a bold target word on most notes: a language deck, so the words panel makes sense."""
     notes = list(notes)

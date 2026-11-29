@@ -14,6 +14,29 @@ def _text(line):
     return TAG.sub("", line).replace("&nbsp;", " ").strip()
 
 
+BOLD = re.compile(r"<(b|strong)\b", re.I)
+SOUND = re.compile(r"\[sound:[^\]]*\]")
+
+
+def fields(note):
+    """(sentence field, meaning field) names, or None. Front/Back first; else the field with a bold word, and the
+    next field with text in it (meaning is None when there isn't one). note: anything with keys() and [name]."""
+    names = list(note.keys())
+    if "Front" in names and "Back" in names:
+        return "Front", "Back"
+    i = next((i for i, k in enumerate(names) if BOLD.search(note[k] or "")), None)
+    if i is None:
+        return None
+    rest = [k for k in names[i + 1:] + names[:i] if _text(SOUND.sub("", note[k] or ""))]
+    return names[i], rest[0] if rest else None
+
+
+def texts(note):
+    """(sentence, meaning) text for fields(), or None."""
+    f = fields(note)
+    return f and (note[f[0]], note[f[1]] if f[1] else "")
+
+
 def _row(line):
     if MEDIA.search(line):
         return None
@@ -79,3 +102,23 @@ def _fresh(front, back, surface, new):
     if first is None:
         return front, new
     return front, "<br>".join([new, ""] + lines[first:])
+
+
+# --- Bento card look for any note type ---
+PIC = re.compile(r"<img\b", re.I)
+
+
+def draw(note, back, buttons=""):
+    """The Bento card (same classes as the Bento note type) from any note type: the sentence field, then on the back
+    the meaning field and pictures from other fields. buttons: Anki's rendered play buttons. None: no sentence field."""
+    f = fields(note)
+    if not f:
+        return None
+    sent = SOUND.sub("", note[f[0]] or "")
+    if not back:
+        return f'<div class="e4 front"><div class="japanese"><span class="sent">{sent}</span>{buttons}</div></div>'
+    extra = [SOUND.sub("", note[f[1]] or "")] if f[1] else []
+    extra += [note[k] for k in note.keys() if k not in f and PIC.search(note[k] or "")]
+    extra = "<br>".join(e for e in extra if _text(e) or PIC.search(e))
+    return (f'<div class="e4 back"><div class="japanese"><span class="sent">{sent}</span></div>'
+            f'<table class="rows"></table><div class="extra">{buttons}{"<br>" if buttons and extra else ""}{extra}</div></div>')
