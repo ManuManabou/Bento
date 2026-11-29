@@ -1,5 +1,6 @@
-// Bento Helper settings: furigana mode on the card, and the gear (top right) that changes it.
-// Loaded on both sides of a review and on the deck page. window.ahCfg and window.ahKanji come from Python.
+// Bento Helper settings: the gear (top right) and what it changes on the page.
+// Loaded on the deck list, the deck page and both sides of a review. window.ahCfg holds only the settings that
+// fit this page (Python decides: Japanese ones only inside a Japanese deck); window.ahKanji is the known kanji.
 
 // <furigana> Smart furigana: a reading steps aside when every kanji under it is known (Kanji Grid's data).
 function ahKnownBase(base, known) {
@@ -8,22 +9,28 @@ function ahKnownBase(base, known) {
 }
 // </furigana>
 
-// off: no readings; smart: only over kanji not known yet; all: every reading, as written on the note
-function ahFuri() {
-  var mode = (window.ahCfg || {}).furigana || 'smart', known = window.ahKanji || '';
+// Furigana off: no readings; smart: only over kanji not known yet; all (or not a Japanese deck): as written on the note.
+// JLPT off hides the tile on the deck page.
+function ahApply() {
+  var cfg = window.ahCfg || {}, mode = cfg.furigana || 'all', known = window.ahKanji || '';
   document.documentElement.classList.toggle('ah-furi-off', mode === 'off');
+  document.documentElement.classList.toggle('ah-jlpt-off', cfg.jlpt === 'off');
   document.querySelectorAll('ruby').forEach(function (r) {
     var c = r.cloneNode(true);
     c.querySelectorAll('rt, rp').forEach(function (x) { x.remove(); });
     r.classList.toggle('ah-known', mode === 'smart' && ahKnownBase(c.textContent, known));
   });
 }
-ahFuri();
+ahApply();
 
-// The gear: one row per setting. Add a setting here (and to decks.DEFAULTS/CHOICES) to give it a row.
+// The gear: one row per setting. Add a setting here and to decks.DEFAULTS/CHOICES, then to decks.GENERAL or JAPANESE.
 var AH_PREFS = [
   {k: 'furigana', label: 'Furigana', opts: [['off', 'Off'], ['smart', 'Smart'], ['all', 'All']],
    hint: {off: 'No readings.', smart: 'Readings only over kanji you don’t know yet.', all: 'Every reading.'}},
+  {k: 'jlpt', label: 'JLPT readiness', opts: [['on', 'On'], ['off', 'Off']],
+   hint: {on: 'Shows how many words of each JLPT level you know, on the deck page.', off: 'No JLPT tile on the deck page.'}},
+  {k: 'lookup', label: 'Word lookup', opts: [['on', 'On'], ['off', 'Off']],
+   hint: {on: 'Tap a word on the answer side to look it up.', off: 'Words on the answer side stay plain.'}},
 ];
 
 (function () {
@@ -42,7 +49,7 @@ var AH_PREFS = [
   function draw() {
     var cfg = window.ahCfg || {};
     panel.innerHTML = '';
-    AH_PREFS.forEach(function (p) {
+    AH_PREFS.filter(function (p) { return p.k in cfg; }).forEach(function (p) {
       var row = document.createElement('div'), seg = document.createElement('div'), hint = document.createElement('div');
       row.className = 'ah-pref';
       row.innerHTML = '<div class="ah-pref-label" id="ah-pref-' + p.k + '">' + p.label + '</div>';
@@ -59,7 +66,7 @@ var AH_PREFS = [
           window.ahCfg = Object.assign({}, window.ahCfg, {[p.k]: o[0]});
           pycmd('ah:cfg:' + JSON.stringify({[p.k]: o[0]}));
           draw();
-          ahFuri();
+          ahApply();
         };
         seg.appendChild(b);
       });
