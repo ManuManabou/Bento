@@ -47,6 +47,16 @@ if status.get("fsrs_helper") == "loaded":
     except Exception:
         traceback.print_exc()
 
+# Study Stats' "Past week" counts from the start of the calendar week, so it can
+# read 0 min after a busy week. New users get a rolling 7 days. Saved settings win.
+if status.get("study_stats") == "loaded":
+    try:
+        from .mods.study_stats.src.consts import Config as StudyStats
+        for cell in (StudyStats.DEFAULT_CELL_DATA, *StudyStats.DEFAULT_CONFIG[StudyStats.CELLS_DATA]):
+            cell[StudyStats.USE_CALENDAR] = False
+    except Exception:
+        traceback.print_exc()
+
 if (mgr.getConfig(BUNDLE) or {}).get("theme", True):
     try:
         importlib.import_module(f"{BUNDLE}.theme")
