@@ -27,6 +27,12 @@ def guess(notes):
     return "Japanese" if is_japanese(notes) else "Chinese" if most(HAN) else "Korean" if most(HANGUL) else None
 
 
+def parents(name):
+    """This deck's name, then each deck above it: A::B::C, A::B, A."""
+    parts = name.split("::")
+    return ["::".join(parts[:i]) for i in range(len(parts), 0, -1)]
+
+
 def has_targets(notes) -> bool:
     """Sentence cards with a bold target word on most notes: a language deck, so the words panel makes sense."""
     notes = list(notes)

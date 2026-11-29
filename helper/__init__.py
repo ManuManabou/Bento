@@ -39,14 +39,50 @@ def _top(col, did):
     return col.decks.id_for_name(col.decks.name(did).split("::")[0])
 
 
+def lang_home(col, did=None):
+    """(deck id, language) of the nearest deck, this one or one above it, with a language picked. (None, None): none picked.
+    "" means picked as not a language deck."""
+    langs = cfg().get("deck_langs", {})
+    for name in decks.parents(col.decks.name(did or col.decks.get_current_id())):
+        d = col.decks.id_for_name(name)
+        if d and str(d) in langs:
+            return d, langs[str(d)]
+    return None, None
+
+
 def deck_lang(col, did=None):
-    """The language picked for this deck's top-level deck on the welcome, or None."""
-    return cfg().get("deck_langs", {}).get(str(_top(col, did or col.decks.get_current_id())))
+    return lang_home(col, did)[1]
+
+
+_guess = {}  # (collection, deck id) -> (time, language guessed from its notes)
+
+
+def lang_of(col, did=None):
+    """The deck's language: picked (here or on a deck above), else guessed from its notes. "" or None: not a language deck."""
+    did = did or col.decks.get_current_id()
+    lang = deck_lang(col, did)
+    if lang is not None:
+        return lang
+    hit = _guess.get((id(col), did))
+    if not hit or time.time() - hit[0] > 1800:  # ponytail: 30 min, like known.py
+        hit = _guess[(id(col), did)] = (time.time(), decks.guess(sample(col, did)))
+    return hit[1]
+
+
+def lang_deck(col, did):
+    """The deck whose cards count as known words: where the language was picked, else the top-level deck."""
+    home = lang_home(col, did)[0]
+    return col.decks.name(home) if home else col.decks.name(did).split("::")[0]
 
 
 def set_lang(did, lang):
-    col = mw.col
-    save(welcomed=True, deck_langs=dict(cfg().get("deck_langs", {}), **{str(_top(col, did)): lang}))
+    """Pick a deck's language. The same as the deck above it: drop the pick, so it follows that deck again."""
+    langs = dict(cfg().get("deck_langs", {}))
+    langs.pop(str(did), None)
+    up = mw.col.decks.name(did).rpartition("::")[0]
+    if not up or lang_home(mw.col, mw.col.decks.id_for_name(up))[1] != lang:
+        langs[str(did)] = lang
+    save(welcomed=True, deck_langs=langs)
 
 
 def route(col, did, kind, conf):
@@ -89,9 +125,8 @@ def sample(col, did=None):
 
 
 def japanese(col, did=None):
-    """Is this deck (default: the one open) Japanese? The language picked on the welcome wins over a guess."""
-    lang = deck_lang(col, did)
-    return lang == "Japanese" if lang else decks.is_japanese(sample(col, did))
+    """Is this deck (default: the one open) Japanese? The language picked wins over a guess."""
+    return lang_of(col, did) == "Japanese"
 
 
 def sentence_notes(col, deck, search):
@@ -114,7 +149,7 @@ def lang_fresh(col, top):
 
 
 def lang_words(col, top):
-    """(target words, known units) for a top-level deck. Words marked "I know this" count right away."""
+    """(target words, known units) for a language's deck (see lang_deck). Words marked "I know this" count right away."""
     if not lang_fresh(col, top):
         _lang[(id(col), top)] = (time.time(), *known.lang_known((f, b) for _, f, b in sentence_notes(col, top, "prop:ivl>=21")))
     _, targets, units = _lang[(id(col), top)]
@@ -152,7 +187,7 @@ def inject(text, card, kind):
         ks += _js("ahSubs", {k: c[k + "_name"] if c[k + "_sub"] else None for k in ("particle", "grammar")})
         # known words and grammar only from a finished scan: until then no underlines rather than wrong ones
         if not ja:
-            top = mw.col.decks.name(card.odid or card.did).split("::")[0]
+            top = lang_deck(mw.col, card.odid or card.did)
             if lang_fresh(mw.col, top):
                 ks += _js("ahKnown", sorted(lang_words(mw.col, top)[1]))
             else:
@@ -177,7 +212,7 @@ def lookup(surface, tail="", bases=()):
     note = card.note()
     # Japanese: JMdict, offline. Chinese and anything else: Wiktionary. Han alone goes by the card's deck (see wiktionary.pick).
     did = card.odid or card.did
-    kind, lang = wiktionary.pick(surface, japanese(mw.col, did)), deck_lang(mw.col, did) or ""
+    kind, lang = wiktionary.pick(surface, japanese(mw.col, did)), lang_of(mw.col, did) or ""
     tag = freq.tag if kind == "ja" else (lambda w: {})  # the frequency list is Japanese
 
     def done(fut):
@@ -253,6 +288,13 @@ def on_message(handled, message, context):
     if message == "ah:nextbest" and isinstance(context, Overview):  # Study these
         next_best()
         return (True, None)
+    if message.startswith("ah:lang:") and isinstance(context, DeckBrowser):  # the language picker on a deck row
+        d = json.loads(message[len("ah:lang:"):])
+        did = int(d.get("did") or 0)
+        if mw.col.decks.have(did):
+            set_lang(did, str(d.get("lang", "")).strip()[:60])
+        mw.deckBrowser.refresh()
+        return (True, None)
     if message.startswith("ah:setup:") and isinstance(context, DeckBrowser):  # the welcome
         setup(json.loads(message[len("ah:setup:"):]))
         return (True, None)
@@ -285,7 +327,7 @@ def bento_look(text, card, kind):
     if not kind.startswith(("review", "preview")) or 'class="e4' in text or card.ord:
         return text
     try:
-        if card.note_type()["type"] == 1 or not deck_lang(mw.col, card.odid or card.did):
+        if card.note_type()["type"] == 1 or not lang_of(mw.col, card.odid or card.did):
             return text
         back = kind.endswith("Answer")
         html = notes.draw(card.note(), back, "".join(PLAY.findall(text)))
@@ -336,7 +378,7 @@ def stats(col):  # read-only, runs in a QueryOp
 
 def stats_other(col):  # read-only, runs in a QueryOp. The same panel for any other language, minus the Japanese lists.
     cur = col.decks.current()
-    top = cur["name"].split("::")[0]
+    top = lang_deck(col, cur["id"])
     targets, units = lang_words(col, top)
     week = set()
     for _, f, b in sentence_notes(col, top, "introduced:7"):
@@ -380,9 +422,12 @@ def gram_deck_id(col):
 
 
 def on_overview(overview, content):
-    ja = japanese(mw.col)
+    col = mw.col
+    lang = lang_of(col)
+    ja = lang == "Japanese"
     content.table += prefs_html(decks.gear_keys(ja))
-    if not ja and not deck_lang(mw.col) and not decks.has_targets(sample(mw.col)):  # a word count means nothing in a medicine deck
+    targets = lang or decks.has_targets(sample(col))
+    if lang == "" or not targets:  # a word count means nothing in a medicine deck
         return
     content.table += '<div id="ah-stats"></div>'
     name = ja and decks.target(mw.col.decks.current()["name"], "grammar", cfg())
@@ -413,8 +458,24 @@ def _counts(col):
     return out
 
 
+def lang_rows(col):
+    """{deck id: {lang, state, quiet}} for the language picker on each deck-list row. Decks with no bold words and nothing picked get none."""
+    out = {}
+    # ponytail: samples every unpicked deck on each deck-list draw; cache like _guess if big collections feel it
+    for d in col.decks.all_names_and_ids(skip_empty_default=True, include_filtered=False):
+        home, picked = lang_home(col, d.id)
+        if picked is not None:  # picked here, or follows the deck above (quiet)
+            out[d.id] = {"lang": picked, "state": "picked" if picked else "none", "quiet": home != d.id or not picked}
+        else:
+            lang = lang_of(col, d.id)
+            if lang or decks.has_targets(sample(col, d.id)):
+                out[d.id] = {"lang": lang or "", "state": "guess" if lang else "ask", "quiet": "::" in d.name}
+    return out
+
+
 def on_browser(browser, content):
-    html = prefs_html(decks.GENERAL)
+    html = prefs_html(decks.GENERAL) + _js("ahLangs", lang_rows(mw.col))
+    html += f'<link rel="stylesheet" href="{WEB}lang.css"><script src="{WEB}langs.js"></script><script src="{WEB}lang.js"></script>'
     if _made or not cfg().get("welcomed"):
         tops = [[d.id, d.name, deck_lang(mw.col, d.id) or decks.guess(sample(mw.col, d.id))] for d in mw.col.decks.all_names_and_ids(skip_empty_default=True, include_filtered=False)
                 if "::" not in d.name]

@@ -2,12 +2,7 @@
 (() => {
   const S = window.ahSetup || {};
   const send = (d) => pycmd('ah:setup:' + JSON.stringify(d));
-  // kind: ja = everything, zh = Chinese-only look-up, sp = words with spaces between them, other = typed in
-  const LANGS = [['Japanese', '日本語', 'ja'], ['Chinese', '中文', 'zh'], ['Korean', '한국어', 'sp'], ['Spanish', 'Español', 'sp'],
-    ['French', 'Français', 'sp'], ['German', 'Deutsch', 'sp'], ['Italian', 'Italiano', 'sp'], ['Portuguese', 'Português', 'sp'],
-    ['Russian', 'Русский', 'sp'], ['Dutch', 'Nederlands', 'sp'], ['Swedish', 'Svenska', 'sp'], ['Vietnamese', 'Tiếng Việt', 'sp'],
-    ['Indonesian', 'Bahasa Indonesia', 'sp'], ['Turkish', 'Türkçe', 'sp'], ['Polish', 'Polski', 'sp'], ['Something else', '', 'other'],
-  ].map(([en, nat, kind]) => ({ en, nat, kind }));
+  const LANGS = window.AH_LANGS;  // langs.js
   const NOTE = { ja: 'Everything', zh: 'Look-up and word counts', sp: 'Look-up and word counts', other: 'Look-up from Wiktionary' };
   const gets = (k) => [
     ['Hover a word', k === 'ja' ? 'Meaning and reading from JMdict' : k === 'zh' ? 'Meaning from Wiktionary, Chinese entries only' : 'Meaning from Wiktionary'],
