@@ -255,7 +255,7 @@ window.sumiRidge = (root, data, mini) => {
         named = true;
       }
       if (i > t) return el(svg, "circle", { cx, cy, r: size(x.r / topDue) * .8, class: "duering" });
-      if (!x.r) return el(svg, "circle", { cx, cy, r: Math.max(1.6, cell * .1), class: "miss" });
+      if (!x.r) return el(svg, "circle", { cx, cy, r: Math.max(1.6, cell * .1), class: "miss" + (i === t ? " today" : "") });
       const v = x.r / top, age = 1 - i / t;  // fading ink: older days are paler
       el(svg, "circle", { cx, cy, r: size(v), class: "dot" + (i === t ? " today" : ""),
         "fill-opacity": ((.28 + .72 * Math.sqrt(v)) * (1 - .82 * age ** 1.2)).toFixed(2) });
@@ -304,7 +304,7 @@ window.sumiRidge = (root, data, mini) => {
     for (let j = ms[last].d.getMonth() + 1; j < 12; j++)  // the rest of this year, still to come
       el(svg, "circle", { cx: x0 + pw * (j + .5), cy: gy + rh * (ny - .5), r: 2.5, class: "duering" });
     ms.forEach((c, i) => { const [cx, cy] = at(i);
-      if (!c.r) return el(svg, "circle", { cx, cy, r: 2.5, class: "miss" });
+      if (!c.r) return el(svg, "circle", { cx, cy, r: 2.5, class: "miss" + (i === last ? " today" : "") });
       const v = (c.r / top) ** 1.4;  // bigger, darker drops for busier months
       el(svg, "circle", { cx, cy, r: 1.5 + (R - 1.5) * v, class: "dot" + (i === last ? " today" : ""), "fill-opacity": (.2 + .8 * v).toFixed(2) });
     });

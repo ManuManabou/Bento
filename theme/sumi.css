@@ -132,7 +132,7 @@ html[data-sumi="overview"] #ah-stats details::details-content { height: 0; opaci
   transition: height .28s cubic-bezier(.2, .8, .2, 1), opacity .22s ease, content-visibility .28s allow-discrete; }
 html[data-sumi="overview"] #ah-stats details[open]::details-content { height: auto; opacity: 1; }
 @media (prefers-reduced-motion: reduce) { html[data-sumi="overview"] #ah-stats details::details-content { transition: none; } }
-html[data-sumi="overview"] #ah-stats summary { list-style: none; display: inline-flex; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 6px; color: var(--soft); opacity: 1;
+html[data-sumi="overview"] #ah-stats summary { list-style: none; display: inline-flex; align-items: center; box-sizing: border-box; height: 28px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 6px; color: var(--soft); opacity: 1;
   font: 500 11px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
 html[data-sumi="overview"] #ah-stats summary::-webkit-details-marker { display: none; }
 html[data-sumi="overview"] #ah-stats summary:hover { color: var(--ink); border-color: var(--soft); }
@@ -188,7 +188,7 @@ html[data-sumi="congrats"] .congrats a:hover { color: var(--acc); }
 #sumi-done .lede { order: -1; margin: 0 0 20px; font-size: 16px; line-height: 1.6; color: var(--soft); }
 #sumi-done .lede b { color: var(--ink); font-weight: 500; }
 #sumi-done .acts { display: flex; gap: 10px; margin: 4px 0 0; }
-#sumi-done .acts button { background: none; border: 1px solid var(--rule); border-radius: 6px; color: var(--soft); padding: 9px 14px; cursor: pointer;
+#sumi-done .acts button { background: none; border: 1px solid var(--rule); border-radius: 6px; color: var(--soft); box-sizing: border-box; height: 28px; padding: 0 12px; cursor: pointer;
   font: 500 11px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; transition: color .15s, border-color .15s; }
 #sumi-done .acts button:hover { color: var(--ink); border-color: var(--soft); }
 #sumi-done .acts button:focus-visible { outline: none; border-color: var(--acc); color: var(--ink); }
@@ -256,7 +256,7 @@ html[data-sumi] .ah-word { font-weight: 400; font-size: 24px; }
 html[data-sumi] .ah-read { font-size: 15px; }
 html[data-sumi] .ah-mean { margin: 4px 0 12px; font-size: 15px; color: var(--ink); }
 html[data-sumi] .ah-freq { border: 0; padding: 0; font-size: 12px; letter-spacing: .02em; text-transform: none; color: var(--soft); }
-html[data-sumi] .ah-pop :is(.ah-add, .ah-new, .ah-know) { margin: 0 8px 0 0; padding: 8px 12px; border-color: var(--rule); color: var(--soft); transition: color .15s, border-color .15s, background-color .15s; }
+html[data-sumi] .ah-pop :is(.ah-add, .ah-new, .ah-know) { margin: 0 8px 0 0; padding: 9px 14px; border-color: var(--rule); color: var(--soft); transition: color .15s, border-color .15s, background-color .15s; }
 html[data-sumi] .ah-pop :is(.ah-add, .ah-new, .ah-know):hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); border-color: var(--soft); }
 
 /* ---------- outlined buttons with line icons ---------- */
@@ -285,7 +285,7 @@ html[data-sumi="reviewbar"] #defease .nobold { color: color-mix(in srgb, var(--p
 html[data-sumi] body:has(#outer) { background: var(--page); border-top: 1px solid var(--hair); }
 html[data-sumi="decksbar"] #outer button, html[data-sumi="overviewbar"] #outer button, html[data-sumi="reviewbar"] .stat button {
   background: none; border: 1px solid var(--rule); border-radius: 6px; box-shadow: none; color: var(--soft); margin: 0 4px;
-  font: 500 10px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; padding: 7px 12px; text-decoration: none; cursor: pointer;
+  font: 500 11px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; box-sizing: border-box; height: 28px; padding: 0 12px; text-decoration: none; cursor: pointer;
   transition: color .15s, border-color .15s, transform .15s; }
 html[data-sumi="decksbar"] #outer button:hover, html[data-sumi="overviewbar"] #outer button:hover, html[data-sumi="reviewbar"] .stat button:hover { color: var(--ink); border-color: var(--soft); }
 html[data-sumi="decksbar"] #outer button:active, html[data-sumi="overviewbar"] #outer button:active, html[data-sumi="reviewbar"] .stat button:active { transform: scale(.96); }
@@ -328,10 +328,10 @@ html[data-played] body, html[data-played] *, html[data-played] *::before, html[d
 #sumi-ridge .tip .acc i { display: block; height: 100%; background: var(--acc); }
 #sumi-ridge .tip .accl { display: flex; justify-content: space-between; margin-top: 5px; color: var(--soft); }
 @media (prefers-reduced-motion: no-preference) { :is(#sumi-ridge, .sumi-stats) .tip { transition: left .12s ease-out; } }
-/* buttons: rounded rectangle, hairline border, small caps label; the picked one gets the accent border */
+/* buttons, one recipe on every screen: 28px tall, 11px caps, a --rule border (--hair is for dividers); the picked one gets the accent border */
 /* fixed height so buttons with an icon match the plain ones; no margin, Anki's 0 4px pushed edges in */
-:is(#sumi-ridge, .sumi-stats) .btn, #sumi-back { display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; margin: 0; padding: 0 10px; border: 1px solid var(--rule);
-  border-radius: 6px; background: none; color: var(--soft); font: 500 10px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase;
+:is(#sumi-ridge, .sumi-stats) .btn, #sumi-back { display: inline-flex; align-items: center; gap: 6px; height: 28px; box-sizing: border-box; margin: 0; padding: 0 12px; border: 1px solid var(--rule);
+  border-radius: 6px; background: none; color: var(--soft); font: 500 11px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase;
   text-decoration: none; cursor: pointer; transition: color .15s, border-color .15s, transform .15s; }
 :is(#sumi-ridge, .sumi-stats) .btn svg, #sumi-back svg { width: 13px; height: 13px; flex: none; display: inline; }
 :is(#sumi-ridge, .sumi-stats) .btn:active, #sumi-back:active { transform: scale(.96); }
@@ -340,7 +340,7 @@ html[data-played] body, html[data-played] *, html[data-played] *::before, html[d
 :is(#sumi-ridge, .sumi-stats) .range { display: flex; gap: 8px; }
 :is(#sumi-ridge, .sumi-stats) summary.btn { list-style: none; }
 /* back, top left across from the gear: deck page to the deck list, a card to its deck page */
-#sumi-back { position: fixed; top: 12px; left: 12px; z-index: 60; height: 28px; padding: 0 12px 0 8px; border-color: var(--hair); font-size: 10px; }
+#sumi-back { position: fixed; top: 12px; left: 12px; z-index: 60; padding: 0 12px 0 8px; }
 /* the corners take the window's scale (--cz, CORNER_ZOOM in __init__.py) on every screen, undoing the page zoom */
 html :is(#sumi-back, #ah-gear, #ah-prefs) { zoom: var(--cz, 1); }
 html:is([data-sumi="decks"], [data-sumi="overview"]) :is(#sumi-back, #ah-gear, #ah-prefs) { zoom: calc(var(--cz, 1) / var(--z)); }
@@ -384,9 +384,6 @@ html:is([data-sumi="decks"], [data-sumi="overview"]) :is(#sumi-back, #ah-gear, #
 #sumi-ridge .ctrl { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 /* deck list: one hairline row over the chart. Views on the left; range, All stats and the sections menu on the right */
 html[data-sumi="decks"] #sumi-ridge > .ctrl { margin-top: 50px; padding-bottom: 14px; border-bottom: 1px solid var(--hair); }
-html[data-sumi="decks"] #sumi-ridge > .ctrl .btn { height: 28px; padding: 0 12px; border-color: var(--hair); font-size: 12px; }
-html[data-sumi="decks"] #sumi-ridge > .ctrl .btn:hover { border-color: var(--soft); }
-html[data-sumi="decks"] #sumi-ridge > .ctrl .btn[aria-pressed="true"] { border-color: var(--acc); }
 html[data-sumi="decks"] #sumi-ridge > .ctrl .btn.ico { width: 28px; padding: 0; justify-content: center; border-radius: 50%; }
 html[data-sumi="decks"] #sumi-ridge > .ctrl .btn.ico svg { width: 14px; height: 14px; }
 html[data-sumi="decks"] #sumi-ridge > .ctrl > [data-stats] { margin-left: 6px; }
@@ -450,6 +447,8 @@ html.sumi-nostats #ah-stats details { margin-top: 0; }
 #sumi-ridge .keep { fill: none; stroke: var(--ink); stroke-opacity: .7; stroke-width: 1.3; stroke-dasharray: 1 4; stroke-linecap: round; }
 #sumi-ridge .miss { fill: var(--page); stroke: var(--soft); stroke-width: 1.2; }
 #sumi-ridge .dot.today { fill: var(--acc); fill-opacity: 1; }
+/* today before any reviews: the empty ring in the accent, so today is still marked */
+#sumi-ridge .miss.today { stroke: var(--acc); stroke-width: 1.6; }
 #sumi-ridge .duering { fill: none; stroke: var(--soft); stroke-width: 1; stroke-dasharray: 1 2.2; }
 #sumi-ridge .hring { fill: none; stroke: var(--ink); stroke-width: 1.2; }
 #sumi-ridge .now { fill: var(--acc); }
