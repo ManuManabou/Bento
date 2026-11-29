@@ -14,9 +14,11 @@
   padding: 6px 16px; border-radius: 8px; border: 1px solid var(--ah-edge);
   background: var(--ah-bg); color: var(--ink); text-align: left; font-size: 16px; line-height: 1.45;
   box-shadow: 0 12px 32px rgba(0, 0, 0, .22);
-  animation: ah-in .24s cubic-bezier(.22, 1, .36, 1) both; /* same rise as Shoji's dialogs */
+  /* the same rise as Shoji's dialogs, and it fades back down on close */
+  transition: opacity .2s ease, transform .24s cubic-bezier(.22, 1, .36, 1), display .24s allow-discrete;
 }
-@keyframes ah-in { from { opacity: 0; transform: translateY(6px); } }
+.ah-pop[hidden] { display: none; opacity: 0; transform: translateY(6px); }
+@starting-style { .ah-pop { opacity: 0; transform: translateY(6px); } }
 .ah-item { padding: 10px 0; }
 .ah-item + .ah-item { border-top: 1px solid var(--line); }
 .ah-head { display: flex; align-items: baseline; gap: 10px; }
@@ -34,7 +36,7 @@
 .ah-pop :is(.ah-add, .ah-new, .ah-know):disabled { cursor: default; opacity: .55; border-color: var(--line); color: var(--soft); }
 /* frequency tag */
 .ah-freq { margin-left: auto; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
-@media (prefers-reduced-motion: reduce) { .ah-pop { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ah-pop { transition: none; } }
 
 /* grammar not met yet: dotted amber line, separate from the word underline */
 .e4 .sent .ah-w.ah-gram { border-bottom: 2px dotted var(--ah-gram); }

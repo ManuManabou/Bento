@@ -5,7 +5,13 @@
 /* furigana: off drops readings; smart hides them over known kanji (hidden, not removed, so the line doesn't jump) */
 html.ah-furi-off ruby rt, html.ah-furi-off ruby rp { display: none; }
 ruby.ah-known rt, ruby.ah-known rp { visibility: hidden; }
-html.ah-jlpt-off #ah-stats .ah-tile.ah-wide { display: none; }  /* the JLPT tile; outranks Sumi's #ah-stats .ah-tile */
+/* the JLPT tile: off folds it away (outranks Sumi's #ah-stats .ah-tile). It fades and folds both ways on a toggle;
+   html.ah-anim is set for a moment by the gear, so a page load just shows it */
+html #ah-stats .ah-tile.ah-wide { interpolate-size: allow-keywords; transition: opacity .22s ease, height .28s cubic-bezier(.2, .8, .2, 1),
+  padding .28s cubic-bezier(.2, .8, .2, 1), border-top-width .28s, display .28s allow-discrete; }
+html.ah-jlpt-off #ah-stats .ah-tile.ah-wide { display: none; opacity: 0; height: 0; padding-block: 0; border-top-width: 0; overflow: clip; }
+@starting-style { html.ah-anim #ah-stats .ah-tile.ah-wide { opacity: 0; height: 0; padding-block: 0; border-top-width: 0; overflow: clip; } }
+@media (prefers-reduced-motion: reduce) { html #ah-stats .ah-tile.ah-wide { transition: none; } }
 
 /* the gear: round, icon-only, like the light/dark switch in the toolbar */
 #ah-gear { position: fixed; top: 12px; right: 12px; z-index: 60; box-sizing: border-box; width: 28px; height: 28px; padding: 0;
@@ -14,13 +20,19 @@ html.ah-jlpt-off #ah-stats .ah-tile.ah-wide { display: none; }  /* the JLPT tile
 #ah-gear:hover, #ah-gear[aria-expanded="true"] { color: var(--ahp-acc); border-color: var(--ahp-acc); }
 #ah-gear:focus-visible { outline: 1px solid var(--ahp-acc); outline-offset: 3px; }
 
-#ah-prefs { position: fixed; top: 48px; right: 12px; z-index: 60; width: 300px; max-height: calc(100vh - 64px); overflow-y: auto;
+/* inside Bento the page is zoomed by --z, so the panel's height limit is divided by it to stay on screen */
+#ah-prefs { position: fixed; top: 48px; right: 12px; z-index: 60; width: 300px; max-height: calc((100vh - 64px) / var(--z, 1)); overflow-y: auto;
   box-sizing: border-box; padding: 4px 16px 8px;
   border-radius: 8px; border: 1px solid var(--ahp-line); background: var(--ah-bg, var(--page, var(--canvas-elevated)));
   color: var(--ahp-ink); text-align: left; font: 14px/1.45 var(--ui, inherit); box-shadow: 0 12px 32px rgba(0, 0, 0, .22);
-  animation: ah-pin .24s cubic-bezier(.22, 1, .36, 1) both; }
-#ah-prefs[hidden] { display: none; }
-@keyframes ah-pin { from { opacity: 0; transform: translateY(-4px); } }
+  transition: opacity .2s ease, transform .24s cubic-bezier(.22, 1, .36, 1), display .24s allow-discrete; }
+/* it fades and drops in, and fades back out on close */
+#ah-prefs[hidden] { display: none; opacity: 0; transform: translateY(-4px); }
+@starting-style { #ah-prefs { opacity: 0; transform: translateY(-4px); } }
+/* with Bento's Look and Add-ons there are four groups: two columns, so it all fits without a scroll */
+#ah-prefs.ah-two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; width: 600px; }
+#ah-prefs.ah-two[hidden] { display: none; }
+@media (max-width: 900px) { #ah-prefs.ah-two { grid-template-columns: 1fr; width: 300px; } }
 .ah-pref { padding: 10px 0; }
 .ah-pref + .ah-pref { border-top: 1px solid var(--ahp-line); }
 /* the four groups: a small uppercase name over each */
@@ -45,4 +57,4 @@ html.ah-jlpt-off #ah-stats .ah-tile.ah-wide { display: none; }  /* the JLPT tile
 #ah-prefs .ah-seg button:hover, #ah-prefs .ah-flip > button:hover { color: var(--ahp-ink); }
 #ah-prefs button[aria-pressed="true"] { border-color: var(--ahp-acc); color: var(--ahp-acc); }
 #ah-prefs button:focus-visible { outline: 1px solid var(--ahp-acc); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { #ah-prefs { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #ah-prefs { transition: none; } }

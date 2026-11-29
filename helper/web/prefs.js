@@ -69,13 +69,13 @@ var AH_LOOK = [
     };
     return b;
   }
-  function group(name, rows, foot) {
+  function group(name, rows, foot, into) {
     if (!rows.length) return;
     var g = el('section', 'ah-group');
     g.appendChild(el('h3', 'ah-group-name', name));
     rows.forEach(function (r) { g.appendChild(r); });
     if (foot) g.appendChild(el('p', 'ah-pref-hint ah-foot', foot));
-    panel.appendChild(g);
+    (into || panel).appendChild(g);
   }
   // a choice of two or three: label, buttons, a line on the picked one
   function choice(p, val, pick) {
@@ -103,21 +103,28 @@ var AH_LOOK = [
   function ahSet(k, v) {
     window.ahCfg = Object.assign({}, window.ahCfg, {[k]: v});
     pycmd('ah:cfg:' + JSON.stringify({[k]: v}));
+    var h = document.documentElement;  // ah-anim: the JLPT tile folds in or out (prefs.css)
+    h.classList.add('ah-anim');
+    clearTimeout(ahSet.t);
+    ahSet.t = setTimeout(function () { h.classList.remove('ah-anim'); }, 400);
     ahApply();
   }
 
   function draw() {
     var cfg = window.ahCfg || {}, bg = window.bentoGear, secs = window.sumiSecs, shown = ['Shown', 'Hidden'];
     panel.innerHTML = '';
+    // inside Bento: page and Reading on the left, Look and Add-ons on the right
+    panel.classList.toggle('ah-two', !!bg);
+    var left = bg ? panel.appendChild(el('div', 'ah-col')) : panel, right = bg ? panel.appendChild(el('div', 'ah-col')) : panel;
     var page = secs ? secs.rows().map(function (r) {
       return toggle(r[1], r[2], r[3], shown, function (v) { secs.set(r[0], v); });
     }) : [];
     if ('jlpt' in cfg) page.push(toggle('JLPT readiness', 'How many words of each JLPT level you know.', cfg.jlpt === 'on', shown,
       function (v) { ahSet('jlpt', v ? 'on' : 'off'); }));
-    group('On this page', page);
+    group('On this page', page, '', left);
     group('Reading', AH_PREFS.filter(function (p) { return p.k in cfg; }).map(function (p) {
       return choice(p, cfg[p.k], function (v) { ahSet(p.k, v); });
-    }));
+    }), '', left);
     if (!bg) return;  // Bento Helper on its own, outside Bento
     group('Look', AH_LOOK.map(function (p) {
       return choice(p, bg.look[p.k], function (v) {
@@ -125,14 +132,14 @@ var AH_LOOK = [
         if (p.k === 'motion') document.documentElement.toggleAttribute('data-still', v === 'reduced');
         pycmd('bento:set:' + JSON.stringify({[p.k]: v}));
       });
-    }));
+    }), '', right);
     group('Add-ons', bg.mods.map(function (m) {
       return toggle(m[1], '', m[2], ['On', 'Off'], function (v) {
         m[2] = v;
         restart = true;
         pycmd('bento:set:' + JSON.stringify({mods: {[m[0]]: v}}));
       });
-    }), restart ? 'Restart Anki to apply.' : 'A change here needs a restart of Anki.');
+    }), restart ? 'Restart Anki to apply.' : 'A change here needs a restart of Anki.', right);
   }
 
   function open(on) {
