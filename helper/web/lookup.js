@@ -225,7 +225,7 @@ function ahDeinflect(word) {
       return item;
     });
   }
-  // Kana straight after a tapped word (見|ました), so Jisho can find 見る
+  // Kana straight after a tapped word (見|ました), so the dictionary can find 見る
   function tailAfter(w) {
     var r = document.createRange();
     r.setStartAfter(w);

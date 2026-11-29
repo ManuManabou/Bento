@@ -6,7 +6,7 @@ JA = re.compile("[\u3040-\u30ff\u3400-\u9fff]")
 
 
 def pick(text: str) -> str:
-    """'ja' if the text has kana or CJK ideographs (Jisho), else 'other' (Wiktionary)."""
+    """'ja' if the text has kana or CJK ideographs (JMdict), else 'other' (Wiktionary)."""
     return "ja" if JA.search(text) else "other"
 
 

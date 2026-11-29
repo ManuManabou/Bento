@@ -1,4 +1,4 @@
-"""Offline Japanese lookup in addon/data/jmdict.db (built by tools/build_jmdict.py). Same results shape as jisho.py."""
+"""Offline Japanese lookup in addon/data/jmdict.db (built by tools/build_jmdict.py). Results: [{word, reading, meaning, particle?}]."""
 import os, pathlib, sqlite3
 
 PATH = os.path.join(os.path.dirname(__file__), "data", "jmdict.db")
