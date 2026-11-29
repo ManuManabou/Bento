@@ -375,6 +375,8 @@ window.sumiRidge = (root, data, mini) => {
     SECTIONS.forEach(([k]) => { root.classList.toggle("no-" + k, !secs[k]);
       const b = q(`[data-sec="${k}"]`); b.textContent = secs[k] ? "Shown" : "Hidden"; b.setAttribute("aria-pressed", secs[k]); });
   }
+  // .anim lets a toggled section fold in (sumi.css). Only for the fold: left on, a chart shown by the view switch would fold in too
+  let foldT; const folding = () => { root.classList.add("anim"); clearTimeout(foldT); foldT = setTimeout(() => root.classList.remove("anim"), 400); };
   const setMenu = open => { menu.hidden = !open; q("[data-menu]").setAttribute("aria-expanded", open); };
   wrap.close = () => setMenu(false);  // a press outside closes it, like a pinned chart card
   boxes.add(wrap);
@@ -483,9 +485,9 @@ window.sumiRidge = (root, data, mini) => {
     if (d.r && +d.r !== range) { range = +d.r; store.set("range", range); draw(); return; }
     if (d.v) return setView(d.v);
     if (d.menu !== undefined) return setMenu(menu.hidden);
-    if (d.sec) { secs[d.sec] = !secs[d.sec]; root.classList.add("anim"); store.set("sections", secs); sync(); if (d.sec === "chart") showView(); return; }
+    if (d.sec) { secs[d.sec] = !secs[d.sec]; folding(); store.set("sections", secs); sync(); if (d.sec === "chart") showView(); return; }
     if (d.all !== undefined) return redraw(false);
-    if (t.closest(".dial")) { if (!secs.chart) { secs.chart = true; root.classList.add("anim"); store.set("sections", secs); sync(); } setView("mom"); showView(); return; }
+    if (t.closest(".dial")) { if (!secs.chart) { secs.chart = true; folding(); store.set("sections", secs); sync(); } setView("mom"); showView(); return; }
     if (t.closest("[data-stats]")) return openStats();  // before days: the Average cell's whole box, chart too, opens All stats
     const day = t.closest("[data-day]");  // a day in a small chart: show it on the heatmap
     if (day) { setView("heat"); q(".chart.heat").show(heatAt(+day.dataset.day), true); return; }
