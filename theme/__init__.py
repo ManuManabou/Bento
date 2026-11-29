@@ -40,6 +40,10 @@ ZOOM = ("<script>(function(){var h=document.documentElement,s=sessionStorage;fun
         "var v=Math.floor(1e3*Math.max(.8,Math.min(1.5,innerWidth/1700,(innerHeight-2)/n)))/1e3,o=parseFloat(h.style.getPropertyValue('--z'))||+s.sumiZ||9;"
         "if(v<o||e&&e.type=='resize'){h.style.setProperty('--z',v.toFixed(3));s.sumiZ=v}else if(!h.style.getPropertyValue('--z'))h.style.setProperty('--z',o.toFixed(3))}"
         "z();addEventListener('resize',z);addEventListener('DOMContentLoaded',function(){z();new ResizeObserver(function(){z()}).observe(document.body)})})()</script>")
+# The Back button and gear scale with the window's width only (--cz), the same on every screen: the page zoom also
+# follows the height, which differs a little per screen (each bottom bar is its own height), so they would jump
+CORNER_ZOOM = ("<script>(function(){var h=document.documentElement;function z(){"
+               "h.style.setProperty('--cz',Math.max(.8,Math.min(1.35,innerWidth/1900)).toFixed(3))}z();addEventListener('resize',z)})()</script>")
 # Anki's first page is drawn before the window has its final size, so it jumps a few times. On the first page of a
 # session the deck list stays blank until resizing has been quiet for 300ms (1.6s at most), then fades up once
 BOOT = ("h.dataset.boot='';h.dataset.arrive='';var t,d=function(){delete h.dataset.boot;removeEventListener('resize',r)},"
@@ -92,6 +96,8 @@ def on_content(web, ctx):
                  f"document.documentElement.dataset.state='{_key(mw.state)}'</script>")
     if screen in ("decks", "overview"):
         web.head += ZOOM
+    if screen in ("decks", "overview", "review"):
+        web.head += CORNER_ZOOM
     if screen in ("decks", "overview", "review"):
         web.head += _gear()
         # fade in only when arriving from another screen or deck, not when the same page redraws (a deck collapsed)
