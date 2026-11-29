@@ -8,3 +8,10 @@ Test Anki/
 
 QUEUE.md
 HANDOFF.md
+
+# dev only: kept on the PC, never public
+tests/
+docs/
+GATES.md
+ROADMAP.md
+Start Test Anki.bat

@@ -1,7 +1,8 @@
 """Copy the installed add-ons into bundle/mods and build dist/bento.ankiaddon.
 
 Run it again whenever an original add-on updates: AnkiWeb updates don't reach the bundle.
-Usage: python sync.py [addons21 folder]
+Usage: python sync.py [--clean] [addons21 folder]
+--clean builds the public package: each add-on's default settings, and only data we may share.
 """
 import json
 import os
@@ -19,6 +20,8 @@ SKIP = shutil.ignore_patterns("__pycache__", "*.pyc", "meta.json", "user_files")
 NOT_IN_PACKAGE = {"__pycache__", "meta.json", "load_log.txt", "user_files"}
 # never shipped from your own setup: an AnkiConnect key, or the extra sites you let talk to it
 PRIVATE = {"apiKey", "webCorsOriginList"}
+# word-frequency list with no stated licence: fine on your PC, never in a public package
+NOT_PUBLIC = {"freq_ja.txt"}
 
 
 def keep_settings(src, dst):
@@ -40,7 +43,7 @@ def keep_settings(src, dst):
         json.dump(conf, f, indent=2, ensure_ascii=False)
 
 
-def sync(src_root):
+def sync(src_root, clean=False):
     mods = os.path.join(BUNDLE, "mods")
     os.makedirs(mods, exist_ok=True)
     open(os.path.join(mods, "__init__.py"), "w").close()
@@ -51,25 +54,29 @@ def sync(src_root):
             continue
         shutil.rmtree(dst, ignore_errors=True)
         shutil.copytree(src, dst, ignore=SKIP)
-        keep_settings(src, dst)
+        if not clean:
+            keep_settings(src, dst)
         print(f"ok   {name}")
 
 
-def build():
+def build(clean=False):
     os.makedirs(os.path.join(ROOT, "dist"), exist_ok=True)
     out = os.path.join(ROOT, "dist", "bento.ankiaddon")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for here, dirs, files in os.walk(BUNDLE):
             dirs[:] = [d for d in dirs if d not in NOT_IN_PACKAGE]
             for f in files:
-                if f in NOT_IN_PACKAGE or f.endswith(".pyc"):
+                if f in NOT_IN_PACKAGE or f.endswith(".pyc") or (clean and f in NOT_PUBLIC):
                     continue
                 full = os.path.join(here, f)
                 z.write(full, os.path.relpath(full, BUNDLE).replace(os.sep, "/"))
+        z.write(os.path.join(ROOT, "LICENSE"), "LICENSE")
     return out
 
 
 if __name__ == "__main__":
-    src = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.environ["APPDATA"], "Anki2", "addons21")
-    sync(src)
-    print("Built", build())
+    args = [a for a in sys.argv[1:] if a != "--clean"]
+    clean = "--clean" in sys.argv
+    src = args[0] if args else os.path.join(os.environ["APPDATA"], "Anki2", "addons21")
+    sync(src, clean)
+    print("Built", build(clean))
