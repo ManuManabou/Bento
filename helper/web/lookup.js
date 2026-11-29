@@ -260,6 +260,16 @@ function ahDeinflect(word) {
     e.stopPropagation();
     openWord(w);
   });
+  // Hold Shift and point at a word, or press Shift while on one: the same popup, no tap
+  var hovered = null;
+  function hoverOpen(shift) {
+    if (shift && hovered && !(cur && cur.span === hovered)) openWord(hovered);
+  }
+  sent.addEventListener('mousemove', function (e) {
+    hovered = e.target.closest('.ah-w');
+    hoverOpen(e.shiftKey);
+  });
+  sent.addEventListener('mouseleave', function () { hovered = null; });
   // keyboard: stop the key here so the card doesn't also take it as show-answer or a grade
   sent.addEventListener('keydown', function (e) {
     var w = e.target.closest && e.target.closest('.ah-w');
@@ -275,6 +285,7 @@ function ahDeinflect(word) {
   }
   function onKey(e) {
     if (e.key === 'Escape' && !pop.hidden) close();
+    if (e.key === 'Shift') hoverOpen(true);
   }
   if (window.ahOff) window.ahOff();
   document.addEventListener('click', onDoc);
