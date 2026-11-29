@@ -34,7 +34,7 @@ print("ok")
 
 # ruled subdeck rows: where the cards go ("Test ›"), escaped
 h = panel_html(dict(st, cfg={"particle_sub": True, "particle_name": "P", "grammar_sub": False, "grammar_name": "G"}, top="Te<st"))
-assert h.count('class="ah-sub"') == 2 and "Te&lt;st ›" in h and 'aria-label="Grammar subdeck name"' in h
+assert h.count('class="ah-sub"') == 3 and "Te&lt;st ›" in h and 'aria-label="Grammar subdeck name"' in h  # 2 subdecks + smart furigana
 assert "› <input" not in panel_html(dict(st, cfg={"particle_sub": True, "particle_name": "P", "grammar_sub": False, "grammar_name": "G"}))
 
 # JLPT readiness: share of each level's list you know, any written form counts once
