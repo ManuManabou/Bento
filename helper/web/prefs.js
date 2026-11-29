@@ -133,7 +133,8 @@ var AH_LOOK = [
         pycmd('bento:set:' + JSON.stringify({[p.k]: v}));
       });
     }), '', right);
-    group('Add-ons', bg.mods.map(function (m) {
+    // the card screen sends no add-ons (card scripts share that page, so Bento only takes them from the deck pages)
+    if (bg.mods && bg.mods.length) group('Add-ons', bg.mods.map(function (m) {
       return toggle(m[1], '', m[2], ['On', 'Off'], function (v) {
         m[2] = v;
         restart = true;

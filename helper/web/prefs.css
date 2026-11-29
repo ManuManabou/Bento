@@ -48,12 +48,12 @@ html.ah-jlpt-off #ah-stats .ah-tile.ah-wide { display: none; opacity: 0; height:
 .ah-pref-label { font-size: 12px; color: var(--ahp-soft); margin-bottom: 8px; }
 .ah-pref-hint { font-size: 12px; color: var(--ahp-soft); margin-top: 8px; }
 
-/* segment toggle: Shoji-style buttons, the picked one gets the accent border */
+/* segment toggle: Bento's one button recipe (28px, 11px caps, --rule border), the picked one gets the accent border */
 .ah-seg { display: flex; gap: 6px; }
-#ah-prefs .ah-seg button, #ah-prefs .ah-flip > button { flex: 1; font: inherit; font-size: 10px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase;
-  line-height: 1; padding: 8px 10px; margin: 0; border-radius: 6px; border: 1px solid var(--ahp-line); background: transparent;
+#ah-prefs .ah-seg button, #ah-prefs .ah-flip > button { flex: 1; font: inherit; font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase;
+  line-height: 1; box-sizing: border-box; height: 28px; padding: 0 12px; margin: 0; border-radius: 6px; border: 1px solid var(--rule, var(--ahp-line)); background: transparent;
   color: var(--ahp-soft); box-shadow: none; cursor: pointer; }
-#ah-prefs .ah-flip > button { flex: none; width: 76px; }
+#ah-prefs .ah-flip > button { flex: none; width: 84px; }
 #ah-prefs .ah-seg button:hover, #ah-prefs .ah-flip > button:hover { color: var(--ahp-ink); }
 #ah-prefs button[aria-pressed="true"] { border-color: var(--ahp-acc); color: var(--ahp-acc); }
 #ah-prefs button:focus-visible { outline: 1px solid var(--ahp-acc); outline-offset: 2px; }
