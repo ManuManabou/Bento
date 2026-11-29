@@ -1,6 +1,8 @@
 # Bento
 
-All of Dan's Anki add-ons in one add-on. Each one still loads on its own, so if one breaks, the others keep going.
+A handful of Anki add-ons rolled into one, with a calm theme on top. Each one still loads on its own, so if one breaks, the others keep going.
+
+Bento is built from the add-ons you already have installed. Get the ones in the table from AnkiWeb first. Bento Helper comes from its own repo: https://github.com/ManuManabou/bento-helper.
 
 | In the bundle | Original folder |
 |---|---|
@@ -51,9 +53,13 @@ Anki finds an add-on's folder from the first part of its module name. Inside the
 python -m unittest discover -s tests
 ```
 
-## Licences
+## Licence
 
-Each add-on keeps its own licence file. This bundle is for personal use only: don't publish it.
+Bento's own code is under the GNU Affero General Public License v3.0 (AGPL-3.0), the same as Anki. See `LICENSE`.
+
+The bundled add-ons aren't in this repo. Each one keeps its own licence, and `sync.py` copies it in with the add-on.
+
+The Murecho font is under the SIL Open Font License (`bundle/theme/fonts/OFL-Murecho.txt`).
 
 Bento Helper's offline dictionary (`mods/bento_helper/data/jmdict.db`) is built from JMdict, the property of the Electronic Dictionary Research and Development Group (EDRDG), used under CC BY-SA 4.0 in conformance with the Group's licence (https://www.edrdg.org/edrdg/licence.html). The shortened copy is shared under the same licence. Full credit: `mods/bento_helper/data/JMDICT_CREDIT.txt`.
 
