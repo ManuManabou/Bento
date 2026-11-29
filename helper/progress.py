@@ -98,10 +98,7 @@ def subs_html(cfg, top=None) -> str:
         f'<span>{title}</span><span class="ah-path">{where}<input type="text" data-k="{k}_name" value="{e(cfg[k + "_name"])}"'
         f' aria-label="{title} subdeck name" onchange="{SEND}"></span></label>'
         for k, title in (("particle", "Particles"), ("grammar", "Grammar")))
-    furi = (f'<label class="ah-sub"><input type="checkbox" data-k="smart_furigana" onchange="{SEND}"'
-            f'{" checked" if cfg.get("smart_furigana", True) else ""}><span>Smart furigana: hide readings over kanji you know</span></label>')
-    return (f'<details><summary>Subdecks</summary><div class="ah-subs"><div>New cards go to their own subdeck</div>{rows}</div></details>'
-            f'<div class="ah-subs">{furi}</div>')
+    return f'<details><summary>Subdecks</summary><div class="ah-subs"><div>New cards go to their own subdeck</div>{rows}</div></details>'
 
 
 def gram_where(deck) -> str:

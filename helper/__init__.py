@@ -55,12 +55,23 @@ def _js(name, value):
     return f"<script>window.{name} = " + json.dumps(value, ensure_ascii=False).replace("</", "<\\/") + ";</script>"
 
 
+def prefs_html():
+    """Settings for the gear, plus known kanji for smart furigana (only from a finished scan: until then every reading stays)."""
+    ks = _js("ahCfg", {k: cfg()[k] for k in decks.CHOICES})
+    try:
+        if kanji.fresh(mw.col):
+            ks += _js("ahKanji", "".join(sorted(kanji.known_kanji(mw.col))))
+    except Exception:
+        pass
+    return ks + f'<link rel="stylesheet" href="{WEB}prefs.css"><script src="{WEB}prefs.js"></script>'
+
+
 def inject(text, card, kind):
     if kind == "reviewQuestion":  # Anki keeps the page between sides, so drop the answer-side popup and listeners
-        return text + "<script>document.querySelectorAll('.ah-pop').forEach(e => e.remove()); window.ahOff && ahOff()</script>"
+        return text + prefs_html() + "<script>document.querySelectorAll('.ah-pop').forEach(e => e.remove()); window.ahOff && ahOff()</script>"
     if kind != "reviewAnswer":
         return text
-    ks = ""
+    ks = prefs_html()
     try:
         c = cfg()
         ks += _js("ahSubs", {k: c[k + "_name"] if c[k + "_sub"] else None for k in ("particle", "grammar")})
@@ -70,9 +81,6 @@ def inject(text, card, kind):
             ks += _js("ahKnown", sorted(known.known_words(mw.col)))
             ks += _js("ahGrammar", [{k: p[k] for k in ("label", "level", "meaning", "rx")}
                                     for p in grammar.load() if p["label"] not in have])
-        # smart furigana: off, or until the scan is done, every reading stays ("" also clears a value left from the last card)
-        on = c.get("smart_furigana", True) and kanji.fresh(mw.col)
-        ks += _js("ahKanji", "".join(sorted(kanji.known_kanji(mw.col))) if on else "")
         warm()  # no-op once both scans are fresh
     except Exception:
         pass
@@ -153,7 +161,7 @@ def make_new(d, kind=None):
 
 
 def on_message(handled, message, context):
-    if message.startswith("ah:cfg:") and isinstance(context, Overview):  # deck-screen settings
+    if message.startswith("ah:cfg:") and isinstance(context, (Overview, Reviewer)):  # deck-screen settings and the gear
         set_cfg(json.loads(message[len("ah:cfg:"):]))
         return (True, None)
     if message == "ah:open:grammar" and isinstance(context, Overview):  # the "in Grammar subdeck" link
@@ -216,7 +224,7 @@ def gram_deck_id(col):
 
 
 def on_overview(overview, content):
-    content.table += '<div id="ah-stats"></div>'
+    content.table += '<div id="ah-stats"></div>' + prefs_html()
     name = decks.target(mw.col.decks.current()["name"], "grammar", cfg())
     where = name and (name.split("::", 1)[1], bool(gram_deck_id(mw.col)))
     top = mw.col.decks.current()["name"].split("::")[0]

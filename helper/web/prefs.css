@@ -1,0 +1,35 @@
+/* Bento Helper settings. Card pages have --accent/--line, the Sumi deck page has --acc/--hair, Anki has --fg/--border. */
+#ah-gear, #ah-prefs { --ahp-acc: var(--accent, var(--acc, var(--fg))); --ahp-line: var(--line, var(--hair, var(--border)));
+        --ahp-ink: var(--ink, var(--fg)); --ahp-soft: var(--muted, var(--soft, var(--fg-subtle))); }
+
+/* furigana: off drops readings; smart hides them over known kanji (hidden, not removed, so the line doesn't jump) */
+html.ah-furi-off ruby rt, html.ah-furi-off ruby rp { display: none; }
+ruby.ah-known rt, ruby.ah-known rp { visibility: hidden; }
+
+/* the gear: round, icon-only, like the light/dark switch in the toolbar */
+#ah-gear { position: fixed; top: 12px; right: 12px; z-index: 60; box-sizing: border-box; width: 28px; height: 28px; padding: 0;
+  display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--ahp-line); background: none;
+  color: var(--ahp-soft); cursor: pointer; box-shadow: none; transition: color .15s, border-color .15s; }
+#ah-gear:hover, #ah-gear[aria-expanded="true"] { color: var(--ahp-acc); border-color: var(--ahp-acc); }
+#ah-gear:focus-visible { outline: 1px solid var(--ahp-acc); outline-offset: 3px; }
+
+#ah-prefs { position: fixed; top: 48px; right: 12px; z-index: 60; width: 260px; box-sizing: border-box; padding: 4px 16px;
+  border-radius: 8px; border: 1px solid var(--ahp-line); background: var(--ah-bg, var(--page, var(--canvas-elevated)));
+  color: var(--ahp-ink); text-align: left; font: 14px/1.45 var(--ui, inherit); box-shadow: 0 12px 32px rgba(0, 0, 0, .22);
+  animation: ah-pin .24s cubic-bezier(.22, 1, .36, 1) both; }
+#ah-prefs[hidden] { display: none; }
+@keyframes ah-pin { from { opacity: 0; transform: translateY(-4px); } }
+.ah-pref { padding: 12px 0; }
+.ah-pref + .ah-pref { border-top: 1px solid var(--ahp-line); }
+.ah-pref-label { font-size: 12px; color: var(--ahp-soft); margin-bottom: 8px; }
+.ah-pref-hint { font-size: 12px; color: var(--ahp-soft); margin-top: 8px; }
+
+/* segment toggle: Shoji-style buttons, the picked one gets the accent border */
+.ah-seg { display: flex; gap: 6px; }
+#ah-prefs .ah-seg button { flex: 1; font: inherit; font-size: 10px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase;
+  line-height: 1; padding: 8px 10px; margin: 0; border-radius: 6px; border: 1px solid var(--ahp-line); background: transparent;
+  color: var(--ahp-soft); box-shadow: none; cursor: pointer; }
+#ah-prefs .ah-seg button:hover { color: var(--ahp-ink); }
+#ah-prefs .ah-seg button[aria-pressed="true"] { border-color: var(--ahp-acc); color: var(--ahp-acc); }
+#ah-prefs .ah-seg button:focus-visible { outline: 1px solid var(--ahp-acc); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { #ah-prefs { animation: none; } }

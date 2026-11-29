@@ -1,4 +1,4 @@
-"""Smart furigana: which kanji count as known, and which ruby bases lose their reading (lookup.js in node)."""
+"""Furigana modes: which kanji count as known, and which ruby bases lose their reading (prefs.js in node)."""
 import collections, json, pathlib, re, shutil, subprocess, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "addon"))
 from decks import DEFAULTS, merge
@@ -13,7 +13,7 @@ def test_only_mature_seen_kanji_are_known():
 
 
 def test_ruby_base_needs_every_kanji_known():
-    src = (pathlib.Path(__file__).parent.parent / "addon/web/lookup.js").read_text(encoding="utf-8")
+    src = (pathlib.Path(__file__).parent.parent / "addon/web/prefs.js").read_text(encoding="utf-8")
     fn = re.search(r"// <furigana>.*?// </furigana>", src, re.S).group(0)
     cases = {"傘": True, "約束": False, "傘々": True, "うれ": False, "": False}
     node = shutil.which("node")
@@ -25,14 +25,14 @@ def test_ruby_base_needs_every_kanji_known():
     assert json.loads(out.stdout) == [], out.stdout
 
 
-def test_toggle_is_a_bool_and_on_by_default():
-    assert DEFAULTS["smart_furigana"] is True
-    assert merge(DEFAULTS, {"smart_furigana": False})["smart_furigana"] is False
-    assert merge(DEFAULTS, {"smart_furigana": "false"})["smart_furigana"] is False  # a string "false" stays off
-
+def test_furigana_mode_is_smart_by_default_and_only_takes_known_modes():
+    assert DEFAULTS["furigana"] == "smart"
+    assert merge(DEFAULTS, {"furigana": "off"})["furigana"] == "off"
+    assert merge(DEFAULTS, {"furigana": "all"})["furigana"] == "all"
+    assert merge(dict(DEFAULTS, furigana="off"), {"furigana": "loud"})["furigana"] == "off"  # junk keeps the old mode
 
 if __name__ == "__main__":
     test_only_mature_seen_kanji_are_known()
     test_ruby_base_needs_every_kanji_known()
-    test_toggle_is_a_bool_and_on_by_default()
+    test_furigana_mode_is_smart_by_default_and_only_takes_known_modes()
     print("ok: smart furigana")

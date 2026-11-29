@@ -2,5 +2,6 @@
     "particle_sub": false,
     "particle_name": "Particles",
     "grammar_sub": true,
-    "grammar_name": "Grammar", "smart_furigana": true
+    "grammar_name": "Grammar",
+    "furigana": "smart"
 }

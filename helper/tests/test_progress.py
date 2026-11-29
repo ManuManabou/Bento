@@ -18,10 +18,9 @@ assert "–" in h and "and 5 more" in h
 assert "Nothing new this week yet." in panel_html(dict(st, week=[]))
 # Subdeck settings row
 assert 'class="ah-subs"' not in panel_html(st)  # no cfg, no row
-h = panel_html(dict(st, cfg={"particle_sub": False, "particle_name": "Particles", "grammar_sub": True, "grammar_name": 'G"<x>', "smart_furigana": False}))
+h = panel_html(dict(st, cfg={"particle_sub": False, "particle_name": "Particles", "grammar_sub": True, "grammar_name": 'G"<x>'}))
 assert 'data-k="particle_sub" onchange' in h and 'data-k="grammar_sub" onchange=' in h
 assert h.count(" checked") == 1 and h.index(" checked") > h.index('data-k="grammar_sub"')
-assert 'data-k="smart_furigana" onchange' in h  # smart furigana row, unticked here
 assert 'value="G&quot;&lt;x&gt;"' in h and "pycmd(&#x27;" not in h and "pycmd('ah:cfg:'" in h
 # Where grammar cards go: a link only when the subdeck exists
 assert "grammar points</div>" in panel_html(st)
@@ -34,7 +33,7 @@ print("ok")
 
 # ruled subdeck rows: where the cards go ("Test ›"), escaped
 h = panel_html(dict(st, cfg={"particle_sub": True, "particle_name": "P", "grammar_sub": False, "grammar_name": "G"}, top="Te<st"))
-assert h.count('class="ah-sub"') == 3 and "Te&lt;st ›" in h and 'aria-label="Grammar subdeck name"' in h  # 2 subdecks + smart furigana
+assert h.count('class="ah-sub"') == 2 and "Te&lt;st ›" in h and 'aria-label="Grammar subdeck name"' in h
 assert "› <input" not in panel_html(dict(st, cfg={"particle_sub": True, "particle_name": "P", "grammar_sub": False, "grammar_name": "G"}))
 
 # JLPT readiness: share of each level's list you know, any written form counts once
