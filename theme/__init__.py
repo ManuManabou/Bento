@@ -31,9 +31,11 @@ mw.addonManager.setWebExports(__name__, r"theme/.*\.(css|svg|woff2|js)")
 _LINE = 'fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"'
 THEME_BUTTON = (
     '<button id="sumi-theme" type="button" onclick="pycmd(&quot;sumi:theme&quot;)" title="Light or dark" aria-label="Switch light or dark">'
-    f'<svg class="sun" viewBox="0 0 16 16" {_LINE}><circle cx="8" cy="8" r="3"/>'
-    '<path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>'
-    f'<svg class="moon" viewBox="0 0 16 16" {_LINE}><path d="M13.2 10.1A5.6 5.6 0 0 1 5.9 2.8 5.6 5.6 0 1 0 13.2 10.1z"/></svg></button>'
+    # sun on the horizon (go light) or moon over it (go dark), with a ripple below: the congrats page's horizon in small
+    f'<svg class="sun" viewBox="0 0 16 16" {_LINE}><path d="M1.5 10h13M5.5 12.8h5"/>'
+    '<path class="orb" d="M3.5 10A4.5 4.5 0 0 1 12.5 10z" fill="currentColor" stroke="none"/></svg>'
+    f'<svg class="moon" viewBox="0 0 16 16" {_LINE}><path d="M1.5 10h13M5.5 12.8h5"/>'
+    '<path class="orb" d="M9.9 1.2A3.8 3.8 0 1 0 11.3 6.4 3 3 0 0 1 9.9 1.2z" fill="currentColor" stroke="none"/></svg></button>'
     # into the link row itself, so it sits with Decks, Add, Browse... instead of alone at the window's edge
     "<script>(t=>t&&t.append(document.getElementById('sumi-theme')))(document.querySelector('.toolbar'))</script>")
 
