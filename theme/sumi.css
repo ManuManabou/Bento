@@ -1,13 +1,12 @@
-/* Sumi: a dark ink look for Anki. Warm off-white ink, one vermilion accent, hairline ledger rules,
+/* Sumi: a dark ink look for Anki. Graphite with off-white ink, one yamabuki gold accent, hairline ledger rules,
    outlined buttons with line icons, faint paper grain. */
 /* bundled fonts (SIL Open Font Licence, see fonts/OFL-*.txt) */
 @font-face { font-family: "Murecho"; src: url("fonts/Murecho.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
-@font-face { font-family: "Zen Old Mincho"; src: url("fonts/ZenOldMincho.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 html[data-sumi] {
   color-scheme: dark;
-  --bg: #110f0c; --page: #181512; --ink: #efece4; --soft: #a8a59d;
-  --hair: rgb(239 236 228 / .14); --rule: rgb(239 236 228 / .32); --acc: #e8825f;
-  --ui: "Murecho", "Yu Gothic UI", "Segoe UI", sans-serif; --jp: "Zen Old Mincho", "Yu Mincho", serif;
+  --bg: #0e0f10; --page: #151617; --ink: #ecebe8; --soft: #a2a3a1;
+  --hair: rgb(236 235 232 / .14); --rule: rgb(236 235 232 / .32); --acc: #e9b43c;
+  --ui: "Murecho", "Yu Gothic UI", "Segoe UI", sans-serif; --jp: var(--ui);
   /* Anki's own tokens, so anything built on them follows along */
   --canvas: var(--page); --canvas-elevated: var(--page); --canvas-inset: var(--bg);
   --fg: var(--ink); --fg-subtle: var(--soft); --border: var(--hair); --border-subtle: var(--hair);
@@ -15,8 +14,8 @@ html[data-sumi] {
 }
 /* light sumi: paper and ink. Anki drops .night-mode in light mode */
 html[data-sumi]:not(.night-mode) { color-scheme: light;
-  --bg: #ebe7de; --page: #f4f1ea; --ink: #1b1b1a; --soft: #6b665c;
-  --hair: rgb(27 27 26 / .13); --rule: rgb(27 27 26 / .30); --acc: #b5432f; }
+  --bg: #e6e6e3; --page: #f2f2f0; --ink: #1a1b1c; --soft: #64666a;
+  --hair: rgb(26 27 28 / .13); --rule: rgb(26 27 28 / .30); --acc: #9a6d00; }
 /* the body margin showed a darker frame round every page */
 html[data-sumi] { background: var(--page); scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
 html[data-sumi] ::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
@@ -138,9 +137,9 @@ html[data-sumi="overview"] #ah-stats .ah-subs input[type=checkbox] { appearance:
   background: transparent center / 10px no-repeat; cursor: pointer; transition: border-color .15s; }
 html[data-sumi="overview"] #ah-stats .ah-subs input[type=checkbox]:hover { border-color: var(--soft); }
 html[data-sumi="overview"] #ah-stats .ah-subs input[type=checkbox]:checked { border-color: var(--acc);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8825f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e9b43c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
 html[data-sumi="overview"]:not(.night-mode) #ah-stats .ah-subs input[type=checkbox]:checked {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b5432f' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a6d00' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
 html[data-sumi="overview"] #ah-stats .ah-subs input:focus-visible { outline: 1px solid var(--acc); outline-offset: 2px; }
 /* chart: the readout sits on the caption line as plain text */
 html[data-sumi="overview"] #sumi-ridge.mini { grid-column: 1 / -1; width: 100%; margin-top: 40px; }
@@ -173,8 +172,8 @@ html[data-sumi="review"] .e4 .rows .m { font-size: 38px; color: var(--ink); }
 html[data-sumi="review"] .e4 .rows .m::before { content: "·"; margin-right: 18px; color: var(--rule); }
 @media (max-width: 600px) { html[data-sumi="review"] .e4 .rows :is(.w, .m) { font-size: 26px; } html[data-sumi="review"] .e4 .rows .r { font-size: 22px; } }
 /* the note type brings its own blue accent and greys: map them onto sumi */
-html[data-sumi] body.card { --ink: #efece4; --muted: var(--soft); --line: var(--hair); --accent: var(--acc); background: var(--page); color: var(--ink); }
-html[data-sumi]:not(.night-mode) body.card { --ink: #1b1b1a; }
+html[data-sumi] body.card { --ink: #ecebe8; --muted: var(--soft); --line: var(--hair); --accent: var(--acc); background: var(--page); color: var(--ink); }
+html[data-sumi]:not(.night-mode) body.card { --ink: #1a1b1c; }
 html[data-sumi] .card { --ah-bg: color-mix(in srgb, var(--ink) 4%, var(--page)); --ah-edge: var(--hair); --ah-gram: var(--soft); }
 /* vermilion only for the card's own word; unknown words get a quiet ink line */
 html[data-sumi] .e4 .sent .ah-w.ah-unk { text-decoration-color: var(--rule); }

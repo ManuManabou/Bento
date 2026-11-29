@@ -214,35 +214,35 @@ def _font():
 FONT = _font()
 # sumi.css colours; the see-through ones mixed onto the page colour by hand, since Qt can't blend like CSS
 QSS = """
-QMainWindow, #centralwidget, QSplitter, QSplitter::handle { background: #181512; }
-QWidget { font-family: "%s"; color: #efece4; }
-QTableView { background: #181512; color: #efece4; border: none; gridline-color: #1e1e1f; outline: 0;
-  selection-background-color: #432c26; selection-color: #efece4; }
-QHeaderView, QHeaderView::section { background: #110f0c; color: #a8a59d; border: none; }
-QHeaderView::section { border-bottom: 1px solid #333230; border-right: 1px solid #1e1e1f; padding: 6px 8px; }
-QLineEdit, QComboBox { background: #110f0c; color: #efece4; border: 1px solid #333230; border-radius: 6px; padding: 4px 8px; }
-QLineEdit:focus, QComboBox:focus { border-color: #e8825f; }
+QMainWindow, #centralwidget, QSplitter, QSplitter::handle { background: #151617; }
+QWidget { font-family: "%s"; color: #ecebe8; }
+QTableView { background: #151617; color: #ecebe8; border: none; gridline-color: #1e1e1f; outline: 0;
+  selection-background-color: #3f361e; selection-color: #ecebe8; }
+QHeaderView, QHeaderView::section { background: #0e0f10; color: #a2a3a1; border: none; }
+QHeaderView::section { border-bottom: 1px solid #313234; border-right: 1px solid #1e1e1f; padding: 6px 8px; }
+QLineEdit, QComboBox { background: #0e0f10; color: #ecebe8; border: 1px solid #313234; border-radius: 6px; padding: 4px 8px; }
+QLineEdit:focus, QComboBox:focus { border-color: #e9b43c; }
 QComboBox QLineEdit { border: none; padding: 0; background: transparent; }
-QMenuBar { background: #110f0c; color: #a8a59d; }
+QMenuBar { background: #0e0f10; color: #a2a3a1; }
 QMenuBar::item { background: transparent; padding: 4px 10px; }
-QMenuBar::item:selected { background: #1e1e1f; color: #efece4; }
-QMenu { background: #181512; border: 1px solid #333230; padding: 4px; }
+QMenuBar::item:selected { background: #1e1e1f; color: #ecebe8; }
+QMenu { background: #151617; border: 1px solid #313234; padding: 4px; }
 QMenu::item { padding: 5px 24px 5px 20px; border-radius: 4px; }
-QMenu::item:selected { background: #432c26; }
-QMenu::separator { height: 1px; background: #333230; margin: 4px 8px; }
+QMenu::item:selected { background: #3f361e; }
+QMenu::separator { height: 1px; background: #313234; margin: 4px 8px; }
 QScrollBar:vertical { background: transparent; width: 10px; margin: 0; }
 QScrollBar:horizontal { background: transparent; height: 10px; margin: 0; }
-QScrollBar::handle { background: #333230; border-radius: 4px; min-height: 30px; min-width: 30px; }
-QScrollBar::handle:hover { background: #4a4844; }
+QScrollBar::handle { background: #313234; border-radius: 4px; min-height: 30px; min-width: 30px; }
+QScrollBar::handle:hover { background: #48494b; }
 QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page { background: none; height: 0; width: 0; }
 """ % FONT
 # the sidebar sets its own QTreeView sheet, so ours goes on the end of it
 TREE_QSS = """
-QTreeView { background: #110f0c; color: #a8a59d; border: none; outline: 0; }
-QTreeView::item:hover { background: #1a1a1c; color: #efece4; }
-QTreeView::item:selected { background: #432c26; color: #efece4; }
+QTreeView { background: #0e0f10; color: #a2a3a1; border: none; outline: 0; }
+QTreeView::item:hover { background: #1a1a1c; color: #ecebe8; }
+QTreeView::item:selected { background: #3f361e; color: #ecebe8; }
 """
-TINTS = {"grammar": {"light": "#f3e6df", "dark": "#231b18"}, "particle": {"light": "#e2ebe9", "dark": "#161e1d"}}
+TINTS = {"grammar": {"light": "#f2ead6", "dark": "#221e14"}, "particle": {"light": "#e2ebe9", "dark": "#161e1d"}}
 _tints = {}  # deck id -> row colour, for Grammar and Particles subdecks (and theirs)
 
 
@@ -280,15 +280,15 @@ def on_browse(browser):
 # ---- the Add window ----
 # The fields are a web page (editor.css). Around them is Qt: Type and Deck pickers, and Help/History/Close/Add.
 ADD_QSS = """
-QDialog, QMainWindow, #centralwidget { background: #181512; }
-QWidget { font-family: "%s"; color: #efece4; }
-QLabel { color: #a8a59d; }
-QPushButton { background: #110f0c; color: #efece4; border: 1px solid #333230; border-radius: 6px; padding: 5px 10px; }
-QPushButton:hover { border-color: #a8a59d; }
-QPushButton:focus { border-color: #e8825f; outline: 0; }
-QDialogButtonBox QPushButton { background: transparent; color: #a8a59d; padding: 7px 12px; min-width: 56px; }
-QDialogButtonBox QPushButton:hover { color: #efece4; border-color: #a8a59d; }
-QDialogButtonBox QPushButton#sumiMain { color: #efece4; border-color: #9a978f; }
+QDialog, QMainWindow, #centralwidget { background: #151617; }
+QWidget { font-family: "%s"; color: #ecebe8; }
+QLabel { color: #a2a3a1; }
+QPushButton { background: #0e0f10; color: #ecebe8; border: 1px solid #313234; border-radius: 6px; padding: 5px 10px; }
+QPushButton:hover { border-color: #a2a3a1; }
+QPushButton:focus { border-color: #e9b43c; outline: 0; }
+QDialogButtonBox QPushButton { background: transparent; color: #a2a3a1; padding: 7px 12px; min-width: 56px; }
+QDialogButtonBox QPushButton:hover { color: #ecebe8; border-color: #a2a3a1; }
+QDialogButtonBox QPushButton#sumiMain { color: #ecebe8; border-color: #98999b; }
 """ % FONT
 
 
