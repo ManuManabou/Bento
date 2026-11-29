@@ -1,0 +1,117 @@
+"""Words Dan already knows: taught by mature notes. Pure parsing + one cached collection query."""
+import os
+import re
+import threading
+import time
+
+try:
+    from . import freq, grammar, notes
+except ImportError:  # tests import this folder as top-level modules
+    import freq, grammar, notes
+
+BOLD = re.compile(r"<(b|strong)\b[^>]*>(.*?)</\1>", re.I | re.S)
+RT = re.compile(r"<rt\b.*?</rt>|<rp\b.*?</rp>", re.I | re.S)
+QUERY = 'prop:ivl>=21 ("note:Basic" OR "note:Basic Sentence Farming")'
+WORDY = re.compile(r"[ぁ-ヿ㐀-鿿A-Za-z0-9]")
+KANJI = re.compile(r"[㐀-鿿々]")
+HIRA = re.compile(r"[ぁ-ゖ]")
+ENDS = "るいうくすつぬぶむぐ"  # dictionary-form endings: 食べ(た) -> 食べる, 書(いた) -> 書く
+USER = os.path.join(os.path.dirname(__file__), "user_files", "known.txt")
+
+
+def words_from_fields(front: str, back: str) -> set:
+    out = set()
+    for m in BOLD.finditer(RT.sub("", front or "")):
+        w = notes._text(m.group(2))
+        if w and WORDY.search(w):
+            out.add(w)
+    for line in notes.BR.split(back or ""):
+        m = notes._row(line)
+        if m:
+            out.add(m.group(1))
+    return out
+
+
+# A: sentence mining picks sentences where only the target is new, so the rest of a mature sentence is known.
+# ponytail: greedy longest match against the frequency list, rough on conjugations; MeCab would be exact but is a heavy install.
+def sentence_words(front: str, vocab, longest=8) -> set:
+    text = plain(front)
+    out, i = set(), 0
+    while i < len(text):
+        for n in range(min(longest, len(text) - i), 0, -1):
+            s = text[i:i + n]
+            stems = [s + e for e in ENDS] if KANJI.search(s) else []
+            cands = stems + [s] if HIRA.match(text[i + n:i + n + 1]) else [s] + stems
+            hit = next((c for c in cands if c in vocab and WORDY.search(c)), None)
+            if hit:
+                out.add(hit)
+                i += n
+                break
+        else:
+            i += 1
+    return out
+
+
+# C: words more common than nearly all the words you mine are ones you already knew.
+def frontier(target_ranks, pct=0.1, min_n=30) -> int:
+    """Rank above which words count as known: the pct-th percentile of your mined words. 0 = too few cards to guess."""
+    r = sorted(x for x in target_ranks if x)
+    return r[int(len(r) * pct)] if len(r) >= min_n else 0
+
+
+# B: "I know this" in the popup. Kept in user_files so Anki keeps it across add-on updates.
+def user_words(path=USER) -> set:
+    try:
+        with open(path, encoding="utf-8") as f:
+            return {l.strip() for l in f if l.strip()}
+    except OSError:
+        return set()
+
+
+def mark_known(word, path=USER):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(word.strip() + "\n")
+
+
+_cache = (0.0, None, set(), set())  # (time, collection, words, grammar labels seen)
+_lock = threading.Lock()  # one scan at a time; a second caller waits, then reads the fresh cache
+
+
+def plain(front: str) -> str:
+    return notes._text(notes.BR.sub(" ", RT.sub("", front or "")))
+
+
+# ponytail: recomputed at most every 30 min, so a card that turns mature mid-session shows as new until then.
+# Scans every mature note (a few thousand is fast); keep a per-note cache if the collection gets huge.
+def fresh(col) -> bool:
+    return _cache[1] is col and time.time() - _cache[0] < 1800
+
+
+def _scan(col):
+    with _lock:
+        return (_cache[2], _cache[3]) if fresh(col) else _rescan(col)
+
+
+def _rescan(col):
+    global _cache
+    vocab, points = freq.table(), grammar.load()
+    targets, seen, gseen = set(), set(), set()
+    for nid in col.find_notes(QUERY):
+        n = col.get_note(nid)
+        front = n["Front"] if "Front" in n else ""
+        targets |= words_from_fields(front, n["Back"] if "Back" in n else "")
+        seen |= sentence_words(front, vocab)
+        gseen |= grammar.found(plain(front), points)
+    cut = frontier([vocab.get(w) for w in targets])
+    words = targets | seen | {w for w, r in vocab.items() if r < cut and WORDY.search(w)}
+    _cache = (time.time(), col, words, gseen)
+    return words, gseen
+
+
+def known_words(col) -> set:
+    return _scan(col)[0] | user_words()
+
+
+def known_grammar(col) -> set:
+    return grammar.known_labels(_scan(col)[1], user_words(grammar.USER), grammar.load())

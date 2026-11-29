@@ -1,0 +1,12 @@
+jmdict.db is built from JMdict (JMdict_e), a Japanese-English dictionary.
+
+This package uses the JMdict dictionary file. This file is the property of the
+Electronic Dictionary Research and Development Group (EDRDG), and is used in
+conformance with the Group's licence.
+
+JMdict project: https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project
+EDRDG licence: https://www.edrdg.org/edrdg/licence.html
+
+JMdict is licensed under Creative Commons Attribution-ShareAlike 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/). jmdict.db is a shortened
+copy (first meaning of each word only) and is shared under the same licence.
