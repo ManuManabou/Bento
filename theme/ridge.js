@@ -645,4 +645,27 @@ async function closeStats() {
   if (b) b.focus({ preventScroll: true });
 }
 addEventListener("keydown", e => { if (e.key === "Escape" && html.dataset.view === "stats") closeStats(); });
+// 等高線 Tōkōsen: contour lines of a hill seen from above, peak just off the bottom-right corner.
+// Fills the empty right side of the deck page only (never the card screen) and slowly breathes on a 36s loop.
+window.sumiContours = () => {
+  const ring = (k, t) => {
+    const pts = [];
+    for (let j = 0; j < 49; j++) {
+      const a = j / 48 * 2 * Math.PI, r = k * 40 * (1 + .12 * Math.sin(3 * a + k * .35 + t) + .06 * Math.sin(5 * a + 1 + k * .2 - t * .7));
+      pts.push([Math.round(575 + r * Math.cos(a)), Math.round(860 + r * .9 * Math.sin(a))]);
+    }
+    return curve(pts) + "Z";
+  };
+  let paths = "";
+  for (let k = 1; k <= 22; k++) {
+    const [A, B, C] = [0, 1.1, 2].map(t => ring(k, t));
+    paths += `<path d="${A}">${motion ? `<animate attributeName="d" dur="36s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.33;.66;1"
+      keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1" begin="-${(k * 1.3).toFixed(1)}s" values="${A};${B};${C};${A}"/>` : ""}</path>`;
+  }
+  const box = document.createElement("div");
+  box.id = "sumi-contours";
+  box.setAttribute("aria-hidden", "true");
+  box.innerHTML = `<svg viewBox="0 0 600 900" preserveAspectRatio="xMaxYMax slice"><g>${paths}</g></svg>`;
+  document.body.appendChild(box);
+};
 })();

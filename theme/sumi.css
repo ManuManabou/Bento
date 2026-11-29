@@ -74,33 +74,30 @@ html[data-sumi="decks"] body { padding-top: clamp(20px, 5vh, 64px); }
 html[data-sumi="overview"] center > table td { color: var(--soft); font-size: 13px; }
 html[data-sumi="overview"] center > table b { font-weight: 400; font-size: 20px; font-variant-numeric: tabular-nums; }
 
-/* two columns: what to do now on the left, how you're tracking on the right, the chart under both */
-html[data-sumi="overview"] body > center { width: 720px; margin: 0 auto; padding-top: 30px; display: grid; grid-template-columns: 250px 1fr; column-gap: 64px; text-align: left; }
+/* band: one line of what's waiting with Study Now at its end, then the stats in two even ledger columns, the chart under both */
+html[data-sumi="overview"] body > center { width: 760px; margin: 0 auto; padding-top: 30px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 64px; text-align: left; }
 html[data-sumi="overview"] h3 { grid-column: 1 / -1; font: 400 34px/1.1 var(--ui); letter-spacing: -.01em; margin: 0 0 32px; }
-html[data-sumi="overview"] body > center > table { grid-column: 1; grid-row: 2 / 4; align-self: start; width: 100%; border-collapse: collapse; }
-html[data-sumi="overview"] body > center > table > tbody > tr { display: flex; flex-direction: column; align-items: stretch; gap: 32px; }
+html[data-sumi="overview"] body > center > p { grid-column: 1 / -1; margin: 0; }  /* deck description: full width, gone when empty */
+html[data-sumi="overview"] body > center > table { grid-column: 1 / -1; grid-row: 2; width: 100%; margin-bottom: 36px; border-collapse: collapse; }
+html[data-sumi="overview"] body > center > table > tbody > tr { display: flex; justify-content: space-between; align-items: center; gap: 24px;
+  padding: 18px 0; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
 html[data-sumi="overview"] body > center > table td { padding: 0; }
-html[data-sumi="overview"] body > center > table table { width: 100%; border-collapse: collapse; }
-html[data-sumi="overview"] body > center > table table tr { border-top: 1px solid var(--hair); }
-html[data-sumi="overview"] body > center > table table td { padding: 12px 0; }
-html[data-sumi="overview"] body > center > table table td:last-child { text-align: right; }
-/* Anki says "To Review": sentence case like every other label */
+html[data-sumi="overview"] body > center > table table { border-collapse: collapse; }
+html[data-sumi="overview"] body > center > table table > tbody { display: flex; gap: 40px; }
+/* "13 new  0 learning  1 to review": number first, label after */
+html[data-sumi="overview"] body > center > table table tr { display: flex; flex-direction: row-reverse; align-items: baseline; gap: 8px; }
+html[data-sumi="overview"] body > center > table table td { font-size: 14px; }
 html[data-sumi="overview"] body > center > table table td:first-child { text-transform: lowercase; }
-html[data-sumi="overview"] body > center > table table td:first-child::first-letter { text-transform: uppercase; }
-html[data-sumi="overview"] body > center > table table b { font: 400 20px var(--jp); }
-html[data-sumi="overview"] #study { width: 100%; box-sizing: border-box; margin: 0; }
+html[data-sumi="overview"] body > center > table table b { font: 400 30px/1 var(--jp); }
+html[data-sumi="overview"] #study { margin: 0; padding: 13px 26px; }
 html[data-sumi="overview"] #study:focus:not(:focus-visible) { outline: 0; box-shadow: none; }
-/* study hours: plain ledger rows */
-html[data-sumi="overview"] body > center > center { display: block; grid-column: 2; grid-row: 2; }
-html[data-sumi="overview"] #sts-table { display: block; max-width: none; margin: 0; }
-html[data-sumi="overview"] #sts-table .sts-col { display: block; width: auto; max-width: none; }
+/* study hours and Bento Helper numbers: their wrappers step aside so every row lands in the two columns */
+html[data-sumi="overview"] :is(body > center > center, #sts-table, #sts-table .sts-col, #ah-stats, #ah-stats .ah-tiles) { display: contents; }
+html[data-sumi="overview"] :is(#ah-stats .ah-week, #ah-stats details) { grid-column: 1 / -1; }
 html[data-sumi="overview"] #sts-table .flow-vertical { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--hair); }
 html[data-sumi="overview"] #sts-table .flow-vertical > div:first-child { font-size: 13px !important; text-transform: lowercase; }
 html[data-sumi="overview"] #sts-table .flow-vertical > div:first-child::first-letter { text-transform: uppercase; }
 html[data-sumi="overview"] #sts-table .flow-vertical > div:last-child { font: 400 20px var(--jp) !important; font-variant-numeric: tabular-nums; }
-/* Bento Helper numbers: ledger rows, no boxes */
-html[data-sumi="overview"] #ah-stats { grid-column: 2; grid-row: 3; max-width: none; margin: 0; }
-html[data-sumi="overview"] #ah-stats .ah-tiles { display: block; }
 html[data-sumi="overview"] #ah-stats .ah-tile { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: 12px 0; border: 0; border-top: 1px solid var(--hair); border-radius: 0; background: none; }
 html[data-sumi="overview"] #ah-stats .ah-num { grid-area: 1 / 2; font: 400 20px var(--jp); color: var(--ink); font-variant-numeric: tabular-nums; }
 html[data-sumi="overview"] #ah-stats .ah-num small { font: 13px var(--ui); color: var(--soft); }
@@ -146,11 +143,16 @@ html[data-sumi="overview"] #sumi-ridge.mini { grid-column: 1 / -1; width: 100%; 
 html[data-sumi="overview"] #sumi-ridge.mini .chart { margin-top: 12px; }
 html[data-sumi="overview"] #sumi-ridge.mini .tip { position: absolute; top: -27px; right: 0; left: auto !important; height: auto; margin: 0; padding: 0; border: 0;
   background: none; flex-direction: row; gap: 8px; font-size: 12px; }
+/* 等高線 contour lines (ridge.js): fill the empty gutter right of the column, less a 48px breath, and fade out before the content and the top */
+html[data-sumi="overview"] #sumi-contours { position: fixed; right: 0; bottom: 0; width: calc((100vw - 760px) / 2 - 48px); height: 100vh; pointer-events: none;
+  -webkit-mask-image: radial-gradient(farthest-side at 100% 100%, #000 68%, transparent); }
+#sumi-contours svg { display: block; width: 100%; height: 100%; }
+#sumi-contours path { fill: none; stroke: var(--ink); stroke-opacity: .09; stroke-width: 1; vector-effect: non-scaling-stroke; }
 /* narrow window: one column, Study first */
 @media (max-width: 760px) {
   html[data-sumi="overview"] body > center { width: auto; max-width: 440px; padding: 24px 16px 0; grid-template-columns: 1fr; }
-  html[data-sumi="overview"] body > center > table { grid-row: auto; margin-bottom: 32px; }
-  html[data-sumi="overview"] :is(body > center > center, #ah-stats) { grid-column: 1; grid-row: auto; }
+  html[data-sumi="overview"] body > center > table { margin-bottom: 32px; }
+  html[data-sumi="overview"] body > center > table > tbody > tr { flex-wrap: wrap; }
   html[data-sumi="overview"] #sumi-ridge.mini .tip { position: static; margin-top: 6px; }
 }
 html[data-sumi] ::selection { background: color-mix(in srgb, var(--acc) 35%, transparent); color: var(--ink); }
@@ -202,9 +204,9 @@ html[data-sumi] #study::before, html[data-sumi="reviewbar"] button[data-ease]::b
 html[data-sumi] #study { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M7 4.5v15l12-7.5z'/%3E%3C/svg%3E"); }
 html[data-sumi="reviewbar"] button[data-ease="1"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 3-6.7L3 8'/%3E%3Cpath d='M3 3v5h5'/%3E%3C/svg%3E"); }
 html[data-sumi="reviewbar"] button[data-ease]:not([data-ease="1"]) { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
-/* the one solid ink button per screen: Study on the deck page, Pass on the answer */
-html[data-sumi="overview"] #study, html[data-sumi="reviewbar"] #defease { background: var(--ink); color: var(--page); border-color: var(--ink); font-weight: 500; }
-html[data-sumi="overview"] #study:hover, html[data-sumi="reviewbar"] #defease:hover { background: color-mix(in srgb, var(--ink) 86%, var(--page)); border-color: transparent; }
+/* the one solid ink button per screen: Study on the deck page (only when cards are due), Pass on the answer */
+html[data-sumi="overview"]:not([data-nodue]) #study, html[data-sumi="reviewbar"] #defease { background: var(--ink); color: var(--page); border-color: var(--ink); font-weight: 500; }
+html[data-sumi="overview"]:not([data-nodue]) #study:hover, html[data-sumi="reviewbar"] #defease:hover { background: color-mix(in srgb, var(--ink) 86%, var(--page)); border-color: transparent; }
 html[data-sumi] :is(#study, button[data-ease]):active { transform: translateY(1px); }
 html[data-sumi="reviewbar"] button[data-ease] { min-width: 150px; margin: 0 5px; }
 /* the next-due time sits inside the button after the label; Anki floats it above, where it lands on the bar's top line */
@@ -327,7 +329,6 @@ html[data-sumi="decks"] #sumi-ridge .range .btn:is([aria-pressed="true"], :hover
 html.sumi-nostats :is(#sts-table, #ah-stats .ah-tiles, #ah-stats .ah-week) { display: none; }
 /* if the study hours box held nothing else, drop it and let the subdeck picker move up into its row */
 html.sumi-nostats[data-sumi="overview"] body > center > center:not(:has(> :not(#sts-table))) { display: none; }
-html.sumi-nostats[data-sumi="overview"] body > center > center:not(:has(> :not(#sts-table))) ~ #ah-stats { grid-row: 2; align-self: start; }
 html.sumi-nostats #ah-stats details { margin-top: 0; }
 #sumi-ridge > [data-show] { margin: 0; }
 #sumi-ridge .mhead .sum { font-size: 13px; color: var(--soft); }
