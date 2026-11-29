@@ -1,4 +1,4 @@
-"""Bento Helper: tap a word on the answer side to look it up (JMdict offline, Jisho online), + Add puts it on the note."""
+"""Bento Helper: tap a word on the answer side to look it up (JMdict, offline), + Add puts it on the note."""
 import json
 
 from anki.utils import ids2str
@@ -9,7 +9,7 @@ from aqt.operations.note import update_note
 from aqt.overview import Overview
 from aqt.reviewer import Reviewer
 
-from . import decks, freq, grammar, jisho, jmdict, kanji, known, notes, progress, wiktionary
+from . import decks, freq, grammar, jmdict, kanji, known, notes, progress, wiktionary
 
 mw.addonManager.setWebExports(__name__, r"web/.*")
 WEB = f"/_addons/{mw.addonManager.addonFromModule(__name__)}/web/"
@@ -121,20 +121,9 @@ def lookup(surface, tail="", bases=()):
         back = note["Back"] if "Back" in note else ""
         show({"surface": surface, "items": [dict(h, exists=notes.has_row(back, h["word"]), **freq.tag(h["word"])) for h in hits]})
 
-    # Any language: JMdict (offline) then Jisho for Japanese, Wiktionary for the rest.
+    # Japanese: JMdict, offline. Anything else: Wiktionary.
     ja = wiktionary.pick(surface) == "ja"
-    mw.taskman.run_in_background(lambda: ja_lookup(surface, tail, bases) if ja else wiktionary.lookup(surface, tail), done)
-
-
-def ja_lookup(surface, tail, bases):
-    """Offline first. Jisho only for words JMdict lacks (names, slang); offline then means "No match"."""
-    hits = jmdict.lookup(surface, tail, bases)
-    if hits:
-        return hits
-    try:
-        return jisho.lookup(surface, tail, bases)
-    except OSError:
-        return []
+    mw.taskman.run_in_background(lambda: jmdict.lookup(surface, tail, bases) if ja else wiktionary.lookup(surface, tail), done)
 
 
 def add(d):
