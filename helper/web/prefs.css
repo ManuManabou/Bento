@@ -5,6 +5,7 @@
 /* furigana: off drops readings; smart hides them over known kanji (hidden, not removed, so the line doesn't jump) */
 html.ah-furi-off ruby rt, html.ah-furi-off ruby rp { display: none; }
 ruby.ah-known rt, ruby.ah-known rp { visibility: hidden; }
+html.ah-jlpt-off #ah-stats .ah-tile.ah-wide { display: none; }  /* the JLPT tile; outranks Sumi's #ah-stats .ah-tile */
 
 /* the gear: round, icon-only, like the light/dark switch in the toolbar */
 #ah-gear { position: fixed; top: 12px; right: 12px; z-index: 60; box-sizing: border-box; width: 28px; height: 28px; padding: 0;

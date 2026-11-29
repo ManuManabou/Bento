@@ -1,7 +1,9 @@
 """Bento Helper: tap a word on the answer side to look it up (JMdict offline, Jisho online), + Add puts it on the note."""
 import json
 
+from anki.utils import ids2str
 from aqt import gui_hooks, mw
+from aqt.deckbrowser import DeckBrowser
 from aqt.operations import CollectionOp, QueryOp
 from aqt.operations.note import update_note
 from aqt.overview import Overview
@@ -55,11 +57,19 @@ def _js(name, value):
     return f"<script>window.{name} = " + json.dumps(value, ensure_ascii=False).replace("</", "<\\/") + ";</script>"
 
 
-def prefs_html():
-    """Settings for the gear, plus known kanji for smart furigana (only from a finished scan: until then every reading stays)."""
-    ks = _js("ahCfg", {k: cfg()[k] for k in decks.CHOICES})
+def japanese(col, did=None):
+    """Is this deck (default: the one open) Japanese? Looks at up to 50 of its notes, subdecks included."""
+    dids = col.decks.deck_and_child_ids(did or col.decks.get_current_id())
+    return decks.is_japanese(col.db.list(
+        f"select n.flds from cards c join notes n on n.id = c.nid where c.did in {ids2str(dids)} limit 50"))
+
+
+def prefs_html(keys):
+    """The gear with these settings, plus known kanji for smart furigana (only from a finished scan: until then every reading stays)."""
+    c = cfg()
+    ks = _js("ahCfg", {k: c[k] for k in keys})
     try:
-        if kanji.fresh(mw.col):
+        if "furigana" in keys and kanji.fresh(mw.col):
             ks += _js("ahKanji", "".join(sorted(kanji.known_kanji(mw.col))))
     except Exception:
         pass
@@ -67,11 +77,17 @@ def prefs_html():
 
 
 def inject(text, card, kind):
-    if kind == "reviewQuestion":  # Anki keeps the page between sides, so drop the answer-side popup and listeners
-        return text + prefs_html() + "<script>document.querySelectorAll('.ah-pop').forEach(e => e.remove()); window.ahOff && ahOff()</script>"
-    if kind != "reviewAnswer":
+    if kind not in ("reviewQuestion", "reviewAnswer"):
         return text
-    ks = prefs_html()
+    try:
+        gear = prefs_html(decks.gear_keys(japanese(mw.col)))
+    except Exception:
+        gear = ""
+    if kind == "reviewQuestion":  # Anki keeps the page between sides, so drop the answer-side popup and listeners
+        return text + gear + "<script>document.querySelectorAll('.ah-pop').forEach(e => e.remove()); window.ahOff && ahOff()</script>"
+    if cfg()["lookup"] == "off":
+        return text + gear
+    ks = gear
     try:
         c = cfg()
         ks += _js("ahSubs", {k: c[k + "_name"] if c[k + "_sub"] else None for k in ("particle", "grammar")})
@@ -161,7 +177,7 @@ def make_new(d, kind=None):
 
 
 def on_message(handled, message, context):
-    if message.startswith("ah:cfg:") and isinstance(context, (Overview, Reviewer)):  # deck-screen settings and the gear
+    if message.startswith("ah:cfg:") and isinstance(context, (DeckBrowser, Overview, Reviewer)):  # deck-screen settings and the gear
         set_cfg(json.loads(message[len("ah:cfg:"):]))
         return (True, None)
     if message == "ah:open:grammar" and isinstance(context, Overview):  # the "in Grammar subdeck" link
@@ -224,7 +240,11 @@ def gram_deck_id(col):
 
 
 def on_overview(overview, content):
-    content.table += '<div id="ah-stats"></div>' + prefs_html()
+    ja = japanese(mw.col)
+    content.table += prefs_html(decks.gear_keys(ja))
+    if not ja:  # words, grammar and JLPT mean nothing in a medicine deck
+        return
+    content.table += '<div id="ah-stats"></div>'
     name = decks.target(mw.col.decks.current()["name"], "grammar", cfg())
     where = name and (name.split("::", 1)[1], bool(gram_deck_id(mw.col)))
     top = mw.col.decks.current()["name"].split("::")[0]
@@ -237,3 +257,5 @@ def on_overview(overview, content):
 
 
 gui_hooks.overview_will_render_content.append(on_overview)
+gui_hooks.deck_browser_will_render_content.append(
+    lambda browser, content: setattr(content, "stats", content.stats + prefs_html(decks.GENERAL)))
