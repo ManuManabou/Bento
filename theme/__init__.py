@@ -31,10 +31,15 @@ EDITOR_CSS = f"/_addons/{ADDON}/theme/editor.css"
 # deck list with its stats at 100%, 1700px the width it looks right at. Kept between 80% (small laptops scroll) and 150%.
 # A page taller than 960px (the deck page with JLPT readiness) zooms down to fit, so it never needs a scroll bar.
 # body.offsetHeight is in unzoomed px, so a new zoom doesn't feed back into the height it is measured from
-ZOOM = ("<script>(function(){var h=document.documentElement;function z(){var b=document.body,n=960,c;"
+# A zoom that still tips the page into a scroll bar (the bar narrows the page, which makes it taller) is kept as "bad"
+# and never grown back to, or the page flickers between the two; a window resize or a clearly shorter page forgets it
+ZOOM = ("<script>(function(){var h=document.documentElement,bad=9,badN=0;function z(e){var b=document.body,n=960,c,a;"
         "if(b){c=getComputedStyle(b);n=Math.max(n,b.offsetHeight+parseFloat(c.marginTop)+parseFloat(c.marginBottom))}"
-        # rounded down, with 2px to spare, so it never tips into a scroll bar; tiny growths are skipped so it can't flicker
+        "if(e&&e.type=='resize'||n<badN-8)bad=9;"
+        "a=parseFloat(getComputedStyle(h).getPropertyValue('--z'));if(b&&h.scrollHeight>h.clientHeight&&a<bad){bad=a;badN=n}"
+        # rounded down, with 2px to spare; tiny growths are skipped
         "var v=Math.floor(1e3*Math.max(.8,Math.min(1.5,innerWidth/1700,(innerHeight-2)/n)))/1e3,o=parseFloat(h.style.getPropertyValue('--z'))||0;"
+        "if(v>=bad)v=Math.max(.8,Math.min(o||v,Math.floor(1e3*bad-4)/1e3));"
         "if(v<o||v-o>.004)h.style.setProperty('--z',v.toFixed(3))}z();addEventListener('resize',z);"
         "addEventListener('DOMContentLoaded',function(){z();new ResizeObserver(z).observe(document.body)});"
         # once the page is up (and the boot hold is gone), later size changes glide (sumi.css data-glide)
