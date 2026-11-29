@@ -1,6 +1,7 @@
 """Smart furigana: which kanji count as known, and which ruby bases lose their reading (lookup.js in node)."""
 import collections, json, pathlib, re, shutil, subprocess, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent / "addon"))
+from decks import DEFAULTS, merge
 from kanji import known_from_units
 
 Unit = collections.namedtuple("unit", "idx value avg_interval seen_cards_count unseen_cards_count")  # Kanji Grid's shape
@@ -24,7 +25,14 @@ def test_ruby_base_needs_every_kanji_known():
     assert json.loads(out.stdout) == [], out.stdout
 
 
+def test_toggle_is_a_bool_and_on_by_default():
+    assert DEFAULTS["smart_furigana"] is True
+    assert merge(DEFAULTS, {"smart_furigana": False})["smart_furigana"] is False
+    assert merge(DEFAULTS, {"smart_furigana": "false"})["smart_furigana"] is False  # a string "false" stays off
+
+
 if __name__ == "__main__":
     test_only_mature_seen_kanji_are_known()
     test_ruby_base_needs_every_kanji_known()
+    test_toggle_is_a_bool_and_on_by_default()
     print("ok: smart furigana")

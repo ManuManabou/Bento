@@ -1,5 +1,6 @@
 """Which subdeck a new card goes to. Pure, no Anki imports."""
-DEFAULTS = {"particle_sub": False, "particle_name": "Particles", "grammar_sub": True, "grammar_name": "Grammar"}
+DEFAULTS = {"particle_sub": False, "particle_name": "Particles", "grammar_sub": True, "grammar_name": "Grammar",
+            "smart_furigana": True}
 
 
 def target(deck_name: str, kind: str, cfg: dict):
@@ -19,5 +20,5 @@ def merge(cfg: dict, d: dict) -> dict:
     c = dict(cfg)
     for k, v in d.items():
         if k in DEFAULTS:
-            c[k] = (v is True or str(v).strip().lower() in ("true", "1", "on", "yes")) if k.endswith("_sub") else str(v).strip()[:60]
+            c[k] = (v is True or str(v).strip().lower() in ("true", "1", "on", "yes")) if k.endswith("_sub") or k == "smart_furigana" else str(v).strip()[:60]
     return c
