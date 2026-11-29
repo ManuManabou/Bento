@@ -67,6 +67,9 @@ function ahDeinflect(word) {
   if (!sent || sent.dataset.ah || !(window.Intl && Intl.Segmenter)) return;
   sent.dataset.ah = '1';
 
+  // Not a Japanese deck: Jisho is the wrong dictionary, so drop the card template's Jisho links and let the popup have the bold word.
+  if (window.ahJa === false) sent.querySelectorAll('a.lookup[href^="https://jisho.org/"]').forEach(function (a) { a.replaceWith.apply(a, a.childNodes); });
+
   // Wrap each word in a span. Skip readings (rt/rp), Jisho links and audio buttons.
   var seg = new Intl.Segmenter('ja', { granularity: 'word' });
   // Any language: text without kana/kanji splits with the default locale (spaces, apostrophes, hyphens).
