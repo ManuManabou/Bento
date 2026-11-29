@@ -668,4 +668,46 @@ window.sumiContours = () => {
   box.innerHTML = `<svg viewBox="0 0 600 900" preserveAspectRatio="xMaxYMax slice"><g>${paths}</g></svg>`;
   document.body.appendChild(box);
 };
+
+// the finished-deck page: the deck name crossed off, today's numbers, and the week ahead as a hill line with today
+// as a gold sun on the horizon. Dates and words follow Anki's language (D.lang); English keeps its own wording
+window.sumiCongrats = (D, tries = 0) => {
+  const col = document.querySelector(".col");
+  if (!D || document.getElementById("sumi-done")) return;
+  if (!col) { if (tries < 100) setTimeout(() => window.sumiCongrats(D, tries + 1), 50); return; }  // Svelte draws the page after load
+  let L = "en";
+  try { L = Intl.getCanonicalLocales(D.lang)[0]; } catch (e) { }
+  const T = {}, en = /^en/.test(L), n = v => v.toLocaleString(L), strip = s => s.replace(/<[^>]+>/g, "");
+  for (const k in D.tr) T[k] = D.tr[k].replace(/[⁨⁩]/g, "").replace(/\s+/g, " ");  // Anki's words come with bidi marks and line breaks
+  const day = k => { const d = new Date((D.t0 + 43200) * 1000); d.setDate(d.getDate() + k); return d; };
+  const ORD = { one: "st", two: "nd", few: "rd", other: "th" };
+  const label = k => {  // Today · Mon 30th · Tue 1st, or 30日(月), Di., 1., etc.
+    if (!k) { const t = new Intl.RelativeTimeFormat(L, { numeric: "auto" }).format(0, "day"); return esc(t[0].toLocaleUpperCase(L) + t.slice(1)); }
+    const d = day(k), dn = d.getDate();
+    if (en) return `${new Intl.DateTimeFormat(L, { weekday: "short" }).format(d)} <em>${dn}${ORD[new Intl.PluralRules(L, { type: "ordinal" }).select(dn)]}</em>`;
+    return new Intl.DateTimeFormat(L, { weekday: "short", day: "numeric" }).formatToParts(d)
+      .map(x => x.type === "day" ? `<em>${x.value}${/^fr/.test(L) && dn === 1 ? "er" : ""}</em>` : esc(x.value)).join("");
+  };
+  const A = D.ahead, total = A.reduce((s, c) => s + c, 0), busiest = A.indexOf(Math.max(...A)) + 1;
+  const mins = D.secs < 60 ? "under a minute" : plural(Math.round(D.secs / 60), "minute", "minutes");
+  const lede = !en ? esc(T.lede) : D.n ? `Done for today. <b>${plural(D.n, "card", "cards")}</b> in ${mins}, ${D.pct}% right.` : "Nothing left for today.";
+  const head = en ? ["The week ahead", `<b>${plural(total, "card", "cards")}</b>${total ? ` · busiest ${strip(label(busiest))}` : ""}`]
+    : [esc(T.week), `<b>${esc(T.total)}</b>`];
+  const max = Math.max(...A, 1), W = 760, H = 140, x = i => (i + .5) * W / 7, h = c => Math.round(c / max * 112);
+  const hill = curve([[-60, H], [x(0), H], ...A.map((c, i) => [x(i + 1), H - h(c)]), [W + 60, H]]);
+  const days = A.map((c, i) => `<div class="d" style="--i:${i + 1}">${c ? `<b>${n(c)}</b><i style="height:${h(c)}px"></i>` : ""}<span class="lab">${label(i + 1)}</span></div>`).join("");
+  const box = document.createElement("div");
+  box.id = "sumi-done";
+  box.innerHTML = `<h1 class="name" style="--fs:${Math.round(Math.min(96, Math.max(40, W / (.56 * D.name.length))))}px">${esc(D.name)}</h1>
+    <p class="lede">${lede}</p>
+    <div class="acts"><button type="button" data-cmd="customStudy">${en ? "Custom study" : esc(T.custom)}</button><button type="button" data-cmd="decks">${en ? "Back to decks" : esc(T.decks)}</button></div>
+    <section class="week"><div class="hd"><span>${head[0]}</span><span>${head[1]}</span></div>
+      <div class="plot"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="sumi-hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".11"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient>
+        <clipPath id="sumi-hz"><rect x="-100" y="-200" width="${W + 200}" height="${H + 200}"/></clipPath></defs>
+        <g clip-path="url(#sumi-hz)"><path d="${hill}Z" fill="url(#sumi-hill)"/><path d="${hill}" fill="none" stroke="currentColor" stroke-opacity=".38" stroke-width="1.25" vector-effect="non-scaling-stroke"/></g></svg>
+        <div class="sun"></div><div class="d today" style="--i:0">${D.n ? `<b>${n(D.n)}</b>` : ""}<span class="lab">${label(0)}</span></div>${days}<div class="line"></div></div></section>`;
+  box.addEventListener("click", e => { const b = e.target.closest("[data-cmd]"); if (b) bridgeCommand(b.dataset.cmd); });
+  col.appendChild(box);
+};
 })();

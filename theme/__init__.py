@@ -5,8 +5,10 @@ import json
 import os
 import sys
 
+import anki.lang
 import aqt
 from anki.collection import SearchNode
+from anki.utils import ids2str
 from anki.notetypes_pb2 import StockNotetype
 from aqt import gui_hooks, mw, studydeck
 from aqt.browser.sidebar.item import SidebarItem
@@ -14,6 +16,7 @@ from aqt.browser.sidebar.tree import SidebarStage
 from aqt.deckbrowser import DeckBrowser
 from aqt.operations import QueryOp
 from aqt.qt import QFont, QFontDatabase
+from aqt.utils import tr
 
 from . import ridge
 
@@ -58,14 +61,42 @@ def on_content(web, ctx):
                      f"document.documentElement.dataset.arrive='';sessionStorage.sumiPage='{page}'}})()</script>")
 
 
+def _congrats():
+    """The finished-deck page's numbers: today's reviews in this deck and its subdecks, the next 6 days due,
+    and Anki's language with a few of its own words, so the page reads right in any language Anki speaks."""
+    col = mw.col
+    deck = col.decks.current()
+    dl = ids2str(col.decks.deck_and_child_ids(deck["id"]))
+    n, secs, right = col.db.first(
+        f"select count(), coalesce(sum(time), 0) / 1000.0, coalesce(sum(ease > 1), 0) from revlog"
+        f" where id > ? and ease > 0 and cid in (select id from cards where did in {dl})",
+        (col.sched.day_cutoff - 86400) * 1000)
+    today = col.sched.today
+    due = dict(col.db.all(f"select due - {today}, count() from cards where did in {dl}"
+                          f" and queue in (2, 3) and due between ? and ?", today + 1, today + 6))
+    ahead = [due.get(k, 0) for k in range(1, 7)]
+    return {
+        "name": deck["name"].split("::")[-1], "lang": anki.lang.current_lang.replace("_", "-"),
+        "t0": col.sched.day_cutoff - 86400, "n": n, "secs": secs, "pct": round(100 * right / n) if n else 0, "ahead": ahead,
+        "tr": {"custom": tr.actions_custom_study(), "decks": tr.actions_decks(), "week": tr.statistics_future_due_title(),
+               "total": tr.statistics_cards(cards=sum(ahead)),
+               "lede": col._backend.studied_today_message(cards=n, seconds=secs)},
+    }
+
+
 def on_style(web):
     # the "finished this deck" page is a Svelte page, so on_content never sees it: theme it once it has loaded
     if web is not mw.web or not web.url().path().endswith("/congrats"):
         return
+    try:
+        data = _json(_congrats())
+    except Exception as e:
+        print("sumi congrats:", e)
+        data = "null"
     web.eval("(function(){var h=document.documentElement;if(h.dataset.sumi)return;"
              "h.dataset.sumi='congrats';h.dataset.state='overview';"
              f"var l=document.createElement('link');l.rel='stylesheet';l.href='{CSS}';document.head.appendChild(l);"
-             f"var s=document.createElement('script');s.src='{JS}';s.onload=function(){{sumiContours()}};"
+             f"var s=document.createElement('script');s.src='{JS}';s.onload=function(){{sumiCongrats({data})}};"
              "document.head.appendChild(s)})()")
 
 

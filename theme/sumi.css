@@ -144,19 +144,58 @@ html[data-sumi="overview"] #sumi-ridge.mini .chart { margin-top: 12px; }
 html[data-sumi="overview"] #sumi-ridge.mini .tip { position: absolute; top: -27px; right: 0; left: auto !important; height: auto; margin: 0; padding: 0; border: 0;
   background: none; flex-direction: row; gap: 8px; font-size: 12px; }
 /* 等高線 contour lines (ridge.js): fill the empty gutter right of the column, less a 48px breath, and fade out before the content and the top */
-html:is([data-sumi="overview"], [data-sumi="congrats"]) #sumi-contours { position: fixed; right: 0; bottom: 0; width: calc((100vw - 760px) / 2 - 48px); height: 100vh; pointer-events: none;
+html[data-sumi="overview"] #sumi-contours { position: fixed; right: 0; bottom: 0; width: calc((100vw - 760px) / 2 - 48px); height: 100vh; pointer-events: none;
   -webkit-mask-image: radial-gradient(farthest-side at 100% 100%, #000 68%, transparent); }
 #sumi-contours svg { display: block; width: 100%; height: 100%; }
 #sumi-contours path { fill: none; stroke: var(--ink); stroke-opacity: .09; stroke-width: 1; vector-effect: non-scaling-stroke; }
-/* congrats: Anki's "finished this deck" page, a Svelte page themed from on_style. Same column and title as the deck page */
-html[data-sumi="congrats"] .container { max-width: 760px; margin: 0 auto; padding: 30px 0 0; }
-html[data-sumi="congrats"] .col { justify-content: flex-start; }
-html[data-sumi="congrats"] .congrats { text-align: left; max-width: 34em; padding: 0; }
-html[data-sumi="congrats"] .congrats h1 { font: 400 34px/1.15 var(--ui); letter-spacing: -.01em; margin: 0 0 24px; color: var(--ink); }
+/* congrats: Anki's "finished this deck" page (a Svelte page, themed from on_style). The deck name crossed off in gold,
+   today's numbers, then the week ahead as a hill line with today as a gold sun setting on the horizon (sumiCongrats) */
+html[data-sumi="congrats"] body { overflow-x: hidden; }
+html[data-sumi="congrats"] .container { max-width: 760px; margin: 0 auto; padding: 56px 0 0; }
+html[data-sumi="congrats"] .col { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; }
+html[data-sumi="congrats"] .congrats { text-align: left; padding: 0; margin: 0; }
+html[data-sumi="congrats"] .col:has(#sumi-done) .congrats > h1, html[data-sumi="congrats"] .col:has(#sumi-done) .congrats > p:has(a[href*="customStudy"]) { display: none; }
+html[data-sumi="congrats"] .congrats h1 { font: 400 34px/1.15 var(--ui); margin: 0 0 24px; color: var(--ink); }
 html[data-sumi="congrats"] .congrats p { font-size: 15px; line-height: 1.6; color: var(--soft); margin: 0 0 12px; }
 html[data-sumi="congrats"] .congrats p:empty { display: none; }
 html[data-sumi="congrats"] .congrats a { color: var(--ink); text-decoration: underline 1px var(--acc); text-underline-offset: 4px; }
 html[data-sumi="congrats"] .congrats a:hover { color: var(--acc); }
+#sumi-done { display: contents; }
+#sumi-done .name { order: -2; position: relative; align-self: flex-start; margin: 0 0 24px -.06em; color: var(--ink);
+  font: 300 var(--fs, 96px)/1.05 var(--ui); letter-spacing: -.035em; overflow-wrap: anywhere; }
+#sumi-done .name::after { content: ""; position: absolute; left: -12px; right: -12px; top: 56%; height: 3px; background: var(--acc);
+  animation: sumi-draw .9s cubic-bezier(.6, 0, .2, 1) .5s both; }
+#sumi-done .lede { order: -1; margin: 0 0 20px; font-size: 16px; line-height: 1.6; color: var(--soft); }
+#sumi-done .lede b { color: var(--ink); font-weight: 500; }
+#sumi-done .acts { display: flex; gap: 10px; margin: 4px 0 0; }
+#sumi-done .acts button { background: none; border: 1px solid var(--rule); border-radius: 6px; color: var(--soft); padding: 9px 14px; cursor: pointer;
+  font: 500 11px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; transition: color .15s, border-color .15s; }
+#sumi-done .acts button:hover { color: var(--ink); border-color: var(--soft); }
+#sumi-done .acts button:focus-visible { outline: none; border-color: var(--acc); color: var(--ink); }
+#sumi-done .week { margin-top: 72px; padding-bottom: 72px; }
+#sumi-done .hd { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; color: var(--soft);
+  font: 500 11px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; animation: sumi-fade .8s .9s both; }
+#sumi-done .hd b { color: var(--ink); font-weight: 500; }
+#sumi-done .plot { position: relative; height: 140px; margin-top: 28px; display: grid; grid-template-columns: repeat(7, 1fr); }
+#sumi-done .line { position: absolute; left: 50%; width: 100vw; margin-left: -50vw; top: 100%; height: 1px; background: var(--rule);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent); animation: sumi-draw 1.4s cubic-bezier(.2, .7, .2, 1) .6s both; }
+#sumi-done svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; color: var(--ink); animation: sumi-draw 1.8s cubic-bezier(.4, 0, .2, 1) .7s both; }
+#sumi-done .d { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+#sumi-done .d b { font-weight: 400; font-size: 13px; color: var(--ink); margin-bottom: 8px; animation: sumi-fade .6s calc(.8s + var(--i) * .08s) both; }
+#sumi-done .d i { display: block; width: 1px; background: var(--ink); opacity: .45; transform-origin: bottom; animation: sumi-rise .9s cubic-bezier(.2, .7, .2, 1) calc(.5s + var(--i) * .08s) both; }
+#sumi-done .today b { color: var(--acc); margin-bottom: 26px; }
+#sumi-done .lab { position: absolute; top: 154px; font-size: 12px; line-height: 1.5; color: var(--soft); white-space: nowrap; text-align: center; }
+#sumi-done .lab em { font-style: normal; color: var(--ink); opacity: .7; }
+#sumi-done .today .lab { color: var(--ink); }
+#sumi-done .sun { position: absolute; left: calc(100% / 14 - 70px); bottom: 0; width: 140px; height: 70px; overflow: hidden; pointer-events: none; }
+#sumi-done .sun::before { content: ""; position: absolute; inset: 0 0 -70px; border-radius: 50%; background: radial-gradient(circle, rgb(233 180 60 / .22), transparent 62%); animation: sumi-fade 1.2s .4s both; }
+#sumi-done .sun::after { content: ""; position: absolute; left: 57px; top: 57px; width: 26px; height: 26px; border-radius: 50%; background: var(--acc);
+  animation: sumi-set 1.4s cubic-bezier(.2, .7, .2, 1) .3s both; }
+@keyframes sumi-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes sumi-rise { from { transform: scaleY(0); } }
+@keyframes sumi-fade { from { opacity: 0; } }
+@keyframes sumi-set { from { transform: translateY(-26px); } }
+@media (prefers-reduced-motion: reduce) { #sumi-done * , #sumi-done *::before, #sumi-done *::after { animation: none !important; } }
 /* narrow window: one column, Study first */
 @media (max-width: 760px) {
   html[data-sumi="overview"] body > center { width: auto; max-width: 440px; padding: 24px 16px 0; grid-template-columns: 1fr; }
