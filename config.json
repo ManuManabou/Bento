@@ -7,5 +7,6 @@
     "fsrs_helper": true,
     "passfail": true,
     "bento_helper": true
-  }
+  },
+  "motion": "on"
 }

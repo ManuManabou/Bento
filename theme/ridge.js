@@ -69,12 +69,11 @@ const dur = s => s < 60 ? `${Math.round(s)}s` : time(s);  // 4s, 12 min, 3.5 h
 const ICON = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
   stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const CHEVRON = ICON("M9 6l6 6-6 6"), BACK = ICON("M15 6l-6 6 6 6");
-const EYE = ICON("M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6ZM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5");
-// the deck list's sections, and what each one is, in plain words
+// the deck list's sections, and what each one is, in plain words. Bento Helper's gear shows and hides them (window.sumiSecs)
 const SECTIONS = [
-  ["chart", "Chart", "Heatmap shows one dot per day, or per month on All. Bigger, darker dots mean more cards. Momentum shows the same days as a line."],
-  ["row", "Stats row", "Today, this week, your streak and your daily average. Click a small chart to find that day on the heatmap."],
-  ["mom", "Momentum", "A score out of 100. Every study day builds it, bigger days build it faster, and a missed day takes a quarter off."],
+  ["chart", "Chart", "Heatmap or Momentum, over the range you pick."],
+  ["row", "Stats row", "Today, this week, your streak and daily average."],
+  ["mom", "Momentum", "Your score out of 100, and what moves it."],
 ];
 const weekday = d => d.toLocaleDateString("en-NZ", { weekday: "long" });
 const zone = v => v >= 70 ? "Strong" : v >= 40 ? "Steady" : "Slipping";
@@ -90,7 +89,7 @@ function dial(now, next, miss, z) {
     <text class="n" x="${cx}" y="${cy - 8}" text-anchor="middle">${now}</text><text class="z" x="${cx}" y="${cy + 12}" text-anchor="middle">${z}</text>
     <text class="ends" x="${cx - r}" y="${cy + 14}" text-anchor="middle">0</text><text class="ends" x="${cx + r}" y="${cy + 14}" text-anchor="middle">100</text>`;
 }
-const motion = matchMedia("(prefers-reduced-motion: no-preference)").matches;
+const motion = matchMedia("(prefers-reduced-motion: no-preference)").matches && !("still" in document.documentElement.dataset);
 // smooth curve through every point (Catmull-Rom)
 const curve = P => P.reduce((d, c, i) => {
   if (!i) return `M${c[0]} ${c[1]}`;
@@ -158,6 +157,8 @@ window.sumiRidge = (root, data, mini) => {
   // stats hidden: one quiet button to bring them back. The class also hides Bento Helper's numbers
   const on = store.get("stats", true), redraw = v => { store.set("stats", v); sumiRidge(root, data, mini); };
   document.documentElement.classList.toggle("sumi-nostats", !on);
+  const ALLROW = ["stats", "All stats", "The whole block. Hidden, one button brings it back."];
+  if (!mini) window.sumiSecs = { rows: () => [[...ALLROW, on]], set: (k, v) => k === "stats" && redraw(v) };
   if (!on) { root.innerHTML = `<button class="btn" data-show>Show stats</button>`; root.firstChild.onclick = () => redraw(true); return; }
 
   if (mini) {  // the deck overview: just this deck's Days chart, 6 months, no controls
@@ -359,28 +360,21 @@ window.sumiRidge = (root, data, mini) => {
   }
   root.innerHTML = `<div class="ctrl"><nav class="range views" aria-label="Chart">${[["heat", "Heatmap"], ["mom", "Momentum"]].map(([v, t]) =>
       `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav><span class="grow"></span>
-      ${rangeNav(true)}<button class="btn ico" data-stats aria-label="All stats" title="All stats">${CHEVRON}</button>
-      <span class="secs"><button class="btn ico" data-menu aria-label="Choose what's shown" title="Choose what's shown" aria-expanded="false">${EYE}</button>
-        <div class="menu" hidden>${SECTIONS.map(([k, name, say]) => `<div class="it"><b>${name}</b><p>${say}</p><button class="btn" data-sec="${k}"></button></div>`).join("")}
-          <div class="foot"><button class="btn" data-all>Hide all stats</button></div></div></span></div>
+      ${rangeNav(true)}<button class="btn ico" data-stats aria-label="All stats" title="All stats">${CHEVRON}</button></div>
     <div class="chart heat"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Cards studied each day, one ink drop per day. Use the arrow keys to move between days."></svg></div>
     <div class="chart mom"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Your study momentum each day. Use the left and right arrow keys to read each day."></svg></div>
     <div class="glance">${glance()}</div><section class="msec">${momentum()}</section>`;
   const q = s => root.querySelector(s);
-  // the sliders menu: each section on or off, kept between visits. Hidden sections are a class on the root
-  const secs = { chart: true, row: true, mom: true, ...store.get("sections", {}) }, wrap = q(".secs"), menu = q(".menu");
-  function sync() {
-    SECTIONS.forEach(([k]) => { root.classList.toggle("no-" + k, !secs[k]);
-      const b = q(`[data-sec="${k}"]`); b.textContent = secs[k] ? "Shown" : "Hidden"; b.setAttribute("aria-pressed", secs[k]); });
-  }
+  // each section on or off from the gear, kept between visits. Hidden sections are a class on the root
+  const secs = { chart: true, row: true, mom: true, ...store.get("sections", {}) };
+  const sync = () => SECTIONS.forEach(([k]) => root.classList.toggle("no-" + k, !secs[k]));
+  const setSec = (k, v) => { secs[k] = v; folding(); store.set("sections", secs); sync(); if (k === "chart") showView(); };
+  window.sumiSecs = { rows: () => [...SECTIONS.map(([k, n, say]) => [k, n, say, secs[k]]), [...ALLROW, true]],
+    set: (k, v) => k === "stats" ? redraw(v) : k in secs && setSec(k, v) };
   // .anim lets a toggled section fold in (sumi.css). Only for the fold: left on, a chart shown by the view switch would fold in too
   let foldT; const folding = () => { root.classList.add("anim"); clearTimeout(foldT); foldT = setTimeout(() => root.classList.remove("anim"), 400); };
-  const setMenu = open => { menu.hidden = !open; q("[data-menu]").setAttribute("aria-expanded", open); };
-  wrap.close = () => setMenu(false);  // a press outside closes it, like a pinned chart card
-  boxes.add(wrap);
-  menu.onkeydown = e => { if (e.key === "Escape") { setMenu(false); q("[data-menu]").focus(); } };
   sync();
   // one chart slot: the Days / Momentum toggle picks which one shows
   function showView(fade) {
@@ -484,10 +478,7 @@ window.sumiRidge = (root, data, mini) => {
     const b = t.closest("button"), d = b ? b.dataset : {};
     if (d.r && +d.r !== range) { range = +d.r; store.set("range", range); draw(); return; }
     if (d.v) return setView(d.v);
-    if (d.menu !== undefined) return setMenu(menu.hidden);
-    if (d.sec) { secs[d.sec] = !secs[d.sec]; folding(); store.set("sections", secs); sync(); if (d.sec === "chart") showView(); return; }
-    if (d.all !== undefined) return redraw(false);
-    if (t.closest(".dial")) { if (!secs.chart) { secs.chart = true; folding(); store.set("sections", secs); sync(); } setView("mom"); showView(); return; }
+    if (t.closest(".dial")) { if (!secs.chart) setSec("chart", true); setView("mom"); showView(); return; }
     if (t.closest("[data-stats]")) return openStats();  // before days: the Average cell's whole box, chart too, opens All stats
     const day = t.closest("[data-day]");  // a day in a small chart: show it on the heatmap
     if (day) { setView("heat"); q(".chart.heat").show(heatAt(+day.dataset.day), true); return; }
