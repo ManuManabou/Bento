@@ -1,5 +1,6 @@
 """Bento Helper: tap a word on the answer side to look it up (JMdict, offline), + Add puts it on the note."""
 import json
+import time
 
 from anki.collection import SearchNode
 from anki.utils import ids2str
@@ -60,11 +61,42 @@ def _js(name, value):
     return f"<script>window.{name} = " + json.dumps(value, ensure_ascii=False).replace("</", "<\\/") + ";</script>"
 
 
-def japanese(col, did=None):
-    """Is this deck (default: the one open) Japanese? Looks at up to 50 of its notes, subdecks included."""
+def sample(col, did=None):
+    """Up to 50 notes' field text from this deck (default: the one open), subdecks included."""
     dids = col.decks.deck_and_child_ids(did or col.decks.get_current_id())
-    return decks.is_japanese(col.db.list(
-        f"select n.flds from cards c join notes n on n.id = c.nid where c.did in {ids2str(dids)} limit 50"))
+    return col.db.list(f"select n.flds from cards c join notes n on n.id = c.nid where c.did in {ids2str(dids)} limit 50")
+
+
+def japanese(col, did=None):
+    """Is this deck (default: the one open) Japanese?"""
+    return decks.is_japanese(sample(col, did))
+
+
+def sentence_notes(col, deck, search):
+    """[(note id, Front, Back)] in a deck and its subdecks."""
+    out = []
+    for nid in col.find_notes(col.build_search_string(SearchNode(deck=deck), search)):
+        n = col.get_note(nid)
+        if "Front" in n and "Back" in n:
+            out.append((nid, n["Front"], n["Back"]))
+    return out
+
+
+# Decks that aren't Japanese: known words come from the deck's own mature notes, not the Japanese lists.
+_lang = {}  # (collection, top deck) -> (time, target words, known units)
+
+
+def lang_fresh(col, top):
+    hit = _lang.get((id(col), top))
+    return bool(hit) and time.time() - hit[0] < 1800  # ponytail: 30 min, like known.py
+
+
+def lang_words(col, top):
+    """(target words, known units) for a top-level deck. Words marked "I know this" count right away."""
+    if not lang_fresh(col, top):
+        _lang[(id(col), top)] = (time.time(), *known.lang_known((f, b) for _, f, b in sentence_notes(col, top, "prop:ivl>=21")))
+    _, targets, units = _lang[(id(col), top)]
+    return targets, units | known.tokens(" ".join(known.user_words()))
 
 
 def prefs_html(keys):
@@ -97,7 +129,13 @@ def inject(text, card, kind):
         c = cfg()
         ks += _js("ahSubs", {k: c[k + "_name"] if c[k + "_sub"] else None for k in ("particle", "grammar")})
         # known words and grammar only from a finished scan: until then no underlines rather than wrong ones
-        if known.fresh(mw.col):
+        if not ja:
+            top = mw.col.decks.name(card.odid or card.did).split("::")[0]
+            if lang_fresh(mw.col, top):
+                ks += _js("ahKnown", sorted(lang_words(mw.col, top)[1]))
+            else:
+                QueryOp(parent=mw, op=lambda col: lang_words(col, top), success=lambda _: None).failure(lambda e: None).run_in_background()
+        elif known.fresh(mw.col):
             have = known.known_grammar(mw.col)
             ks += _js("ahKnown", sorted(known.known_words(mw.col)))
             ks += _js("ahGrammar", [{k: p[k] for k in ("label", "level", "meaning", "rx")}
@@ -222,7 +260,7 @@ def stats(col):  # read-only, runs in a QueryOp
     week = set()
     for nid in nids:
         n = col.get_note(nid)
-        if "Front" in n and "Back" in n:
+        if "Front" in n and "Back" in n and known.KANA.search(n["Front"]):
             week |= known.words_from_fields(n["Front"], n["Back"])
     words, have, points = known.known_words(col), known.known_grammar(col), grammar.load()
     levels = sorted({p["level"] for p in points}, reverse=True)  # N5, N4, N3
@@ -242,6 +280,19 @@ def stats(col):  # read-only, runs in a QueryOp
                      sum(p["level"] == lv for p in points)) for lv in levels],
         "jlpt": progress.jlpt(words),
     }
+
+
+def stats_other(col):  # read-only, runs in a QueryOp. The same panel for any other language, minus the Japanese lists.
+    cur = col.decks.current()
+    top = cur["name"].split("::")[0]
+    targets, units = lang_words(col, top)
+    week = set()
+    for _, f, b in sentence_notes(col, top, "introduced:7"):
+        week |= known.words_from_fields(f, b)
+    easy = [] if cur["dyn"] else [nid for nid, f, b in sentence_notes(col, cur["name"], "is:new -is:suspended -is:buried")
+                                  if len(known.lang_unknown(f, b, units)) <= 1]
+    _easy[:] = easy
+    return {"easy": len(easy), "known": len(targets), "week": sorted(week)}
 
 
 _easy = []  # note ids of the deck on screen's i+1 cards, from the last stats() run
@@ -277,20 +328,21 @@ def gram_deck_id(col):
 
 
 def on_overview(overview, content):
-    ja = japanese(mw.col)
+    seen = sample(mw.col)
+    ja = decks.is_japanese(seen)
     content.table += prefs_html(decks.gear_keys(ja))
-    if not ja:  # words, grammar and JLPT mean nothing in a medicine deck
+    if not ja and not decks.has_targets(seen):  # a word count means nothing in a medicine deck
         return
     content.table += '<div id="ah-stats"></div>'
-    name = decks.target(mw.col.decks.current()["name"], "grammar", cfg())
+    name = ja and decks.target(mw.col.decks.current()["name"], "grammar", cfg())
     where = name and (name.split("::", 1)[1], bool(gram_deck_id(mw.col)))
     top = mw.col.decks.current()["name"].split("::")[0]
 
     def done(res):
-        page = progress.panel_html(dict(res, cfg=cfg(), gram_deck=where, top=top))
+        page = progress.panel_html(dict(res, cfg=cfg() if ja else None, gram_deck=where, top=top))
         overview.web.eval(f"(d => d && (d.innerHTML = {json.dumps(page)}))(document.getElementById('ah-stats'))")
 
-    QueryOp(parent=mw, op=stats, success=done).failure(lambda e: None).run_in_background()
+    QueryOp(parent=mw, op=stats if ja else stats_other, success=done).failure(lambda e: None).run_in_background()
 
 
 gui_hooks.overview_will_render_content.append(on_overview)
