@@ -35,12 +35,14 @@ html[data-sumi="toolbar"] .header { border-bottom: 1px solid var(--hair); }
 html[data-sumi="toolbar"] body.fancy .toolbar { background: none; box-shadow: none; overflow: visible; }
 html[data-sumi="toolbar"] body.fancy .hitem { color: var(--soft); font: 400 13px/1.2 var(--ui); background: none; border-color: transparent; position: relative; padding: 4px 9px 6px; }
 html[data-sumi="toolbar"] body.fancy .hitem:hover { color: var(--ink); border-color: transparent; }
-/* light/dark switch, far right of the top bar: a round icon button */
-#sumi-theme { position: fixed; right: 14px; top: 50%; transform: translateY(-50%); width: 26px; height: 26px; padding: 0; display: grid; place-items: center;
-  background: none; border: 1px solid transparent; border-radius: 50%; color: var(--soft); cursor: pointer; transition: color .15s, border-color .15s; }
-#sumi-theme:hover { color: var(--ink); border-color: var(--hair); }
+/* light/dark switch, at the end of the link row after a hairline: a round icon button you can actually find */
+#sumi-theme { width: 30px; height: 30px; margin-left: 14px; padding: 0; display: inline-grid; place-items: center; vertical-align: middle; position: relative;
+  background: none; border: 1px solid var(--hair); border-radius: 50%; color: var(--ink); cursor: pointer; transition: color .15s, border-color .15s, transform .3s cubic-bezier(.22,1,.36,1); }
+#sumi-theme::before { content: ""; position: absolute; left: -8px; top: 7px; bottom: 7px; width: 1px; background: var(--hair); }
+#sumi-theme:hover { border-color: var(--acc); color: var(--acc); }
+#sumi-theme:hover svg { transform: rotate(20deg); }
 #sumi-theme:focus-visible { outline: none; border-color: var(--acc); }
-#sumi-theme svg { width: 15px; height: 15px; }
+#sumi-theme svg { width: 18px; height: 18px; transition: transform .3s cubic-bezier(.22,1,.36,1); }
 html.night-mode #sumi-theme .moon, html:not(.night-mode) #sumi-theme .sun { display: none; }
 html[data-state="decks"] #decks, html[data-state="overview"] #decks { color: var(--ink); }
 html[data-state="decks"] #decks::after, html[data-state="overview"] #decks::after {
@@ -71,15 +73,17 @@ html[data-sumi="decks"] tr.deck:is(:hover, :focus-within) .gears { opacity: .8; 
 /* Anki's "studied N cards" line and the Study Stats block: their numbers live in the chart's top row now */
 html[data-sumi="decks"] :is(#studiedToday, #sts-table) { display: none !important; }
 /* deck list: start a little way down the page so it doesn't hang off the top */
-html[data-sumi="decks"] body { padding-top: clamp(20px, 5vh, 64px); }
+html[data-sumi="decks"] body { padding-top: clamp(8px, 2vh, 24px); }
+html:is([data-sumi="decks"], [data-sumi="overview"]) body { margin-top: 0; }  /* Anki's 30px, times the zoom, pushed the page down into a scroll bar */
 /* wide windows: the deck list and deck page grow with the window, up to 130% on a full HD screen.
    Same zoom on both, so moving between them doesn't change the text size. --col is each page's column width */
 html[data-sumi="decks"] { --col: 680px; } html[data-sumi="overview"] { --col: 760px; }
 html:is([data-sumi="decks"], [data-sumi="overview"]) { --z: 1; }
 html:is([data-sumi="decks"], [data-sumi="overview"]) body { zoom: var(--z); }
-@media (min-width: 1540px) { html:is([data-sumi="decks"], [data-sumi="overview"]) { --z: 1.1; } }
-@media (min-width: 1680px) { html:is([data-sumi="decks"], [data-sumi="overview"]) { --z: 1.2; } }
-@media (min-width: 1820px) { html:is([data-sumi="decks"], [data-sumi="overview"]) { --z: 1.3; } }
+/* each step also needs the height for it: a wide but short window (a maximised 1080p screen) kept the big zoom and grew a scroll bar */
+@media (min-width: 1540px) and (min-height: 920px) { html:is([data-sumi="decks"], [data-sumi="overview"]) { --z: 1.1; } }
+@media (min-width: 1680px) and (min-height: 1000px) { html:is([data-sumi="decks"], [data-sumi="overview"]) { --z: 1.2; } }
+@media (min-width: 1820px) and (min-height: 1080px) { html:is([data-sumi="decks"], [data-sumi="overview"]) { --z: 1.3; } }
 
 /* ---------- overview ---------- */
 html[data-sumi="overview"] center > table td { color: var(--soft); font-size: 13px; }

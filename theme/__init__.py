@@ -27,13 +27,15 @@ JS = f"/_addons/{ADDON}/theme/ridge.js"
 EDITOR_CSS = f"/_addons/{ADDON}/theme/editor.css"
 IO_KIND = StockNotetype.OriginalStockKind.ORIGINAL_STOCK_KIND_IMAGE_OCCLUSION
 mw.addonManager.setWebExports(__name__, r"theme/.*\.(css|svg|woff2|js)")
-# top bar, far right: a sun in dark mode (to go light), a moon in light mode. sumi.css shows the right one
+# top bar, after Sync: a sun in dark mode (to go light), a moon in light mode. sumi.css shows the right one
 _LINE = 'fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"'
 THEME_BUTTON = (
     '<button id="sumi-theme" type="button" onclick="pycmd(&quot;sumi:theme&quot;)" title="Light or dark" aria-label="Switch light or dark">'
     f'<svg class="sun" viewBox="0 0 16 16" {_LINE}><circle cx="8" cy="8" r="3"/>'
     '<path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>'
-    f'<svg class="moon" viewBox="0 0 16 16" {_LINE}><path d="M13.2 10.1A5.6 5.6 0 0 1 5.9 2.8 5.6 5.6 0 1 0 13.2 10.1z"/></svg></button>')
+    f'<svg class="moon" viewBox="0 0 16 16" {_LINE}><path d="M13.2 10.1A5.6 5.6 0 0 1 5.9 2.8 5.6 5.6 0 1 0 13.2 10.1z"/></svg></button>'
+    # into the link row itself, so it sits with Decks, Add, Browse... instead of alone at the window's edge
+    "<script>(t=>t&&t.append(document.getElementById('sumi-theme')))(document.querySelector('.toolbar'))</script>")
 
 # context class -> screen key the CSS uses
 SCREENS = {
@@ -182,9 +184,31 @@ def _full():
 BROWSE = {"today": "rated:1", "again": "rated:1:1"}  # today's reviews, and the ones you got wrong
 
 
+def _flip_theme():
+    """Switch light/dark behind a snapshot of the window, then fade the snapshot away: a cross-fade, not a flash."""
+    from aqt.qt import QEasingCurve, QGraphicsOpacityEffect, QLabel, QPropertyAnimation
+    shot = QLabel(mw)
+    shot.setPixmap(mw.grab())
+    shot.setGeometry(mw.rect())
+    shot.show()
+    shot.raise_()
+    mw.set_theme(Theme.LIGHT if theme_manager.night_mode else Theme.DARK)
+    fx = QGraphicsOpacityEffect(shot)
+    fx.setOpacity(1.0)  # Qt starts this effect at 0.7, which let the half-redrawn page show through as a flash
+    shot.setGraphicsEffect(fx)
+    fade = QPropertyAnimation(fx, b"opacity", shot)
+    fade.setDuration(450)
+    fade.setStartValue(1.0)
+    fade.setEndValue(0.0)
+    fade.setEasingCurve(QEasingCurve.Type.InOutQuad)
+    fade.finished.connect(shot.deleteLater)
+    # ponytail: fixed wait for the pages to restyle (a theme switch sends no load signal); raise it if a slow machine flashes mid-fade
+    mw.progress.single_shot(250, fade.start)
+
+
 def on_js(handled, msg, ctx):
     if msg == "sumi:theme":  # the sun/moon button in the top bar: flip Anki between light and dark
-        mw.set_theme(Theme.LIGHT if theme_manager.night_mode else Theme.DARK)
+        _flip_theme()
         return True, None
     # sumi:stats:full opens the view; sumi:stats:<i> is its deck picker (-1 = all decks, else an index into _seen)
     # sumi:browse:today / :again opens the Browse window on today's cards (read only)
