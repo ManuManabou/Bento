@@ -155,7 +155,9 @@ window.sumiRidge = (root, data, mini) => {
   if (!RANGE[range] && range !== ALL) range = 182;
   if (!["heat", "mom"].includes(view)) view = "heat";
   // stats hidden: one quiet button to bring them back. The class also hides Bento Helper's numbers
-  const on = store.get("stats", true), redraw = v => { store.set("stats", v); sumiRidge(root, data, mini); };
+  // the swap cross-fades (a view transition), unless motion is reduced (checked live: the gear can change it)
+  const on = store.get("stats", true), redraw = v => { store.set("stats", v); const go = () => sumiRidge(root, data, mini);
+    document.startViewTransition && motion && !("still" in document.documentElement.dataset) ? document.startViewTransition(go) : go(); };
   document.documentElement.classList.toggle("sumi-nostats", !on);
   const ALLROW = ["stats", "All stats", "The whole block. Hidden, one button brings it back."];
   if (!mini) window.sumiSecs = { rows: () => [[...ALLROW, on]], set: (k, v) => k === "stats" && redraw(v) };
@@ -369,7 +371,8 @@ window.sumiRidge = (root, data, mini) => {
   const q = s => root.querySelector(s);
   // each section on or off from the gear, kept between visits. Hidden sections are a class on the root
   const secs = { chart: true, row: true, mom: true, ...store.get("sections", {}) };
-  const sync = () => SECTIONS.forEach(([k]) => root.classList.toggle("no-" + k, !secs[k]));
+  // with every section off the control row goes too (no-all), so nothing is left behind
+  const sync = () => { SECTIONS.forEach(([k]) => root.classList.toggle("no-" + k, !secs[k])); root.classList.toggle("no-all", SECTIONS.every(([k]) => !secs[k])); };
   const setSec = (k, v) => { secs[k] = v; folding(); store.set("sections", secs); sync(); if (k === "chart") showView(); };
   window.sumiSecs = { rows: () => [...SECTIONS.map(([k, n, say]) => [k, n, say, secs[k]]), [...ALLROW, true]],
     set: (k, v) => k === "stats" ? redraw(v) : k in secs && setSec(k, v) };

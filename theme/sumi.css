@@ -78,7 +78,7 @@ html[data-sumi="decks"] body { padding-top: clamp(16px, 4vh, 48px); }
 html:is([data-sumi="decks"], [data-sumi="overview"]) body { margin-top: 0; }  /* Anki's 30px, times the zoom, pushed the page down into a scroll bar */
 /* the deck list and deck page grow and shrink with the window: --z is set from the window size by the head script in
    __init__.py (smooth, any screen), so the deck list and its stats fill one screen. .85 is the fallback if that script fails.
-   Same zoom on both, so moving between them doesn't change the text size. --col is each page's column width */
+   Same zoom on both, so moving between them doesn't change the text size, unless a page is too tall and zooms down to fit. --col is each page's column width */
 html[data-sumi="decks"] { --col: 680px; } html[data-sumi="overview"] { --col: 760px; }
 html:is([data-sumi="decks"], [data-sumi="overview"]) { --z: .85; }
 html:is([data-sumi="decks"], [data-sumi="overview"]) body { zoom: var(--z); }
@@ -126,6 +126,12 @@ html[data-sumi="overview"] #ah-stats .ah-bar b { background: var(--soft); }
 html[data-sumi="overview"] #ah-stats .ah-week { margin: 0; padding: 12px 0; border-top: 1px solid var(--hair); opacity: 1; color: var(--soft); font-size: 13px; }
 /* subdeck settings behind a small toggle */
 html[data-sumi="overview"] #ah-stats details { margin-top: 28px; }
+/* Subdecks opens and closes with a fold, not a jump */
+html[data-sumi="overview"] #ah-stats details { interpolate-size: allow-keywords; }
+html[data-sumi="overview"] #ah-stats details::details-content { height: 0; opacity: 0; overflow: clip;
+  transition: height .28s cubic-bezier(.2, .8, .2, 1), opacity .22s ease, content-visibility .28s allow-discrete; }
+html[data-sumi="overview"] #ah-stats details[open]::details-content { height: auto; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { html[data-sumi="overview"] #ah-stats details::details-content { transition: none; } }
 html[data-sumi="overview"] #ah-stats summary { list-style: none; display: inline-flex; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 6px; color: var(--soft); opacity: 1;
   font: 500 11px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
 html[data-sumi="overview"] #ah-stats summary::-webkit-details-marker { display: none; }
@@ -389,9 +395,14 @@ html[data-sumi="decks"] :is(#sumi-ridge.no-chart > .chart, #sumi-ridge.no-row > 
 /* the Heatmap/Momentum switch hides one chart with [hidden]: that must go at once, not linger for the fold */
 #sumi-ridge > .chart[hidden] { transition: none; }
 @starting-style { html[data-sumi="decks"] #sumi-ridge.anim > :is(.chart, .glance, .msec) { opacity: 0; height: 0; margin-top: 0; overflow: clip; } }
+/* every section off: the control row folds away the same way, line and all */
+html[data-sumi="decks"] #sumi-ridge > .ctrl { transition: opacity .22s ease, height .28s cubic-bezier(.2, .8, .2, 1), margin-top .28s cubic-bezier(.2, .8, .2, 1),
+  padding-bottom .28s cubic-bezier(.2, .8, .2, 1), border-bottom-width .28s, display .28s allow-discrete; }
+html[data-sumi="decks"] #sumi-ridge.no-all > .ctrl { display: none; opacity: 0; height: 0; margin-top: 0; padding-bottom: 0; border-bottom-width: 0; overflow: clip; }
+@starting-style { html[data-sumi="decks"] #sumi-ridge.anim > .ctrl { opacity: 0; height: 0; margin-top: 0; padding-bottom: 0; border-bottom-width: 0; overflow: clip; } }
 #sumi-ridge > .ctrl > nav { transition: opacity .22s ease, visibility 0s; }
 #sumi-ridge.no-chart > .ctrl > nav { visibility: hidden; opacity: 0; transition: opacity .22s ease, visibility 0s .22s; }
-@media (prefers-reduced-motion: reduce) { #sumi-ridge > :is(.chart, .glance, .msec, .ctrl > nav) { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #sumi-ridge > :is(.chart, .glance, .msec, .ctrl, .ctrl > nav) { transition: none; } }
 /* the momentum section: a dial, four numbers and a nudge */
 html[data-sumi="decks"] #sumi-ridge > .msec { margin-top: 48px; text-align: left; }
 #sumi-ridge .mhead { display: flex; align-items: baseline; gap: 12px; }
