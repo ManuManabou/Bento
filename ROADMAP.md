@@ -3,7 +3,7 @@
 ## Pre-release (set 29/11/2026)
 Everything here ships before the default public release. Order is the build order.
 
-1. [ ] Install day: put the current build on real Anki and check the word lookup popup on a real answer card.
+1. [x] Install day: put the current build on real Anki and check the word lookup popup on a real answer card.
 2. [ ] Offline dictionary: JMdict inside the add-on, so a tap shows the meaning at once, with no internet.
 3. [ ] Smart furigana: show the reading only over kanji you don't know yet (the Kanji Grid already knows which).
 4. [ ] Pitch accent and audio on tap: a small pitch line and the spoken word in the lookup popup.
