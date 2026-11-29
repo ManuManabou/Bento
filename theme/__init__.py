@@ -21,6 +21,7 @@ from aqt.utils import tr
 from aqt.webview import AnkiWebView
 
 from . import ridge
+from .. import modlist
 
 ADDON = mw.addonManager.addonFromModule(__name__)
 CSS = f"/_addons/{ADDON}/theme/sumi.css"
@@ -80,6 +81,7 @@ def on_content(web, ctx):
     if screen in ("decks", "overview"):
         web.head += ZOOM
     if screen in ("decks", "overview", "review"):
+        web.head += _gear()
         # fade in only when arriving from another screen or deck, not when the same page redraws (a deck collapsed)
         page = f"{screen}:{mw.col.decks.current()['id']}" if screen == "overview" and mw.col else screen
         # the deck page also holds itself hidden on arrival until its late stats blocks are in (sumiHold), 600ms at most
@@ -200,7 +202,39 @@ def _full():
 BROWSE = {"today": "rated:1", "again": "rated:1:1"}  # today's reviews, and the ones you got wrong
 
 
-def _flip_theme():
+BUNDLE = mw.addonManager.addonFromModule(__name__)
+THEMES = {"system": Theme.FOLLOW_SYSTEM, "light": Theme.LIGHT, "dark": Theme.DARK}
+
+
+def _bento():
+    return mw.addonManager.getConfig(BUNDLE) or {}
+
+
+def _gear():
+    """The Look and Add-ons groups for Bento Helper's gear, and motion off when asked (sumi.css data-still)."""
+    c = _bento()
+    still = c.get("motion") == "reduced"
+    look = {"theme": next((k for k, t in THEMES.items() if t == mw.pm.theme()), "system"),
+            "motion": "reduced" if still else "on"}
+    mods = [[k, name, c.get("mods", {}).get(k, True)] for k, _orig, name in modlist.MODS if k != "bento_helper"]
+    return ("<script>window.bentoGear=" + _json({"look": look, "mods": mods}) + ";"
+            + ("document.documentElement.dataset.still='';" if still else "") + "</script>")
+
+
+def _set(d):
+    """bento:set from the gear: theme and motion now, an add-on on or off at the next start."""
+    c = _bento()
+    if d.get("theme") in THEMES and THEMES[d["theme"]] != mw.pm.theme():
+        _flip_theme(THEMES[d["theme"]])
+    if d.get("motion") in ("on", "reduced"):
+        c["motion"] = d["motion"]
+    for k, v in (d.get("mods") or {}).items():
+        if k in {m[0] for m in modlist.MODS} and isinstance(v, bool):
+            c.setdefault("mods", {})[k] = v
+    mw.addonManager.writeConfig(BUNDLE, c)
+
+
+def _flip_theme(to=None):
     """Switch light/dark behind a snapshot of the window, then fade the snapshot away: a cross-fade, not a flash."""
     from aqt.qt import QEasingCurve, QGraphicsOpacityEffect, QLabel, QPropertyAnimation
     shot = QLabel(mw)
@@ -208,7 +242,7 @@ def _flip_theme():
     shot.setGeometry(mw.rect())
     shot.show()
     shot.raise_()
-    mw.set_theme(Theme.LIGHT if theme_manager.night_mode else Theme.DARK)
+    mw.set_theme(to if to is not None else Theme.LIGHT if theme_manager.night_mode else Theme.DARK)
     fx = QGraphicsOpacityEffect(shot)
     fx.setOpacity(1.0)  # Qt starts this effect at 0.7, which let the half-redrawn page show through as a flash
     shot.setGraphicsEffect(fx)
@@ -225,6 +259,9 @@ def _flip_theme():
 def on_js(handled, msg, ctx):
     if msg == "sumi:theme":  # the sun/moon button in the top bar: flip Anki between light and dark
         _flip_theme()
+        return True, None
+    if msg.startswith("bento:set:"):
+        _set(json.loads(msg[10:]))
         return True, None
     # sumi:stats:full opens the view; sumi:stats:<i> is its deck picker (-1 = all decks, else an index into _seen)
     # sumi:browse:today / :again opens the Browse window on today's cards (read only)
