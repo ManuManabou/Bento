@@ -84,14 +84,15 @@ def inject(text, card, kind):
         return text
     try:
         # a card: just the reading settings (JLPT readiness lives on the deck page)
-        gear = prefs_html(tuple(k for k in decks.gear_keys(japanese(mw.col)) if k != "jlpt"))
+        ja = japanese(mw.col, card.odid or card.did)
+        gear = prefs_html(tuple(k for k in decks.gear_keys(ja) if k != "jlpt"))
     except Exception:
-        gear = ""
+        ja, gear = True, ""
     if kind == "reviewQuestion":  # Anki keeps the page between sides, so drop the answer-side popup and listeners
         return text + gear + "<script>document.querySelectorAll('.ah-pop').forEach(e => e.remove()); window.ahOff && ahOff()</script>"
     if cfg()["lookup"] == "off":
         return text + gear
-    ks = gear
+    ks = gear + _js("ahJa", ja)  # off: the card template's Jisho links give way to the popup
     try:
         c = cfg()
         ks += _js("ahSubs", {k: c[k + "_name"] if c[k + "_sub"] else None for k in ("particle", "grammar")})
@@ -112,7 +113,11 @@ def show(res):
 
 
 def lookup(surface, tail="", bases=()):
-    note = mw.reviewer.card.note()
+    card = mw.reviewer.card
+    note = card.note()
+    # Japanese: JMdict, offline. Chinese and anything else: Wiktionary. Han alone goes by the card's deck (see wiktionary.pick).
+    kind = wiktionary.pick(surface, japanese(mw.col, card.odid or card.did))
+    tag = freq.tag if kind == "ja" else (lambda w: {})  # the frequency list is Japanese
 
     def done(fut):
         try:
@@ -122,11 +127,13 @@ def lookup(surface, tail="", bases=()):
         if not hits:
             return show({"surface": surface, "error": "No match"})
         back = note["Back"] if "Back" in note else ""
-        show({"surface": surface, "items": [dict(h, exists=notes.has_row(back, h["word"]), **freq.tag(h["word"])) for h in hits]})
+        show({"surface": surface, "items": [dict(h, exists=notes.has_row(back, h["word"]), **tag(h["word"])) for h in hits]})
 
-    # Japanese: JMdict, offline. Anything else: Wiktionary.
-    ja = wiktionary.pick(surface) == "ja"
-    mw.taskman.run_in_background(lambda: jmdict.lookup(surface, tail, bases) if ja else wiktionary.lookup(surface, tail), done)
+    if kind == "ja":
+        run = lambda: jmdict.lookup(surface, tail, bases)
+    else:
+        run = lambda: wiktionary.lookup(surface, lang="Chinese" if kind == "zh" else "")
+    mw.taskman.run_in_background(run, done)
 
 
 def add(d):
