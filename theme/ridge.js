@@ -69,7 +69,7 @@ const dur = s => s < 60 ? `${Math.round(s)}s` : time(s);  // 4s, 12 min, 3.5 h
 const ICON = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
   stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const CHEVRON = ICON("M9 6l6 6-6 6"), BACK = ICON("M15 6l-6 6 6 6");
-const SLIDERS = ICON("M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4");
+const EYE = ICON("M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6ZM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5");
 // the deck list's sections, and what each one is, in plain words
 const SECTIONS = [
   ["chart", "Chart", "Heatmap shows one dot per day, or per month on All. Bigger, darker dots mean more cards. Momentum shows the same days as a line."],
@@ -360,7 +360,7 @@ window.sumiRidge = (root, data, mini) => {
   root.innerHTML = `<div class="ctrl"><nav class="range views" aria-label="Chart">${[["heat", "Heatmap"], ["mom", "Momentum"]].map(([v, t]) =>
       `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav><span class="grow"></span>
       ${rangeNav(true)}<button class="btn ico" data-stats aria-label="All stats" title="All stats">${CHEVRON}</button>
-      <span class="secs"><button class="btn ico" data-menu aria-label="Choose what's shown" title="Choose what's shown" aria-expanded="false">${SLIDERS}</button>
+      <span class="secs"><button class="btn ico" data-menu aria-label="Choose what's shown" title="Choose what's shown" aria-expanded="false">${EYE}</button>
         <div class="menu" hidden>${SECTIONS.map(([k, name, say]) => `<div class="it"><b>${name}</b><p>${say}</p><button class="btn" data-sec="${k}"></button></div>`).join("")}
           <div class="foot"><button class="btn" data-all>Hide all stats</button></div></div></span></div>
     <div class="chart heat"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
@@ -483,9 +483,9 @@ window.sumiRidge = (root, data, mini) => {
     if (d.r && +d.r !== range) { range = +d.r; store.set("range", range); draw(); return; }
     if (d.v) return setView(d.v);
     if (d.menu !== undefined) return setMenu(menu.hidden);
-    if (d.sec) { secs[d.sec] = !secs[d.sec]; store.set("sections", secs); sync(); if (d.sec === "chart") showView(); return; }
+    if (d.sec) { secs[d.sec] = !secs[d.sec]; root.classList.add("anim"); store.set("sections", secs); sync(); if (d.sec === "chart") showView(); return; }
     if (d.all !== undefined) return redraw(false);
-    if (t.closest(".dial")) { if (!secs.chart) { secs.chart = true; store.set("sections", secs); sync(); } setView("mom"); showView(); return; }
+    if (t.closest(".dial")) { if (!secs.chart) { secs.chart = true; root.classList.add("anim"); store.set("sections", secs); sync(); } setView("mom"); showView(); return; }
     if (t.closest("[data-stats]")) return openStats();  // before days: the Average cell's whole box, chart too, opens All stats
     const day = t.closest("[data-day]");  // a day in a small chart: show it on the heatmap
     if (day) { setView("heat"); q(".chart.heat").show(heatAt(+day.dataset.day), true); return; }
