@@ -459,7 +459,12 @@ html.sumi-nostats #ah-stats details { margin-top: 0; }
 /* the All stats page (its own window) */
 /* the stats view swaps in over the deck list, in the same window */
 /* the deck page waits, hidden, for its two stats blocks (they load just after the page) so nothing jumps; see sumiHold */
-html[data-hold] body { opacity: .01; animation: none !important; }  /* .01, not 0: Chromium holds the old frame until something visible paints, and 0 never counts */
+html[data-hold] body { opacity: .01; animation: none !important; }
+/* first boot: the deck list waits on blank paper while Anki sizes the window, then fades up once (see BOOT in __init__) */
+html[data-boot] body { opacity: .01; animation: none !important; }
+html[data-boot] #sumi-contours { opacity: 0; animation: none !important; }
+/* the page zoom glides instead of snapping when the window moves to another screen or is resized */
+@property --z { syntax: "<number>"; inherits: true; initial-value: .85; }  /* .01, not 0: Chromium holds the old frame until something visible paints, and 0 never counts */
 html[data-view="stats"] body > :not(#sumi-stats) { display: none !important; }
 .sumi-stats nav.back { margin-bottom: 28px; }
 @media (prefers-reduced-motion: no-preference) {
@@ -480,6 +485,7 @@ html[data-view="stats"] body > :not(#sumi-stats) { display: none !important; }
   html[data-arrive] body { animation: view-in .28s cubic-bezier(.22,1,.36,1) backwards; }
   html[data-sumi="decks"] #sumi-contours { transition: opacity .16s ease; } html[data-leaving] #sumi-contours { opacity: 0; }
   html[data-arrive] #sumi-contours { animation: sumi-fade .6s ease-out backwards; }
+  html[data-glide] { transition: --z .32s cubic-bezier(.22,1,.36,1); }
   /* the helper numbers load a moment after the page, so they settle in rather than pop */
   html[data-sumi="overview"] #ah-stats > * { animation: settle-in .3s cubic-bezier(.22,1,.36,1) both; }
   html[data-sumi="overview"] #ah-stats details[open] .ah-subs { animation: settle-in .22s ease-out both; }
