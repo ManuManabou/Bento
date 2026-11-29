@@ -1,6 +1,7 @@
 """Which subdeck a new card goes to. Pure, no Anki imports."""
 DEFAULTS = {"particle_sub": False, "particle_name": "Particles", "grammar_sub": True, "grammar_name": "Grammar",
-            "smart_furigana": True}
+            "furigana": "smart"}
+CHOICES = {"furigana": ("off", "smart", "all")}  # settings with set values: anything else is ignored
 
 
 def target(deck_name: str, kind: str, cfg: dict):
@@ -19,6 +20,9 @@ def merge(cfg: dict, d: dict) -> dict:
     """Deck-screen settings into config. Only known keys; "false"/"0" stay off."""
     c = dict(cfg)
     for k, v in d.items():
-        if k in DEFAULTS:
-            c[k] = (v is True or str(v).strip().lower() in ("true", "1", "on", "yes")) if k.endswith("_sub") or k == "smart_furigana" else str(v).strip()[:60]
+        if k in CHOICES:
+            if v in CHOICES[k]:
+                c[k] = v
+        elif k in DEFAULTS:
+            c[k] = (v is True or str(v).strip().lower() in ("true", "1", "on", "yes")) if k.endswith("_sub") else str(v).strip()[:60]
     return c
