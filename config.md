@@ -6,4 +6,7 @@ A bundled add-on also stays off while its original copy is still installed and o
 
 Each add-on's own settings live under **Tools > Bento > Settings**.
 
-**Furigana** (Bento Helper): `"off"` shows no readings, `"smart"` shows them only over kanji you don't know yet, `"all"` shows every reading. Change it under **Tools > Bento > Settings > Bento Helper**, or with the gear at the top right of a card or the deck page.
+**Bento Helper** settings: change them under **Tools > Bento > Settings > Bento Helper**, or with the gear at the top right. The gear on the deck list shows the options for every deck. Inside a Japanese deck (most notes have kana) it also shows the Japanese ones.
+- `lookup`: `"on"` lets you tap a word on the answer side to look it up, `"off"` leaves the words plain.
+- `furigana` (Japanese decks): `"off"` shows no readings, `"smart"` shows them only over kanji you don't know yet, `"all"` shows every reading.
+- `jlpt` (Japanese decks): `"on"` shows the JLPT words you know on the deck page, `"off"` hides that tile.
