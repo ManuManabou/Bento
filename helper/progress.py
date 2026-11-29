@@ -53,6 +53,13 @@ CSS = """<style>
 .ah-path { margin-left: auto; opacity: .7; }
 .ah-subs input[type=text] { font: inherit; width: 9em; padding: 1px 4px; border-radius: 4px; color: inherit; background: transparent;
   border: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+.ah-next { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 13px; }
+.ah-next span { opacity: .75; }
+#ah-stats .ah-btn { margin: 0 0 0 auto; padding: 8px 14px; border-radius: 6px; box-shadow: none; cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; line-height: 1;
+  border: 1px solid var(--accent, currentColor); background: transparent; color: var(--accent, currentColor); }
+#ah-stats .ah-btn:hover { background: color-mix(in srgb, var(--accent, currentColor) 14%, transparent); }
+#ah-stats .ah-btn:focus-visible { outline: 1px solid var(--accent, currentColor); outline-offset: 2px; }
 </style>"""
 
 
@@ -80,7 +87,16 @@ def panel_html(s) -> str:
         out += f'<div class="ah-tile ah-wide"><div class="ah-lbl">JLPT words you know</div>{rows}</div>'
     shown = "、".join(e(w) for w in week[:30]) + (f" and {len(week) - 30} more" if len(week) > 30 else "")
     line = f"This week: {shown}" if week else "Nothing new this week yet."
-    return f'{CSS}<div class="ah-tiles">{out}</div><div class="ah-week">{line}</div>{subs_html(s.get("cfg"), s.get("top"))}'
+    return f'{CSS}<div class="ah-tiles">{out}</div>{next_html(s.get("easy"))}<div class="ah-week">{line}</div>{subs_html(s.get("cfg"), s.get("top"))}'
+
+
+def next_html(n) -> str:
+    """'12 new cards have just one new word' + Study these, which builds the Next best filtered deck."""
+    if not n:
+        return ""
+    what = "1 new card has" if n == 1 else f"{n:,} new cards have"
+    return (f'<div class="ah-next"><span>{what} just one new word.</span>'
+            f'<button class="ah-btn" onclick="pycmd(\'ah:nextbest\')">Study these</button></div>')
 
 
 # Saves on change: pycmd('ah:cfg:{"grammar_sub": true}'). Inline handlers, since innerHTML doesn't run <script>.
