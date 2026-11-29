@@ -69,7 +69,27 @@ const dur = s => s < 60 ? `${Math.round(s)}s` : time(s);  // 4s, 12 min, 3.5 h
 const ICON = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
   stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const CHEVRON = ICON("M9 6l6 6-6 6"), BACK = ICON("M15 6l-6 6 6 6");
-const EYE_OFF = ICON("M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6ZM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 4l16 16");
+const SLIDERS = ICON("M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4");
+// the deck list's sections, and what each one is, in plain words
+const SECTIONS = [
+  ["chart", "Chart", "Heatmap shows one dot per day, or per month on All. Bigger, darker dots mean more cards. Momentum shows the same days as a line."],
+  ["row", "Stats row", "Today, this week, your streak and your daily average. Click a small chart to find that day on the heatmap."],
+  ["mom", "Momentum", "A score out of 100. Every study day builds it, bigger days build it faster, and a missed day takes a quarter off."],
+];
+const weekday = d => d.toLocaleDateString("en-NZ", { weekday: "long" });
+const zone = v => v >= 70 ? "Strong" : v >= 40 ? "Steady" : "Slipping";
+// the momentum dial: now as the arc, the 40 and 70 zone cuts, tomorrow if you study (tick), if you miss (ring)
+function dial(now, next, miss, z) {
+  const cx = 95, cy = 92, r = 78, pt = v => { const a = Math.PI * (1 - v / 100); return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
+  const arc = v => { const [x, y] = pt(v); return `M${cx - r} ${cy}A${r} ${r} 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`; };
+  const tick = (v, cls, k = 7) => { const a = Math.PI * (1 - v / 100), c = Math.cos(a), s = Math.sin(a);
+    return `<line class="${cls}" x1="${cx + (r - k) * c}" y1="${cy - (r - k) * s}" x2="${cx + (r + k) * c}" y2="${cy - (r + k) * s}"/>`; };
+  const [mx, my] = pt(miss);
+  return `<path class="track" d="${arc(100)}"/>${now ? `<path class="fill" d="${arc(now)}"/>` : ""}
+    ${tick(40, "cut")}${tick(70, "cut")}${tick(next, "nx", 9)}<circle class="ms" cx="${mx}" cy="${my}" r="4"/>
+    <text class="n" x="${cx}" y="${cy - 8}" text-anchor="middle">${now}</text><text class="z" x="${cx}" y="${cy + 12}" text-anchor="middle">${z}</text>
+    <text class="ends" x="${cx - r}" y="${cy + 14}" text-anchor="middle">0</text><text class="ends" x="${cx + r}" y="${cy + 14}" text-anchor="middle">100</text>`;
+}
 const motion = matchMedia("(prefers-reduced-motion: no-preference)").matches;
 // smooth curve through every point (Catmull-Rom)
 const curve = P => P.reduce((d, c, i) => {
@@ -312,16 +332,54 @@ window.sumiRidge = (root, data, mini) => {
       + cell("Average", avg, "a day", gAvg(DAYS.slice(-30), N - 30, avg), `studied ${pct(studied.length, YEAR.length - YEAR.findIndex(x => x.r))}% of days`,
         ` class="act" data-stats role="button" tabindex="0" aria-label="Open All stats"`);
   }
+
+  // the momentum section: a dial, four numbers and a nudge. Reads the whole history, so the range doesn't change it
+  function momentum() {
+    const t = N - 1, done = DAYS[t].r > 0, p = done ? t : t - 1, streak = data.current;
+    const now = Math.round(MOM[p]), wk = now - Math.round(MOM[Math.max(0, p - 7)]);
+    const next = Math.round(done ? step1(MOM[t], DUE[0]?.r || Math.round(AVG)) : step1(MOM[p], Math.round(AVG)));
+    const miss = Math.round(step1(MOM[p], 0)), from = Math.max(0, N - 365);
+    const shown = MOM.slice(from, p + 1), bi = shown.indexOf(Math.max(...shown)), best = DAYS[from + bi].d;
+    const row = (n, mark, say) => `<b>${n}</b><span><i>${mark}</i> ${say}</span>`;
+    const d1 = DUE[0]?.r || 0, d2 = DUE[1]?.r || 0, waiting = data.due_today;
+    const nudge = done
+      ? (d1 ? `<b>Today's done.</b> ${plural(d1, "review is", "reviews are")} due tomorrow. Skip it and they roll into ${weekday(DUE[1].d)}`
+          + (d2 ? `, on top of ${num(d2)} more.` : ".") : `<b>Today's done.</b> Nothing's due tomorrow.`)
+      : waiting ? `<b>${plural(waiting, "review is", "reviews are")} waiting today.</b> Skip today and they roll into tomorrow`
+          + (streak ? `, and your ${streak}-day streak ends.` : ".")
+      : `<b>Nothing's due today.</b>` + (streak ? ` A few new cards keep your ${streak}-day streak going.` : "");
+    return `<div class="mhead"><span class="cap">Momentum</span><span class="sum"><b>${now}</b> ${zone(now)} · ${
+        wk > 0 ? `up ${wk} on` : wk < 0 ? `down ${-wk} on` : "same as"} last week</span></div>
+      <div class="optA"><svg class="dial" viewBox="0 0 190 112" role="button" tabindex="0" aria-label="Show the momentum chart">${dial(now, next, miss, zone(now))}</svg>
+        <div class="rows">${row(next, "—", done ? "tomorrow, if you study" : "if you study today")
+          + row(miss, "○", done ? "if you miss a day" : "if you skip today")
+          + row(Math.round(shown[bi]), "★", `your best, ${best.getDate()} ${mon(best)}`)
+          + row(Math.abs(wk), wk > 0 ? "↑" : wk < 0 ? "↓" : "=", wk > 0 ? "up on last week" : wk < 0 ? "down on last week" : "same as last week")}</div></div>
+      <p class="mnudge">${nudge}</p>`;
+  }
   root.innerHTML = `<div class="ctrl"><nav class="range views" aria-label="Chart">${[["heat", "Heatmap"], ["mom", "Momentum"]].map(([v, t]) =>
       `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav><span class="grow"></span>
       ${rangeNav(true)}<button class="btn ico" data-stats aria-label="All stats" title="All stats">${CHEVRON}</button>
-      <button class="btn ico" data-hide aria-label="Hide stats" title="Hide stats">${EYE_OFF}</button></div>
+      <span class="secs"><button class="btn ico" data-menu aria-label="Choose what's shown" title="Choose what's shown" aria-expanded="false">${SLIDERS}</button>
+        <div class="menu" hidden>${SECTIONS.map(([k, name, say]) => `<div class="it"><b>${name}</b><p>${say}</p><button class="btn" data-sec="${k}"></button></div>`).join("")}
+          <div class="foot"><button class="btn" data-all>Hide all stats</button></div></div></span></div>
     <div class="chart heat"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Cards studied each day, one ink drop per day. Use the arrow keys to move between days."></svg></div>
     <div class="chart mom"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Your study momentum each day. Use the left and right arrow keys to read each day."></svg></div>
-    <div class="glance">${glance()}</div>`;
+    <div class="glance">${glance()}</div><section class="msec">${momentum()}</section>`;
   const q = s => root.querySelector(s);
+  // the sliders menu: each section on or off, kept between visits. Hidden sections are a class on the root
+  const secs = { chart: true, row: true, mom: true, ...store.get("sections", {}) }, wrap = q(".secs"), menu = q(".menu");
+  function sync() {
+    SECTIONS.forEach(([k]) => { root.classList.toggle("no-" + k, !secs[k]);
+      const b = q(`[data-sec="${k}"]`); b.textContent = secs[k] ? "Shown" : "Hidden"; b.setAttribute("aria-pressed", secs[k]); });
+  }
+  const setMenu = open => { menu.hidden = !open; q("[data-menu]").setAttribute("aria-expanded", open); };
+  wrap.close = () => setMenu(false);  // a press outside closes it, like a pinned chart card
+  boxes.add(wrap);
+  menu.onkeydown = e => { if (e.key === "Escape") { setMenu(false); q("[data-menu]").focus(); } };
+  sync();
   // one chart slot: the Days / Momentum toggle picks which one shows
   function showView(fade) {
     root.querySelectorAll("[data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === view));
@@ -424,7 +482,10 @@ window.sumiRidge = (root, data, mini) => {
     const b = t.closest("button"), d = b ? b.dataset : {};
     if (d.r && +d.r !== range) { range = +d.r; store.set("range", range); draw(); return; }
     if (d.v) return setView(d.v);
-    if (d.hide !== undefined) return redraw(false);
+    if (d.menu !== undefined) return setMenu(menu.hidden);
+    if (d.sec) { secs[d.sec] = !secs[d.sec]; store.set("sections", secs); sync(); if (d.sec === "chart") showView(); return; }
+    if (d.all !== undefined) return redraw(false);
+    if (t.closest(".dial")) { if (!secs.chart) { secs.chart = true; store.set("sections", secs); sync(); } setView("mom"); showView(); return; }
     if (t.closest("[data-stats]")) return openStats();  // before days: the Average cell's whole box, chart too, opens All stats
     const day = t.closest("[data-day]");  // a day in a small chart: show it on the heatmap
     if (day) { setView("heat"); q(".chart.heat").show(heatAt(+day.dataset.day), true); return; }
