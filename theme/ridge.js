@@ -666,8 +666,27 @@ window.sumiContours = () => {
   box.id = "sumi-contours";
   box.setAttribute("aria-hidden", "true");
   box.innerHTML = `<svg viewBox="0 0 600 900" preserveAspectRatio="xMaxYMax slice"><g>${paths}</g></svg>`;
-  document.body.appendChild(box);
+  document.documentElement.appendChild(box);  // outside the zoomed body, so it measures the real window
 };
+
+// the deck page is drawn hidden (data-hold, set in its <head>) until its two late stats blocks are in, then fades up
+// in one go instead of jumping. The head script lets go after 600ms regardless.
+// ponytail: a slower collection still jumps after 600ms; remembering each block's height per deck would cover that
+window.sumiHold = () => {
+  const h = document.documentElement;
+  const tick = () => {
+    if (!("hold" in h.dataset)) return;
+    const ah = document.getElementById("ah-stats");
+    if (!document.getElementById("sts-slot") && (!ah || ah.childElementCount)) delete h.dataset.hold;
+    else setTimeout(tick, 25);
+  };
+  setTimeout(tick, 0);
+};
+
+// opening a deck: the deck list fades out while Anki builds the deck page, so the two pages hand over softly
+document.addEventListener("click", e => {
+  if (e.target.closest && e.target.closest("a.deck")) document.documentElement.dataset.leaving = "";
+}, true);
 
 // the finished-deck page: the deck name crossed off, today's numbers, and the week ahead as a hill line with today
 // as a gold sun on the horizon. Dates and words follow Anki's language (D.lang); English keeps its own wording
