@@ -14,8 +14,9 @@ BUNDLE = os.path.join(ROOT, "bundle")
 sys.path.insert(0, BUNDLE)
 from modlist import MODS  # noqa: E402
 
-SKIP = shutil.ignore_patterns("__pycache__", "*.pyc", "meta.json")
-NOT_IN_PACKAGE = {"__pycache__", "meta.json", "load_log.txt"}
+# meta.json and user_files are personal: settings, word lists, review logs. They never ship
+SKIP = shutil.ignore_patterns("__pycache__", "*.pyc", "meta.json", "user_files")
+NOT_IN_PACKAGE = {"__pycache__", "meta.json", "load_log.txt", "user_files"}
 
 
 def keep_settings(src, dst):

@@ -41,6 +41,21 @@ class SyncTest(unittest.TestCase):
         with open(os.path.join(dst, "config.json"), encoding="utf-8") as f:
             self.assertEqual(f.read(), '{"x": 1}')
 
+    def test_package_leaves_out_personal_files(self):  # your known words and FSRS exports stay yours
+        self.write("bundle/__init__.py", "")
+        self.write("bundle/mods/bento_helper/known.py", "")
+        self.write("bundle/mods/bento_helper/meta.json", "{}")
+        self.write("bundle/mods/bento_helper/user_files/known.txt", "猫")
+        self.write("bundle/mods/fsrs_helper/user_files/me.revlog", "x")
+        old = sync.ROOT, sync.BUNDLE
+        sync.ROOT, sync.BUNDLE = self.src, os.path.join(self.src, "bundle")
+        try:
+            with zipfile.ZipFile(sync.build()) as z:
+                names = z.namelist()
+        finally:
+            sync.ROOT, sync.BUNDLE = old
+        self.assertEqual(sorted(names), ["__init__.py", "mods/bento_helper/known.py"])
+
 
 if __name__ == "__main__":
     unittest.main()
