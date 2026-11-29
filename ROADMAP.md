@@ -9,7 +9,7 @@ Everything here ships before the default public release. Order is the build orde
 4. [ ] Pitch accent and audio on tap: a small pitch line and the spoken word in the lookup popup.
 5. [ ] Next best card: study new cards with only one unknown word first (builds on sentence coverage).
 6. [ ] Looks the same on your phone: card styling that works in AnkiMobile and AnkiDroid, which don't run add-ons.
-7. [ ] JLPT readiness: "you know about 62% of N3 words" on the deck page.
+7. [x] JLPT readiness: "you know about 62% of N3 words" on the deck page.
 8. [ ] Two-minute setup: on first run, pick a language, and Bento sets up the card type and subdecks.
 
 Credits to get right before release: JMdict (EDRDG, CC BY-SA 4.0) and Kanjium pitch data (CC BY-SA 4.0) need credit lines and share-alike terms.
