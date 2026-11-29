@@ -1,7 +1,7 @@
 __pycache__/
 *.pyc
 dist/
-bundle/mods/
+bundle/mods/bento_helper/
 bundle/meta.json
 bundle/load_log.txt
 Test Anki/
