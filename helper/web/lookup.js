@@ -60,6 +60,18 @@ function ahDeinflect(word) {
 }
 // </deinflect>
 
+// <furigana> Smart furigana: a reading steps aside when every kanji under it is known (Kanji Grid's data).
+function ahKnownBase(base, known) {
+  var k = base.match(/[㐀-鿿]/g);  // 々 just repeats the kanji before it, so it doesn't count
+  return !!k && k.every(function (ch) { return known.indexOf(ch) >= 0; });
+}
+// </furigana>
+if (window.ahKanji) document.querySelectorAll('ruby').forEach(function (r) {
+  var c = r.cloneNode(true);
+  c.querySelectorAll('rt, rp').forEach(function (x) { x.remove(); });
+  r.classList.toggle('ah-known', ahKnownBase(c.textContent, window.ahKanji));
+});
+
 // Bento Helper: tap a word (or drag over text) in the sentence on the answer side to look it up.
 // + Add puts it on the note.
 (function () {

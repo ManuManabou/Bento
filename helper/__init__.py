@@ -7,7 +7,7 @@ from aqt.operations.note import update_note
 from aqt.overview import Overview
 from aqt.reviewer import Reviewer
 
-from . import decks, freq, grammar, jisho, jmdict, known, notes, progress, wiktionary
+from . import decks, freq, grammar, jisho, jmdict, kanji, known, notes, progress, wiktionary
 
 mw.addonManager.setWebExports(__name__, r"web/.*")
 WEB = f"/_addons/{mw.addonManager.addonFromModule(__name__)}/web/"
@@ -45,9 +45,10 @@ def add_new(col, note, did, kind, conf):
 
 
 def warm(*_):
-    """Scan for known words off the main thread, so a card never waits on it."""
-    if mw.col and not known.fresh(mw.col):
-        QueryOp(parent=mw, op=known.known_words, success=lambda _: None).failure(lambda e: None).run_in_background()
+    """Scan for known words and kanji off the main thread, so a card never waits on it."""
+    if mw.col and not (known.fresh(mw.col) and kanji.fresh(mw.col)):
+        QueryOp(parent=mw, op=lambda col: (known.known_words(col), kanji.known_kanji(col)),
+                success=lambda _: None).failure(lambda e: None).run_in_background()
 
 
 def _js(name, value):
@@ -69,8 +70,9 @@ def inject(text, card, kind):
             ks += _js("ahKnown", sorted(known.known_words(mw.col)))
             ks += _js("ahGrammar", [{k: p[k] for k in ("label", "level", "meaning", "rx")}
                                     for p in grammar.load() if p["label"] not in have])
-        else:
-            warm()
+        if kanji.fresh(mw.col):  # smart furigana: until the scan is done, every reading stays
+            ks += _js("ahKanji", "".join(sorted(kanji.known_kanji(mw.col))))
+        warm()  # no-op once both scans are fresh
     except Exception:
         pass
     return text + ks + f'<link rel="stylesheet" href="{WEB}lookup.css"><script src="{WEB}lookup.js"></script>'
