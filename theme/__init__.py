@@ -16,6 +16,7 @@ from aqt.browser.sidebar.tree import SidebarStage
 from aqt.deckbrowser import DeckBrowser
 from aqt.operations import QueryOp
 from aqt.qt import QFont, QFontDatabase
+from aqt.theme import Theme, theme_manager
 from aqt.utils import tr
 
 from . import ridge
@@ -26,6 +27,13 @@ JS = f"/_addons/{ADDON}/theme/ridge.js"
 EDITOR_CSS = f"/_addons/{ADDON}/theme/editor.css"
 IO_KIND = StockNotetype.OriginalStockKind.ORIGINAL_STOCK_KIND_IMAGE_OCCLUSION
 mw.addonManager.setWebExports(__name__, r"theme/.*\.(css|svg|woff2|js)")
+# top bar, far right: a sun in dark mode (to go light), a moon in light mode. sumi.css shows the right one
+_LINE = 'fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"'
+THEME_BUTTON = (
+    '<button id="sumi-theme" type="button" onclick="pycmd(&quot;sumi:theme&quot;)" title="Light or dark" aria-label="Switch light or dark">'
+    f'<svg class="sun" viewBox="0 0 16 16" {_LINE}><circle cx="8" cy="8" r="3"/>'
+    '<path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/></svg>'
+    f'<svg class="moon" viewBox="0 0 16 16" {_LINE}><path d="M13.2 10.1A5.6 5.6 0 0 1 5.9 2.8 5.6 5.6 0 1 0 13.2 10.1z"/></svg></button>')
 
 # context class -> screen key the CSS uses
 SCREENS = {
@@ -57,8 +65,12 @@ def on_content(web, ctx):
     if screen in ("decks", "overview", "review"):
         # fade in only when arriving from another screen or deck, not when the same page redraws (a deck collapsed)
         page = f"{screen}:{mw.col.decks.current()['id']}" if screen == "overview" and mw.col else screen
-        web.head += (f"<script>(function(){{var l=sessionStorage.sumiPage;if(l&&l!=='{page}')"
-                     f"document.documentElement.dataset.arrive='';sessionStorage.sumiPage='{page}'}})()</script>")
+        # the deck page also holds itself hidden on arrival until its late stats blocks are in (sumiHold), 600ms at most
+        hold = ("h.dataset.hold='';setTimeout(function(){delete h.dataset.hold},600);" if screen == "overview" else "")
+        web.head += (f"<script>(function(){{var h=document.documentElement,l=sessionStorage.sumiPage;if(l&&l!=='{page}')"
+                     f"{{h.dataset.arrive='';{hold}}}sessionStorage.sumiPage='{page}'}})()</script>")
+    if screen == "toolbar":
+        web.body += THEME_BUTTON
 
 
 def _congrats():
@@ -121,7 +133,7 @@ def on_decks(_browser, content):
         print("sumi ridge:", e)
         return
     content.stats += (f'<div id="sumi-ridge"></div>'
-                      f'<script>sumiRidge(document.getElementById("sumi-ridge"), {data})</script>')
+                      f'<script>sumiRidge(document.getElementById("sumi-ridge"), {data});sumiContours()</script>')
 
 
 def on_overview(_overview, content):
@@ -136,7 +148,7 @@ def on_overview(_overview, content):
     # nothing due: Study Now drops to an outline. The contour lines fill the empty right side (deck page only)
     nodue = "document.documentElement.dataset.nodue='';" if not sum(mw.col.sched.counts()) else ""
     content.table += (f'<div id="sumi-ridge" class="mini"></div>'
-                      f'<script>{nodue}sumiRidge(document.getElementById("sumi-ridge"), {data}, true);sumiContours()</script>')
+                      f'<script>{nodue}sumiRidge(document.getElementById("sumi-ridge"), {data}, true);sumiContours();sumiHold()</script>')
 
 
 # ---- the stats view ----
@@ -171,6 +183,9 @@ BROWSE = {"today": "rated:1", "again": "rated:1:1"}  # today's reviews, and the 
 
 
 def on_js(handled, msg, ctx):
+    if msg == "sumi:theme":  # the sun/moon button in the top bar: flip Anki between light and dark
+        mw.set_theme(Theme.LIGHT if theme_manager.night_mode else Theme.DARK)
+        return True, None
     # sumi:stats:full opens the view; sumi:stats:<i> is its deck picker (-1 = all decks, else an index into _seen)
     # sumi:browse:today / :again opens the Browse window on today's cards (read only)
     if type(ctx).__name__ != "DeckBrowser":
@@ -199,8 +214,11 @@ class _Box:  # stands in for the page content while Study Stats builds its table
 
 def _later(fn):
     """Study Stats' deck page table, built in the background and dropped into a slot (it read every review on the main thread)."""
+    cache = {}  # deck id -> last table, so a repeat visit draws at once and only the numbers refresh
+
     def run(overview, content):
-        content.table += '<div id="sts-slot"></div>'
+        did = mw.col.decks.current()["id"]
+        content.table += cache.get(did) or '<div id="sts-slot"></div>'
 
         def build(_col):
             box = _Box()
@@ -209,7 +227,11 @@ def _later(fn):
 
         def show(html):
             if html:
-                overview.web.eval(f"(d=>d&&(d.outerHTML={_json(html)}))(document.getElementById('sts-slot'))")
+                cache[did] = html
+                # first visit fills the slot; a repeat visit swaps just the table (the block's wrapper is already there)
+                overview.web.eval(f"""(h=>{{const s=document.getElementById('sts-slot');if(s){{s.outerHTML=h;return}}
+                    const t=document.createElement('template');t.innerHTML=h;const n=t.content.getElementById('sts-table');
+                    n&&document.getElementById('sts-table')?.replaceWith(n)}})({_json(html)})""")
         # start once the page is drawn: its query holds the collection lock, so starting now just stalls the next hook
         mw.progress.single_shot(0, lambda: QueryOp(parent=mw, op=build, success=show)
                                 .failure(lambda e: print("sumi study stats:", e)).run_in_background())
