@@ -395,9 +395,18 @@ html[data-sumi="decks"] #sumi-ridge > .ctrl .btn.ico[aria-expanded="true"] { bor
 #sumi-ridge .menu .it p { grid-column: 1; margin: 0; font-size: 12px; line-height: 1.5; color: var(--soft); }
 #sumi-ridge .menu .it .btn { grid-row: 1 / 3; grid-column: 2; align-self: center; width: 70px; justify-content: center; }
 #sumi-ridge .menu .foot { display: flex; justify-content: flex-end; padding-top: 12px; }
-/* a hidden section goes, and with the chart go its view and range buttons */
-#sumi-ridge.no-chart > .chart, #sumi-ridge.no-row > .glance, #sumi-ridge.no-mom > .msec { display: none; }
-#sumi-ridge.no-chart > .ctrl > nav { visibility: hidden; }
+/* a hidden section goes, and with the chart go its view and range buttons.
+   It fades and folds its height away (and back) when toggled from the menu. .anim is only set on a toggle (ridge.js),
+   so a fresh page load just appears */
+#sumi-ridge { interpolate-size: allow-keywords; }
+#sumi-ridge > :is(.chart, .glance, .msec) { transition: opacity .22s ease, height .28s cubic-bezier(.2, .8, .2, 1),
+  margin-top .28s cubic-bezier(.2, .8, .2, 1), display .28s allow-discrete; }
+html[data-sumi="decks"] :is(#sumi-ridge.no-chart > .chart, #sumi-ridge.no-row > .glance, #sumi-ridge.no-mom > .msec) {
+  display: none; opacity: 0; height: 0; margin-top: 0; overflow: clip; }
+@starting-style { html[data-sumi="decks"] #sumi-ridge.anim > :is(.chart, .glance, .msec) { opacity: 0; height: 0; margin-top: 0; overflow: clip; } }
+#sumi-ridge > .ctrl > nav { transition: opacity .22s ease, visibility 0s; }
+#sumi-ridge.no-chart > .ctrl > nav { visibility: hidden; opacity: 0; transition: opacity .22s ease, visibility 0s .22s; }
+@media (prefers-reduced-motion: reduce) { #sumi-ridge > :is(.chart, .glance, .msec, .ctrl > nav) { transition: none; } }
 /* the momentum section: a dial, four numbers and a nudge */
 html[data-sumi="decks"] #sumi-ridge > .msec { margin-top: 48px; text-align: left; }
 #sumi-ridge .mhead { display: flex; align-items: baseline; gap: 12px; }
