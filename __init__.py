@@ -15,6 +15,10 @@ BUNDLE = __name__
 mgr = mw.addonManager
 HERE = os.path.dirname(__file__)
 shim.install(mgr, BUNDLE)
+try:
+    shim.restore(HERE)  # after an update: each mod's settings and files come back
+except Exception:
+    traceback.print_exc()
 
 on = (mgr.getConfig(BUNDLE) or {}).get("mods", {})
 status = {}  # key -> "loaded" or why not
@@ -31,6 +35,17 @@ for key, orig, name in modlist.MODS:
             status[key] = "loaded"
         except Exception:
             status[key] = "FAILED:\n" + traceback.format_exc()
+
+# FSRS Helper pops "Please enable FSRS" after every answer when FSRS is off,
+# even with its per-answer feature turned off. Only let it run with FSRS on.
+if status.get("fsrs_helper") == "loaded":
+    try:
+        from aqt import gui_hooks
+        from .mods.fsrs_helper.schedule.disperse_siblings import disperse_siblings_when_review as disperse
+        gui_hooks.reviewer_did_answer_card.remove(disperse)
+        gui_hooks.reviewer_did_answer_card.append(lambda r, c, e: mw.col.get_config("fsrs") and disperse(r, c, e))
+    except Exception:
+        traceback.print_exc()
 
 if (mgr.getConfig(BUNDLE) or {}).get("theme", True):
     try:

@@ -7,7 +7,11 @@ real folder, so config.json, meta.json and user_files all work as before.
 
 No Anki imports: it patches the manager it gets, so tests can pass a fake one.
 """
+import os
 import re
+import shutil
+
+SAVED = ("meta.json", "user_files")  # what Anki would keep for an add-on of its own
 
 
 def install(mgr, bundle):
@@ -32,5 +36,45 @@ def install(mgr, bundle):
         set_exports(bundle, "|".join(f"(?:{re.escape(rel)}/(?:{p}))" if rel else f"(?:{p})"
                                      for rel, p in exports.items()))
 
+    # An update deletes the bundle folder and keeps only bento/user_files. So each
+    # mod's settings and files move in there first, and restore() puts them back.
+    backup = mgr.backupUserFiles
+
+    def backupUserFiles(sid):
+        if sid == bundle:
+            keep(mgr.addonsFolder(bundle))
+        return backup(sid)
+
     mgr.addonFromModule = addonFromModule
     mgr.setWebExports = setWebExports
+    mgr.backupUserFiles = backupUserFiles
+
+
+def keep(root):
+    """Copy mods/<key>/{meta.json,user_files} to user_files/mods/<key>/."""
+    mods = os.path.join(root, "mods")
+    for key in os.listdir(mods) if os.path.isdir(mods) else []:
+        for name in SAVED:
+            src = os.path.join(mods, key, name)
+            dst = os.path.join(root, "user_files", "mods", key, name)
+            if os.path.isdir(src):
+                shutil.copytree(src, dst, dirs_exist_ok=True)
+            elif os.path.isfile(src):
+                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                shutil.copy2(src, dst)
+
+
+def restore(root):
+    """After an update, put kept files back. A removed mod's files stay kept."""
+    kept = os.path.join(root, "user_files", "mods")
+    for key in os.listdir(kept) if os.path.isdir(kept) else []:
+        dst = os.path.join(root, "mods", key)
+        if not os.path.isdir(dst):
+            continue
+        for name in SAVED:
+            src = os.path.join(kept, key, name)
+            if os.path.isdir(src):
+                shutil.copytree(src, os.path.join(dst, name), dirs_exist_ok=True)
+            elif os.path.isfile(src):
+                shutil.copy2(src, os.path.join(dst, name))
+        shutil.rmtree(os.path.join(kept, key))
