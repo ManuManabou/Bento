@@ -15,7 +15,7 @@ from aqt.operations.note import update_note
 from aqt.overview import Overview
 from aqt.reviewer import Reviewer
 
-from . import decks, freq, grammar, jmdict, kanji, known, notes, progress, wiktionary
+from . import decks, freq, grammar, jmdict, kanji, known, notes, progress, reading, wiktionary
 
 mw.addonManager.setWebExports(__name__, r"web/.*")
 WEB = f"/_addons/{mw.addonManager.addonFromModule(__name__)}/web/"
@@ -331,7 +331,24 @@ def bento_look(text, card, kind):
     return f"<style>{CARD_CSS}</style>{html}" + (f'<script src="{WEB}card.js"></script>' if back else "")
 
 
+def readings(text, card, kind):
+    """Pinyin over characters not known yet. Until the known-words scan is fresh every reading shows, like smart furigana."""
+    if not kind.startswith(("review", "preview")):
+        return text
+    try:
+        did = card.odid or card.did
+        lang = lang_of(mw.col, did)
+        if lang not in reading.LANGS:
+            return text
+        top = lang_deck(mw.col, did)
+        known_units = lang_words(mw.col, top)[1] if lang_fresh(mw.col, top) else set()
+        return reading.annotate(text, lang, known_units) + f'<link rel="stylesheet" href="{WEB}reading.css">'
+    except Exception:
+        return text
+
+
 gui_hooks.card_will_show.append(bento_look)  # before inject, which adds the look-up to this layout
+gui_hooks.card_will_show.append(readings)  # on the Bento look, before the look-up splits the words
 gui_hooks.card_will_show.append(inject)
 gui_hooks.webview_did_receive_js_message.append(on_message)
 gui_hooks.profile_did_open.append(warm)

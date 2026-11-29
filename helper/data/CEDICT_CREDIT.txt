@@ -1,0 +1,9 @@
+cedict.db is built from CC-CEDICT, a Chinese-English dictionary.
+
+CC-CEDICT is published by MDBG: https://www.mdbg.net/chinese/dictionary?page=cc-cedict
+It is based on CEDICT, (c) 1997, 1998 Paul Andrew Denisowski.
+
+CC-CEDICT is licensed under Creative Commons Attribution-ShareAlike 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/). cedict.db is a shortened
+copy (each word's pinyin only, no meanings), built from the release dated
+29 November 2026 by tools/build_cedict.py, and is shared under the same licence.
