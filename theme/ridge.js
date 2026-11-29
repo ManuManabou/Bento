@@ -8,7 +8,6 @@ const plural = (v, one, many) => `${num(v)} ${v === 1 ? one : many}`;
 const fmt = d => d.toLocaleDateString("en-NZ", { weekday: "short", day: "numeric", month: "short" });
 const mon = d => d.toLocaleDateString("en-NZ", { month: "short" });
 const monthName = d => d.toLocaleDateString("en-NZ", { month: "long", year: "numeric" });
-const weekday = d => d.toLocaleDateString("en-NZ", { weekday: "long" });
 const nice = v => { v = Math.max(1, v); const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 2.5, 5, 10].map(m => m * p).find(m => m >= v); };
 const mean = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0;
 const sum = (a, k) => a.reduce((s, x) => s + x[k], 0);
@@ -20,8 +19,10 @@ const store = {  // the picked range and view, kept between visits
   set(k, v) { try { localStorage.setItem("sumi:" + k, JSON.stringify(v)); } catch (e) { } },
 };
 const ALL = 9999;  // All time: the deck list chart only (All stats sums by these fixed windows)
+const SHORT = { 90: "3M", 182: "6M", 365: "1Y", [ALL]: "All" };  // the deck list's tight labels; the full name stays for screen readers
 const rangeNav = all => `<nav class="range" aria-label="How far back">${Object.entries(all ? { ...RANGE, [ALL]: "All time" } : RANGE)
-  .map(([v, t]) => `<button class="btn" data-r="${v}">${t}</button>`).join("")}</nav>`;
+  .map(([v, t]) => all ? `<button class="btn" data-r="${v}" aria-label="${t}" title="${t}">${SHORT[v]}</button>`
+    : `<button class="btn" data-r="${v}">${t}</button>`).join("")}</nav>`;
 
 // ridge.py's history -> days (oldest first, the last one is today) and the days ahead with cards due
 function unpack(h) {
@@ -62,11 +63,11 @@ addEventListener("resize", () => boxes.forEach(b => b.reshow && b.reshow()));
 
 // ---------------- the deck list chart ----------------
 const x0 = 52, x1 = 566, rx = x1 + 26, TOP = 34, BASE = 160, H = 184;
-const zone = v => v >= 70 ? "Strong" : v >= 40 ? "Steady" : "Slipping";
 const dur = s => s < 60 ? `${Math.round(s)}s` : time(s);  // 4s, 12 min, 3.5 h
 const ICON = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
   stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const CHEVRON = ICON("M9 6l6 6-6 6"), BACK = ICON("M15 6l-6 6 6 6");
+const EYE_OFF = ICON("M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6ZM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5M4 4l16 16");
 const motion = matchMedia("(prefers-reduced-motion: no-preference)").matches;
 // smooth curve through every point (Catmull-Rom)
 const curve = P => P.reduce((d, c, i) => {
@@ -117,19 +118,6 @@ function gAvg(days, at, avg) {
     <line x1="0" x2="${GW}" y1="${Y(avg)}" y2="${Y(avg)}" class="g-avg"/>
     ${days.map((x, i) => `<rect x="${X(i) - GW / 58}" y="0" width="${GW / 29}" height="${GH}" class="g-hit" data-day="${at + i}" data-tip="${tipOf(x)}"/>`).join("")}`,
     "Cards each day for the last 30 days, with your average");
-}
-
-// the momentum dial: a half circle, 0 on the left, 100 on the right
-function dial(now, next, miss, z) {
-  const cx = 95, cy = 92, r = 78, pt = v => { const a = Math.PI * (1 - v / 100); return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
-  const arc = v => { const [x, y] = pt(v); return `M${cx - r} ${cy}A${r} ${r} 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`; };
-  const tick = (v, cls, k = 7) => { const a = Math.PI * (1 - v / 100), c = Math.cos(a), s = Math.sin(a);
-    return `<line class="${cls}" x1="${cx + (r - k) * c}" y1="${cy - (r - k) * s}" x2="${cx + (r + k) * c}" y2="${cy - (r + k) * s}"/>`; };
-  const [mx, my] = pt(miss);
-  return `<path class="track" d="${arc(100)}"/>${now ? `<path class="fill" d="${arc(now)}"/>` : ""}
-    ${tick(40, "cut")}${tick(70, "cut")}${tick(next, "nx", 9)}<circle class="ms" cx="${mx}" cy="${my}" r="4"/>
-    <text class="n" x="${cx}" y="${cy - 8}" text-anchor="middle">${now}</text><text class="z" x="${cx}" y="${cy + 12}" text-anchor="middle">${z}</text>
-    <text class="ends" x="${cx - r}" y="${cy + 14}" text-anchor="middle">0</text><text class="ends" x="${cx + r}" y="${cy + 14}" text-anchor="middle">100</text>`;
 }
 
 window.sumiRidge = (root, data, mini) => {
@@ -277,15 +265,15 @@ window.sumiRidge = (root, data, mini) => {
   // view 2 for All time: one drop per month, a row per year. Every year shows at once, the year's total on the right
   function monthView({ svg, ms }) {
     const y0 = ms[0].d.getFullYear(), k0 = ms[0].k, last = ms.length - 1, ny = ms[last].d.getFullYear() - y0 + 1;
-    const pw = (x1 - x0) / 12, R = 16, gy = 24, rh = 42, h = gy + ny * rh;
+    const pw = (x1 - x0) / 12, R = 11, gy = 24, rh = 42, h = gy + ny * rh;
     const top = Math.max(1, ...ms.map(c => c.r));
     const at = i => { const k = ms[i].k - k0 + ms[0].d.getMonth(); return [x0 + pw * (k % 12 + .5), gy + rh * (Math.floor(k / 12) + .5)]; };
     for (let j = 0; j < 12; j++) el(svg, "text", { x: x0 + pw * (j + .5), y: 12, "text-anchor": "middle" }).textContent = mon(new Date(2000, j, 1));
     el(svg, "text", { x: rx, y: 12 }).textContent = "Total";
     for (let y = 0; y < ny; y++) {
       const cy = gy + rh * (y + .5), yr = ms.filter(c => c.d.getFullYear() === y0 + y);
-      el(svg, "text", { x: 0, y: cy + 6, class: "yr" }).textContent = y0 + y;
-      el(svg, "text", { x: rx, y: cy + 4, class: "big" }).textContent = num(sum(yr, "r"));
+      el(svg, "text", { x: 0, y: cy + 6, class: y === ny - 1 ? "yr now" : "yr" }).textContent = y0 + y;
+      el(svg, "text", { x: rx, y: cy + 4, class: y === ny - 1 ? "big now" : "big" }).textContent = num(sum(yr, "r"));
     }
     for (let j = ms[last].d.getMonth() + 1; j < 12; j++)  // the rest of this year, still to come
       el(svg, "circle", { cx: x0 + pw * (j + .5), cy: gy + rh * (ny - .5), r: 2.5, class: "duering" });
@@ -324,24 +312,14 @@ window.sumiRidge = (root, data, mini) => {
   }
   root.innerHTML = `<div class="ctrl"><nav class="range views" aria-label="Chart">${[["heat", "Heatmap"], ["mom", "Momentum"]].map(([v, t]) =>
       `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav><span class="grow"></span>
-      ${rangeNav(true)}<button class="btn" data-stats>All stats ${CHEVRON}</button><button class="btn" data-hide>Hide stats</button></div>
+      ${rangeNav(true)}<button class="btn ico" data-stats aria-label="All stats" title="All stats">${CHEVRON}</button>
+      <button class="btn ico" data-hide aria-label="Hide stats" title="Hide stats">${EYE_OFF}</button></div>
     <div class="chart heat"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Cards studied each day, one ink drop per day. Use the arrow keys to move between days."></svg></div>
     <div class="chart mom"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Your study momentum each day. Use the left and right arrow keys to read each day."></svg></div>
-    <div class="glance">${glance()}</div>
-    <section class="msec"><div class="mhead"><span class="cap">Momentum</span><span class="sum"></span><span class="grow"></span>
-      <button class="qbtn" data-q aria-pressed="false" aria-label="How momentum works" title="How it works">?</button>
-      <button class="btn" data-m aria-expanded="true">Hide</button></div>
-      <div class="mbody"><ul class="rules" hidden><li>Every study day builds it.</li><li>Bigger days build it faster.</li>
-        <li>A missed day takes a quarter off.</li></ul>
-        <div class="optA"><svg class="dial" viewBox="0 0 190 112" role="button" tabindex="0" aria-label="Show the momentum chart"></svg>
-          <div class="rows"></div></div><p class="mnudge"></p></div></section>`;
+    <div class="glance">${glance()}</div>`;
   const q = s => root.querySelector(s);
-  const msec = q(".msec");
-  const openSec = open => { msec.classList.toggle("closed", !open); q("[data-m]").textContent = open ? "Hide" : "Show";
-    q("[data-m]").setAttribute("aria-expanded", open); };
-  openSec(store.get("momsec", false));  // folded to its one line until asked
   // one chart slot: the Days / Momentum toggle picks which one shows
   function showView(fade) {
     root.querySelectorAll("[data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === view));
@@ -427,24 +405,6 @@ window.sumiRidge = (root, data, mini) => {
       if (!first && motion) svg.animate([{ opacity: .2 }, { opacity: 1 }], { duration: 280, easing: "ease-out" });  // a new range fades in
     });
 
-    // the momentum section: the dial, four numbers and a nudge
-    const now = Math.round(m[p]), wk = now - Math.round(MOM[off + p - 7]), streak = data.current;
-    const next = Math.round(done ? m[t + 1] : m[t]), miss = Math.round(step1(m[p], 0));
-    const shown = m.slice(0, p + 1), bi = shown.indexOf(Math.max(...shown));
-    q(".sum").innerHTML = `<b>${now}</b> ${zone(now)} · ${wk > 0 ? `up ${wk} on` : wk < 0 ? `down ${-wk} on` : "same as"} last week`;
-    q(".dial").innerHTML = dial(now, next, miss, zone(now));
-    const row = (n, mark, say) => `<b>${n}</b><span><i>${mark}</i> ${say}</span>`;
-    q(".rows").innerHTML = row(next, "—", done ? "tomorrow, if you study" : "if you study today")
-      + row(miss, "○", done ? "if you miss a day" : "if you skip today")
-      + row(Math.round(shown[bi]), "★", `your best, ${list[bi].d.getDate()} ${mon(list[bi].d)}`)
-      + row(Math.abs(wk), wk > 0 ? "↑" : wk < 0 ? "↓" : "=", wk > 0 ? "up on last week" : wk < 0 ? "down on last week" : "same as last week");
-    const waiting = data.due_today, d1 = DUE[0].r, d2 = DUE[1].r;
-    q(".mnudge").innerHTML = done
-      ? (d1 ? `<b>Today's done.</b> ${plural(d1, "review is", "reviews are")} due tomorrow. Skip it and they roll into ${weekday(DUE[1].d)}`
-          + (d2 ? `, on top of ${num(d2)} more.` : ".") : `<b>Today's done.</b> Nothing's due tomorrow.`)
-      : waiting ? `<b>${plural(waiting, "review is", "reviews are")} waiting today.</b> Skip today and they roll into tomorrow`
-          + (streak ? `, and your ${streak}-day streak ends.` : ".")
-      : `<b>Nothing's due today.</b>` + (streak ? ` A few new cards keep your ${streak}-day streak going.` : "");
     first = false;
   }
 
@@ -461,15 +421,12 @@ window.sumiRidge = (root, data, mini) => {
     const b = t.closest("button"), d = b ? b.dataset : {};
     if (d.r && +d.r !== range) { range = +d.r; store.set("range", range); draw(); return; }
     if (d.v) return setView(d.v);
-    if (d.m !== undefined) { const open = msec.classList.contains("closed"); openSec(open); store.set("momsec", open); return; }
     if (d.hide !== undefined) return redraw(false);
-    if (d.q !== undefined) { const r = q(".rules"); r.hidden = !r.hidden; b.setAttribute("aria-pressed", !r.hidden); return; }
     const day = t.closest("[data-day]");  // a day in a small chart: show it on the heatmap
     if (day) { setView("heat"); q(".chart.heat").show(heatAt(+day.dataset.day), true); return; }
     const br = t.closest("[data-browse]");
     if (br) return pycmd("sumi:browse:" + br.dataset.browse);
     if (t.closest("[data-stats]")) return openStats();
-    if (t.closest(".dial")) setView("mom");
   }
   root.onclick = e => act(e.target);
   root.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"]')) { e.preventDefault(); act(e.target); } };
