@@ -9,7 +9,7 @@ from anki.utils import ids2str
 from aqt import gui_hooks, mw
 from aqt.operations.scheduling import add_or_update_filtered_deck
 from aqt.utils import tooltip
-from aqt.deckbrowser import DeckBrowser
+from aqt.deckbrowser import DeckBrowser, DeckBrowserBottomBar
 from aqt.operations import CollectionOp, QueryOp
 from aqt.operations.note import update_note
 from aqt.overview import Overview
@@ -76,13 +76,7 @@ def lang_deck(col, did):
 
 
 def set_lang(did, lang):
-    """Pick a deck's language. The same as the deck above it: drop the pick, so it follows that deck again."""
-    langs = dict(cfg().get("deck_langs", {}))
-    langs.pop(str(did), None)
-    up = mw.col.decks.name(did).rpartition("::")[0]
-    if not up or lang_home(mw.col, mw.col.decks.id_for_name(up))[1] != lang:
-        langs[str(did)] = lang
-    save(welcomed=True, deck_langs=langs)
+    save(welcomed=True, deck_langs=dict(cfg().get("deck_langs", {}), **{str(did): lang}))
 
 
 def route(col, did, kind, conf):
@@ -288,11 +282,9 @@ def on_message(handled, message, context):
     if message == "ah:nextbest" and isinstance(context, Overview):  # Study these
         next_best()
         return (True, None)
-    if message.startswith("ah:lang:") and isinstance(context, DeckBrowser):  # the language picker on a deck row
-        d = json.loads(message[len("ah:lang:"):])
-        did = int(d.get("did") or 0)
-        if mw.col.decks.have(did):
-            set_lang(did, str(d.get("lang", "")).strip()[:60])
+    if message == "create" and isinstance(context, DeckBrowserBottomBar):  # Anki's Create Deck opens Bento's setup
+        global _open
+        _open = True
         mw.deckBrowser.refresh()
         return (True, None)
     if message.startswith("ah:setup:") and isinstance(context, DeckBrowser):  # the welcome
@@ -446,6 +438,7 @@ gui_hooks.overview_will_render_content.append(on_overview)
 
 # --- First-run welcome on the deck list: pick a language, then make a deck or bring your own ---
 _made = None   # {"did", "lang"} right after "Make my deck", for the "ready" view
+_open = False  # Create Deck was clicked: show the setup again
 _armed = None  # (time, {top deck id: card count}, language) while an import started from the welcome may still finish
 
 
@@ -458,34 +451,19 @@ def _counts(col):
     return out
 
 
-def lang_rows(col):
-    """{deck id: {lang, state, quiet}} for the language picker on each deck-list row. Decks with no bold words and nothing picked get none."""
-    out = {}
-    # ponytail: samples every unpicked deck on each deck-list draw; cache like _guess if big collections feel it
-    for d in col.decks.all_names_and_ids(skip_empty_default=True, include_filtered=False):
-        home, picked = lang_home(col, d.id)
-        if picked is not None:  # picked here, or follows the deck above (quiet)
-            out[d.id] = {"lang": picked, "state": "picked" if picked else "none", "quiet": home != d.id or not picked}
-        else:
-            lang = lang_of(col, d.id)
-            if lang or decks.has_targets(sample(col, d.id)):
-                out[d.id] = {"lang": lang or "", "state": "guess" if lang else "ask", "quiet": "::" in d.name}
-    return out
-
-
 def on_browser(browser, content):
-    html = prefs_html(decks.GENERAL) + _js("ahLangs", lang_rows(mw.col))
-    html += f'<link rel="stylesheet" href="{WEB}lang.css"><script src="{WEB}langs.js"></script><script src="{WEB}lang.js"></script>'
-    if _made or not cfg().get("welcomed"):
+    html = prefs_html(decks.GENERAL)
+    if _made or _open or not cfg().get("welcomed"):
         tops = [[d.id, d.name, deck_lang(mw.col, d.id) or decks.guess(sample(mw.col, d.id))] for d in mw.col.decks.all_names_and_ids(skip_empty_default=True, include_filtered=False)
                 if "::" not in d.name]
-        html += _js("ahSetup", {"decks": tops, "made": _made})
-        html += f'<link rel="stylesheet" href="{WEB}setup.css"><script src="{WEB}setup.js"></script>'
+        html += _js("ahSetup", {"decks": tops, "made": _made, "open": _open})
+        html += f'<link rel="stylesheet" href="{WEB}setup.css"><script src="{WEB}langs.js"></script><script src="{WEB}setup.js"></script>'
     content.stats += html
 
 
 def setup(d):
-    global _made, _armed
+    global _made, _armed, _open
+    _open = False
     col, do, lang = mw.col, d.get("do"), (d.get("lang") or "").strip()[:60].replace("::", " ")
     if do == "make" and lang:
         did = col.decks.id(lang)  # the existing deck if there's one by that name
@@ -509,6 +487,9 @@ def setup(d):
         return aqt.dialogs.open("AddCards", mw)
     elif do == "close":
         _made = None
+    elif do == "plain":  # not a language deck: Anki's own Create Deck
+        mw.deckBrowser.refresh()
+        return mw.deckBrowser._on_create()
     mw.deckBrowser.refresh()
 
 

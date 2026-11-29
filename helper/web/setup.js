@@ -33,7 +33,8 @@
         <input class="lp-own" type="text" placeholder="Which language?" aria-label="Your language" spellcheck="false" maxlength="40" hidden></div>
       <dl aria-live="polite"></dl>
       <div class="acts"><button type="button" class="btn go" data-do="make">Make my <span class="nm"></span> deck</button>
-        <button type="button" class="btn quiet" data-do="later">Not now</button></div>
+        ${S.open ? '<button type="button" class="btn" data-do="plain">Plain deck</button><button type="button" class="btn quiet" data-do="later">Close</button>'
+          : '<button type="button" class="btn quiet" data-do="later">Not now</button>'}</div>
       <div class="own">
         <h3>Got cards already?</h3>
         <p>Bring them in. Bento finds the sentence and the meaning on each card by itself, as long as the new word is in bold.</p>
@@ -92,7 +93,7 @@
     const b = e.target.closest('[data-do]');
     if (!b) return;
     const lang = name();
-    if (!lang && b.dataset.do !== 'later') { own.focus(); return; }  // "Something else" needs a name first
+    if (!lang && !['later', 'plain'].includes(b.dataset.do)) { own.focus(); return; }  // "Something else" needs a name first
     send({ do: b.dataset.do, lang, did: b.dataset.do === 'use' ? +sel.value : undefined });
   };
   choose(0, false);
