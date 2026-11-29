@@ -1,4 +1,4 @@
-"""Offline Japanese lookup in addon/data/jmdict.db (built by tools/build_jmdict.py). Results: [{word, reading, meaning, particle?}]."""
+"""Offline Japanese lookup in addon/data/jmdict.db (built by tools/build_jmdict.py). Results: [{word, reading, meaning, particle?, pitch?}]."""
 import os, pathlib, sqlite3
 
 PATH = os.path.join(os.path.dirname(__file__), "data", "jmdict.db")
@@ -12,6 +12,12 @@ def _get(db, key, limit=3):
         out.append({"word": word, "reading": reading, "meaning": meaning})
         if prt:
             out[-1]["particle"] = True
+        try:  # pitch accent (Kanjium, tools/build_pitch.py): the mora the pitch drops after, 0 = no drop
+            a = db.execute("select a from p where w = ? and r = ? limit 1", (word, reading)).fetchone()
+        except sqlite3.Error:  # no pitch table: the lookup still works
+            a = None
+        if a:
+            out[-1]["pitch"] = a[0]
     return out
 
 

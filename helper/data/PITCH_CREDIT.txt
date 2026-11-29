@@ -1,0 +1,8 @@
+The pitch accent table in jmdict.db (table p) is built from Kanjium's accents.txt.
+
+Kanjium: https://github.com/mifunetoshiro/kanjium
+Source file: data/source_files/raw/accents.txt
+
+Kanjium is licensed under Creative Commons Attribution-ShareAlike 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/). The table keeps the first
+accent of each word that JMdict also has, and is shared under the same licence.
