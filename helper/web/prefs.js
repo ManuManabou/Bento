@@ -64,8 +64,7 @@ var AH_LOOK = [
     b.setAttribute('aria-pressed', String(on));
     b.onclick = function (e) {
       if (e.detail) b.blur();  // a mouse click: don't leave focus here, or Space would press it again instead of Anki's Show Answer
-      click();
-      draw();
+      Promise.resolve(click()).then(draw, draw);  // a change can redraw the page first (All stats)
     };
     return b;
   }
@@ -95,7 +94,7 @@ var AH_LOOK = [
     text.appendChild(el('div', 'ah-flip-name', name));
     if (say) text.appendChild(el('div', 'ah-pref-hint', say));
     row.appendChild(text);
-    var b = btn(word, on, function () { flip(!on); });
+    var b = btn(word, on, function () { return flip(!on); });
     b.setAttribute('aria-label', name + ': ' + word);
     row.appendChild(b);
     return row;
@@ -117,7 +116,7 @@ var AH_LOOK = [
     panel.classList.toggle('ah-two', !!bg);
     var left = bg ? panel.appendChild(el('div', 'ah-col')) : panel, right = bg ? panel.appendChild(el('div', 'ah-col')) : panel;
     var page = secs ? secs.rows().map(function (r) {
-      return toggle(r[1], r[2], r[3], shown, function (v) { secs.set(r[0], v); });
+      return toggle(r[1], r[2], r[3], shown, function (v) { return secs.set(r[0], v); });
     }) : [];
     if ('jlpt' in cfg) page.push(toggle('JLPT readiness', 'How many words of each JLPT level you know.', cfg.jlpt === 'on', shown,
       function (v) { ahSet('jlpt', v ? 'on' : 'off'); }));
@@ -129,7 +128,8 @@ var AH_LOOK = [
     group('Look', AH_LOOK.map(function (p) {
       return choice(p, bg.look[p.k], function (v) {
         bg.look[p.k] = v;
-        if (p.k === 'motion') document.documentElement.toggleAttribute('data-still', v === 'reduced');
+        // back on: data-played keeps the entrance fades from replaying (sumi.css)
+        if (p.k === 'motion') { document.documentElement.toggleAttribute('data-still', v === 'reduced'); if (v === 'on') document.documentElement.dataset.played = ''; }
         pycmd('bento:set:' + JSON.stringify({[p.k]: v}));
       });
     }), '', right);
