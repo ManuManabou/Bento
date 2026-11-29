@@ -45,7 +45,6 @@
 .bh dl { display: grid; grid-template-columns: 10em 1fr; margin: 26px 0 0; font-size: 13.5px; }
 .bh dt, .bh dd { margin: 0; padding: 10px 2px; border-bottom: 1px solid var(--h); transition: color .2s; }
 .bh dt { color: var(--s); }
-.bh .off { color: var(--s); opacity: .55; }
 
 /* bring your own cards */
 .bh .own { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--h); }
