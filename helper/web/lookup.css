@@ -45,3 +45,8 @@
 
 /* the dictionary form the tapped word came from, and how: 持つ · て-form + ていく + stem */
 .ah-form { padding: 10px 0 0; font-size: 12px; color: var(--muted); letter-spacing: .02em; }
+
+/* pitch accent: a line over the high morae, a short tick where the pitch drops (Kanjium data) */
+.ah-pitch span { display: inline-block; position: relative; padding-top: 3px; border-top: 1.5px solid transparent; }
+.ah-pitch .ah-hi { border-top-color: currentColor; }
+.ah-pitch .ah-drop::after { content: ''; position: absolute; top: -1.5px; right: 0; height: .45em; border-right: 1.5px solid currentColor; }

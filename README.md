@@ -60,4 +60,6 @@ The Murecho font is under the SIL Open Font License (`bundle/theme/fonts/OFL-Mur
 
 Bento Helper's offline dictionary (`mods/bento_helper/data/jmdict.db`) is built from JMdict, the property of the Electronic Dictionary Research and Development Group (EDRDG), used under CC BY-SA 4.0 in conformance with the Group's licence (https://www.edrdg.org/edrdg/licence.html). The shortened copy is shared under the same licence. Full credit: `mods/bento_helper/data/JMDICT_CREDIT.txt`.
 
+Its pitch accent marks come from Kanjium (https://github.com/mifunetoshiro/kanjium), CC BY-SA 4.0. Full credit: `mods/bento_helper/data/PITCH_CREDIT.txt`.
+
 Bento Helper's JLPT word lists (`mods/bento_helper/data/jlpt.tsv`) come from Jonathan Waller's JLPT lists (https://www.tanos.co.uk/jlpt/, CC BY 4.0), via the CSV copy at https://github.com/elzup/jlpt-word-list (MIT). Full credit: `mods/bento_helper/data/JLPT_CREDIT.txt`.

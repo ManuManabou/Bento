@@ -164,6 +164,20 @@ function ahDeinflect(word) {
   var subs = window.ahSubs || {};  // subdeck names from Python, null when not routed
   function newLabel(sub) { return 'New card' + (sub ? ' → ' + sub : ''); }
 
+  // Pitch accent over the kana: a line over the high morae, a tick where it drops.
+  // n = the mora the pitch drops after (0 = it never drops). Not all kana, or n past the end: left as it is.
+  function pitch(node, kana, n) {
+    var m = kana.match(/.[ゃゅょぁぃぅぇぉゎャュョァィゥェォヮ]?/g);
+    if (!/^[ぁ-ゖァ-ヺー]+$/.test(kana) || n > m.length) return;
+    node.replaceChildren.apply(node, m.map(function (x, i) {
+      var s = el('span', (n === 1 ? i === 0 : i > 0 && (n === 0 || i < n)) ? 'ah-hi' : '', x);
+      if (n && i === n - 1) s.classList.add('ah-drop');
+      return s;
+    }));
+    node.classList.add('ah-pitch');
+    node.title = 'Pitch accent from Kanjium (CC BY-SA 4.0)';
+  }
+
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     e.className = cls;
@@ -308,8 +322,10 @@ function ahDeinflect(word) {
       if (form) pop.append(el('div', 'ah-form', form.base + ' · ' + form.why.slice().reverse().join(' + ')));
       res.items.forEach(function (it) {
         var head = el('div', 'ah-head');
-        head.append(el('span', 'ah-word', it.word));
-        if (it.reading && it.reading !== it.word) head.append(el('span', 'ah-read', it.reading));
+        var word = el('span', 'ah-word', it.word), read = it.reading && it.reading !== it.word && el('span', 'ah-read', it.reading);
+        head.append(word);
+        if (read) head.append(read);
+        if (typeof it.pitch === 'number') pitch(read || word, it.reading || it.word, it.pitch);
         if (typeof it.freq === 'number' && it.band) head.append(el('span', 'ah-freq', it.band));  // frequency tag
         var b = el('button', 'ah-add', it.exists ? 'Already on card' : 'Add to card');
         b.disabled = !!it.exists;
