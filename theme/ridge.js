@@ -60,6 +60,8 @@ function place(tip, box, px) {
 }
 const boxes = new Set();  // each chart box sets box.reshow; re-place the readouts when the window changes size
 addEventListener("resize", () => boxes.forEach(b => b.reshow && b.reshow()));
+// a press anywhere outside a chart closes its pinned card. Pointerdown runs before click, so a day click elsewhere can still open one
+addEventListener("pointerdown", e => boxes.forEach(b => b.close && !b.contains(e.target) && b.close()));
 
 // ---------------- the deck list chart ----------------
 const x0 = 52, x1 = 566, rx = x1 + 26, TOP = 34, BASE = 160, H = 184;
@@ -369,6 +371,7 @@ window.sumiRidge = (root, data, mini) => {
       else if (e.key === "Escape" && open !== null) { open = null; show(sel); } };
     box.reshow = () => show(sel);
     box.show = show;
+    box.close = () => { if (open !== null) { open = null; show(start); } };
     show(start);
   }
 
@@ -422,11 +425,11 @@ window.sumiRidge = (root, data, mini) => {
     if (d.r && +d.r !== range) { range = +d.r; store.set("range", range); draw(); return; }
     if (d.v) return setView(d.v);
     if (d.hide !== undefined) return redraw(false);
+    if (t.closest("[data-stats]")) return openStats();  // before days: the Average cell's whole box, chart too, opens All stats
     const day = t.closest("[data-day]");  // a day in a small chart: show it on the heatmap
     if (day) { setView("heat"); q(".chart.heat").show(heatAt(+day.dataset.day), true); return; }
     const br = t.closest("[data-browse]");
     if (br) return pycmd("sumi:browse:" + br.dataset.browse);
-    if (t.closest("[data-stats]")) return openStats();
   }
   root.onclick = e => act(e.target);
   root.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"]')) { e.preventDefault(); act(e.target); } };
