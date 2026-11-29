@@ -42,7 +42,7 @@ html[data-sumi="toolbar"] body.fancy .hitem:hover { color: var(--ink); border-co
 #sumi-theme:hover { border-color: var(--acc); color: var(--acc); }
 #sumi-theme:hover .orb { transform: translateY(-1.5px); }
 #sumi-theme:focus-visible { outline: none; border-color: var(--acc); }
-#sumi-theme svg { width: 18px; height: 18px; }
+#sumi-theme svg { width: 18px; height: 18px; overflow: visible; }  /* the hover lift may push the moon past the icon box */
 #sumi-theme .orb { transition: transform .3s cubic-bezier(.22,1,.36,1); }
 html.night-mode #sumi-theme .moon, html:not(.night-mode) #sumi-theme .sun { display: none; }
 html[data-state="decks"] #decks, html[data-state="overview"] #decks { color: var(--ink); }

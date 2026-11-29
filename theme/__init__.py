@@ -35,7 +35,7 @@ THEME_BUTTON = (
     f'<svg class="sun" viewBox="0 0 16 16" {_LINE}><path d="M1.5 10h13M5.5 12.8h5"/>'
     '<path class="orb" d="M3.5 10A4.5 4.5 0 0 1 12.5 10z" fill="currentColor" stroke="none"/></svg>'
     f'<svg class="moon" viewBox="0 0 16 16" {_LINE}><path d="M1.5 10h13M5.5 12.8h5"/>'
-    '<path class="orb" d="M9.9 1.2A3.8 3.8 0 1 0 11.3 6.4 3 3 0 0 1 9.9 1.2z" fill="currentColor" stroke="none"/></svg></button>'
+    '<path class="orb" d="M9.65 2.35A3.3 3.3 0 1 0 10.86 6.85 2.6 2.6 0 0 1 9.65 2.35z" fill="currentColor" stroke="none"/></svg></button>'
     # into the link row itself, so it sits with Decks, Add, Browse... instead of alone at the window's edge
     "<script>(t=>t&&t.append(document.getElementById('sumi-theme')))(document.querySelector('.toolbar'))</script>")
 
