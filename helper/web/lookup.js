@@ -123,8 +123,15 @@ function ahDeinflect(word) {
     var known = window.ahKnown || [];
     if (!known.length) return;
     var stems = known.map(function (k) { return k.replace(/[ぁ-ゖァ-ヶー]+$/, ''); }).filter(Boolean);
+    // Other languages: known holds units (one Han character, or one word), the same split as known.tokens in Python
+    var units = window.ahJa === false && new Set(known);
     sent.querySelectorAll('.ah-w').forEach(function (w) {
       var t = w.textContent;
+      if (units) {
+        var u = t.toLowerCase().match(/[㐀-鿿]|(?:(?![㐀-鿿])\p{L})+/gu) || [];
+        if (!u.every(function (x) { return units.has(x); })) w.classList.add('ah-unk');
+        return;
+      }
       if (/^[ぁ-ゖァ-ヶー]{1,2}$/.test(t)) return;
       // Known if exact, or a known stem followed only by kana (見る → 見, 見た; not 見解)
       if (known.indexOf(t) < 0 && !stems.some(function (s) { return t.indexOf(s) === 0 && /^[ぁ-ゖ]*$/.test(t.slice(s.length)); })) w.classList.add('ah-unk');

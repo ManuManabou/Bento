@@ -2,7 +2,9 @@
 import functools
 import html
 import os
+import re
 
+CJK = re.compile("[぀-鿿]")
 JLPT = os.path.join(os.path.dirname(__file__), "data", "jlpt.tsv")  # built by tools/build_jlpt.py
 
 
@@ -65,18 +67,17 @@ CSS = """<style>
 
 def panel_html(s) -> str:
     e = html.escape
-    week, gram = s["week"], s["grammar"]
-    cov = "–" if s["cov"] is None else f"{round(s['cov'] * 100)}%"
-    gk, gt = sum(g[1] for g in gram), sum(g[2] for g in gram)
-    bars = "".join(
-        f'<div class="ah-bar"><span>{e(lv)}</span><i><b style="width:{round(100 * k / t) if t else 0}%"></b></i><span>{k}/{t}</span></div>'
-        for lv, k, t in gram)
-    tiles = [
-        (f"{s['known']:,}", "words you know", ""),
-        (cov, "of a typical sentence", ""),
-        (str(len(week)), "new this week", ""),
-        (f"{gk}<small> / {gt}</small>", "grammar points" + gram_where(s.get("gram_deck")), bars),
-    ]
+    week = s["week"]
+    tiles = [(f"{s['known']:,}", "words you know", ""), (str(len(week)), "new this week", "")]
+    if "grammar" in s:  # Japanese: coverage from the frequency list, and grammar points
+        gram = s["grammar"]
+        cov = "–" if s["cov"] is None else f"{round(s['cov'] * 100)}%"
+        gk, gt = sum(g[1] for g in gram), sum(g[2] for g in gram)
+        bars = "".join(
+            f'<div class="ah-bar"><span>{e(lv)}</span><i><b style="width:{round(100 * k / t) if t else 0}%"></b></i><span>{k}/{t}</span></div>'
+            for lv, k, t in gram)
+        tiles[1:1] = [(cov, "of a typical sentence", "")]
+        tiles.append((f"{gk}<small> / {gt}</small>", "grammar points" + gram_where(s.get("gram_deck")), bars))
     out = "".join(f'<div class="ah-tile"><div class="ah-num">{n}</div><div class="ah-lbl">{l}</div>{x}</div>' for n, l, x in tiles)
     if s.get("jlpt"):  # full-width tile: one bar per level, "62% of 2,075"
         pct = lambda k, t: round(100 * k / t) if t else 0
@@ -85,7 +86,8 @@ def panel_html(s) -> str:
             f'<i><b style="width:{pct(k, t)}%"></b></i><span>{pct(k, t)}%<small> of {t:,}</small></span></div>'
             for lv, k, t in s["jlpt"])
         out += f'<div class="ah-tile ah-wide"><div class="ah-lbl">JLPT words you know</div>{rows}</div>'
-    shown = "、".join(e(w) for w in week[:30]) + (f" and {len(week) - 30} more" if len(week) > 30 else "")
+    sep = "、" if any(CJK.search(w) for w in week[:30]) else ", "
+    shown = sep.join(e(w) for w in week[:30]) + (f" and {len(week) - 30} more" if len(week) > 30 else "")
     line = f"This week: {shown}" if week else "Nothing new this week yet."
     return f'{CSS}<div class="ah-tiles">{out}</div>{next_html(s.get("easy"))}<div class="ah-week">{line}</div>{subs_html(s.get("cfg"), s.get("top"))}'
 

@@ -7,12 +7,19 @@ CHOICES = {"furigana": ("off", "smart", "all"), "lookup": ("on", "off"), "jlpt":
 GENERAL = ("lookup",)              # the gear on the deck list: any deck, any subject
 JAPANESE = ("furigana", "jlpt")    # added inside a deck when the deck is Japanese
 KANA = re.compile(r"[぀-ヿ]")
+BOLD = re.compile(r"<(b|strong)\b", re.I)
 
 
 def is_japanese(notes) -> bool:
     """Most notes have kana somewhere (Chinese has none, so it doesn't count). notes: each note's field text."""
     notes = list(notes)
     return bool(notes) and 2 * sum(bool(KANA.search(n)) for n in notes) >= len(notes)
+
+
+def has_targets(notes) -> bool:
+    """Sentence cards with a bold target word on most notes: a language deck, so the words panel makes sense."""
+    notes = list(notes)
+    return bool(notes) and 2 * sum(bool(BOLD.search(n)) for n in notes) >= len(notes)
 
 
 def gear_keys(japanese) -> tuple:

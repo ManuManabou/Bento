@@ -15,6 +15,7 @@ QUERY = 'prop:ivl>=21 ("note:Basic" OR "note:Basic Sentence Farming")'
 WORDY = re.compile(r"[ぁ-ヿ㐀-鿿A-Za-z0-9]")
 KANJI = re.compile(r"[㐀-鿿々]")
 HIRA = re.compile(r"[ぁ-ゖ]")
+KANA = re.compile(r"[ぁ-ヿ]")  # a sentence with no kana is not Japanese (a Chinese card, say), so it stays out of the Japanese counts
 ENDS = "るいうくすつぬぶむぐ"  # dictionary-form endings: 食べ(た) -> 食べる, 書(いた) -> 書く
 USER = os.path.join(os.path.dirname(__file__), "user_files", "known.txt")
 
@@ -65,6 +66,31 @@ def frontier(target_ranks, pct=0.1, min_n=30) -> int:
     return r[int(len(r) * pct)] if len(r) >= min_n else 0
 
 
+# Decks that aren't Japanese: no frequency list or dictionary forms, so a word is known when its units are.
+# A unit is one Han character (Chinese has no spaces) or one word between spaces and punctuation.
+# ponytail: Chinese by character, not word; a segmenter (jieba) would be exact but is a heavy install.
+TOK = re.compile(r"[㐀-鿿]|(?:(?![㐀-鿿])[^\W\d_])+")
+
+
+def tokens(text: str) -> set:
+    return set(TOK.findall((text or "").lower()))
+
+
+def lang_known(mature) -> tuple:
+    """mature: [(front, back)] of a deck's mature notes -> (target words, known units). A mature sentence is known all through (A)."""
+    targets, toks = set(), set()
+    for front, back in mature:
+        targets |= words_from_fields(front, back)
+        toks |= tokens(plain(front))
+    return targets, toks
+
+
+def lang_unknown(front: str, back: str, toks) -> set:
+    """New words on a card: bold targets with an unknown unit, plus unknown units in the rest of the sentence."""
+    targets = {w for w in words_from_fields(front, back) if not tokens(w) <= toks}
+    return targets | (tokens(plain(BOLD.sub(" ", front or ""))) - toks)
+
+
 # B: "I know this" in the popup. Kept in user_files so Anki keeps it across add-on updates.
 def user_words(path=USER) -> set:
     try:
@@ -106,6 +132,8 @@ def _rescan(col):
     for nid in col.find_notes(QUERY):
         n = col.get_note(nid)
         front = n["Front"] if "Front" in n else ""
+        if not KANA.search(front):
+            continue
         targets |= words_from_fields(front, n["Back"] if "Back" in n else "")
         seen |= sentence_words(front, vocab)
         gseen |= grammar.found(plain(front), points)
