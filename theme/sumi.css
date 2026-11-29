@@ -106,7 +106,9 @@ html[data-sumi="overview"] #study { margin: 0; padding: 13px 26px; }
 html[data-sumi="overview"] #study:focus:not(:focus-visible) { outline: 0; box-shadow: none; }
 /* study hours and Bento Helper numbers: their wrappers step aside so every row lands in the two columns */
 html[data-sumi="overview"] :is(body > center > center, #sts-table, #sts-table .sts-col, #ah-stats, #ah-stats .ah-tiles) { display: contents; }
-html[data-sumi="overview"] :is(#ah-stats .ah-week, #ah-stats details) { grid-column: 1 / -1; }
+html[data-sumi="overview"] :is(#ah-stats .ah-week, #ah-stats .ah-next, #ah-stats details) { grid-column: 1 / -1; }
+html[data-sumi="overview"] #ah-stats .ah-next { margin: 0; padding: 12px 0; border-top: 1px solid var(--hair); }
+html[data-sumi="overview"] #ah-stats .ah-next span { opacity: 1; color: var(--soft); }
 html[data-sumi="overview"] #sts-table .flow-vertical { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 0; border-top: 1px solid var(--hair); }
 html[data-sumi="overview"] #sts-table .flow-vertical > div:first-child { font-size: 13px !important; text-transform: lowercase; }
 html[data-sumi="overview"] #sts-table .flow-vertical > div:first-child::first-letter { text-transform: uppercase; }

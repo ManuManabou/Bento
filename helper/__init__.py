@@ -1,8 +1,11 @@
 """Bento Helper: tap a word on the answer side to look it up (JMdict, offline), + Add puts it on the note."""
 import json
 
+from anki.collection import SearchNode
 from anki.utils import ids2str
 from aqt import gui_hooks, mw
+from aqt.operations.scheduling import add_or_update_filtered_deck
+from aqt.utils import tooltip
 from aqt.deckbrowser import DeckBrowser
 from aqt.operations import CollectionOp, QueryOp
 from aqt.operations.note import update_note
@@ -176,6 +179,9 @@ def on_message(handled, message, context):
             mw.col.decks.select(did)
             mw.moveToState("overview")
         return (True, None)
+    if message == "ah:nextbest" and isinstance(context, Overview):  # Study these
+        next_best()
+        return (True, None)
     if not message.startswith("ah:") or not isinstance(context, Reviewer):
         return handled
     if mw.reviewer.card:
@@ -213,12 +219,46 @@ def stats(col):  # read-only, runs in a QueryOp
             week |= known.words_from_fields(n["Front"], n["Back"])
     words, have, points = known.known_words(col), known.known_grammar(col), grammar.load()
     levels = sorted({p["level"] for p in points}, reverse=True)  # N5, N4, N3
+    cur, easy = col.decks.current(), []
+    if not cur["dyn"]:  # new cards in this deck with just one word you don't know yet
+        vocab = freq.table()
+        # ponytail: reads every new note each time the deck opens; fine for a few thousand, cache per note if it drags
+        for nid in col.find_notes(col.build_search_string(SearchNode(deck=cur["name"]), "is:new -is:suspended -is:buried")):
+            n = col.get_note(nid)
+            if "Front" in n and "Back" in n and len(known.unknown(n["Front"], n["Back"], words, vocab)) <= 1:
+                easy.append(nid)
+    _easy[:] = easy
     return {
+        "easy": len(easy),
         "known": len(words), "cov": progress.coverage(words, freq.rank), "week": sorted(week),
         "grammar": [(lv, sum(p["label"] in have for p in points if p["level"] == lv),
                      sum(p["level"] == lv for p in points)) for lv in levels],
         "jlpt": progress.jlpt(words),
     }
+
+
+_easy = []  # note ids of the deck on screen's i+1 cards, from the last stats() run
+NEXT = "Next best"
+
+
+def next_best():
+    """Gather the i+1 cards into a filtered deck. Deck options and card order stay as they are; Empty sends them home."""
+    col = mw.col
+    did = col.decks.id_for_name(NEXT)
+    if not _easy or (did and not col.decks.is_filtered(did)):  # a normal deck already has the name: leave it alone
+        return tooltip(f'There\'s already a deck called "{NEXT}". Rename it and try again.' if _easy else "No cards to study.")
+    d = col.sched.get_or_create_filtered_deck(did or 0)
+    d.name = NEXT
+    del d.config.search_terms[1:]
+    t = d.config.search_terms[0] if d.config.search_terms else d.config.search_terms.add()
+    t.search, t.limit, t.order = f"nid:{','.join(map(str, _easy))} is:new", len(_easy), t.ADDED
+    d.config.reschedule = True  # answers count, the same as studying in the home deck
+
+    def done(out):
+        col.decks.select(out.id)
+        mw.moveToState("overview")
+
+    add_or_update_filtered_deck(parent=mw, deck=d).success(done).run_in_background()
 
 
 def gram_deck_id(col):

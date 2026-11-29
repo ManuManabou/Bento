@@ -52,6 +52,12 @@ def sentence_words(front: str, vocab, longest=8) -> set:
     return out
 
 
+# Next best card: a new card whose only unknown word is its own target (i+1). The back's rows give the
+# dictionary form, so a bold 諦め on the front isn't counted apart from 諦める.
+def unknown(front: str, back: str, known, vocab) -> set:
+    return (words_from_fields("", back) | sentence_words(front, vocab)) - known
+
+
 # C: words more common than nearly all the words you mine are ones you already knew.
 def frontier(target_ranks, pct=0.1, min_n=30) -> int:
     """Rank above which words count as known: the pct-th percentile of your mined words. 0 = too few cards to guess."""
