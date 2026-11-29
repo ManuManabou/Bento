@@ -11,7 +11,7 @@ except ImportError:  # tests import this folder as top-level modules
 
 BOLD = re.compile(r"<(b|strong)\b[^>]*>(.*?)</\1>", re.I | re.S)
 RT = re.compile(r"<rt\b.*?</rt>|<rp\b.*?</rp>", re.I | re.S)
-QUERY = 'prop:ivl>=21 ("note:Basic" OR "note:Basic Sentence Farming")'
+QUERY = 'prop:ivl>=21'  # any note type: notes.fields finds the sentence and meaning
 WORDY = re.compile(r"[ぁ-ヿ㐀-鿿A-Za-z0-9]")
 KANJI = re.compile(r"[㐀-鿿々]")
 HIRA = re.compile(r"[ぁ-ゖ]")
@@ -131,10 +131,10 @@ def _rescan(col):
     targets, seen, gseen = set(), set(), set()
     for nid in col.find_notes(QUERY):
         n = col.get_note(nid)
-        front = n["Front"] if "Front" in n else ""
+        front, back = notes.texts(n) or ("", "")
         if not KANA.search(front):
             continue
-        targets |= words_from_fields(front, n["Back"] if "Back" in n else "")
+        targets |= words_from_fields(front, back)
         seen |= sentence_words(front, vocab)
         gseen |= grammar.found(plain(front), points)
     cut = frontier([vocab.get(w) for w in targets])

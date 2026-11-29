@@ -1,5 +1,7 @@
 """Bento Helper: tap a word on the answer side to look it up (JMdict, offline), + Add puts it on the note."""
 import json
+import pathlib
+import re
 import time
 
 from anki.collection import SearchNode
@@ -26,6 +28,25 @@ def cfg():
 
 def set_cfg(d):
     mw.addonManager.writeConfig(__name__, decks.merge(cfg(), d))
+
+
+def save(**kw):
+    """Config Bento writes itself (welcomed, deck_langs), not the deck-screen settings set_cfg filters."""
+    mw.addonManager.writeConfig(__name__, dict(cfg(), **kw))
+
+
+def _top(col, did):
+    return col.decks.id_for_name(col.decks.name(did).split("::")[0])
+
+
+def deck_lang(col, did=None):
+    """The language picked for this deck's top-level deck on the welcome, or None."""
+    return cfg().get("deck_langs", {}).get(str(_top(col, did or col.decks.get_current_id())))
+
+
+def set_lang(did, lang):
+    col = mw.col
+    save(welcomed=True, deck_langs=dict(cfg().get("deck_langs", {}), **{str(_top(col, did)): lang}))
 
 
 def route(col, did, kind, conf):
@@ -68,17 +89,18 @@ def sample(col, did=None):
 
 
 def japanese(col, did=None):
-    """Is this deck (default: the one open) Japanese?"""
-    return decks.is_japanese(sample(col, did))
+    """Is this deck (default: the one open) Japanese? The language picked on the welcome wins over a guess."""
+    lang = deck_lang(col, did)
+    return lang == "Japanese" if lang else decks.is_japanese(sample(col, did))
 
 
 def sentence_notes(col, deck, search):
     """[(note id, Front, Back)] in a deck and its subdecks."""
     out = []
     for nid in col.find_notes(col.build_search_string(SearchNode(deck=deck), search)):
-        n = col.get_note(nid)
-        if "Front" in n and "Back" in n:
-            out.append((nid, n["Front"], n["Back"]))
+        t = notes.texts(col.get_note(nid))
+        if t:
+            out.append((nid, *t))
     return out
 
 
@@ -154,7 +176,8 @@ def lookup(surface, tail="", bases=()):
     card = mw.reviewer.card
     note = card.note()
     # Japanese: JMdict, offline. Chinese and anything else: Wiktionary. Han alone goes by the card's deck (see wiktionary.pick).
-    kind = wiktionary.pick(surface, japanese(mw.col, card.odid or card.did))
+    did = card.odid or card.did
+    kind, lang = wiktionary.pick(surface, japanese(mw.col, did)), deck_lang(mw.col, did) or ""
     tag = freq.tag if kind == "ja" else (lambda w: {})  # the frequency list is Japanese
 
     def done(fut):
@@ -164,24 +187,26 @@ def lookup(surface, tail="", bases=()):
             return show({"surface": surface, "error": "Couldn't reach the dictionary"})
         if not hits:
             return show({"surface": surface, "error": "No match"})
-        back = note["Back"] if "Back" in note else ""
+        back = (notes.texts(note) or ("", ""))[1]
         show({"surface": surface, "items": [dict(h, exists=notes.has_row(back, h["word"]), **tag(h["word"])) for h in hits]})
 
     if kind == "ja":
         run = lambda: jmdict.lookup(surface, tail, bases)
     else:
-        run = lambda: wiktionary.lookup(surface, lang="Chinese" if kind == "zh" else "")
+        # the deck's language goes first; others stay, in case the name typed in isn't Wiktionary's
+        run = lambda: wiktionary.lookup(surface, lang="Chinese" if kind == "zh" else "", hint=lang)
     mw.taskman.run_in_background(run, done)
 
 
 def add(d):
     note = mw.reviewer.card.note()
-    if "Back" not in note or "Front" not in note:
-        return show({"surface": d["surface"], "error": "This note type has no Front and Back fields"})
-    if notes.has_row(note["Back"], d["word"]):
+    s, m = notes.fields(note) or (None, None)
+    if not m:
+        return show({"surface": d["surface"], "error": "Can't tell which field is the sentence and which the meaning"})
+    if notes.has_row(note[m], d["word"]):
         return show({"surface": d["surface"], "error": "Already on card"})
-    note["Back"] = notes.add_row(note["Back"], d["word"], d["reading"], d["meaning"])
-    note["Front"] = notes.bold_word(note["Front"], d["surface"])
+    note[m] = notes.add_row(note[m], d["word"], d["reading"], d["meaning"])
+    note[s] = notes.bold_word(note[s], d["surface"])
     # Undoable; the reviewer redraws the answer by itself when note text changes.
     update_note(parent=mw, note=note).run_in_background()
 
@@ -197,13 +222,14 @@ def make_new(d, kind=None):
     key = d["label"] if kind == "grammar" else d["word"]
     card = mw.reviewer.card
     old = card.note()
-    if "Front" not in old or "Back" not in old:
-        return new_done(key, "This note type has no Front and Back fields")
+    s, m = notes.fields(old) or (None, None)
+    if not m:
+        return new_done(key, "Can't tell which field is the sentence and which the meaning")
     note = mw.col.new_note(old.note_type())
     if kind == "grammar":
-        note["Front"], note["Back"] = notes.gram_note_fields(old["Front"], old["Back"], d["match"], d["label"], d["meaning"])
+        note[s], note[m] = notes.gram_note_fields(old[s], old[m], d["match"], d["label"], d["meaning"])
     else:
-        note["Front"], note["Back"] = notes.new_note_fields(old["Front"], old["Back"], d["surface"], d["word"], d["reading"], d["meaning"])
+        note[s], note[m] = notes.new_note_fields(old[s], old[m], d["surface"], d["word"], d["reading"], d["meaning"])
         kind = "particle" if d.get("particle") else None
     for f in ("Audio", "Screenshot"):
         if f in note and f in old:
@@ -227,6 +253,9 @@ def on_message(handled, message, context):
     if message == "ah:nextbest" and isinstance(context, Overview):  # Study these
         next_best()
         return (True, None)
+    if message.startswith("ah:setup:") and isinstance(context, DeckBrowser):  # the welcome
+        setup(json.loads(message[len("ah:setup:"):]))
+        return (True, None)
     if not message.startswith("ah:") or not isinstance(context, Reviewer):
         return handled
     if mw.reviewer.card:
@@ -246,6 +275,29 @@ def on_message(handled, message, context):
     return (True, None)
 
 
+# --- Bento card look for any note type in a language deck (notes and note types aren't touched) ---
+CARD_CSS = (pathlib.Path(__file__).parent / "web" / "card.css").read_text(encoding="utf-8")
+PLAY = re.compile(r"<a\b[^>]*replay-button.*?</a>", re.S)
+
+
+def bento_look(text, card, kind):
+    # the Bento note type draws itself; reversed (card 2+) and cloze cards keep their own look
+    if not kind.startswith(("review", "preview")) or 'class="e4' in text or card.ord:
+        return text
+    try:
+        if card.note_type()["type"] == 1 or not deck_lang(mw.col, card.odid or card.did):
+            return text
+        back = kind.endswith("Answer")
+        html = notes.draw(card.note(), back, "".join(PLAY.findall(text)))
+        if html is None:
+            return text
+        html = mw.col.media.escape_media_filenames(html)
+    except Exception:
+        return text
+    return f"<style>{CARD_CSS}</style>{html}" + (f'<script src="{WEB}card.js"></script>' if back else "")
+
+
+gui_hooks.card_will_show.append(bento_look)  # before inject, which adds the look-up to this layout
 gui_hooks.card_will_show.append(inject)
 gui_hooks.webview_did_receive_js_message.append(on_message)
 gui_hooks.profile_did_open.append(warm)
@@ -259,9 +311,9 @@ def stats(col):  # read-only, runs in a QueryOp
         "on r.cid = c.id where r.f >= ?", since)
     week = set()
     for nid in nids:
-        n = col.get_note(nid)
-        if "Front" in n and "Back" in n and known.KANA.search(n["Front"]):
-            week |= known.words_from_fields(n["Front"], n["Back"])
+        t = notes.texts(col.get_note(nid))
+        if t and known.KANA.search(t[0]):
+            week |= known.words_from_fields(*t)
     words, have, points = known.known_words(col), known.known_grammar(col), grammar.load()
     levels = sorted({p["level"] for p in points}, reverse=True)  # N5, N4, N3
     cur, easy = col.decks.current(), []
@@ -269,8 +321,8 @@ def stats(col):  # read-only, runs in a QueryOp
         vocab = freq.table()
         # ponytail: reads every new note each time the deck opens; fine for a few thousand, cache per note if it drags
         for nid in col.find_notes(col.build_search_string(SearchNode(deck=cur["name"]), "is:new -is:suspended -is:buried")):
-            n = col.get_note(nid)
-            if "Front" in n and "Back" in n and len(known.unknown(n["Front"], n["Back"], words, vocab)) <= 1:
+            t = notes.texts(col.get_note(nid))
+            if t and len(known.unknown(*t, words, vocab)) <= 1:
                 easy.append(nid)
     _easy[:] = easy
     return {
@@ -328,10 +380,9 @@ def gram_deck_id(col):
 
 
 def on_overview(overview, content):
-    seen = sample(mw.col)
-    ja = decks.is_japanese(seen)
+    ja = japanese(mw.col)
     content.table += prefs_html(decks.gear_keys(ja))
-    if not ja and not decks.has_targets(seen):  # a word count means nothing in a medicine deck
+    if not ja and not deck_lang(mw.col) and not decks.has_targets(sample(mw.col)):  # a word count means nothing in a medicine deck
         return
     content.table += '<div id="ah-stats"></div>'
     name = ja and decks.target(mw.col.decks.current()["name"], "grammar", cfg())
@@ -346,5 +397,79 @@ def on_overview(overview, content):
 
 
 gui_hooks.overview_will_render_content.append(on_overview)
-gui_hooks.deck_browser_will_render_content.append(
-    lambda browser, content: setattr(content, "stats", content.stats + prefs_html(decks.GENERAL)))
+
+
+# --- First-run welcome on the deck list: pick a language, then make a deck or bring your own ---
+_made = None   # {"did", "lang"} right after "Make my deck", for the "ready" view
+_armed = None  # (time, {top deck id: card count}, language) while an import started from the welcome may still finish
+
+
+def _counts(col):
+    out = {}
+    for did, n in col.db.all("select case when odid then odid else did end, count() from cards group by 1"):
+        if col.decks.have(did):
+            top = _top(col, did)
+            out[top] = out.get(top, 0) + n
+    return out
+
+
+def on_browser(browser, content):
+    html = prefs_html(decks.GENERAL)
+    if _made or not cfg().get("welcomed"):
+        tops = [[d.id, d.name, deck_lang(mw.col, d.id) or decks.guess(sample(mw.col, d.id))] for d in mw.col.decks.all_names_and_ids(skip_empty_default=True, include_filtered=False)
+                if "::" not in d.name]
+        html += _js("ahSetup", {"decks": tops, "made": _made})
+        html += f'<link rel="stylesheet" href="{WEB}setup.css"><script src="{WEB}setup.js"></script>'
+    content.stats += html
+
+
+def setup(d):
+    global _made, _armed
+    col, do, lang = mw.col, d.get("do"), (d.get("lang") or "").strip()[:60].replace("::", " ")
+    if do == "make" and lang:
+        did = col.decks.id(lang)  # the existing deck if there's one by that name
+        set_lang(did, lang)
+        _made = {"did": did, "lang": lang}
+    elif do == "use" and lang and col.decks.have(d.get("did") or 0):
+        set_lang(d["did"], lang)
+        col.decks.select(d["did"])
+        return mw.moveToState("overview")
+    elif do == "import" and lang:
+        from aqt.import_export.importing import prompt_for_file_then_import
+        _armed = (time.time(), _counts(col), lang)
+        return prompt_for_file_then_import(mw)
+    elif do == "later":
+        save(welcomed=True)
+    elif do == "add" and _made:
+        col.decks.select(_made["did"])
+        _made = None
+        mw.deckBrowser.refresh()
+        import aqt
+        return aqt.dialogs.open("AddCards", mw)
+    elif do == "close":
+        _made = None
+    mw.deckBrowser.refresh()
+
+
+# ponytail: "the deck that grew most" is a guess. A card added to another deck while the import dialog is open could win.
+def on_op(changes, handler):
+    global _armed
+    if not _armed or not changes.card or not mw.col:
+        return
+    t, before, lang = _armed
+    if time.time() - t > 900:  # import never happened (cancelled); stop watching
+        _armed = None
+        return
+    grew = {k: n - before.get(k, 0) for k, n in _counts(mw.col).items()}
+    top = max(grew, key=grew.get, default=None)
+    if top is None or grew[top] <= 0:
+        return
+    _armed = None
+    set_lang(top, lang)
+    mw.col.decks.select(top)
+    tooltip(f"{mw.col.decks.name(top)} is set up for {lang}.")
+    mw.progress.single_shot(0, lambda: mw.moveToState("overview"))  # after Anki's own refresh for this op
+
+
+gui_hooks.deck_browser_will_render_content.append(on_browser)
+gui_hooks.operation_did_execute.append(on_op)
