@@ -15,9 +15,10 @@ from aqt.browser.sidebar.item import SidebarItem
 from aqt.browser.sidebar.tree import SidebarStage
 from aqt.deckbrowser import DeckBrowser
 from aqt.operations import QueryOp
-from aqt.qt import QFont, QFontDatabase
+from aqt.qt import QColor, QFont, QFontDatabase, QPropertyAnimation, QTimer
 from aqt.theme import Theme, theme_manager
 from aqt.utils import tr
+from aqt.webview import AnkiWebView
 
 from . import ridge
 
@@ -431,6 +432,33 @@ def on_tree(handled, root, stage, _browser):
     group.add_child(SidebarItem("Added this week", "icons:clock-outline.svg", search_node=SearchNode(added_in_days=7)))
     root.add_child(group)
     return handled
+
+# before a page paints, Anki fills each webview with its own grey, so a starting Anki flashed grey then black before
+# the deck list. Fill them with Bento's paper instead (sumi.css --page), including the three already made
+def _paper(self=None, night_mode=None):
+    return QColor("#151617" if (theme_manager.night_mode if night_mode is None else night_mode) else "#f2f2f0")
+
+
+AnkiWebView.get_window_bg_color = _paper
+for _w in (getattr(mw, n, None) for n in ("web", "toolbarWeb", "bottomWeb")):
+    if _w:
+        _w.page().setBackgroundColor(_paper())
+
+
+# the webviews still flash a black band while Windows sizes the new window, so keep the window see-through
+# until the main webview has painted once, then fade it in. The 3s timer shows it even if that never comes
+def _arrive():
+    if mw.windowOpacity() < 1 and not getattr(mw, "_sumi_fade", None):
+        mw._sumi_fade = a = QPropertyAnimation(mw, b"windowOpacity", mw)
+        a.setDuration(220)
+        a.setEndValue(1.0)
+        a.start()
+
+
+if not mw.isVisible():
+    mw.setWindowOpacity(0.0)
+    mw.web.loadFinished.connect(lambda ok: QTimer.singleShot(150, _arrive))
+    QTimer.singleShot(3000, _arrive)
 
 gui_hooks.webview_will_set_content.append(on_content)
 gui_hooks.webview_did_inject_style_into_page.append(on_style)
