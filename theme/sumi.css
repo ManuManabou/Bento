@@ -36,7 +36,7 @@ html[data-sumi="toolbar"] body.fancy .toolbar { background: none; box-shadow: no
 html[data-sumi="toolbar"] body.fancy .hitem { color: var(--soft); font: 400 13px/1.2 var(--ui); background: none; border-color: transparent; position: relative; padding: 4px 9px 6px; }
 html[data-sumi="toolbar"] body.fancy .hitem:hover { color: var(--ink); border-color: transparent; }
 /* light/dark switch, at the end of the link row after a hairline: a round icon button you can actually find */
-#sumi-theme { width: 30px; height: 30px; margin-left: 14px; padding: 0; display: inline-grid; place-items: center; vertical-align: middle; position: relative;
+#sumi-theme { box-sizing: border-box; width: 28px; height: 28px;  /* no taller than the links, or a short toolbar clips its bottom edge */ margin-left: 14px; padding: 0; display: inline-grid; place-items: center; vertical-align: middle; position: relative;
   background: none; border: 1px solid var(--hair); border-radius: 50%; color: var(--ink); cursor: pointer; transition: color .15s, border-color .15s, transform .3s cubic-bezier(.22,1,.36,1); }
 #sumi-theme::before { content: ""; position: absolute; left: -8px; top: 7px; bottom: 7px; width: 1px; background: var(--hair); }
 #sumi-theme:hover { border-color: var(--acc); color: var(--acc); }
