@@ -341,6 +341,9 @@ html[data-played] body, html[data-played] *, html[data-played] *::before, html[d
 :is(#sumi-ridge, .sumi-stats) summary.btn { list-style: none; }
 /* back, top left across from the gear: deck page to the deck list, a card to its deck page */
 #sumi-back { position: fixed; top: 12px; left: 12px; z-index: 60; height: 28px; padding: 0 12px 0 8px; border-color: var(--hair); font-size: 10px; }
+/* the corners take the window's scale (--cz, CORNER_ZOOM in __init__.py) on every screen, undoing the page zoom */
+html :is(#sumi-back, #ah-gear, #ah-prefs) { zoom: var(--cz, 1); }
+html:is([data-sumi="decks"], [data-sumi="overview"]) :is(#sumi-back, #ah-gear, #ah-prefs) { zoom: calc(var(--cz, 1) / var(--z)); }
 #sumi-back:focus-visible { outline: 1px solid var(--acc); outline-offset: 3px; }
 :is(#sumi-ridge, .sumi-stats) summary.btn::-webkit-details-marker { display: none; }
 :is(#sumi-ridge, .sumi-stats) :is(.base, .rail) { fill: none; stroke: var(--rule); }
