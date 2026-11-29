@@ -296,7 +296,10 @@ html[data-sumi] #sts-table .flow-vertical > div:last-child { color: var(--ink) !
 
 @media (prefers-reduced-motion: reduce) { html[data-sumi] * { transition: none !important; } }
 /* Motion: Reduced in the gear stops every fade and glide, whatever Windows says */
-html[data-still] *, html[data-still] *::before, html[data-still] *::after { animation: none !important; transition: none !important; }
+html[data-still], html[data-still] *, html[data-still] *::before, html[data-still] *::after { animation: none !important; transition: none !important; }
+/* motion back on from the gear: glides return at once, but the page's entrance fades stay played (data-played, until
+   the next page) or lifting animation:none would replay them all, a flicker */
+html[data-played] body, html[data-played] *, html[data-played] *::before, html[data-played] *::after { animation: none !important; }
 
 /* shared by the deck list chart (#sumi-ridge) and the All stats page (.sumi-stats) */
 :is(#sumi-ridge, .sumi-stats) { position: relative; text-align: left; color: var(--ink); font: 400 14px/1.6 var(--ui); }
@@ -327,15 +330,18 @@ html[data-still] *, html[data-still] *::before, html[data-still] *::after { anim
 @media (prefers-reduced-motion: no-preference) { :is(#sumi-ridge, .sumi-stats) .tip { transition: left .12s ease-out; } }
 /* buttons: rounded rectangle, hairline border, small caps label; the picked one gets the accent border */
 /* fixed height so buttons with an icon match the plain ones; no margin, Anki's 0 4px pushed edges in */
-:is(#sumi-ridge, .sumi-stats) .btn { display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; margin: 0; padding: 0 10px; border: 1px solid var(--rule);
+:is(#sumi-ridge, .sumi-stats) .btn, #sumi-back { display: inline-flex; align-items: center; gap: 6px; height: 24px; box-sizing: border-box; margin: 0; padding: 0 10px; border: 1px solid var(--rule);
   border-radius: 6px; background: none; color: var(--soft); font: 500 10px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase;
   text-decoration: none; cursor: pointer; transition: color .15s, border-color .15s, transform .15s; }
-:is(#sumi-ridge, .sumi-stats) .btn svg { width: 13px; height: 13px; flex: none; display: inline; }
-:is(#sumi-ridge, .sumi-stats) .btn:active { transform: scale(.96); }
-:is(#sumi-ridge, .sumi-stats) .btn:hover { color: var(--ink); border-color: var(--soft); }
+:is(#sumi-ridge, .sumi-stats) .btn svg, #sumi-back svg { width: 13px; height: 13px; flex: none; display: inline; }
+:is(#sumi-ridge, .sumi-stats) .btn:active, #sumi-back:active { transform: scale(.96); }
+:is(#sumi-ridge, .sumi-stats) .btn:hover, #sumi-back:hover { color: var(--ink); border-color: var(--soft); }
 :is(#sumi-ridge, .sumi-stats) :is(.btn[aria-pressed="true"], details[open] > .btn) { color: var(--ink); border-color: var(--acc); }
 :is(#sumi-ridge, .sumi-stats) .range { display: flex; gap: 8px; }
 :is(#sumi-ridge, .sumi-stats) summary.btn { list-style: none; }
+/* back, top left across from the gear: deck page to the deck list, a card to its deck page */
+#sumi-back { position: fixed; top: 12px; left: 12px; z-index: 60; height: 28px; padding: 0 12px 0 8px; border-color: var(--hair); font-size: 10px; }
+#sumi-back:focus-visible { outline: 1px solid var(--acc); outline-offset: 3px; }
 :is(#sumi-ridge, .sumi-stats) summary.btn::-webkit-details-marker { display: none; }
 :is(#sumi-ridge, .sumi-stats) :is(.base, .rail) { fill: none; stroke: var(--rule); }
 :is(#sumi-ridge, .sumi-stats) .cursor { stroke: var(--hair); }
@@ -464,7 +470,7 @@ html[data-boot] #sumi-contours { opacity: 0; animation: none !important; }
 html[data-boot]::before, html[data-boot]::after { position: fixed; left: 50%; top: 46%; transform: translateX(-50%); pointer-events: none; }
 html[data-boot]::before { content: "Loading decks"; font: 500 10.5px/1 var(--ui); letter-spacing: .18em; text-transform: uppercase; color: var(--soft); }
 html[data-boot]::after { content: ""; margin-top: 24px; width: 64px; height: 1px; background: linear-gradient(90deg, transparent, var(--acc), transparent) 0 0 / 22px 1px no-repeat, var(--hair); }
-/* the page zoom glides instead of snapping when the window moves to another screen or is resized */
+/* the page zoom (set by ZOOM in __init__.py); it snaps, a glide rescaled the whole page on every toggle */
 @property --z { syntax: "<number>"; inherits: true; initial-value: .85; }  /* .01, not 0: Chromium holds the old frame until something visible paints, and 0 never counts */
 html[data-view="stats"] body > :not(#sumi-stats) { display: none !important; }
 .sumi-stats nav.back { margin-bottom: 28px; }
@@ -486,7 +492,6 @@ html[data-view="stats"] body > :not(#sumi-stats) { display: none !important; }
   html[data-arrive] body { animation: view-in .28s cubic-bezier(.22,1,.36,1) backwards; }
   html[data-sumi="decks"] #sumi-contours { transition: opacity .16s ease; } html[data-leaving] #sumi-contours { opacity: 0; }
   html[data-arrive] #sumi-contours { animation: sumi-fade .6s ease-out backwards; }
-  html[data-glide] { transition: --z .32s cubic-bezier(.22,1,.36,1); }
   html[data-boot]::before { animation: sumi-fade .3s ease-out backwards; }
   html[data-boot]::after { animation: sumi-fade .3s ease-out backwards, sumi-load 1.1s ease-in-out infinite alternate; }
   @keyframes sumi-load { to { background-position: 42px 0, 0 0; } }

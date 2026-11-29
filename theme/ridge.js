@@ -156,8 +156,9 @@ window.sumiRidge = (root, data, mini) => {
   if (!["heat", "mom"].includes(view)) view = "heat";
   // stats hidden: one quiet button to bring them back. The class also hides Bento Helper's numbers
   // the swap cross-fades (a view transition), unless motion is reduced (checked live: the gear can change it)
+  // returns when the new block is in, so the gear redraws its rows from the new window.sumiSecs (not the old "Hidden")
   const on = store.get("stats", true), redraw = v => { store.set("stats", v); const go = () => sumiRidge(root, data, mini);
-    document.startViewTransition && motion && !("still" in document.documentElement.dataset) ? document.startViewTransition(go) : go(); };
+    return document.startViewTransition && motion && !("still" in document.documentElement.dataset) ? document.startViewTransition(go).updateCallbackDone : go(); };
   document.documentElement.classList.toggle("sumi-nostats", !on);
   const ALLROW = ["stats", "All stats", "The whole block. Hidden, one button brings it back."];
   if (!mini) window.sumiSecs = { rows: () => [[...ALLROW, on]], set: (k, v) => k === "stats" && redraw(v) };

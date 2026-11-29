@@ -31,19 +31,15 @@ EDITOR_CSS = f"/_addons/{ADDON}/theme/editor.css"
 # deck list with its stats at 100%, 1700px the width it looks right at. Kept between 80% (small laptops scroll) and 150%.
 # A page taller than 960px (the deck page with JLPT readiness) zooms down to fit, so it never needs a scroll bar.
 # body.offsetHeight is in unzoomed px, so a new zoom doesn't feed back into the height it is measured from
-# A zoom that still tips the page into a scroll bar (the bar narrows the page, which makes it taller) is kept as "bad"
-# and never grown back to, or the page flickers between the two; a window resize or a clearly shorter page forgets it
-ZOOM = ("<script>(function(){var h=document.documentElement,bad=9,badN=0;function z(e){var b=document.body,n=960,c,a;"
+# Inside a page the zoom only ever shrinks (instantly, before the paint): stats toggled off and on again come back
+# at the same size, with no rescale and no scroll bar flash. It grows only when the window does. The next page starts
+# at this page's zoom (sessionStorage.sumiZ) and shrinks only if it must, so deck list and deck page keep one scale.
+ZOOM = ("<script>(function(){var h=document.documentElement,s=sessionStorage;function z(e){var b=document.body,n=960,c;"
         "if(b){c=getComputedStyle(b);n=Math.max(n,b.offsetHeight+parseFloat(c.marginTop)+parseFloat(c.marginBottom))}"
-        "if(e&&e.type=='resize'||n<badN-8)bad=9;"
-        "a=parseFloat(getComputedStyle(h).getPropertyValue('--z'));if(b&&h.scrollHeight>h.clientHeight&&a<bad){bad=a;badN=n}"
-        # rounded down, with 2px to spare; tiny growths are skipped
-        "var v=Math.floor(1e3*Math.max(.8,Math.min(1.5,innerWidth/1700,(innerHeight-2)/n)))/1e3,o=parseFloat(h.style.getPropertyValue('--z'))||0;"
-        "if(v>=bad)v=Math.max(.8,Math.min(o||v,Math.floor(1e3*bad-4)/1e3));"
-        "if(v<o||v-o>.004)h.style.setProperty('--z',v.toFixed(3))}z();addEventListener('resize',z);"
-        "addEventListener('DOMContentLoaded',function(){z();new ResizeObserver(z).observe(document.body)});"
-        # once the page is up (and the boot hold is gone), later size changes glide (sumi.css data-glide)
-        "setTimeout(function g(){'boot' in h.dataset?setTimeout(g,100):h.dataset.glide=''},150)})()</script>")
+        # rounded down, with 2px to spare
+        "var v=Math.floor(1e3*Math.max(.8,Math.min(1.5,innerWidth/1700,(innerHeight-2)/n)))/1e3,o=parseFloat(h.style.getPropertyValue('--z'))||+s.sumiZ||9;"
+        "if(v<o||e&&e.type=='resize'){h.style.setProperty('--z',v.toFixed(3));s.sumiZ=v}else if(!h.style.getPropertyValue('--z'))h.style.setProperty('--z',o.toFixed(3))}"
+        "z();addEventListener('resize',z);addEventListener('DOMContentLoaded',function(){z();new ResizeObserver(function(){z()}).observe(document.body)})})()</script>")
 # Anki's first page is drawn before the window has its final size, so it jumps a few times. On the first page of a
 # session the deck list stays blank until resizing has been quiet for 300ms (1.6s at most), then fades up once
 BOOT = ("h.dataset.boot='';h.dataset.arrive='';var t,d=function(){delete h.dataset.boot;removeEventListener('resize',r)},"
@@ -61,6 +57,11 @@ THEME_BUTTON = (
     '<path class="orb" d="M9.65 2.35A3.3 3.3 0 1 0 10.86 6.85 2.6 2.6 0 0 1 9.65 2.35z" fill="currentColor" stroke="none"/></svg></button>'
     # into the link row itself, so it sits with Decks, Add, Browse... instead of alone at the window's edge
     "<script>(t=>t&&t.append(document.getElementById('sumi-theme')))(document.querySelector('.toolbar'))</script>")
+
+# top left on the deck page and the card page, across from the gear: one step back (bento:back)
+BACK_BUTTON = ('<button id="sumi-back" type="button" onclick="pycmd(&quot;bento:back&quot;)">'
+               '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" '
+               'stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button>')
 
 # context class -> screen key the CSS uses
 SCREENS = {
@@ -100,6 +101,8 @@ def on_content(web, ctx):
         boot = BOOT if screen in ("decks", "overview") else ""
         web.head += (f"<script>(function(){{var h=document.documentElement,l=sessionStorage.sumiPage;if(!l){{{boot}}}"
                      f"else if(l!=='{page}'){{h.dataset.arrive='';{hold}}}sessionStorage.sumiPage='{page}'}})()</script>")
+    if screen in ("overview", "review"):
+        web.body += BACK_BUTTON
     if screen == "toolbar":
         web.body += THEME_BUTTON
 
@@ -270,6 +273,9 @@ def _flip_theme(to=None):
 def on_js(handled, msg, ctx):
     if msg == "sumi:theme":  # the sun/moon button in the top bar: flip Anki between light and dark
         _flip_theme()
+        return True, None
+    if msg == "bento:back":  # a card goes back to its deck page, the deck page to the deck list
+        mw.moveToState("overview" if mw.state == "review" else "deckBrowser")
         return True, None
     if msg.startswith("bento:set:"):
         _set(json.loads(msg[10:]))
