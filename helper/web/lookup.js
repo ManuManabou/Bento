@@ -364,7 +364,11 @@ function ahDeinflect(word) {
           pycmd('ah:know:' + JSON.stringify({ word: it.word }));
         };
         var item = el('div', 'ah-item');
-        item.append(head, el('div', 'ah-mean', it.meaning), b, ' ', nb, ' ', kb);
+        item.append(head);
+        // das · neuter · [haʊ̯s] (from Wiktionary, when it has them)
+        var info = [it.article, it.gender, it.ipa].filter(Boolean).join(' · ');
+        if (info) item.append(el('div', 'ah-info', info));
+        item.append(el('div', 'ah-mean', it.meaning), b, ' ', nb, ' ', kb);
         pop.append(item);
       });
     }

@@ -1,5 +1,5 @@
 """Look words up on English Wiktionary (any language except Japanese, which goes to JMdict). Runs off the main thread; raises OSError when offline."""
-import json, re, urllib.error, urllib.parse, urllib.request
+import functools, json, re, urllib.error, urllib.parse, urllib.request
 
 API = "https://en.wiktionary.org/api/rest_v1/page/definition/"
 KANA = re.compile("[\u3040-\u30ff]")
@@ -62,13 +62,96 @@ def _wikitext(word):
         return json.load(r).get("parse", {}).get("wikitext", "")
 
 
+GENDER = re.compile(r"\{\{(?:[a-z-]+-(?:noun|proper noun)\|([^|}]*)|head\|[a-z-]+\|(?:noun|proper noun)\|[^}]*?\bg=([^|}]*))")
+KIND = re.compile(r"^(mf|m|f|n|c)(?=$|[-,])")
+PRON = re.compile(r"\{\{IPA\|[a-z-]+\|([^|}]+)|\{\{[a-z]{2,3}-(?:pr|IPA|p)[|}]")
+GENDERS = {"m": "masculine", "f": "feminine", "n": "neuter", "c": "common", "mf": "masculine or feminine"}
+ARTICLES = {"Spanish": {"m": "el", "f": "la"}, "French": {"m": "le", "f": "la"}, "German": {"m": "der", "f": "die", "n": "das"},
+            "Italian": {"m": "il", "f": "la"}, "Portuguese": {"m": "o", "f": "a"},
+            "Dutch": {"m": "de", "f": "de", "c": "de", "n": "het"}, "Swedish": {"c": "en", "n": "ett"}}
+
+
+def _template(text, start):
+    """The whole {{...}} starting at start, nested templates included."""
+    depth, i = 0, start
+    while i < len(text) - 1:
+        pair = text[i:i + 2]
+        depth += (pair == "{{") - (pair == "}}")
+        i += 2 if pair in ("{{", "}}") else 1
+        if not depth:
+            return text[start:i]
+    return text[start:]
+
+
+def head_info(wikitext: str, language: str, word: str = "") -> dict:
+    """From one language's section of a Wiktionary page: gender (first noun head), and the first pronunciation:
+    ipa when written out ({{IPA|de|[haʊ̯s]}}), else pron, the template that makes it ({{es-pr|...}})."""
+    m = re.search(rf"^=={re.escape(language)}==\s*$(.*?)(?=^==[^=]|\Z)", wikitext, re.S | re.M)
+    if not m:
+        return {}
+    sec, out = m.group(1), {}
+    for h in GENDER.finditer(sec):
+        g = KIND.match(h.group(1) or h.group(2) or "")
+        if g:
+            out["gender"] = g.group(1)
+            break
+    # ponytail: Russian heads ({{ru-noun+|...}}) don't say the gender; guess it from the ending (папа would come out wrong)
+    if "gender" not in out and language == "Russian" and "{{ru-noun" in sec and word:
+        end = word.replace("\u0301", "").lower()[-1:]
+        g = "f" if end in "ая" else "n" if end in "оеё" else "" if end == "ь" else "m"
+        if g:
+            out["gender"] = g
+    p = PRON.search(sec)
+    if p and p.group(1):
+        out["ipa"] = p.group(1).strip()
+    elif p:
+        out["pron"] = _template(sec, p.start())
+    return out
+
+
+def article(language: str, gender: str, word: str) -> str:
+    """der/die/das, el/la...; l' and lo where French or Italian need them (ponytail: French h aspiré gets l')."""
+    a = ARTICLES.get(language, {}).get(gender, "")
+    w = word.lower()
+    if a and language in ("French", "Italian") and re.match("[aeiouàâéèêìîòôùûh]" if language == "French" else "[aeiouàèéìòù]", w):
+        return "l'"
+    if a == "il" and re.match(r"s[^aeiouy]|z|gn|ps|x|y", w):
+        return "lo"
+    return a
+
+
+def _expand(template, title):
+    q = urllib.parse.urlencode({"action": "expandtemplates", "text": template, "title": title, "prop": "wikitext",
+                                "format": "json", "formatversion": 2})
+    req = urllib.request.Request("https://en.wiktionary.org/w/api.php?" + q, headers={"User-Agent": "bento-helper"})
+    with urllib.request.urlopen(req, timeout=8) as r:
+        html = json.load(r).get("expandtemplates", {}).get("wikitext", "")
+    m = re.search(r'class="IPA[^"]*"[^>]*>([^<]+)<', html)
+    return m.group(1).strip() if m else ""
+
+
+@functools.lru_cache(maxsize=256)
+def extra(word: str, language: str) -> dict:
+    """Gender (with its article) and IPA for the pop-up, or {} when Wiktionary can't be reached."""
+    try:
+        info = head_info(_wikitext(word), language, word)
+        if "pron" in info:
+            info["ipa"] = _expand(info.pop("pron"), word)
+    except (OSError, ValueError):
+        return {}
+    if info.get("gender"):
+        info["article"] = article(language, info["gender"], word)
+        info["gender"] = GENDERS[info["gender"]]
+    return {k: v for k, v in info.items() if v}
+
+
 def lookup(text: str, tail: str = "", hint: str = "", lang: str = "") -> list:
     """lang: keep only this language's entries (e.g. "Chinese"); hint: just list it first."""
     # ponytail: no stemming ("ran" -> "run"); Wiktionary often has inflected-form pages, so as-is then lowercase is enough for now.
     for q in dict.fromkeys([text, text.lower()]):
         hits = parse(_get(q), lang or hint, only=bool(lang))
-        if hits:
-            return [dict(h, word=q) for h in hits]
+        if hits:  # gender and IPA too (Chinese has pinyin over the card instead)
+            return [dict(h, word=q, **({} if lang == "Chinese" else extra(q, h["lang"]))) for h in hits]
     if lang == "Chinese":  # simplified pages (汽车) have no definitions, only a pointer to the traditional page (汽車)
         trad = see_also(_wikitext(text))
         if trad and trad != text:

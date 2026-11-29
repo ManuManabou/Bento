@@ -45,6 +45,7 @@
 
 /* the dictionary form the tapped word came from, and how: 持つ · て-form + ていく + stem */
 .ah-form { padding: 10px 0 0; font-size: 12px; color: var(--muted); letter-spacing: .02em; }
+.ah-info { font-size: 12px; color: var(--muted); letter-spacing: .02em; margin-top: 2px; }
 
 /* pitch accent: a line over the high morae, a short tick where the pitch drops (Kanjium data) */
 .ah-pitch span { display: inline-block; position: relative; padding-top: 3px; border-top: 1.5px solid transparent; }
