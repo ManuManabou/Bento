@@ -1,4 +1,4 @@
-"""Copy the installed add-ons into bundle/mods and build dist/bento.ankiaddon.
+"""Copy the installed add-ons (Bento Helper from helper/) into mods/ and build dist/bento.ankiaddon.
 
 Run it again whenever an original add-on updates: AnkiWeb updates don't reach the bundle.
 Usage: python sync.py [--clean] [addons21 folder]
@@ -10,9 +10,11 @@ import shutil
 import sys
 import zipfile
 
-ROOT = os.path.dirname(os.path.abspath(__file__))
-BUNDLE = os.path.join(ROOT, "bundle")
-sys.path.insert(0, BUNDLE)
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# what goes in the package: the add-on at the repo root, not the README, tests or dev files
+PARTS = ("__init__.py", "manifest.json", "config.json", "config.md", "core", "mods", "theme")
+HELPER = os.path.join(ROOT, "helper")  # ours, so it builds from this repo
+sys.path.insert(0, os.path.join(ROOT, "core"))
 from modlist import MODS  # noqa: E402
 
 # meta.json and user_files are personal: settings, word lists, review logs. They never ship
@@ -44,11 +46,11 @@ def keep_settings(src, dst):
 
 
 def sync(src_root, clean=False):
-    mods = os.path.join(BUNDLE, "mods")
+    mods = os.path.join(ROOT, "mods")
     os.makedirs(mods, exist_ok=True)
     open(os.path.join(mods, "__init__.py"), "w").close()
     for key, orig, name in MODS:
-        src, dst = os.path.join(src_root, orig), os.path.join(mods, key)
+        src, dst = HELPER if key == "bento_helper" else os.path.join(src_root, orig), os.path.join(mods, key)
         if not os.path.isdir(src):
             print(f"SKIP {name}: not installed ({orig}), skipped")
             continue
@@ -63,13 +65,16 @@ def build(clean=False):
     os.makedirs(os.path.join(ROOT, "dist"), exist_ok=True)
     out = os.path.join(ROOT, "dist", "bento.ankiaddon")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
-        for here, dirs, files in os.walk(BUNDLE):
-            dirs[:] = [d for d in dirs if d not in NOT_IN_PACKAGE]
-            for f in files:
-                if f in NOT_IN_PACKAGE or f.endswith(".pyc") or (clean and f in NOT_PUBLIC):
-                    continue
-                full = os.path.join(here, f)
-                z.write(full, os.path.relpath(full, BUNDLE).replace(os.sep, "/"))
+        for part in PARTS:
+            top = os.path.join(ROOT, part)
+            walk = [(os.path.dirname(top), [], [part])] if os.path.isfile(top) else os.walk(top)
+            for here, dirs, files in walk:
+                dirs[:] = [d for d in dirs if d not in NOT_IN_PACKAGE]
+                for f in files:
+                    if f in NOT_IN_PACKAGE or f.endswith(".pyc") or (clean and f in NOT_PUBLIC):
+                        continue
+                    full = os.path.join(here, f)
+                    z.write(full, os.path.relpath(full, ROOT).replace(os.sep, "/"))
         z.write(os.path.join(ROOT, "LICENSE"), "LICENSE")
     return out
 
