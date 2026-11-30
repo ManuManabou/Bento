@@ -174,14 +174,17 @@ function ahDeinflect(word) {
   var subs = window.ahSubs || {};  // subdeck names from Python, null when not routed
   function newLabel(sub) { return 'New card' + (sub ? ' → ' + sub : ''); }
 
-  // Pitch accent over the kana: a line over the high morae, a tick where it drops.
+  // Pitch accent as one stepped line: over the high morae, under the low ones, a riser where it changes,
+  // and a short drop after the last mora when the fall comes after the word (はな＼が).
   // n = the mora the pitch drops after (0 = it never drops). Not all kana, or n past the end: left as it is.
   function pitch(node, kana, n) {
     var m = kana.match(/.[ゃゅょぁぃぅぇぉゎャュョァィゥェォヮ]?/g);
     if (!/^[ぁ-ゖァ-ヺー]+$/.test(kana) || n > m.length) return;
+    var hi = m.map(function (x, i) { return n === 1 ? i === 0 : i > 0 && (n === 0 || i < n); });
     node.replaceChildren.apply(node, m.map(function (x, i) {
-      var s = el('span', (n === 1 ? i === 0 : i > 0 && (n === 0 || i < n)) ? 'ah-hi' : '', x);
-      if (n && i === n - 1) s.classList.add('ah-drop');
+      var s = el('span', hi[i] ? 'ah-hi' : 'ah-lo', x);
+      if (i && hi[i] !== hi[i - 1]) s.classList.add('ah-step');
+      if (n && i === n - 1 && i === m.length - 1) s.classList.add('ah-drop');
       return s;
     }));
     node.classList.add('ah-pitch');
@@ -193,6 +196,81 @@ function ahDeinflect(word) {
     e.className = cls;
     if (text) e.textContent = text;
     return e;
+  }
+  // the buttons under an entry, on one row
+  function btns() {
+    var r = el('div', 'ah-btns');
+    r.append.apply(r, arguments);
+    return r;
+  }
+  // text without ruby readings
+  function bare(n) {
+    var c = n.cloneNode(true);
+    c.querySelectorAll('rt, rp').forEach(function (r) { r.remove(); });
+    return c.textContent.trim();
+  }
+  // Last bits on every popup: a Jisho button for the card's own word, and the "Added" note with Undo
+  function finish() {
+    if (!cur) return;
+    if (cur.link && !pop.querySelector('.ah-jisho')) {
+      var j = el('a', 'ah-jisho', 'Jisho');
+      j.href = cur.link;
+      j.title = 'Open on jisho.org';
+      var last = pop.querySelector('.ah-item:last-child .ah-btns');
+      if (last) last.append(j); else pop.append(btns(j));
+    }
+    if (cur.done && !pop.querySelector('.ah-done')) pop.append(doneNote(cur.done));
+  }
+  // After Add to card or New card. Python undoes it only while it's still the last change.
+  function doneNote(what) {
+    var n = el('div', 'ah-done'), u = el('button', 'ah-undo', 'Undo');
+    n.append(el('span', '', what), u);
+    u.onclick = function (e) {
+      e.stopPropagation();
+      u.disabled = true;
+      cur.done = window.ahAfter = null;
+      pycmd('ah:undo');
+    };
+    return n;
+  }
+  window.ahUndone = function (ok) {
+    var n = pop.querySelector('.ah-done');
+    if (n) n.replaceChildren(el('span', '', ok ? 'Undone.' : "Can't undo: something else changed since."));
+    if (ok) pop.querySelectorAll('.ah-new:disabled').forEach(function (b) { b.disabled = false; b.textContent = b.dataset.label; });
+  };
+  // The card's own word (bold in the sentence): its row on this card, without a lookup. No matching row: look it up.
+  function openTarget(a, done, want) {
+    var text = want || bare(a), stem = text.replace(/[ぁ-ゖ]+$/, '');
+    var rows = Array.from(document.querySelectorAll('.rows tr')).map(function (tr) {
+      var c = function (k) { var td = tr.querySelector('.' + k); return td ? td.textContent.trim() : ''; };
+      return { word: c('w'), reading: c('r'), meaning: c('m') };
+    }).filter(function (r) { return r.word && r.meaning; });
+    // 諦めた finds 諦める: the same kanji start, kana after
+    var hits = rows.filter(function (r) { return r.word === text; });
+    if (!hits.length) hits = rows.filter(function (r) { return stem && r.word.indexOf(stem) === 0 && /^[ぁ-ゖ]*$/.test(r.word.slice(stem.length)); }).slice(0, 1);
+    // touching bold words join into one link (もう諦め): show each of the card's words in it
+    if (!hits.length && !want) hits = rows.filter(function (r) { return text.indexOf(r.word) >= 0; });
+    var c = { text: text, span: a, link: a.href, done: done, rect: function () { return a.getBoundingClientRect(); } };
+    if (!hits.length) return open(c);
+    close();
+    cur = c;
+    a.classList.add('ah-on');
+    pop.replaceChildren.apply(pop, hits.map(function (row) {
+      var item = el('div', 'ah-item');
+      item.append(wordHead(row.word, row.reading), el('div', 'ah-mean', row.meaning), btns());
+      return item;
+    }));
+    pop.hidden = false;
+    finish();
+    place();
+  }
+  // reading above the word, the word big
+  function wordHead(word, reading) {
+    var h = el('div', 'ah-head'), s = el('span', 'ah-stack');
+    if (reading && reading !== word) s.append(el('span', 'ah-read', reading));
+    s.append(el('span', 'ah-word', word));
+    h.append(s);
+    return h;
   }
   function close() {
     pop.hidden = true;
@@ -216,6 +294,7 @@ function ahDeinflect(word) {
     if (c.span) c.span.classList.add('ah-on');
     pop.replaceChildren.apply(pop, gramNodes(c).concat(el('div', 'ah-msg', 'Looking up…')));
     pop.hidden = false;
+    finish();
     place();
     pycmd('ah:lookup:' + JSON.stringify({ surface: c.text, tail: c.tail || '', bases: (c.bases || []).map(function (b) { return b.base; }).slice(0, 6) }));
   }
@@ -237,6 +316,7 @@ function ahDeinflect(word) {
       };
       var nb = el('button', 'ah-new', newLabel(subs.grammar));
       nb.dataset.word = g.label;
+      nb.title = nb.dataset.label = nb.textContent;
       nb.onclick = function (e) {
         e.stopPropagation();
         nb.disabled = true;
@@ -245,7 +325,7 @@ function ahDeinflect(word) {
         pycmd('ah:newgram:' + JSON.stringify({ label: g.label, meaning: g.meaning, match: match }));
       };
       var item = el('div', 'ah-item ah-gitem');
-      item.append(head, el('div', 'ah-mean', g.meaning), nb, ' ', kb);
+      item.append(head, el('div', 'ah-mean', g.meaning), btns(nb, kb));
       return item;
     });
   }
@@ -278,11 +358,16 @@ function ahDeinflect(word) {
   function openWord(w) {
     open({ text: w.textContent, tail: tailAfter(w), span: w, bases: w.ahBases, rect: function () { return w.getBoundingClientRect(); } });
   }
+  // the card's own word is a Jisho link from the template: it opens the popup too (Jisho is a button in there)
+  function tap(w) {
+    if (w.matches('a.lookup')) openTarget(w); else openWord(w);
+  }
   sent.addEventListener('click', function (e) {
-    var w = e.target.closest('.ah-w');
+    var w = e.target.closest('.ah-w, a.lookup');
     if (fromDrag || !w) return;
+    e.preventDefault();
     e.stopPropagation();
-    openWord(w);
+    tap(w);
   });
   // Hold Shift and point at a word, or press Shift while on one: the same popup, no tap
   var hovered = null;
@@ -296,11 +381,11 @@ function ahDeinflect(word) {
   sent.addEventListener('mouseleave', function () { hovered = null; });
   // keyboard: stop the key here so the card doesn't also take it as show-answer or a grade
   sent.addEventListener('keydown', function (e) {
-    var w = e.target.closest && e.target.closest('.ah-w');
+    var w = e.target.closest && e.target.closest('.ah-w, a.lookup');
     if (!w || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
     e.stopPropagation();
-    openWord(w);
+    tap(w);
   });
   // Page-wide listeners: this script runs again on every answer, so drop the last run's first
   function onDoc(e) {
@@ -324,6 +409,7 @@ function ahDeinflect(word) {
   window.ahShow = function (res) {
     if (!cur || res.surface !== cur.text) return;
     if (res.error) {
+      window.ahAfter = null;  // Add to card failed: nothing to undo after a redraw
       pop.replaceChildren.apply(pop, gramNodes(cur).concat(el('div', 'ah-msg', res.error)));
     } else {
       pop.replaceChildren.apply(pop, gramNodes(cur));
@@ -331,22 +417,23 @@ function ahDeinflect(word) {
       var form = (cur.bases || []).filter(function (b) { return res.items.some(function (it) { return it.word === b.base; }); })[0];
       if (form) pop.append(el('div', 'ah-form', form.base + ' · ' + form.why.slice().reverse().join(' + ')));
       res.items.forEach(function (it) {
-        var head = el('div', 'ah-head');
-        var word = el('span', 'ah-word', it.word), read = it.reading && it.reading !== it.word && el('span', 'ah-read', it.reading);
-        head.append(word);
-        if (read) head.append(read);
+        var head = wordHead(it.word, it.reading);
+        var word = head.querySelector('.ah-word'), read = head.querySelector('.ah-read');
         if (typeof it.pitch === 'number') pitch(read || word, it.reading || it.word, it.pitch);
         if (typeof it.freq === 'number' && it.band) head.append(el('span', 'ah-freq', it.band));  // frequency tag
-        var b = el('button', 'ah-add', it.exists ? 'Already on card' : 'Add to card');
+        var b = el('button', 'ah-add', it.exists ? 'On card' : 'Add to card');
         b.disabled = !!it.exists;
         b.onclick = function (e) {
           e.stopPropagation();
           b.disabled = true;
           b.textContent = 'Adding…';
+          // the card redraws with the new row: the next run opens this word again with the Added note
+          window.ahAfter = { surface: res.surface, t: Date.now() };
           pycmd('ah:add:' + JSON.stringify({ surface: res.surface, word: it.word, reading: it.reading, meaning: it.meaning }));
         };
         // or make a new card for the word
         var nb = el('button', 'ah-new', newLabel(it.particle && subs.particle));
+        nb.title = nb.dataset.label = nb.textContent;
         nb.onclick = function (e) {
           e.stopPropagation();
           nb.disabled = true;
@@ -378,10 +465,11 @@ function ahDeinflect(word) {
           bits.forEach(function (x, i) { info.append(i ? ' · ' : '', x); });
           item.append(info);
         }
-        item.append(el('div', 'ah-mean', it.meaning), b, ' ', nb, ' ', kb);
+        item.append(el('div', 'ah-mean', it.meaning), btns(b, nb, kb));
         pop.append(item);
       });
     }
+    finish();
     place();
   };
 
@@ -389,8 +477,28 @@ function ahDeinflect(word) {
   window.ahNewDone = function (r) {
     pop.querySelectorAll('.ah-new').forEach(function (b) {
       if (b.dataset.word !== r.word) return;
-      b.textContent = r.ok ? 'Card made' + (r.deck ? ' → ' + r.deck : '') : r.error || 'Failed';
+      b.textContent = r.ok ? 'Card made' : r.error || 'Failed';
+      b.title = r.ok ? '' : b.textContent;
       b.disabled = r.ok;  // on error the button stays clickable to retry
     });
+    if (r.ok && cur) {
+      cur.done = 'Added to ' + (r.deck || 'a new card') + '.';
+      var old = pop.querySelector('.ah-done');
+      if (old) old.remove();
+      finish();
+      place();
+    }
   };
+
+  // Add to card redraws the card and this runs again: open the word once more, with the Added note.
+  // Add bolds the word, so it's usually the card's own word (a.lookup) now.
+  var after = window.ahAfter;
+  window.ahAfter = null;
+  if (after && Date.now() - after.t < 10000) {
+    var all = Array.from(sent.querySelectorAll('a.lookup, .ah-w'));
+    var hit = all.filter(function (x) { return bare(x) === after.surface; })[0] ||
+      all.filter(function (x) { return x.matches('a') && bare(x).indexOf(after.surface) >= 0; })[0];
+    if (hit && hit.matches('a')) openTarget(hit, 'Added to this card.', after.surface);
+    else if (hit) { openWord(hit); cur.done = 'Added to this card.'; finish(); place(); }
+  }
 })();
