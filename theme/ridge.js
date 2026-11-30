@@ -80,13 +80,22 @@ const zone = v => v >= 70 ? "Strong" : v >= 40 ? "Steady" : "Slipping";
 // this week's cards against the week before, in words. The only "last week" on the deck list
 const weekSay = (wr, pr) => { const ch = Math.round(100 * (wr - pr) / pr);
   return ch > 0 ? `${ch}% more than last week` : ch < 0 ? `${-ch}% fewer than last week` : "Same as last week"; };
-// momentum in plain words: one line (zone and streak), then where it goes next. Figures out of 100, no +0 or −24
+// the momentum dial: now as the arc, the number and its zone in the middle
+function dial(now, z) {
+  const cx = 95, cy = 92, r = 78, pt = v => { const a = Math.PI * (1 - v / 100); return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
+  const arc = v => { const [x, y] = pt(v); return `M${cx - r} ${cy}A${r} ${r} 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`; };
+  return `<path class="track" d="${arc(100)}"/>${now ? `<path class="fill" d="${arc(now)}"/>` : ""}
+    <text class="n" x="${cx}" y="${cy - 8}" text-anchor="middle">${now}</text><text class="z" x="${cx}" y="${cy + 12}" text-anchor="middle">${z}</text>
+    <text class="ends" x="${cx - r}" y="${cy + 14}" text-anchor="middle">0</text><text class="ends" x="${cx + r}" y="${cy + 14}" text-anchor="middle">100</text>`;
+}
+// momentum: the streak in words, then the dial (now and its zone) beside where it goes next. Figures out of 100, no +0 or −24
 function momSay(now, next, miss, streak, done, extra = "") {
   const run = streak > 1 ? `${num(streak)} days in a row.` : streak ? "Day one of a new run." : "Study today to start a run.";
   const row = (n, say) => `<b>${n}</b><span>${say}</span>`;
-  return `<p class="mline">${zone(now)}. ${run}</p><div class="rows">${row(now, "out of 100 now")
+  return `<p class="mline">${run}</p><div class="optA"><svg class="dial" viewBox="0 0 190 112" role="button" tabindex="0"
+    aria-label="Momentum ${now} out of 100, ${zone(now)}. Show the momentum chart">${dial(now, zone(now))}</svg><div class="rows">`
     + (next > now ? row(next, done ? "if you study tomorrow" : "if you study today") : "")
-    + row(miss, "after a day off") + extra}</div>`;
+    + row(miss, "after a day off") + extra + `</div></div>`;
 }
 window.sumiWeek = weekSay; window.sumiMom = momSay;  // the tests call them straight
 const motion = matchMedia("(prefers-reduced-motion: no-preference)").matches && !("still" in document.documentElement.dataset);
@@ -488,6 +497,7 @@ window.sumiRidge = (root, data, mini) => {
     const b = t.closest("button"), d = b ? b.dataset : {};
     if (d.r && +d.r !== range) { range = +d.r; store.set("range", range); draw(); return; }
     if (d.v) return setView(d.v);
+    if (t.closest(".dial")) { if (!secs.chart) setSec("chart", true); setView("mom"); showView(); return; }
     if (t.closest("[data-stats]")) return openStats();  // before days: the Average cell's whole box, chart too, opens All stats
     const day = t.closest("[data-day]");  // a day in a small chart: show it on the heatmap
     if (day) { setView("heat"); q(".chart.heat").show(heatAt(+day.dataset.day), true); return; }
