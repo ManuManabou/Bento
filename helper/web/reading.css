@@ -12,3 +12,13 @@ ruby.ah-ro rt { font-size: .45em; letter-spacing: .02em; color: var(--muted, #6b
 .night_mode .ah-t3, .nightMode .ah-t3 { color: #7cb8ff; }
 .night_mode .ah-t4, .nightMode .ah-t4 { color: #f0a0d0; }
 .night_mode .ah-t5, .nightMode .ah-t5 { color: var(--soft, #96968f); }
+/* Gender tints on nouns not known yet: Okabe-Ito hues (colour-blind safe), darkened or lightened to read on Sumi.
+   A bold target keeps its accent and gets a gender line under it instead. */
+.ah-g-m, .ah-g-c { --g: #00795c; }
+.ah-g-f { --g: #c24e00; }
+.ah-g-n { --g: #a8508a; }
+.night_mode .ah-g-m, .night_mode .ah-g-c, .nightMode .ah-g-m, .nightMode .ah-g-c { --g: #45c9a0; }
+.night_mode .ah-g-f, .nightMode .ah-g-f { --g: #ff8f54; }
+.night_mode .ah-g-n, .nightMode .ah-g-n { --g: #e59ccb; }
+.ah-g { color: var(--g); }
+b .ah-g, strong .ah-g { color: inherit; box-shadow: inset 0 -2px var(--g); }

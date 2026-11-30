@@ -15,7 +15,7 @@ from aqt.operations.note import update_note
 from aqt.overview import Overview
 from aqt.reviewer import Reviewer
 
-from . import decks, freq, grammar, jmdict, kanji, known, notes, progress, reading, wiktionary
+from . import decks, freq, grammar, jmdict, kanji, known, gender, notes, progress, reading, wiktionary
 
 mw.addonManager.setWebExports(__name__, r"web/.*")
 WEB = f"/_addons/{mw.addonManager.addonFromModule(__name__)}/web/"
@@ -223,7 +223,7 @@ def lookup(surface, tail="", bases=()):
         run = lambda: jmdict.lookup(surface, tail, bases)
     else:
         # the deck's language goes first; others stay, in case the name typed in isn't Wiktionary's
-        run = lambda: wiktionary.lookup(surface, lang="Chinese" if kind == "zh" else "", hint=lang)
+        run = lambda: gender.after_lookup(surface, lang, wiktionary.lookup(surface, lang="Chinese" if kind == "zh" else "", hint=lang))
     mw.taskman.run_in_background(run, done)
 
 
@@ -332,16 +332,22 @@ def bento_look(text, card, kind):
 
 
 def readings(text, card, kind):
-    """Pinyin over Chinese characters, romanisation over Korean and Russian words, not known yet. Until the known-words scan is fresh every reading shows, like smart furigana."""
+    """Pinyin over Chinese characters, romanisation over Korean and Russian words, gender tints on nouns, not known yet.
+    Until the known-words scan is fresh every reading shows, like smart furigana."""
     if not kind.startswith(("review", "preview")):
         return text
     try:
         did = card.odid or card.did
         lang = lang_of(mw.col, did)
-        if lang not in reading.LANGS:
+        if lang not in reading.LANGS + gender.LANGS:
             return text
         top = lang_deck(mw.col, did)
         known_units = lang_words(mw.col, top)[1] if lang_fresh(mw.col, top) else set()
+        if lang in gender.LANGS:  # first, so Russian romanisation sits inside the tint
+            text = gender.colour(text, lang, known_units, gender.genders(lang))
+            if (lang, top) not in gender._started:  # the deck's bold words, found off the main thread, then a slow fill
+                QueryOp(parent=mw, op=lambda col: [notes._text(m.group(2)) for _, f, _ in sentence_notes(col, top, "") for m in known.BOLD.finditer(f)],
+                        success=lambda ws: gender.fill_once(top, lang, ws)).failure(lambda e: None).run_in_background()
         return reading.annotate(text, lang, known_units) + f'<link rel="stylesheet" href="{WEB}reading.css">'
     except Exception:
         return text

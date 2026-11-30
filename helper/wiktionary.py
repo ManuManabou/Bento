@@ -55,6 +55,7 @@ def see_also(wikitext: str) -> str:
     return m.group(1).strip() if m else ""
 
 
+@functools.lru_cache(maxsize=64)  # the pop-up and the gender cache read the same page
 def _wikitext(word):
     q = urllib.parse.urlencode({"action": "parse", "page": word, "prop": "wikitext", "format": "json", "formatversion": 2})
     req = urllib.request.Request("https://en.wiktionary.org/w/api.php?" + q, headers={"User-Agent": "bento-helper"})

@@ -16,6 +16,7 @@
       ['Pinyin', has('py') ? 'Tone-coloured, over characters you don’t know yet' : null],
       ['Romanisation', has('ro') ? 'Over words you don’t know yet' : null],
       [has('g') ? 'Gender and IPA' : 'IPA', has('g') ? 'In the pop-up: the article, gender and pronunciation' : has('ipa') ? 'Pronunciation in the pop-up' : null],
+      ['Gender colours', has('g') ? 'Nouns tinted by gender until you know them' : null],
       ['JLPT levels', k === 'ja' ? 'N5 to N1, from what you know' : null],
       ['Grammar and pitch', k === 'ja' ? 'Grammar points and pitch accent' : null],
     ];
