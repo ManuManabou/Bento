@@ -1,13 +1,19 @@
-/* Bento's Settings tab (settings.js): a sheet over the deck list. Ported from the approved mockup (anki-mockup/themes/look.css,
+/* Bento's Settings tab (settings.js): a popup over the deck list. Ported from the approved mockup (anki-mockup/themes/look.css,
    menu C "Contents"). The rows use Bento Helper's gear classes, but every rule is here, kept to #bento-settings, so the sheet
    looks the same with Bento Helper off. */
 
-/* the deck list steps aside while the sheet is open */
-body.in-settings > :not(#bento-settings):not(script):not(style) { display: none !important; }
-#bento-settings[hidden] { display: none; }
+/* the deck list stays put under a soft blur, so a section you hide can be seen going; a click on it shuts the popup */
+body.in-settings { overflow: hidden; }
 #bento-settings { --ahp-acc: var(--acc); --ahp-line: var(--hair); --ahp-ink: var(--ink); --ahp-soft: var(--soft);
-  color: var(--ink); font: 14px/1.45 var(--ui, inherit); padding-top: 8px; }
-#bento-settings .bs-wrap { max-width: 860px; margin: 0 auto; padding: 0 24px 24px; box-sizing: border-box; }
+  position: fixed; inset: 0; z-index: 70; display: grid; place-items: start center; padding: clamp(24px, 10vh, 120px) 24px 24px; box-sizing: border-box;
+  background: rgb(0 0 0 / .12); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  color: var(--ink); font: 14px/1.45 var(--ui, inherit); transition: opacity .2s ease, display .2s allow-discrete; }
+#bento-settings[hidden] { display: none; opacity: 0; }
+@starting-style { #bento-settings { opacity: 0; } #bento-settings .bs-wrap { transform: translateY(6px); } }
+#bento-settings .bs-wrap { width: 100%; max-width: 860px; max-height: 100%; overflow: auto; padding: 22px 24px 24px; box-sizing: border-box;
+  background: var(--page); border: 1px solid var(--hair); border-radius: 10px; box-shadow: 0 18px 48px rgb(0 0 0 / .28);
+  transition: transform .24s cubic-bezier(.22, 1, .36, 1); }
+html[data-still] #bento-settings, html[data-still] #bento-settings .bs-wrap { transition: none; }
 #bento-settings h1 { margin: 0; font: 300 22px/1.2 var(--ui, inherit); letter-spacing: .02em; color: var(--ink); }
 #bento-settings .bs-lede { margin: 6px 0 22px; font-size: 12px; color: var(--soft); }
 
