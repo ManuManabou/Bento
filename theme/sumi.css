@@ -253,12 +253,12 @@ html[data-sumi] .e4 .sent .ah-w.ah-on { background: color-mix(in srgb, var(--ink
 /* lookup popup: no bold, no badge, quiet buttons, one 8px rhythm */
 html[data-sumi] .ah-pop { padding: 8px 20px; }
 html[data-sumi] .ah-item { padding: 12px 0; }
-html[data-sumi] .ah-word { font-weight: 400; font-size: 24px; }
+html[data-sumi] .ah-word { font-weight: 400; }
 html[data-sumi] .ah-read { font-size: 15px; }
 html[data-sumi] .ah-mean { margin: 4px 0 12px; font-size: 15px; color: var(--ink); }
 html[data-sumi] .ah-freq { border: 0; padding: 0; font-size: 12px; letter-spacing: .02em; text-transform: none; color: var(--soft); }
-html[data-sumi] .ah-pop :is(.ah-add, .ah-new, .ah-know) { margin: 0 8px 0 0; padding: 9px 14px; border-color: var(--rule); color: var(--soft); transition: color .15s, border-color .15s, background-color .15s; }
-html[data-sumi] .ah-pop :is(.ah-add, .ah-new, .ah-know):hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); border-color: var(--soft); }
+html[data-sumi] .ah-pop :is(.ah-add, .ah-new, .ah-know, .ah-jisho, .ah-undo) { margin: 0; border-color: var(--rule); color: var(--soft); transition: color .15s, border-color .15s, background-color .15s; }
+html[data-sumi] .ah-pop :is(.ah-add, .ah-new, .ah-know, .ah-jisho, .ah-undo):hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); border-color: var(--soft); }
 
 /* ---------- outlined buttons with line icons ---------- */
 html[data-sumi] #study, html[data-sumi="reviewbar"] button[data-ease] {

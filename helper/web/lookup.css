@@ -8,10 +8,10 @@
 /* known-words: not on a mature card yet */
 .e4 .sent .ah-w.ah-unk { text-decoration: underline solid color-mix(in srgb, var(--accent) 45%, transparent) 1px; text-underline-offset: .25em; }
 .e4 .sent .ah-w.ah-unk:hover { text-decoration: underline dotted var(--accent); }
-.e4 .sent .ah-w.ah-on { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.e4 .sent :is(.ah-w, a.lookup).ah-on { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 
 .ah-pop {
-  position: absolute; z-index: 50; width: min(360px, 92vw); box-sizing: border-box;
+  position: absolute; z-index: 50; width: min(390px, 92vw); box-sizing: border-box;
   padding: 6px 16px; border-radius: 8px; border: 1px solid var(--ah-edge);
   background: var(--ah-bg); color: var(--ink); text-align: left; font-size: 16px; line-height: 1.45;
   box-shadow: 0 12px 32px rgba(0, 0, 0, .22);
@@ -22,19 +22,32 @@
 @starting-style { .ah-pop { opacity: 0; transform: translateY(6px); } }
 .ah-item { padding: 10px 0; }
 .ah-item + .ah-item { border-top: 1px solid var(--line); }
-.ah-head { display: flex; align-items: baseline; gap: 10px; }
-.ah-word { font-size: 22px; font-weight: 700; }
-.ah-read { font-size: 16px; color: var(--muted); }
-.ah-mean { margin: 2px 0 8px; color: var(--muted); }
+.ah-head { display: flex; align-items: flex-start; gap: 10px; }
+/* the reading sits above the word, the word big */
+.ah-stack { display: flex; flex-direction: column; align-items: flex-start; }
+.ah-word { font-size: 30px; font-weight: 600; line-height: 1.2; }
+.ah-gitem .ah-word { font-size: 20px; }
+.ah-read { font-size: 13px; color: var(--muted); letter-spacing: .06em; line-height: 1.3; }
+.ah-mean { margin: 4px 0 10px; color: var(--muted); }
 .ah-msg { padding: 10px 0; color: var(--muted); }
+/* the buttons under an entry: one row; a long label (New card → subdeck) trims, its full text on hover */
+.ah-btns { display: flex; gap: 6px; }
 /* .ah-pop in front: Anki's own .fancy button / .isWin button rules outrank a bare class */
-.ah-pop :is(.ah-add, .ah-new, .ah-know) {
-  font: inherit; box-shadow: none; margin: 2px 4px 0 0; font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; line-height: 1;
-  padding: 9px 14px; border-radius: 6px; cursor: pointer;
-  border: 1px solid var(--accent); background: transparent; color: var(--accent);
+.ah-pop :is(.ah-add, .ah-new, .ah-know, .ah-jisho, .ah-undo) {
+  font: inherit; box-shadow: none; margin: 0; font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; line-height: 1;
+  padding: 9px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap; flex: none;
+  border: 1px solid var(--accent); background: transparent; color: var(--accent); text-decoration: none;
 }
-.ah-pop :is(.ah-add, .ah-new, .ah-know):hover:not(:disabled) { background: var(--accent); color: var(--ah-bg); }
-.ah-pop :is(.ah-add, .ah-new, .ah-know):disabled { cursor: default; border-color: var(--line); color: var(--soft); }
+.ah-pop :is(.ah-add, .ah-new, .ah-know, .ah-jisho, .ah-undo):hover:not(:disabled) { background: var(--accent); color: var(--ah-bg); }
+.ah-pop :is(.ah-add, .ah-new, .ah-know, .ah-undo):disabled { cursor: default; border-color: var(--line); color: var(--soft); }
+/* Jisho: the way out to the web, so quieter than the popup's own buttons */
+.ah-pop .ah-jisho { border-color: var(--line); color: var(--muted); }
+/* after Add to card / New card */
+.ah-done { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0 6px;
+  border-top: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+.ah-pop .ah-undo { padding: 7px 10px; }
+/* only New card can run long (it names the subdeck), so only it trims */
+.ah-pop .ah-new { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* frequency tag */
 .ah-freq { margin-left: auto; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .ah-pop { transition: none; } }
@@ -47,7 +60,11 @@
 .ah-form { padding: 10px 0 0; font-size: 12px; color: var(--muted); letter-spacing: .02em; }
 .ah-info { font-size: 12px; color: var(--muted); letter-spacing: .02em; margin-top: 2px; }
 
-/* pitch accent: a line over the high morae, a short tick where the pitch drops (Kanjium data) */
-.ah-pitch span { display: inline-block; position: relative; padding-top: 3px; border-top: 1.5px solid transparent; }
-.ah-pitch .ah-hi { border-top-color: currentColor; }
-.ah-pitch .ah-drop::after { content: ''; position: absolute; top: -1.5px; right: 0; height: .45em; border-right: 1.5px solid currentColor; }
+/* pitch accent (Kanjium data): one stepped line, over the high morae and under the low ones,
+   with a riser where it changes and a short drop after the word when the fall comes after it */
+.ah-pitch { --ah-pl: color-mix(in srgb, var(--accent) 75%, transparent); }
+.ah-pitch span { display: inline-block; position: relative; padding: 2px 1px 1px; border: 0 solid transparent; border-width: 1.5px 0; }
+.ah-pitch .ah-hi { border-top-color: var(--ah-pl); }
+.ah-pitch .ah-lo { border-bottom-color: var(--ah-pl); }
+.ah-pitch .ah-step { border-left: 1.5px solid var(--ah-pl); }
+.ah-pitch .ah-drop::after { content: ''; position: absolute; top: -1.5px; right: -1.5px; height: 45%; border-right: 1.5px solid var(--ah-pl); }
