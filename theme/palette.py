@@ -50,6 +50,12 @@ def pick(look):
     return p, a if isinstance(a, str) and a in ACCENTS else "amber"
 
 
+def saved_custom(look):
+    """The saved custom colour as a checked lowercase hex, or "" if there is none or it's junk."""
+    c = look.get("custom") if isinstance(look, dict) else None
+    return c.lower() if isinstance(c, str) and _HEX.fullmatch(c) else ""
+
+
 def _rgb(h):
     h = h.lstrip("#")
     return [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
