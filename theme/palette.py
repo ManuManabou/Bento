@@ -1,0 +1,158 @@
+"""Bento's colour themes and accents. Pure Python, no Anki imports, so tests can load it alone.
+
+Every hex comes from the approved mockup (anki-mockup/themes/palette.json). Each accent reaches 4.5:1 on
+every theme's page in both modes; a custom accent is shifted in OKLab lightness until it does too.
+"""
+import re
+
+PALETTES = {
+    "sumi": {"label": "Sumi",
+             "dark": {"bg": "#0e0f10", "page": "#151617", "ink": "#ecebe8", "soft": "#a2a3a1"},
+             "light": {"bg": "#e6e6e3", "page": "#f2f2f0", "ink": "#1a1b1c", "soft": "#64666a"}},
+    "washi": {"label": "Washi",
+              "dark": {"bg": "#14110d", "page": "#1c1813", "ink": "#efe7d8", "soft": "#aa9f8c"},
+              "light": {"bg": "#ebe5d8", "page": "#f6f1e6", "ink": "#2a241c", "soft": "#6e6456"}},
+    "slate": {"label": "Slate",
+              "dark": {"bg": "#0d1117", "page": "#141a22", "ink": "#e6ebf1", "soft": "#9aa5b3"},
+              "light": {"bg": "#e3e7ec", "page": "#f1f4f7", "ink": "#17202b", "soft": "#5a6573"}},
+    "matcha": {"label": "Matcha",
+               "dark": {"bg": "#0f130e", "page": "#161b14", "ink": "#e8ede3", "soft": "#a0aa98"},
+               "light": {"bg": "#e4e8df", "page": "#f1f4ec", "ink": "#1c2419", "soft": "#5d6858"}},
+}
+
+ACCENTS = {
+    "amber": {"label": "Amber", "dark": "#e9b43c", "light": "#845d00"},
+    "vermilion": {"label": "Vermilion", "dark": "#f25a66", "light": "#a8283a"},
+    "plum": {"label": "Plum", "dark": "#b980e8", "light": "#6a3fb0"},
+    "indigo": {"label": "Indigo", "dark": "#8f9ff5", "light": "#3a52b4"},
+    "teal": {"label": "Teal", "dark": "#3fb8ea", "light": "#00699e"},
+    "moss": {"label": "Moss", "dark": "#a3c84a", "light": "#4a5c10"},
+}
+
+# wrong answers and the streak's "today" square keep amber whatever the accent
+WARN = {"dark": "#e9b43c", "light": "#845d00"}
+
+_HEX = re.compile(r"#[0-9a-fA-F]{6}")
+
+
+def pick(look):
+    """A valid (palette, accent) from a config `look` dict; anything bad falls back to Sumi and amber."""
+    look = look if isinstance(look, dict) else {}
+    p = look.get("palette")
+    p = p if isinstance(p, str) and p in PALETTES else "sumi"
+    a = look.get("accent")
+    c = look.get("custom")
+    if a == "custom" and isinstance(c, str) and _HEX.fullmatch(c):
+        return p, c.lower()
+    return p, a if isinstance(a, str) and a in ACCENTS else "amber"
+
+
+def _rgb(h):
+    h = h.lstrip("#")
+    return [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+
+
+def _hex(c):
+    return "#" + "".join("%02x" % int(min(1, max(0, v)) * 255 + .5) for v in c)
+
+
+def _lin(c):
+    return c / 12.92 if c <= .04045 else ((c + .055) / 1.055) ** 2.4
+
+
+def _gam(c):
+    c = min(1, max(0, c))
+    return c * 12.92 if c <= .0031308 else 1.055 * c ** (1 / 2.4) - .055
+
+
+def _lum(h):
+    r, g, b = map(_lin, _rgb(h))
+    return .2126 * r + .7152 * g + .0722 * b
+
+
+def ratio(a, b):
+    x, y = sorted([_lum(a), _lum(b)])
+    return (y + .05) / (x + .05)
+
+
+def _oklab(h):
+    r, g, b = map(_lin, _rgb(h))
+    l = (.4122214708 * r + .5363325363 * g + .0514459929 * b) ** (1 / 3)
+    m = (.2119034982 * r + .6806995451 * g + .1073969566 * b) ** (1 / 3)
+    s = (.0883024619 * r + .2817188376 * g + .6299787005 * b) ** (1 / 3)
+    return (.2104542553 * l + .7936177850 * m - .0040720468 * s,
+            1.9779984951 * l - 2.4285922050 * m + .4505937099 * s,
+            .0259040371 * l + .7827717662 * m - .8086757660 * s)
+
+
+def _from_oklab(L, a, b):
+    l = (L + .3963377774 * a + .2158037573 * b) ** 3
+    m = (L - .1055613458 * a - .0638541728 * b) ** 3
+    s = (L - .0894841775 * a - 1.2914855480 * b) ** 3
+    return _hex(map(_gam, (4.0767416621 * l - 3.3077115913 * m + .2309699292 * s,
+                           -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s,
+                           -.0041960771 * l - .7034186147 * m + 1.7076147010 * s)))
+
+
+def fit(h, page):
+    """h with its OKLab lightness moved away from the page until it reads at 4.5:1."""
+    h = h.lower()
+    if ratio(h, page) >= 4.5:
+        return h
+    dark = _lum(page) < .18
+    L, a, b = _oklab(h)
+    for _ in range(100):
+        L += .01 if dark else -.01
+        out = _from_oklab(min(1, max(0, L)), a, b)
+        if ratio(out, page) >= 4.5:
+            return out
+    return "#ffffff" if dark else "#000000"
+
+
+def mix(fg, bg, a):
+    """fg laid over bg at opacity a, as #rrggbb (Qt can't blend)."""
+    return _hex(f * a + g * (1 - a) for f, g in zip(_rgb(fg), _rgb(bg)))
+
+
+def _pal(palette):
+    return PALETTES.get(palette, PALETTES["sumi"])
+
+
+def _acc(accent, mode, page):
+    if accent in ACCENTS:
+        return ACCENTS[accent][mode]
+    return fit(accent, page) if isinstance(accent, str) and _HEX.fullmatch(accent) else ACCENTS["amber"][mode]
+
+
+def paper(palette, night):
+    return _pal(palette)["dark" if night else "light"]["page"]
+
+
+def page_css(palette, accent):
+    """The CSS for the page <style id="bento-look">; doubled attribute selectors beat sumi.css in any order."""
+    out = []
+    for mode, sel, alpha in (("dark", "html[data-sumi][data-sumi]", (".14", ".32")),
+                             ("light", "html[data-sumi][data-sumi]:not(.night-mode)", (".13", ".30"))):
+        c = _pal(palette)[mode]
+        ink = " ".join(str(round(v * 255)) for v in _rgb(c["ink"]))
+        v = {"bg": c["bg"], "page": c["page"], "ink": c["ink"], "soft": c["soft"],
+             "hair": "rgb(%s / %s)" % (ink, alpha[0]), "rule": "rgb(%s / %s)" % (ink, alpha[1]),
+             "acc": _acc(accent, mode, c["page"]), "warn": WARN[mode], "paper-ink": c["ink"]}
+        out.append(sel + "{" + ";".join("--%s:%s" % kv for kv in v.items()) + "}")
+    return "\n".join(out)
+
+
+def qt_colours(palette, accent):
+    """Colours for the Qt sheets. Browse and Add are dark in both modes, so this is the dark set."""
+    c = _pal(palette)["dark"]
+    page, ink, acc = c["page"], c["ink"], _acc(accent, "dark", c["page"])
+    return {"page": page, "bg": c["bg"], "ink": ink, "soft": c["soft"], "acc": acc,
+            "line": mix(ink, page, .042), "hair": mix(ink, page, .13), "hover": mix(ink, page, .237),
+            "main": mix(ink, page, .61), "tree": mix(ink, c["bg"], .054), "sel": mix(acc, page, .2)}
+
+
+def editor_css(palette, accent):
+    """The --b-* variables editor.css reads, from the same dark set as the Qt windows."""
+    q = qt_colours(palette, accent)
+    v = {k: q[k] for k in ("page", "bg", "ink", "soft", "hair", "line", "acc")}
+    return "html:root[class],html:root{" + ";".join("--b-%s:%s" % kv for kv in v.items()) + "}"
