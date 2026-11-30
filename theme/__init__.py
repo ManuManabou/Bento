@@ -119,6 +119,8 @@ def on_content(web, ctx):
                      f"else if(l!=='{page}'){{h.dataset.arrive='';{hold}}}sessionStorage.sumiPage='{page}'}})()</script>")
     if screen in ("overview", "review"):
         web.body += BACK_BUTTON
+    if screen == "reviewbar":  # MORE drops Anki's text triangle (▼ on Windows, ▾ elsewhere)
+        web.body = web.body.replace(" ▼", "").replace(" ▾", "")
     if screen == "reviewbar" and _bento().get("timer") == "off":  # sumi.css hides Anki's answer timer (#time)
         web.head += "<script>document.documentElement.dataset.notimer=''</script>"
 
