@@ -296,7 +296,7 @@ html[data-sumi] #sts-table .flow-vertical > div:last-child { color: var(--ink) !
 @media (prefers-reduced-motion: reduce) { html[data-sumi] * { transition: none !important; } }
 /* Motion: Reduced in the gear stops every fade and glide, whatever Windows says */
 html[data-still], html[data-still] *, html[data-still] *::before, html[data-still] *::after { animation: none !important; transition: none !important; }
-/* motion back on from the gear: glides return at once, but the page's entrance fades stay played (data-played, until
+/* motion back on from Settings: glides return at once, but the page's entrance fades stay played (data-played, until
    the next page) or lifting animation:none would replay them all, a flicker */
 html[data-played] body, html[data-played] *, html[data-played] *::before, html[data-played] *::after { animation: none !important; }
 
@@ -341,8 +341,8 @@ html[data-played] body, html[data-played] *, html[data-played] *::before, html[d
 /* back, top left across from the gear: deck page to the deck list, a card to its deck page */
 #sumi-back { position: fixed; top: 12px; left: 12px; z-index: 60; padding: 0 12px 0 8px; }
 /* the corners take the window's scale (--cz, CORNER_ZOOM in __init__.py) on every screen, undoing the page zoom */
-html :is(#sumi-back, #ah-gear, #ah-prefs) { zoom: var(--cz, 1); }
-html:is([data-sumi="decks"], [data-sumi="overview"]) :is(#sumi-back, #ah-gear, #ah-prefs) { zoom: calc(var(--cz, 1) / var(--z)); }
+html #sumi-back { zoom: var(--cz, 1); }
+html:is([data-sumi="decks"], [data-sumi="overview"]) #sumi-back { zoom: calc(var(--cz, 1) / var(--z)); }
 #sumi-back:focus-visible { outline: 1px solid var(--acc); outline-offset: 3px; }
 :is(#sumi-ridge, .sumi-stats) summary.btn::-webkit-details-marker { display: none; }
 :is(#sumi-ridge, .sumi-stats) :is(.base, .rail) { fill: none; stroke: var(--rule); }

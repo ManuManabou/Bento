@@ -4,8 +4,8 @@ import re
 DEFAULTS = {"particle_sub": False, "particle_name": "Particles", "grammar_sub": True, "grammar_name": "Grammar",
             "furigana": "smart", "lookup": "on", "jlpt": "on"}
 CHOICES = {"furigana": ("off", "smart", "all"), "lookup": ("on", "off"), "jlpt": ("on", "off")}  # anything else is ignored
-GENERAL = ("lookup",)              # the gear on the deck list: any deck, any subject
-JAPANESE = ("furigana", "jlpt")    # added inside a deck when the deck is Japanese
+GENERAL = ("lookup",)              # any deck, any subject
+JAPANESE = ("furigana", "jlpt")    # added for a Japanese deck (on the deck list: once any deck is)
 KANA = re.compile(r"[぀-ヿ]")
 BOLD = re.compile(r"<(b|strong)\b", re.I)
 
@@ -40,7 +40,7 @@ def has_targets(notes) -> bool:
 
 
 def gear_keys(japanese) -> tuple:
-    """Settings the gear shows: the general ones, plus the Japanese ones inside a Japanese deck."""
+    """Settings a page carries: the general ones, plus the Japanese ones for a Japanese deck."""
     return GENERAL + (JAPANESE if japanese else ())
 
 
