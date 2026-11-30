@@ -228,7 +228,7 @@ html[data-sumi="congrats"] .congrats a:hover { color: var(--acc); }
 html[data-sumi] ::selection { background: color-mix(in srgb, var(--acc) 35%, transparent); color: var(--ink); }
 
 /* ---------- review: the card's key word in ink with a vermilion underline (styling only, the note type is untouched) ---------- */
-html[data-sumi="review"] .japanese a.lookup { text-decoration: underline 2px var(--acc); text-underline-offset: 8px; }
+html[data-sumi="review"] .japanese a.lookup { text-decoration: underline 2px var(--acc); text-underline-offset: .25em; }
 html[data-sumi="review"] .japanese a.lookup b { color: var(--ink); }
 /* the card is 90vh tall, so the page's grain stopped short and left a darker strip above the buttons */
 html[data-sumi="review"] body { min-height: 100vh; }

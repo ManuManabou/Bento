@@ -52,19 +52,18 @@
 .ah-freq { margin-left: auto; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .ah-pop { transition: none; } }
 
-/* grammar not met yet: dotted amber line, separate from the word underline */
-.e4 .sent .ah-w.ah-gram { border-bottom: 2px dotted var(--ah-gram); }
+/* grammar not met yet: dotted amber line, at the same height as the word underlines */
+.e4 .sent .ah-w.ah-gram { text-decoration: underline dotted 2px var(--ah-gram); text-underline-offset: .25em; }
 .ah-gtag { color: var(--ah-gram); border-color: var(--ah-gram); }
 
 /* the dictionary form the tapped word came from, and how: 持つ · て-form + ていく + stem */
 .ah-form { padding: 10px 0 0; font-size: 12px; color: var(--muted); letter-spacing: .02em; }
 .ah-info { font-size: 12px; color: var(--muted); letter-spacing: .02em; margin-top: 2px; }
 
-/* pitch accent (Kanjium data): one stepped line, over the high morae and under the low ones,
-   with a riser where it changes and a short drop after the word when the fall comes after it */
+/* pitch accent (Kanjium data): a line over the high morae and under the low ones,
+   and a short drop after the word when the fall comes after it */
 .ah-pitch { --ah-pl: color-mix(in srgb, var(--accent) 75%, transparent); }
 .ah-pitch span { display: inline-block; position: relative; padding: 2px 1px 1px; border: 0 solid transparent; border-width: 1.5px 0; }
 .ah-pitch .ah-hi { border-top-color: var(--ah-pl); }
 .ah-pitch .ah-lo { border-bottom-color: var(--ah-pl); }
-.ah-pitch .ah-step { border-left: 1.5px solid var(--ah-pl); }
 .ah-pitch .ah-drop::after { content: ''; position: absolute; top: -1.5px; right: -1.5px; height: 45%; border-right: 1.5px solid var(--ah-pl); }
