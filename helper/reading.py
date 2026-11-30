@@ -5,7 +5,7 @@ import functools, pathlib, re, sqlite3, unicodedata
 DB = pathlib.Path(__file__).parent / "data" / "cedict.db"
 # whole skip blocks first (their insides may hold "<" or ruby), then single tags
 PART = re.compile(r"(<(script|style|textarea|ruby)\b.*?</\2\s*>|<[^>]*>)", re.S | re.I)
-HAN = re.compile(r"([㐀-鿿豈-﫿]+)")
+HAN = re.compile(r"([㐀-鿿豈-﫿]+)")  # CJK Extension A + main block, then compatibility ideographs
 MARKS = {1: "̄", 2: "́", 3: "̌", 4: "̀"}
 LONG = 8  # longest word tried in the greedy match
 LANGS = ("Chinese", "Korean", "Russian")
