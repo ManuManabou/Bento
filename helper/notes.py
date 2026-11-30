@@ -7,6 +7,8 @@ TAG = re.compile(r"(<[^>]+>)")
 ROW = re.compile(r"^(\S+?)\s*[=＝]?\s*[（(]\s*([ぁ-んァ-ヶー・ ]+?)\s*[）)]\s*[=＝:：]?\s*(.*)$")
 # No reading (Wiktionary) or kana-only word: "word = meaning". Spaces round "=" so notes like "英語：…" don't count.
 PLAIN = re.compile(r"^([^\s=＝()（）]+)\s+[=＝]()\s+(.+)$")
+# Romanised reading (Chinese pinyin, Korean, Russian): "你好 (nǐ hǎo) = hello". Needs the "=" so "Note (see above)" isn't one.
+ROMAN = re.compile(r"^(\S+?)\s*[（(]\s*([^()（）]+?)\s*[）)]\s*[=＝]\s*(.+)$")
 MEDIA = re.compile(r"<(img|audio|video|svg)|<a\s[^>]*href|\[sound:", re.I)
 
 
@@ -41,7 +43,7 @@ def _row(line):
     if MEDIA.search(line):
         return None
     t = _text(line)
-    return ROW.match(t) or PLAIN.match(t)
+    return ROW.match(t) or PLAIN.match(t) or ROMAN.match(t)
 
 
 def row(word: str, reading: str, meaning: str) -> str:
