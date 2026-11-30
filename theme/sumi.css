@@ -276,8 +276,26 @@ html[data-sumi="overview"]:not([data-nodue]) #study, html[data-sumi="reviewbar"]
 html[data-sumi="overview"]:not([data-nodue]) #study:hover, html[data-sumi="reviewbar"] #defease:hover { background: color-mix(in srgb, var(--ink) 86%, var(--page)); border-color: transparent; }
 html[data-sumi] :is(#study, button[data-ease]):active { transform: translateY(1px); }
 html[data-sumi="reviewbar"] button[data-ease] { min-width: 150px; margin: 0 5px; }
+/* Fail is Pass's partner, not a ghost: a full ink outline and the same weight */
+html[data-sumi="reviewbar"] button[data-ease="1"] { border-color: var(--ink); font-weight: 500; }
 /* the next-due time sits inside the button after the label; Anki floats it above, where it lands on the bar's top line */
-html[data-sumi="reviewbar"] .nobold { position: static; transform: none; color: var(--soft); font-size: 11px; letter-spacing: 0; text-transform: none; }
+html[data-sumi="reviewbar"] .nobold { position: static; transform: none; color: var(--soft); font-size: 12px; letter-spacing: .02em; text-transform: none; }
+/* Show Answer: the question side's one solid ink button, in the same shape as Pass (Anki draws a white pill) */
+html[data-sumi="reviewbar"] #ansbut {
+  display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-width: 150px; margin: 0 5px; padding: 11px 20px;
+  background: var(--ink); color: var(--page); border: 1px solid var(--ink); border-radius: 6px; box-shadow: none;
+  font: 500 12px var(--ui); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; transition: background-color .15s; }
+html[data-sumi="reviewbar"] #ansbut:hover { background: color-mix(in srgb, var(--ink) 86%, var(--page)); }
+html[data-sumi="reviewbar"] #ansbut:active { transform: translateY(1px); }
+/* the new + learning + review counts sit inside after the label, like the times on Fail and Pass (Anki floats them
+   above, off the top of the bar); the current queue is in full colour instead of Anki's underline */
+html[data-sumi="reviewbar"] #ansbut .stattxt { position: static; transform: none; font: 400 12px var(--ui); letter-spacing: .02em; text-transform: none;
+  color: color-mix(in srgb, var(--page) 70%, var(--ink)); }
+html[data-sumi="reviewbar"] :is(.new-count, .learn-count, .review-count) { color: inherit; }
+html[data-sumi="reviewbar"] .stattxt u { text-decoration: none; color: var(--page); font-weight: 500; }
+html[data-sumi="reviewbar"] .zero-count { opacity: .6; }
+/* Edit and More: off the window edge, level with the middle buttons */
+html[data-sumi="reviewbar"] td.stat { padding: 8px 16px 0; vertical-align: middle; }
 html[data-sumi="reviewbar"] #defease .nobold { color: color-mix(in srgb, var(--page) 70%, var(--ink)); }
 
 /* ---------- bottom bars: the same outlined buttons as the chart ---------- */
