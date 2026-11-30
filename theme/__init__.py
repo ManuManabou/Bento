@@ -3,6 +3,7 @@ CSS, a data-sumi key on <html> so the stylesheet knows which screen it is on, th
 and its stats view (drawn in the deck list's own page). Everything here reads the collection; nothing writes to it."""
 import json
 import os
+import string
 import sys
 
 import anki.lang
@@ -402,33 +403,40 @@ def _font():
 FONT = _font()
 # sumi.css colours; the see-through ones mixed onto the page colour by hand, since Qt can't blend like CSS
 QSS = """
-QMainWindow, #centralwidget, QSplitter, QSplitter::handle { background: #151617; }
-QWidget { font-family: "%s"; color: #ecebe8; }
-QTableView { background: #151617; color: #ecebe8; border: none; gridline-color: #1e1e1f; outline: 0;
-  selection-background-color: #3f361e; selection-color: #ecebe8; }
-QHeaderView, QHeaderView::section { background: #0e0f10; color: #a2a3a1; border: none; }
-QHeaderView::section { border-bottom: 1px solid #313234; border-right: 1px solid #1e1e1f; padding: 6px 8px; }
-QLineEdit, QComboBox { background: #0e0f10; color: #ecebe8; border: 1px solid #313234; border-radius: 6px; padding: 4px 8px; }
-QLineEdit:focus, QComboBox:focus { border-color: #e9b43c; }
+QMainWindow, #centralwidget, QSplitter, QSplitter::handle { background: $page; }
+QWidget { font-family: "$font"; color: $ink; }
+QTableView { background: $page; color: $ink; border: none; gridline-color: $line; outline: 0;
+  selection-background-color: $sel; selection-color: $ink; }
+QHeaderView, QHeaderView::section { background: $bg; color: $soft; border: none; }
+QHeaderView::section { border-bottom: 1px solid $hair; border-right: 1px solid $line; padding: 6px 8px; }
+QLineEdit, QComboBox { background: $bg; color: $ink; border: 1px solid $hair; border-radius: 6px; padding: 4px 8px; }
+QLineEdit:focus, QComboBox:focus { border-color: $acc; }
 QComboBox QLineEdit { border: none; padding: 0; background: transparent; }
-QMenuBar { background: #0e0f10; color: #a2a3a1; }
+QMenuBar { background: $bg; color: $soft; }
 QMenuBar::item { background: transparent; padding: 4px 10px; }
-QMenuBar::item:selected { background: #1e1e1f; color: #ecebe8; }
-QMenu { background: #151617; border: 1px solid #313234; padding: 4px; }
+QMenuBar::item:selected { background: $line; color: $ink; }
+QMenu { background: $page; border: 1px solid $hair; padding: 4px; }
 QMenu::item { padding: 5px 24px 5px 20px; border-radius: 4px; }
-QMenu::item:selected { background: #3f361e; }
-QMenu::separator { height: 1px; background: #313234; margin: 4px 8px; }
+QMenu::item:selected { background: $sel; }
+QMenu::separator { height: 1px; background: $hair; margin: 4px 8px; }
 QScrollBar:vertical { background: transparent; width: 10px; margin: 0; }
 QScrollBar:horizontal { background: transparent; height: 10px; margin: 0; }
-QScrollBar::handle { background: #313234; border-radius: 4px; min-height: 30px; min-width: 30px; }
-QScrollBar::handle:hover { background: #48494b; }
+QScrollBar::handle { background: $hair; border-radius: 4px; min-height: 30px; min-width: 30px; }
+QScrollBar::handle:hover { background: $hover; }
 QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page { background: none; height: 0; width: 0; }
-""" % FONT
+"""
+
+
+def _qss(sheet):
+    """A Qt sheet filled from the picked theme, read each time a window opens."""
+    return string.Template(sheet).substitute(palette.qt_colours(*_look()), font=FONT)
+
+
 # the sidebar sets its own QTreeView sheet, so ours goes on the end of it
 TREE_QSS = """
-QTreeView { background: #0e0f10; color: #a2a3a1; border: none; outline: 0; }
-QTreeView::item:hover { background: #1a1a1c; color: #ecebe8; }
-QTreeView::item:selected { background: #3f361e; color: #ecebe8; }
+QTreeView { background: $bg; color: $soft; border: none; outline: 0; }
+QTreeView::item:hover { background: $tree; color: $ink; }
+QTreeView::item:selected { background: $sel; color: $ink; }
 """
 TINTS = {"grammar": {"light": "#f2ead6", "dark": "#221e14"}, "particle": {"light": "#e2ebe9", "dark": "#161e1d"}}
 _tints = {}  # deck id -> row colour, for Grammar and Particles subdecks (and theirs)
@@ -456,9 +464,9 @@ def _load_tints(*_):
 
 
 def on_browse(browser):
-    browser.setStyleSheet(QSS)
+    browser.setStyleSheet(_qss(QSS))
     try:
-        browser.sidebar.setStyleSheet(browser.sidebar.styleSheet() + TREE_QSS)
+        browser.sidebar.setStyleSheet(browser.sidebar.styleSheet() + _qss(TREE_QSS))
         browser.table._view.verticalHeader().setDefaultSectionSize(28)
     except AttributeError as e:  # Anki moved something: the window still opens, just less styled
         print("sumi browse:", e)
@@ -468,20 +476,20 @@ def on_browse(browser):
 # ---- the Add window ----
 # The fields are a web page (editor.css). Around them is Qt: Type and Deck pickers, and Help/History/Close/Add.
 ADD_QSS = """
-QDialog, QMainWindow, #centralwidget { background: #151617; }
-QWidget { font-family: "%s"; color: #ecebe8; }
-QLabel { color: #a2a3a1; }
-QPushButton { background: #0e0f10; color: #ecebe8; border: 1px solid #313234; border-radius: 6px; padding: 5px 10px; }
-QPushButton:hover { border-color: #a2a3a1; }
-QPushButton:focus { border-color: #e9b43c; outline: 0; }
-QDialogButtonBox QPushButton { background: transparent; color: #a2a3a1; padding: 7px 12px; min-width: 56px; }
-QDialogButtonBox QPushButton:hover { color: #ecebe8; border-color: #a2a3a1; }
-QDialogButtonBox QPushButton#sumiMain { color: #ecebe8; border-color: #98999b; }
-""" % FONT
+QDialog, QMainWindow, #centralwidget { background: $page; }
+QWidget { font-family: "$font"; color: $ink; }
+QLabel { color: $soft; }
+QPushButton { background: $bg; color: $ink; border: 1px solid $hair; border-radius: 6px; padding: 5px 10px; }
+QPushButton:hover { border-color: $soft; }
+QPushButton:focus { border-color: $acc; outline: 0; }
+QDialogButtonBox QPushButton { background: transparent; color: $soft; padding: 7px 12px; min-width: 56px; }
+QDialogButtonBox QPushButton:hover { color: $ink; border-color: $soft; }
+QDialogButtonBox QPushButton#sumiMain { color: $ink; border-color: $main; }
+"""
 
 
 def on_add(addcards):
-    addcards.setStyleSheet(ADD_QSS)
+    addcards.setStyleSheet(_qss(ADD_QSS))
     for b in addcards.form.buttonBox.buttons():
         f = QFont(b.font())  # Qt sheets can't do capitals or letter-spacing
         f.setPixelSize(10)
@@ -518,7 +526,7 @@ def on_tree(handled, root, stage, _browser):
 # before a page paints, Anki fills each webview with its own grey, so a starting Anki flashed grey then black before
 # the deck list. Fill them with Bento's paper instead (sumi.css --page), including the three already made
 def _paper(self=None, night_mode=None):
-    return QColor("#151617" if (theme_manager.night_mode if night_mode is None else night_mode) else "#f2f2f0")
+    return QColor(palette.paper(_look()[0], theme_manager.night_mode if night_mode is None else night_mode))
 
 
 AnkiWebView.get_window_bg_color = _paper
