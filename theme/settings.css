@@ -1,5 +1,5 @@
 /* Bento's Settings tab (settings.js): a popup over the deck list. Ported from the approved mockup (anki-mockup/themes/look.css,
-   menu C "Contents"). The rows use Bento Helper's gear classes, but every rule is here, kept to #bento-settings, so the sheet
+   menu C "Contents"). The rows keep the class names of Bento Helper's old gear (.ah-pref, .ah-seg), but every rule is here, kept to #bento-settings, so the sheet
    looks the same with Bento Helper off. */
 
 /* the deck list stays put under a soft blur, so a section you hide can be seen going; a click on it shuts the popup */
@@ -29,7 +29,7 @@ html[data-still] #bento-settings, html[data-still] #bento-settings .bs-wrap { tr
 @media (max-width: 720px) { #bento-settings .bs-body { grid-template-columns: 1fr; }
   #bento-settings .bs-nav { flex-direction: row; flex-wrap: wrap; padding: 8px 0; } }
 
-/* rows: Bento Helper's gear recipe (helper/addon/web/prefs.css) */
+/* rows: a name, buttons, a line on the pick */
 #bento-settings .ah-group[hidden] { display: none; }
 #bento-settings .ah-pref { padding: 10px 0; }
 #bento-settings .ah-pref + .ah-pref { border-top: 1px solid var(--hair); }

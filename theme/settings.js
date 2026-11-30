@@ -75,6 +75,8 @@ addEventListener('DOMContentLoaded', () => {
     return row;
   }
   function look(k, v) { G.look[k] = v; send({ [k]: v }); }
+  // Bento Helper's own settings (window.ahCfg): saved by it, applied when a page next opens
+  function ah(k, v) { window.ahCfg[k] = v; pycmd('ah:cfg:' + JSON.stringify({ [k]: v })); }
   // a redraw swaps every button, so put focus back on the same one
   function redraw() {
     const f = document.activeElement, k = f && f.closest('[data-k]') && f.closest('[data-k]').dataset.k, v = f && f.dataset.v;
@@ -144,8 +146,10 @@ addEventListener('DOMContentLoaded', () => {
   function go(id) { here = id; pop = false; paint = () => {}; draw(); sheet.querySelector(`[data-s="${id}"]`).focus(); }
   function draw() {
     const m = mode(), shown = ['Shown', 'Hidden'], secs = window.sumiSecs, cfg = window.ahCfg;
-    sheet.innerHTML = `<div class="bs-wrap"><h1>Settings</h1><p class="bs-lede">Everything Bento does, in one place. Changes save as you go.</p>
-      <div class="bs-body"><nav class="bs-nav" aria-label="Sections"></nav><div class="bs-main"></div></div></div>`;
+    // the box itself stays: a new one would replay its slide-in on every click, and the whole panel twitches
+    const box = sheet.querySelector('.bs-wrap') || sheet.appendChild(el('div', 'bs-wrap'));
+    box.innerHTML = `<h1>Settings</h1><p class="bs-lede">Everything Bento does, in one place. Changes save as you go.</p>
+      <div class="bs-body"><nav class="bs-nav" aria-label="Sections"></nav><div class="bs-main"></div></div>`;
     const nav = sheet.querySelector('.bs-nav'), main = sheet.querySelector('.bs-main');
     SECTIONS.forEach(([id, name]) => { const b = nav.appendChild(el('button', '', name)); b.type = 'button'; b.dataset.s = id;
       b.appendChild(el('small'));
@@ -181,7 +185,7 @@ addEventListener('DOMContentLoaded', () => {
     ac.append(el('div', 'ah-pref-label', 'Accent'), sw, el('div', 'ah-pref-hint', accentHint()));
     const motion = choice({ k: 'motion', label: 'Motion', opts: [['on', 'On'], ['reduced', 'Reduced']],
       hint: { on: 'Soft fades between screens.', reduced: 'No fades. Pages just appear.' } }, G.look.motion, v => {
-      root.toggleAttribute('data-still', v === 'reduced'); if (v === 'on') root.dataset.played = '';  // as the gear does (prefs.js)
+      root.toggleAttribute('data-still', v === 'reduced'); if (v === 'on') root.dataset.played = '';  // motion back on: glides return, but the page's entrance doesn't replay (sumi.css)
       look('motion', v); });
     group('look', [lightDark, th, ac, motion], '', main);
 
@@ -191,10 +195,12 @@ addEventListener('DOMContentLoaded', () => {
       el('div', 'ah-pref-hint', 'Murecho at 100% for now. A pick of fonts and a card text size are on the way.'));
     group('text', [note], '', main);
 
-    // deck list: ridge.js's own sections
-    const rows = secs ? secs.rows() : [];
-    group('decks', rows.length ? rows.map(r => toggle(r[1], r[0] === 'chart' ? 'The heatmap or Momentum chart, over the deck list.' : r[2], r[3], shown,
-      v => secs.set(r[0], v), r[0])) : [el('div', 'ah-pref-hint', 'Nothing to show or hide here yet.')], '', main);
+    // deck list: ridge.js's own sections, and the JLPT tile on a Japanese deck's page (Bento Helper)
+    const rows = (secs ? secs.rows() : []).map(r => toggle(r[1], r[0] === 'chart' ? 'The heatmap or Momentum chart, over the deck list.' : r[2], r[3], shown,
+      v => secs.set(r[0], v), r[0]));
+    if (cfg && 'jlpt' in cfg) rows.push(toggle('JLPT readiness', 'How many words of each JLPT level you know, on a Japanese deck’s page.',
+      cfg.jlpt === 'on', shown, v => ah('jlpt', v ? 'on' : 'off'), 'jlpt'));
+    group('decks', rows.length ? rows : [el('div', 'ah-pref-hint', 'Nothing to show or hide here yet.')], '', main);
 
     // reviews: the two buttons, and word lookup on the answer side when Bento Helper is on
     const bar = el('div', 'ah-rbar');
@@ -202,9 +208,14 @@ addEventListener('DOMContentLoaded', () => {
     bar.innerHTML = '<span data-ease="1"><em>Again</em></span><span data-ease="3"><em>Good</em></span>';
     const rv = el('div', 'ah-pref'); rv.append(el('div', 'ah-pref-label', 'Review buttons'), bar,
       el('div', 'ah-pref-hint', 'Again and Good, nothing else. Hard and Easy make it too easy to wreck a deck.'));
-    group('reviews', [rv, ...(cfg ? [choice({ k: 'lookup', label: 'Word lookup', opts: [['on', 'On'], ['off', 'Off']],
+    const reading = [];
+    if (cfg) reading.push(choice({ k: 'lookup', label: 'Word lookup', opts: [['on', 'On'], ['off', 'Off']],
       hint: { on: 'Tap a word on the answer side to look it up.', off: 'Words on the answer side stay plain.' } },
-    cfg.lookup === 'off' ? 'off' : 'on', v => { cfg.lookup = v; pycmd('ah:cfg:' + JSON.stringify({ lookup: v })); })] : [])], '', main);
+    cfg.lookup === 'off' ? 'off' : 'on', v => ah('lookup', v)));
+    if (cfg && 'furigana' in cfg) reading.push(choice({ k: 'furigana', label: 'Furigana', opts: [['off', 'Off'], ['smart', 'Smart'], ['all', 'All']],
+      hint: { off: 'No readings.', smart: 'Readings only over kanji you don’t know yet.', all: 'Every reading.' } },
+    cfg.furigana, v => ah('furigana', v)));
+    group('reviews', [rv, ...reading], '', main);
 
     group('addons', G.mods.map(x => toggle(x[1], '', x[2], ['On', 'Off'], v => { x[2] = v; send({ mods: { [x[0]]: v } }); }, x[0])),
       'A change here needs a restart of Anki.', main);

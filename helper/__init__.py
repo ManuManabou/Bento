@@ -151,7 +151,7 @@ def lang_words(col, top):
 
 
 def prefs_html(keys):
-    """The gear with these settings, plus known kanji for smart furigana (only from a finished scan: until then every reading stays)."""
+    """These settings (window.ahCfg) and prefs.js to apply them, plus known kanji for smart furigana (only from a finished scan: until then every reading stays)."""
     c = cfg()
     ks = _js("ahCfg", {k: c[k] for k in keys})
     try:
@@ -166,7 +166,7 @@ def inject(text, card, kind):
     if kind not in ("reviewQuestion", "reviewAnswer"):
         return text
     try:
-        # a card: just the reading settings (JLPT readiness lives on the deck page)
+        # a card: just the reading settings (JLPT readiness is the deck page's)
         ja = japanese(mw.col, card.odid or card.did)
         gear = prefs_html(tuple(k for k in decks.gear_keys(ja) if k != "jlpt"))
     except Exception:
@@ -270,7 +270,7 @@ def make_new(d, kind=None):
 
 
 def on_message(handled, message, context):
-    if message.startswith("ah:cfg:") and isinstance(context, (DeckBrowser, Overview, Reviewer)):  # deck-screen settings and the gear
+    if message.startswith("ah:cfg:") and isinstance(context, (DeckBrowser, Overview, Reviewer)):  # from Bento's Settings
         set_cfg(json.loads(message[len("ah:cfg:"):]))
         return (True, None)
     if message == "ah:open:grammar" and isinstance(context, Overview):  # the "in Grammar subdeck" link
@@ -475,10 +475,11 @@ def _counts(col):
 
 
 def on_browser(browser, content):
-    html = prefs_html(decks.GENERAL)
+    # Bento's Settings opens over the deck list: the Japanese settings join in once any deck is Japanese
+    names = [d for d in mw.col.decks.all_names_and_ids(skip_empty_default=True, include_filtered=False) if "::" not in d.name]
+    html = prefs_html(decks.gear_keys(any(japanese(mw.col, d.id) for d in names)))
     if _made or _open or not cfg().get("welcomed"):
-        tops = [[d.id, d.name, deck_lang(mw.col, d.id) or decks.guess(sample(mw.col, d.id))] for d in mw.col.decks.all_names_and_ids(skip_empty_default=True, include_filtered=False)
-                if "::" not in d.name]
+        tops = [[d.id, d.name, deck_lang(mw.col, d.id) or decks.guess(sample(mw.col, d.id))] for d in names]
         html += _js("ahSetup", {"decks": tops, "made": _made, "open": _open})
         html += f'<link rel="stylesheet" href="{WEB}setup.css"><script src="{WEB}langs.js"></script><script src="{WEB}setup.js"></script>'
     content.stats += html
