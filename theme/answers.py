@@ -1,4 +1,5 @@
 """Again and Good only. Pure Python so tests can load it; the hooks live in __init__.py."""
+from functools import partial
 
 
 def buttons(btns, default):
@@ -6,6 +7,13 @@ def buttons(btns, default):
     return tuple(b for b in btns if b[0] in (1, default))
 
 
+def _hard_or_easy(key, fn):
+    # Anki 26: (any key the user picked, partial(reviewer._answerCard, ease)); older Anki: ("2", lambda ...)
+    if isinstance(fn, partial):
+        return getattr(fn.func, "__name__", "") == "_answerCard" and fn.args[:1] in ((2,), (4,))
+    return key in ("2", "4")
+
+
 def drop_keys(keys):
-    """Take the Hard (2) and Easy (4) keys out of the review shortcuts, in place."""
-    keys[:] = [k for k in keys if k[0] not in ("2", "4")]
+    """Take the Hard (2) and Easy (4) answer keys out of the review shortcuts, in place."""
+    keys[:] = [k for k in keys if not _hard_or_easy(*k[:2])]
