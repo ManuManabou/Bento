@@ -16,6 +16,11 @@ body.in-settings { overflow: hidden; }
 html[data-still] #bento-settings, html[data-still] #bento-settings .bs-wrap { transition: none; }
 #bento-settings h1 { margin: 0; font: 300 22px/1.2 var(--ui, inherit); letter-spacing: .02em; color: var(--ink); }
 #bento-settings .bs-lede { margin: 6px 0 22px; font-size: 12px; color: var(--soft); }
+/* a short window (a laptop screen): tighter gaps so the tallest section (Look, ~560px) still fits without a scroll */
+@media (max-height: 680px) { #bento-settings { padding-top: 16px; padding-bottom: 16px; }
+  #bento-settings .bs-wrap { padding: 14px 20px 16px; }
+  #bento-settings h1 { font-size: 18px; }
+  #bento-settings .bs-lede { margin: 2px 0 12px; } }
 
 /* the side list: each section's name, and what it's set to now under it */
 #bento-settings .bs-body { display: grid; grid-template-columns: 210px 1fr; column-gap: 40px; align-items: start; }
@@ -58,7 +63,7 @@ html[data-still] #bento-settings, html[data-still] #bento-settings .bs-wrap { tr
   border: 1px solid var(--rule); border-radius: 6px; font: 400 13px var(--ui, inherit); font-variant-numeric: tabular-nums; text-align: center; }
 #bento-settings .bs-goal::placeholder { color: var(--soft); opacity: .6; }
 #bento-settings .bs-goal::-webkit-inner-spin-button { display: none; }
-#bento-settings .bs-goal[aria-pressed="true"], #bento-settings .bs-goal:focus { outline: none; border-color: var(--acc); }
+#bento-settings .bs-goal.on, #bento-settings .bs-goal:focus { outline: none; border-color: var(--acc); }
 #bento-settings .ah-seg button:hover, #bento-settings .ah-flip > button:hover { color: var(--ink); }
 #bento-settings button[aria-pressed="true"] { border-color: var(--acc); color: var(--acc); }
 #bento-settings button:focus-visible { outline: 1px solid var(--acc); outline-offset: 2px; }
