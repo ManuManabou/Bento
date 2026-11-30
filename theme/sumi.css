@@ -73,6 +73,9 @@ html[data-sumi="decks"] .gears { opacity: 0; transition: opacity .15s; }
 html[data-sumi="decks"] tr.deck:is(:hover, :focus-within) .gears { opacity: .8; }
 /* Anki's "studied N cards" line and the Study Stats block: their numbers live in the chart's top row now */
 html[data-sumi="decks"] :is(#studiedToday, #sts-table) { display: none !important; }
+/* the fold under a long deck list (sumiFold): hidden decks, and the button row that brings them back */
+html[data-sumi="decks"] tr.sumi-hid { display: none; }
+html[data-sumi="decks"] tr.sumi-fold td { padding: 14px 0 0; text-align: center; border: 0; }
 /* deck list: start a little way down the page so it doesn't hang off the top */
 html[data-sumi="decks"] body { padding-top: clamp(16px, 4vh, 48px); }
 html:is([data-sumi="decks"], [data-sumi="overview"]) body { margin-top: 0; }  /* Anki's 30px, times the zoom, pushed the page down into a scroll bar */
@@ -306,7 +309,7 @@ html[data-played] body, html[data-played] *, html[data-played] *::before, html[d
 /* shared by the deck list chart (#sumi-ridge) and the All stats page (.sumi-stats) */
 :is(#sumi-ridge, .sumi-stats) { position: relative; text-align: left; color: var(--ink); font: 400 14px/1.6 var(--ui); }
 :is(#sumi-ridge, .sumi-stats) svg { display: block; width: 100%; height: auto; overflow: visible; }
-:is(#sumi-ridge, .sumi-stats) svg text { font-family: var(--ui); font-size: 10px; fill: var(--soft); font-variant-numeric: tabular-nums; }
+:is(#sumi-ridge, .sumi-stats) svg text { font-family: var(--ui); font-size: 12px; fill: var(--soft); font-variant-numeric: tabular-nums; }
 :is(#sumi-ridge, .sumi-stats) svg[tabindex] { outline: none; cursor: crosshair; }
 :is(#sumi-ridge, .sumi-stats) :is(button, select, svg, summary):focus-visible { outline: 1px solid var(--acc); outline-offset: 4px; border-radius: 4px; }
 :is(#sumi-ridge, .sumi-stats) .chart { position: relative; margin-top: 24px; }
@@ -321,7 +324,7 @@ html[data-played] body, html[data-played] *, html[data-played] *::before, html[d
 #sumi-ridge:not(.mini) .chart .tip[hidden] { display: none; }
 #sumi-ridge .tip .ch { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 #sumi-ridge .tip .ch b { font: 400 16px/1.2 var(--jp); }
-#sumi-ridge .tip .ch em { font: 500 9px/1 var(--ui); font-style: normal; letter-spacing: .14em; text-transform: uppercase; color: var(--acc); }
+#sumi-ridge .tip .ch em { font: 500 11px/1 var(--ui); font-style: normal; letter-spacing: .14em; text-transform: uppercase; color: var(--acc); }
 #sumi-ridge .tip .ch em.off { color: var(--soft); }
 #sumi-ridge .tip dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; margin: 10px 0 0; }
 #sumi-ridge .tip dt { color: var(--soft); }
@@ -332,12 +335,12 @@ html[data-played] body, html[data-played] *, html[data-played] *::before, html[d
 @media (prefers-reduced-motion: no-preference) { :is(#sumi-ridge, .sumi-stats) .tip { transition: left .12s ease-out; } }
 /* buttons, one recipe on every screen: 28px tall, 11px caps, a --rule border (--hair is for dividers); the picked one gets the accent border */
 /* fixed height so buttons with an icon match the plain ones; no margin, Anki's 0 4px pushed edges in */
-:is(#sumi-ridge, .sumi-stats) .btn, #sumi-back { display: inline-flex; align-items: center; gap: 6px; height: 28px; box-sizing: border-box; margin: 0; padding: 0 12px; border: 1px solid var(--rule);
+:is(#sumi-ridge, .sumi-stats) .btn, :is(#sumi-back, #sumi-fold) { display: inline-flex; align-items: center; gap: 6px; height: 28px; box-sizing: border-box; margin: 0; padding: 0 12px; border: 1px solid var(--rule);
   border-radius: 6px; background: none; color: var(--soft); font: 500 11px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase;
   text-decoration: none; cursor: pointer; transition: color .15s, border-color .15s, transform .15s; }
-:is(#sumi-ridge, .sumi-stats) .btn svg, #sumi-back svg { width: 13px; height: 13px; flex: none; display: inline; }
-:is(#sumi-ridge, .sumi-stats) .btn:active, #sumi-back:active { transform: scale(.96); }
-:is(#sumi-ridge, .sumi-stats) .btn:hover, #sumi-back:hover { color: var(--ink); border-color: var(--soft); }
+:is(#sumi-ridge, .sumi-stats) .btn svg, :is(#sumi-back, #sumi-fold) svg { width: 13px; height: 13px; flex: none; display: inline; }
+:is(#sumi-ridge, .sumi-stats) .btn:active, :is(#sumi-back, #sumi-fold):active { transform: scale(.96); }
+:is(#sumi-ridge, .sumi-stats) .btn:hover, :is(#sumi-back, #sumi-fold):hover { color: var(--ink); border-color: var(--soft); }
 :is(#sumi-ridge, .sumi-stats) :is(.btn[aria-pressed="true"], details[open] > .btn) { color: var(--ink); border-color: var(--acc); }
 :is(#sumi-ridge, .sumi-stats) .range { display: flex; gap: 8px; }
 :is(#sumi-ridge, .sumi-stats) summary.btn { list-style: none; }
@@ -426,7 +429,7 @@ html[data-sumi="decks"] #sumi-ridge > .msec { margin-top: 48px; text-align: left
 #sumi-ridge .dial .ms { fill: var(--page); stroke: var(--soft); stroke-width: 1.5; }
 #sumi-ridge .dial .n { font: 400 38px var(--jp); fill: var(--ink); }
 #sumi-ridge .dial .z { font: 400 14px var(--jp); fill: var(--soft); }
-#sumi-ridge .dial .ends { font: 400 10px var(--ui); fill: var(--soft); }
+#sumi-ridge .dial .ends { font: 400 12px var(--ui); fill: var(--soft); }
 #sumi-ridge .rows { display: grid; grid-template-columns: auto 1fr; gap: 9px 18px; font-size: 13px; color: var(--soft); align-items: baseline; }
 #sumi-ridge .rows b { font: 400 18px var(--jp); color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
 #sumi-ridge .rows i { font-style: normal; color: var(--acc); }
@@ -436,6 +439,7 @@ html[data-sumi="decks"] #sumi-ridge > .msec { margin-top: 48px; text-align: left
    :has(> .glance) skips the lone "Show stats" button. Narrow windows keep the stack above */
 @media (min-width: 1120px) {
   html[data-sumi="decks"] center > br { display: none; }
+  html[data-sumi="decks"]:has(#sumi-ridge > .glance) { --col: 1080px; }  /* the contours keep clear of the wide band */
   html[data-sumi="decks"] #sumi-ridge:has(> .glance) { width: 1080px; margin-top: 36px; display: grid; grid-template-columns: 500px 1fr;
     grid-template-areas: "ctrl ctrl" "chart chart" "mom glance"; }
   html[data-sumi="decks"] #sumi-ridge:has(> .glance) > :is(.msec, .glance) { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--hair); }

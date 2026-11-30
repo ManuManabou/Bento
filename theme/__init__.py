@@ -27,19 +27,21 @@ ADDON = mw.addonManager.addonFromModule(__name__)
 CSS = f"/_addons/{ADDON}/theme/sumi.css"
 JS = f"/_addons/{ADDON}/theme/ridge.js"
 EDITOR_CSS = f"/_addons/{ADDON}/theme/editor.css"
-# deck list and deck page zoom follows the window, so any screen gets the page at a size that fills it: 960px is the
-# deck list with its stats at 100%, 1700px the width it looks right at. Kept between 80% (small laptops scroll) and 150%.
-# A page taller than 960px (the deck page with JLPT readiness) zooms down to fit, so it never needs a scroll bar.
+# deck list and deck page zoom follows the window, so any screen gets the page at a size that fills it.
+# Deck page: 960px tall and 1700px wide at 100%, kept between 80% (small laptops scroll) and 150%.
+# Deck list: its real height (560px at least, so two decks don't blow up), 1280px wide (the 1080px band and a margin),
+# up to 200%, so a big screen fills with big, easy text. A page taller than that zooms down to fit, never a scroll bar.
 # body.offsetHeight is in unzoomed px, so a new zoom doesn't feed back into the height it is measured from
 # Inside a page the zoom only ever shrinks (instantly, before the paint): stats toggled off and on again come back
-# at the same size, with no rescale and no scroll bar flash. It grows only when the window does. The next page starts
-# at this page's zoom (sessionStorage.sumiZ) and shrinks only if it must, so deck list and deck page keep one scale.
-ZOOM = ("<script>(function(){var h=document.documentElement,s=sessionStorage;function z(e){var b=document.body,n=960,c;"
+# at the same size, with no rescale and no scroll bar flash. It grows only when the window does, or once when the page
+# first lays out (the head only guesses, from the last visit to this screen in sessionStorage)
+ZOOM = ("<script>(function(){var h=document.documentElement,s=sessionStorage,d=h.dataset.sumi=='decks',k='sumiZ'+h.dataset.sumi;"
+        "function z(e){var b=document.body,n=d?560:960,c;"
         "if(b){c=getComputedStyle(b);n=Math.max(n,b.offsetHeight+parseFloat(c.marginTop)+parseFloat(c.marginBottom))}"
         # rounded down, with 2px to spare
-        "var v=Math.floor(1e3*Math.max(.8,Math.min(1.5,innerWidth/1700,(innerHeight-2)/n)))/1e3,o=parseFloat(h.style.getPropertyValue('--z'))||+s.sumiZ||9;"
-        "if(v<o||e&&e.type=='resize'){h.style.setProperty('--z',v.toFixed(3));s.sumiZ=v}else if(!h.style.getPropertyValue('--z'))h.style.setProperty('--z',o.toFixed(3))}"
-        "z();addEventListener('resize',z);addEventListener('DOMContentLoaded',function(){z();new ResizeObserver(function(){z()}).observe(document.body)})})()</script>")
+        "var v=Math.floor(1e3*Math.max(.8,Math.min(d?2:1.5,innerWidth/(d?1280:1700),(innerHeight-2)/n)))/1e3,o=parseFloat(h.style.getPropertyValue('--z'))||+s[k]||9;"
+        "if(v<o||e&&e.type!='head'){h.style.setProperty('--z',v.toFixed(3));s[k]=v}else if(!h.style.getPropertyValue('--z'))h.style.setProperty('--z',o.toFixed(3))}"
+        "z({type:'head'});addEventListener('resize',z);addEventListener('DOMContentLoaded',function(e){z(e);new ResizeObserver(function(){z()}).observe(document.body)})})()</script>")
 # The Back button and gear scale with the window's width only (--cz), the same on every screen: the page zoom also
 # follows the height, which differs a little per screen (each bottom bar is its own height), so they would jump
 CORNER_ZOOM = ("<script>(function(){var h=document.documentElement;function z(){"
@@ -173,7 +175,7 @@ def on_decks(_browser, content):
         print("sumi ridge:", e)
         return
     content.stats += (f'<div id="sumi-ridge"></div>'
-                      f'<script>sumiRidge(document.getElementById("sumi-ridge"), {data});sumiContours()</script>')
+                      f'<script>sumiRidge(document.getElementById("sumi-ridge"), {data});sumiContours();sumiFold()</script>')
 
 
 def on_overview(_overview, content):
