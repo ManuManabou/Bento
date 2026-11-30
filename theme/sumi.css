@@ -47,9 +47,12 @@ html[data-sumi="toolbar"] body.fancy .hitem:hover { color: var(--ink); border-co
 #sumi-theme svg { width: 18px; height: 18px; overflow: visible; }  /* the hover lift may push the moon past the icon box */
 #sumi-theme .orb { transition: transform .3s cubic-bezier(.22,1,.36,1); }
 html.night-mode #sumi-theme .moon, html:not(.night-mode) #sumi-theme .sun { display: none; }
-html[data-state="decks"] #decks, html[data-state="overview"] #decks { color: var(--ink); }
-html[data-state="decks"] #decks::after, html[data-state="overview"] #decks::after {
+html[data-state="decks"] #decks, html[data-state="overview"] #decks, html[data-state="settings"] #settings { color: var(--ink); }
+html[data-state="decks"] #decks::after, html[data-state="overview"] #decks::after, html[data-state="settings"] #settings::after {
   content: ""; position: absolute; left: 9px; bottom: 1px; width: 12px; height: 2px; background: var(--acc); }
+
+/* the deck list's bottom bar (Create Deck...) steps away while the Settings tab is open (settings.js, _sheet) */
+html[data-sumi="decksbar"][data-quiet] body { visibility: hidden; }
 
 /* ---------- deck list: hairline ledger, plain deck names, small ink counts ---------- */
 html[data-sumi="decks"] body.fancy center > table { border-collapse: collapse; width: 680px; max-width: 100%; background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
