@@ -29,13 +29,9 @@ html.ah-jlpt-off #ah-stats .ah-tile.ah-wide { display: none; opacity: 0; height:
 /* it fades and drops in, and fades back out on close */
 #ah-prefs[hidden] { display: none; opacity: 0; transform: translateY(-4px); }
 @starting-style { #ah-prefs { opacity: 0; transform: translateY(-4px); } }
-/* with Bento's Look and Add-ons there are four groups: two columns, so it all fits without a scroll */
-#ah-prefs.ah-two { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; width: 600px; }
-#ah-prefs.ah-two[hidden] { display: none; }
-@media (max-width: 900px) { #ah-prefs.ah-two { grid-template-columns: 1fr; width: 300px; } }
 .ah-pref { padding: 10px 0; }
 .ah-pref + .ah-pref { border-top: 1px solid var(--ahp-line); }
-/* the four groups: a small uppercase name over each */
+/* each group: a small uppercase name over it */
 .ah-group + .ah-group { margin-top: 8px; border-top: 1px solid var(--ahp-line); }
 #ah-prefs .ah-group-name { margin: 14px 0 2px; font: 500 10px/1 var(--ui, inherit); letter-spacing: .14em; text-transform: uppercase;
   color: var(--ahp-soft); }

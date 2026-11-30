@@ -23,25 +23,19 @@ function ahApply() {
 }
 ahApply();
 
-// The gear: Bento's settings in four groups. Bento Helper's own come from window.ahCfg (add one here and to
-// decks.DEFAULTS/CHOICES, then to decks.GENERAL or JAPANESE). The rest only show inside Bento: the deck list's
-// sections (window.sumiSecs, from the theme) and Look and Add-ons (window.bentoGear, sent back as bento:set).
+// The gear: this page's settings. Bento Helper's own come from window.ahCfg (add one here and to
+// decks.DEFAULTS/CHOICES, then to decks.GENERAL or JAPANESE). Inside Bento it also shows the deck list's sections
+// (window.sumiSecs, from the theme). Look and Add-ons live in Bento's Settings tab (theme/settings.js).
 var AH_PREFS = [
   {k: 'lookup', label: 'Word lookup', opts: [['on', 'On'], ['off', 'Off']],
    hint: {on: 'Tap a word on the answer side to look it up.', off: 'Words on the answer side stay plain.'}},
   {k: 'furigana', label: 'Furigana', opts: [['off', 'Off'], ['smart', 'Smart'], ['all', 'All']],
    hint: {off: 'No readings.', smart: 'Readings only over kanji you don’t know yet.', all: 'Every reading.'}},
 ];
-var AH_LOOK = [
-  {k: 'theme', label: 'Theme', opts: [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']],
-   hint: {system: 'Light or dark, the same as Windows.', light: 'Warm paper.', dark: 'Ink.'}},
-  {k: 'motion', label: 'Motion', opts: [['on', 'On'], ['reduced', 'Reduced']],
-   hint: {on: 'Soft fades between screens.', reduced: 'No fades or glides. Pages just appear.'}},
-];
 
 (function () {
   if (document.getElementById('ah-gear')) return;  // Anki keeps the page between card sides
-  var gear = document.createElement('button'), panel = document.createElement('div'), restart = false;
+  var gear = document.createElement('button'), panel = document.createElement('div');
   gear.id = 'ah-gear';
   gear.type = 'button';
   gear.setAttribute('aria-label', 'Bento settings');
@@ -110,37 +104,17 @@ var AH_LOOK = [
   }
 
   function draw() {
-    var cfg = window.ahCfg || {}, bg = window.bentoGear, secs = window.sumiSecs, shown = ['Shown', 'Hidden'];
+    var cfg = window.ahCfg || {}, secs = window.sumiSecs, shown = ['Shown', 'Hidden'];
     panel.innerHTML = '';
-    // inside Bento: page and Reading on the left, Look and Add-ons on the right
-    panel.classList.toggle('ah-two', !!bg);
-    var left = bg ? panel.appendChild(el('div', 'ah-col')) : panel, right = bg ? panel.appendChild(el('div', 'ah-col')) : panel;
     var page = secs ? secs.rows().map(function (r) {
       return toggle(r[1], r[2], r[3], shown, function (v) { return secs.set(r[0], v); });
     }) : [];
     if ('jlpt' in cfg) page.push(toggle('JLPT readiness', 'How many words of each JLPT level you know.', cfg.jlpt === 'on', shown,
       function (v) { ahSet('jlpt', v ? 'on' : 'off'); }));
-    group('On this page', page, '', left);
+    group('On this page', page, '', panel);
     group('Reading', AH_PREFS.filter(function (p) { return p.k in cfg; }).map(function (p) {
       return choice(p, cfg[p.k], function (v) { ahSet(p.k, v); });
-    }), '', left);
-    if (!bg) return;  // Bento Helper on its own, outside Bento
-    group('Look', AH_LOOK.map(function (p) {
-      return choice(p, bg.look[p.k], function (v) {
-        bg.look[p.k] = v;
-        // back on: data-played keeps the entrance fades from replaying (sumi.css)
-        if (p.k === 'motion') { document.documentElement.toggleAttribute('data-still', v === 'reduced'); if (v === 'on') document.documentElement.dataset.played = ''; }
-        pycmd('bento:set:' + JSON.stringify({[p.k]: v}));
-      });
-    }), '', right);
-    // the card screen sends no add-ons (card scripts share that page, so Bento only takes them from the deck pages)
-    if (bg.mods && bg.mods.length) group('Add-ons', bg.mods.map(function (m) {
-      return toggle(m[1], '', m[2], ['On', 'Off'], function (v) {
-        m[2] = v;
-        restart = true;
-        pycmd('bento:set:' + JSON.stringify({mods: {[m[0]]: v}}));
-      });
-    }), restart ? 'Restart Anki to apply.' : 'A change here needs a restart of Anki.', right);
+    }), '', panel);
   }
 
   function open(on) {
