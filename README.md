@@ -15,16 +15,18 @@ Everything below comes in one file, so you don't need any of them installed firs
 
 ## Install it
 
-Back up first: **File > Export**, or copy the `Anki2` folder.
+**[Download Bento](https://github.com/ManuManabou/Bento/releases/latest/download/bento.ankiaddon)** (about 15 MB)
 
-1. Download `bento.ankiaddon` from the [latest release](https://github.com/ManuManabou/bento/releases/latest).
-2. In Anki, open **Tools > Add-ons**.
-3. If you already have any add-on from the table, turn it off. Don't delete it.
-4. Click **Install from file** and pick `bento.ankiaddon`.
-5. Restart Anki.
-6. Open **Tools > Bento > Status**. Each line should say "loaded".
+1. Double-click `bento.ankiaddon`. Anki opens and asks if you want to install it. Say yes.
+2. Restart Anki.
 
-A bundled add-on stays off while its original is still on, so you never get two copies fighting over the same port or hook. Status tells you when that happens.
+That's it. Got any of the add-ons in the table already? No worries, you don't need to remove them. Bento leaves its own copy of that one off and uses yours, so you never end up with two.
+
+To check it's all working, open **Tools > Bento > Status**. Each line should say "loaded", or "skipped" for any add-on you already had.
+
+If double-clicking doesn't open Anki, open **Tools > Add-ons**, click **Install from file** and pick `bento.ankiaddon`.
+
+Nervous? Back up first with **File > Export**. Bento doesn't touch your cards, but a backup never hurt anyone.
 
 ## Go back
 
@@ -59,6 +61,8 @@ Bento Helper's code is in `helper/`. The other bundled add-ons are in `bundle/mo
 The Murecho font is under the SIL Open Font License (`bundle/theme/fonts/OFL-Murecho.txt`).
 
 Bento Helper's offline dictionary (`mods/bento_helper/data/jmdict.db`) is built from JMdict, the property of the Electronic Dictionary Research and Development Group (EDRDG), used under CC BY-SA 4.0 in conformance with the Group's licence (https://www.edrdg.org/edrdg/licence.html). The shortened copy is shared under the same licence. Full credit: `mods/bento_helper/data/JMDICT_CREDIT.txt`.
+
+Its Chinese readings come from CC-CEDICT (https://www.mdbg.net/chinese/dictionary?page=cc-cedict), CC BY-SA 4.0. Full credit: `mods/bento_helper/data/CEDICT_CREDIT.txt`.
 
 Its pitch accent marks come from Kanjium (https://github.com/mifunetoshiro/kanjium), CC BY-SA 4.0. Full credit: `mods/bento_helper/data/PITCH_CREDIT.txt`.
 
