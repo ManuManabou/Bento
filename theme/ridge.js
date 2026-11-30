@@ -101,17 +101,31 @@ const curve = P => P.reduce((d, c, i) => {
 const GW = 150, GH = 28, short = d => d.toLocaleDateString("en-NZ", { weekday: "short", day: "numeric", month: "short" });
 const mini = (body, label) => `<svg class="g" viewBox="0 0 ${GW} ${GH}" role="img" aria-label="${label}">${body}</svg>`;
 const tipOf = (x, more = "") => esc(`${short(x.d)} · ${x.r ? plural(x.r, "card", "cards") : "no reviews"}${more}`);
-// today: one bar, ink for right and red for wrong, a tick at your average. Click a part to browse those cards
-function gToday(x, avg) {
-  const top = Math.max(x.r, avg, 1) * 1.15, X = v => GW * v / top, ok = x.r - x.again;
+// today: one bar, ink for right and red for wrong, a tick at your average (or your goal, when you've set one).
+// Reaching the goal colours the bar's end in the accent. Click a part to browse those cards
+function gToday(x, avg, goal) {
+  const mark = goal || avg, top = Math.max(x.r, mark, 1) * 1.15, X = v => GW * v / top, ok = x.r - x.again;
   return mini(`<rect x="0" y="11" width="${GW}" height="6" rx="1" class="g-base"/>
     <rect x="0" y="9" width="${X(ok)}" height="10" class="g-hit" data-browse="today" data-tip="${plural(ok, "right", "right")} · click to see today's cards"/>
     <rect x="0" y="11" width="${X(ok)}" height="6" rx="1" class="g-ink" pointer-events="none"/>
     ${x.again ? `<rect x="${X(ok)}" y="9" width="${X(x.again)}" height="10" class="g-hit" data-browse="again" data-tip="${plural(x.again, "wrong", "wrong")} · click to see them"/>
     <rect x="${X(ok) + 1}" y="11" width="${Math.max(0, X(x.again) - 1)}" height="6" rx="1" class="g-warn" pointer-events="none"/>` : ""}
-    <line x1="${X(avg)}" x2="${X(avg)}" y1="6" y2="22" class="g-tick"/>
-    <text x="${X(avg)}" y="${GH}" class="g-lab" text-anchor="middle">avg</text>`, "Today's cards, right and wrong, against your average");
+    ${goal && x.r >= goal ? `<rect x="${X(x.r) - 3}" y="11" width="3" height="6" rx="1" class="g-acc" pointer-events="none"/>` : ""}
+    <line x1="${X(mark)}" x2="${X(mark)}" y1="6" y2="22" class="g-tick"/>
+    <text x="${X(mark)}" y="${GH}" class="g-lab" text-anchor="middle">${goal ? "goal" : "avg"}</text>`,
+    goal ? "Today's cards, right and wrong, against your goal" : "Today's cards, right and wrong, against your average");
 }
+// a stats row cell: caption, big number with its unit, a small chart, a line under it
+const cell = (cap, n, unit, chart, sub, act = "") =>
+  `<div${act}><span class="cap">${cap}</span><b>${num(n)}<small>${unit}</small></b>${chart}<p>${sub}</p></div>`;
+// the Today cell. goal: 1 to 999 reviews a day, anything else is off. The deck list's stats row only (deck pages don't pass one)
+function todayCell(x, avg, goal, waiting) {
+  goal = Number.isInteger(goal) && goal >= 1 && goal <= 999 ? goal : 0;
+  return cell("Today", x.r, goal ? `/ ${goal}` : x.r === 1 ? "card" : "cards", gToday(x, avg, goal),
+    x.r ? `${dur(x.secs)} · ${pct(x.r - x.again, x.r)}% right` : waiting ? `${plural(waiting, "card", "cards")} waiting` : "Nothing due",
+    x.r ? ` class="act" data-browse="today" role="button" tabindex="0" aria-label="See today's cards in Browse"` : "");
+}
+window.sumiToday = todayCell;  // the tests call it straight
 // this week: seven bars, last week as faint ghosts behind
 function gWeek(wk, prev, at) {
   const top = Math.max(1, ...wk.map(x => x.r), ...prev.map(x => x.r)), bw = 14, gap = (GW - 7 * bw) / 6;
@@ -324,11 +338,7 @@ window.sumiRidge = (root, data, mini) => {
     // the current run: back from today (or yesterday, if today isn't done yet) to the last day off
     let e = x.r ? N - 1 : N - 2, s = e; while (s >= 0 && DAYS[s].r) s--;
     const run = i => i > s && i <= e;
-    const cell = (cap, n, unit, chart, sub, act = "") =>
-      `<div${act}><span class="cap">${cap}</span><b>${num(n)}<small>${unit}</small></b>${chart}<p>${sub}</p></div>`;
-    return cell("Today", x.r, x.r === 1 ? "card" : "cards", gToday(x, avg),
-        x.r ? `${dur(x.secs)} · ${pct(x.r - x.again, x.r)}% right` : data.due_today ? `${plural(data.due_today, "card", "cards")} waiting` : "Nothing due",
-        x.r ? ` class="act" data-browse="today" role="button" tabindex="0" aria-label="See today's cards in Browse"` : "")
+    return todayCell(x, avg, data.goal, data.due_today)
       + cell("This week", wr, wr === 1 ? "card" : "cards", gWeek(wk, prev, N - 7),
         !wr ? "Nothing yet this week" : `${dur(sum(wk, "secs"))}${pr ? ` · <em>${ch >= 0 ? "up" : "down"} ${Math.abs(ch)}%</em> on last` : ""}`)
       + cell("Streak", cur, cur === 1 ? "day" : "days", gStreak(DAYS.slice(-14), N - 14, run),
