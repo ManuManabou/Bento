@@ -14,8 +14,10 @@ from aqt.deckbrowser import DeckBrowser, DeckBrowserBottomBar
 from aqt.operations import CollectionOp, QueryOp
 from aqt.operations.note import update_note
 from aqt.overview import Overview
+from aqt.qt import QEvent, QObject, Qt
 from aqt.reviewer import Reviewer
 
+from . import gate
 from . import decks, freq, grammar, jmdict, kanji, known, gender, notes, progress, reading, starter, wiktionary
 
 mw.addonManager.setWebExports(__name__, r"web/.*")
@@ -294,20 +296,57 @@ def on_message(handled, message, context):
     if not message.startswith("ah:") or not isinstance(context, Reviewer):
         return handled
     if mw.reviewer.card:
-        if message.startswith("ah:lookup:"):
-            d = json.loads(message[len("ah:lookup:"):])
-            lookup(d["surface"], d.get("tail", ""), d.get("bases") or ())
-        elif message.startswith("ah:add:"):
-            add(json.loads(message[len("ah:add:"):]))
-        elif message.startswith("ah:new:"):
-            make_new(json.loads(message[len("ah:new:"):]))
-        elif message.startswith("ah:newgram:"):
-            make_new(json.loads(message[len("ah:newgram:"):]), "grammar")
-        elif message.startswith("ah:know:"):  # "I know this"
-            known.mark_known(json.loads(message[len("ah:know:"):])["word"])
-        elif message.startswith("ah:knowgram:"):  # "I know this" on a grammar point
-            known.mark_known(json.loads(message[len("ah:knowgram:"):])["label"], grammar.USER)
+        try:
+            reviewer_message(message)
+        except (ValueError, KeyError, TypeError, AttributeError):  # a bad message from the card: say so, don't pop an Anki error
+            show({"surface": None, "error": "Couldn't do that"})
     return (True, None)
+
+
+def reviewer_message(message):
+    if message.startswith("ah:lookup:"):
+        d = gate.parse(message, "ah:lookup:")
+        return lookup(d["surface"], d.get("tail", ""), d.get("bases") or ())
+    for prefix in ("ah:add:", "ah:new:", "ah:newgram:", "ah:know:", "ah:knowgram:"):
+        if message.startswith(prefix):
+            break
+    else:
+        return
+    d = gate.parse(message, prefix)
+    if not gate.GATE.allow():  # a note write needs a real click; card scripts can call pycmd too
+        if prefix in ("ah:new:", "ah:newgram:"):
+            return new_done(d.get("label") if prefix == "ah:newgram:" else d.get("word"), "Click the button to do that")
+        return show({"surface": None, "error": "Click the button to do that"})
+    if prefix == "ah:add:":
+        add(d)
+    elif prefix == "ah:new:":
+        make_new(d)
+    elif prefix == "ah:newgram:":
+        make_new(d, "grammar")
+    elif prefix == "ah:know:":  # "I know this"
+        known.mark_known(d["word"])
+    else:  # "I know this" on a grammar point
+        known.mark_known(d["label"], grammar.USER)
+
+
+class ClickWatch(QObject):
+    """Notes real clicks and Enter in the review screen, for gate.GATE."""
+    def eventFilter(self, obj, ev):
+        t = ev.type()
+        if t == QEvent.Type.MouseButtonRelease or (
+                t == QEvent.Type.KeyPress and ev.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)):
+            gate.GATE.clicked()
+        return False
+
+
+_watch = ClickWatch()
+
+
+def watch_clicks(*_):
+    w = mw.reviewer.web
+    for target in (w, w.focusProxy()):  # the page's clicks land on its focus proxy
+        if target:
+            target.installEventFilter(_watch)  # installing twice just moves it to the front
 
 
 # --- Bento card look for any note type in a language deck (notes and note types aren't touched) ---
@@ -359,6 +398,8 @@ gui_hooks.card_will_show.append(bento_look)  # before inject, which adds the loo
 gui_hooks.card_will_show.append(readings)  # on the Bento look, before the look-up splits the words
 gui_hooks.card_will_show.append(inject)
 gui_hooks.webview_did_receive_js_message.append(on_message)
+gui_hooks.reviewer_did_show_question.append(watch_clicks)
+gui_hooks.reviewer_did_show_answer.append(watch_clicks)
 gui_hooks.profile_did_open.append(warm)
 
 
