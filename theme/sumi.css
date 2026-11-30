@@ -410,18 +410,10 @@ html[data-sumi="decks"] #sumi-ridge.no-all > .ctrl { display: none; opacity: 0; 
 #sumi-ridge > .ctrl > nav { transition: opacity .22s ease, visibility 0s; }
 #sumi-ridge.no-chart > .ctrl > nav { visibility: hidden; opacity: 0; transition: opacity .22s ease, visibility 0s .22s; }
 @media (prefers-reduced-motion: reduce) { #sumi-ridge > :is(.chart, .glance, .msec, .ctrl, .ctrl > nav) { transition: none; } }
-/* the momentum section: a dial, four numbers and a nudge */
+/* the momentum section: one plain line, a few numbers and a nudge */
 html[data-sumi="decks"] #sumi-ridge > .msec { margin-top: 48px; text-align: left; }
 #sumi-ridge .mhead { display: flex; align-items: baseline; gap: 12px; }
-#sumi-ridge .mhead .sum { font-size: 13px; color: var(--soft); }
-#sumi-ridge .optA { display: grid; grid-template-columns: 190px 1fr; gap: 28px; align-items: center; margin-top: 16px; }
-#sumi-ridge .dial { width: 190px; height: 112px; overflow: visible; cursor: pointer; outline-offset: 4px; }
-#sumi-ridge .dial:focus-visible { outline: 1px solid var(--acc); }
-#sumi-ridge .dial .track { fill: none; stroke: var(--hair); stroke-width: 7; }
-#sumi-ridge .dial .fill { fill: none; stroke: var(--ink); stroke-width: 7; }
-#sumi-ridge .dial .n { font: 400 38px var(--jp); fill: var(--ink); }
-#sumi-ridge .dial .z { font: 400 14px var(--jp); fill: var(--soft); }
-#sumi-ridge .dial .ends { font: 400 12px var(--ui); fill: var(--soft); }
+#sumi-ridge .mline { margin: 12px 0 16px; color: var(--ink); }
 #sumi-ridge .rows { display: grid; grid-template-columns: auto 1fr; gap: 9px 18px; font-size: 13px; color: var(--soft); align-items: baseline; }
 #sumi-ridge .rows b { font: 400 18px var(--jp); color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
 #sumi-ridge .mnudge { margin: 14px 0 0; font-size: 13px; line-height: 1.5; color: var(--soft); }

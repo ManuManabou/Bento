@@ -76,7 +76,7 @@ def panel_html(s) -> str:
         bars = "".join(
             f'<div class="ah-bar"><span>{e(lv)}</span><i><b style="width:{round(100 * k / t) if t else 0}%"></b></i><span>{k}/{t}</span></div>'
             for lv, k, t in gram)
-        tiles[1:1] = [(cov, "of a typical sentence", "")]
+        tiles[1:1] = [(cov, "of the words in everyday text", "")]
         tiles.append((f"{gk}<small> / {gt}</small>", "grammar points" + gram_where(s.get("gram_deck")), bars))
     out = "".join(f'<div class="ah-tile"><div class="ah-num">{n}</div><div class="ah-lbl">{l}</div>{x}</div>' for n, l, x in tiles)
     if s.get("jlpt"):  # full-width tile: one bar per level, "62% of 2,075"
@@ -88,8 +88,8 @@ def panel_html(s) -> str:
         out += f'<div class="ah-tile ah-wide"><div class="ah-lbl">JLPT words you know</div>{rows}</div>'
     sep = "、" if any(CJK.search(w) for w in week[:30]) else ", "
     shown = sep.join(e(w) for w in week[:30]) + (f" and {len(week) - 30} more" if len(week) > 30 else "")
-    line = f"This week: {shown}" if week else "Nothing new this week yet."
-    return f'{CSS}<div class="ah-tiles">{out}</div>{next_html(s.get("easy"))}<div class="ah-week">{line}</div>{subs_html(s.get("cfg"), s.get("top"))}'
+    line = f'<div class="ah-week">This week: {shown}</div>' if week else ""  # none new: the 0 tile already says so
+    return f'{CSS}<div class="ah-tiles">{out}</div>{next_html(s.get("easy"))}{line}{subs_html(s.get("cfg"), s.get("top"))}'
 
 
 def next_html(n) -> str:
