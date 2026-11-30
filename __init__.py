@@ -49,11 +49,16 @@ if status.get("fsrs_helper") == "loaded":
 
 # Study Stats' "Past week" counts from the start of the calendar week, so it can
 # read 0 min after a busy week. New users get a rolling 7 days. Saved settings win.
+# Plain times too: "746 hours", not "746.32 hrs". Whole hours for the total, one decimal for the week
 if status.get("study_stats") == "loaded":
     try:
         from .mods.study_stats.src.consts import Config as StudyStats
-        for cell in (StudyStats.DEFAULT_CELL_DATA, *StudyStats.DEFAULT_CONFIG[StudyStats.CELLS_DATA]):
+        cells = StudyStats.DEFAULT_CONFIG[StudyStats.CELLS_DATA]
+        for cell in (StudyStats.DEFAULT_CELL_DATA, *cells):
             cell[StudyStats.USE_CALENDAR] = False
+            cell[StudyStats.HRS_UNIT] = "hours"
+            cell[StudyStats.OUTPUT] = "%range_hrs:p{1}"
+        cells[0][StudyStats.OUTPUT] = "%range_hrs:p{0}"  # the Total cell
     except Exception:
         traceback.print_exc()
 
