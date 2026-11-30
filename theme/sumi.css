@@ -294,6 +294,10 @@ html[data-sumi] #sts-table .flow-vertical > div:first-child { color: var(--soft)
 html[data-sumi] #sts-table .flow-vertical > div:last-child { color: var(--ink) !important; font-weight: 400 !important; font-size: 18px; }
 
 @media (prefers-reduced-motion: reduce) { html[data-sumi] * { transition: none !important; } }
+/* Settings > Text: card text size. zoom, so a template's own px sizes (Anki's default .card { font-size: 20px }) scale too */
+html[data-sumi="review"][data-cardz] #qa { zoom: var(--card-z, 1); }
+/* Settings > Reviews: answer timer off hides Anki's timer in the review bar */
+html[data-notimer] #time { visibility: hidden; }
 /* Motion: Reduced in the gear stops every fade and glide, whatever Windows says */
 html[data-still], html[data-still] *, html[data-still] *::before, html[data-still] *::after { animation: none !important; transition: none !important; }
 /* motion back on from Settings: glides return at once, but the page's entrance fades stay played (data-played, until
