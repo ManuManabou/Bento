@@ -320,9 +320,9 @@ function ahDeinflect(word) {
     window.ahOff = null;
   };
 
-  // Python calls this with {surface, items:[{word, reading, meaning, exists}]} or {surface, error}
+  // Python calls this with {surface, items:[{word, reading, meaning, exists}]} or {surface, error}; surface null = any open word
   window.ahShow = function (res) {
-    if (!cur || res.surface !== cur.text) return;
+    if (!cur || (res.surface != null && res.surface !== cur.text)) return;
     if (res.error) {
       pop.replaceChildren.apply(pop, gramNodes(cur).concat(el('div', 'ah-msg', res.error)));
     } else {
