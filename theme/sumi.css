@@ -6,7 +6,7 @@ html[data-sumi] {
   color-scheme: dark;
   --bg: #0e0f10; --page: #151617; --ink: #ecebe8; --soft: #a2a3a1;
   --hair: rgb(236 235 232 / .14); --rule: rgb(236 235 232 / .32); --acc: #e9b43c;
-  --warn: #e9b43c; --paper-ink: #ecebe8;
+  --warn: #e9b43c; --paper-ink: #ecebe8; --paper-soft: #a2a3a1;
   --ui: "Murecho", "Yu Gothic UI", "Segoe UI", sans-serif; --jp: var(--ui);
   /* Anki's own tokens, so anything built on them follows along */
   --canvas: var(--page); --canvas-elevated: var(--page); --canvas-inset: var(--bg);
@@ -17,7 +17,7 @@ html[data-sumi] {
 html[data-sumi]:not(.night-mode) { color-scheme: light;
   --bg: #e6e6e3; --page: #f2f2f0; --ink: #1a1b1c; --soft: #64666a;
   --hair: rgb(26 27 28 / .13); --rule: rgb(26 27 28 / .30); --acc: #845d00;
-  --warn: #845d00; --paper-ink: #1a1b1c; }
+  --warn: #845d00; --paper-ink: #1a1b1c; --paper-soft: #64666a; }
 /* the body margin showed a darker frame round every page */
 html[data-sumi] { background: var(--page); scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
 html[data-sumi] ::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
@@ -242,7 +242,7 @@ html[data-sumi="review"] .e4 .rows .m { font-size: 38px; color: var(--ink); }
 html[data-sumi="review"] .e4 .rows .m::before { content: "·"; margin-right: 18px; color: var(--rule); }
 @media (max-width: 600px) { html[data-sumi="review"] .e4 .rows :is(.w, .m) { font-size: 26px; } html[data-sumi="review"] .e4 .rows .r { font-size: 22px; } }
 /* the note type brings its own blue accent and greys: map them onto sumi */
-html[data-sumi] body.card { --ink: var(--paper-ink); --muted: var(--soft); --line: var(--hair); --accent: var(--acc); background: var(--page); color: var(--ink); }
+html[data-sumi] body.card { --ink: var(--paper-ink); --soft: var(--paper-soft); --muted: var(--paper-soft); --line: var(--hair); --accent: var(--acc); background: var(--page); color: var(--ink); }
 html[data-sumi] .card { --ah-bg: color-mix(in srgb, var(--ink) 4%, var(--page)); --ah-edge: var(--hair); --ah-gram: var(--soft); }
 /* vermilion only for the card's own word; unknown words get a quiet ink line */
 html[data-sumi] .e4 .sent .ah-w.ah-unk { text-decoration-color: var(--rule); }
