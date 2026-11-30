@@ -50,7 +50,7 @@ body.in-settings > :not(#bento-settings):not(script):not(style) { display: none 
 #bento-settings button:focus-visible { outline: 1px solid var(--acc); outline-offset: 2px; }
 
 /* colour theme: a tile each, a small square of its page and ink over the name */
-#bento-settings .bs-themes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+#bento-settings .bs-themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 #bento-settings .bs-themes button { display: flex; flex-direction: column; align-items: stretch; gap: 7px; padding: 5px 5px 8px; margin: 0; background: none;
   border: 1px solid var(--rule); border-radius: 6px; color: var(--soft); cursor: pointer;
   font: 500 10px/1 var(--ui, inherit); letter-spacing: .12em; text-transform: uppercase; transition: border-color .15s, color .15s; }
