@@ -28,6 +28,12 @@ If double-clicking doesn't open Anki, open **Tools > Add-ons**, click **Install 
 
 Nervous? Back up first with **File > Export**. Bento doesn't touch your cards, but a backup never hurt anyone.
 
+### A note on AnkiConnect
+
+AnkiConnect lets tools like Yomitan add cards for you. It only listens on your own PC, and Anki asks you first before any website can use it. Browser add-ons and programs on your PC can use it without asking, though.
+
+Want a password on it? Open **Tools > Add-ons**, pick **AnkiConnect**, click **Config**, and set `apiKey` to something only you know. Then put the same key in Yomitan's Anki settings.
+
 ## Go back
 
 1. Turn off **Bento** in **Tools > Add-ons**.
