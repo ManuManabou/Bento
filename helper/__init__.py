@@ -75,11 +75,13 @@ def lang_deck(col, did):
     return col.decks.name(home) if home else col.decks.name(did).split("::")[0]
 
 
-def set_lang(did, lang):
-    """The language picked for a deck: remember it, and set the deck up (note type, subdecks). Safe to run again."""
+def set_lang(did, lang, new=False):
+    """The language picked for a deck: remember it. new: a deck Bento just made, so also give it the Bento note type
+    and subdecks. Someone's own deck keeps its note types and cards as they are. Safe to run again."""
     save(deck_langs=dict(cfg().get("deck_langs", {}), **{str(did): lang}))
     starter.welcome(mw.col)
-    starter.ready(mw.col, did, lang, cfg())
+    if new:
+        starter.ready(mw.col, did, lang, cfg())
 
 
 def is_welcomed(col):
@@ -476,25 +478,41 @@ def on_browser(browser, content):
     # Bento's Settings opens over the deck list and lists every setting, Japanese ones too (they only act on a Japanese deck)
     names = [d for d in mw.col.decks.all_names_and_ids(skip_empty_default=True, include_filtered=False) if "::" not in d.name]
     html = prefs_html(decks.gear_keys(True))
-    if _made or _open or not is_welcomed(mw.col):
-        tops = [[d.id, d.name, deck_lang(mw.col, d.id) or decks.guess(sample(mw.col, d.id))] for d in names]
-        html += _js("ahSetup", {"decks": tops, "made": _made, "open": _open})
+    solo = bool(_made or _open or not is_welcomed(mw.col))
+    if solo:  # the setup is its own screen: setup.js hides the deck list, and Create Deck's bar goes until it's done
+        n = _counts(mw.col)
+        tops = []
+        for d in names:
+            s = sample(mw.col, d.id)
+            tops.append([d.id, d.name, deck_lang(mw.col, d.id) or decks.guess(s), n.get(d.id, 0), decks.has_targets(s)])
+        feats = {k: cfg().get(k, decks.DEFAULTS[k]) for k in decks.CHOICES}
+        html += _js("ahSetup", {"decks": [t for t in tops if t[3]], "made": _made, "open": _open, "feats": feats})
         html += f'<link rel="stylesheet" href="{WEB}setup.css"><script src="{WEB}langs.js"></script><script src="{WEB}setup.js"></script>'
+    global _solo
+    _solo = solo
     content.stats += html
 
 
 def setup(d):
     global _made, _armed, _open
     _open = False
-    col, do, lang = mw.col, d.get("do"), (d.get("lang") or "").strip()[:60].replace("::", " ")
+    col, do = mw.col, d.get("do")
+    clean = lambda s: (s or "").strip()[:60].replace("::", " ")
+    lang = clean(d.get("lang"))
+    if isinstance(d.get("feats"), dict):  # the ticks: hover look-up, furigana, JLPT
+        set_cfg(d["feats"])
     if do == "make" and lang:
         did = col.decks.id(lang)  # the existing deck if there's one by that name
-        set_lang(did, lang)
+        set_lang(did, lang, new=True)
         _made = {"did": did, "lang": lang}
-    elif do == "use" and lang and col.decks.have(d.get("did") or 0):
-        set_lang(d["did"], lang)
-        col.decks.select(d["did"])
-        return mw.moveToState("overview")
+    elif do == "use":  # their own decks: only the language is remembered, cards and note types stay as they are
+        picked = [(x[0], clean(x[1])) for x in d.get("decks") or [] if col.decks.have(x[0] or 0)]
+        for did, l in picked:
+            set_lang(did, l)
+        if not picked:
+            return
+        starter.welcome(col)
+        col.decks.select(picked[0][0])
     elif do == "import" and lang:
         from aqt.import_export.importing import prompt_for_file_then_import
         _armed = (time.time(), _counts(col), lang)
@@ -509,7 +527,8 @@ def setup(d):
         return aqt.dialogs.open("AddCards", mw)
     elif do == "close":
         _made = None
-    elif do == "plain":  # not a language deck: Anki's own Create Deck
+    elif do == "plain":  # not a language deck: Anki's own Create Deck, and the setup is done
+        starter.welcome(col)
         mw.deckBrowser.refresh()
         return mw.deckBrowser._on_create()
     mw.deckBrowser.refresh()
@@ -537,3 +556,13 @@ def on_op(changes, handler):
 
 gui_hooks.deck_browser_will_render_content.append(on_browser)
 gui_hooks.operation_did_execute.append(on_op)
+_solo = False
+
+
+def on_bar(web_content, context):  # the setup is its own screen: Create Deck's bar draws empty, and Anki sizes it to nothing
+    if _solo and isinstance(context, DeckBrowserBottomBar):
+        web_content.body = ""
+        web_content.head += "<style>html, body { height: 0; margin: 0; padding: 0; overflow: hidden; }</style>"
+
+
+gui_hooks.webview_will_set_content.append(on_bar)
