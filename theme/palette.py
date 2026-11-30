@@ -133,6 +133,14 @@ def _acc(accent, mode, page):
     return fit(accent, page) if isinstance(accent, str) and _HEX.fullmatch(accent) else ACCENTS["amber"][mode]
 
 
+def shown(palette, accent, night):
+    """The accent as the page shows it (a custom one fitted to 4.5:1), and its contrast, for the Settings picker's note."""
+    m = "dark" if night else "light"
+    page = _pal(palette)[m]["page"]
+    acc = _acc(accent, m, page)
+    return {"acc": acc, "ratio": round(ratio(acc, page), 1)}
+
+
 def paper(palette, night):
     return _pal(palette)["dark" if night else "light"]["page"]
 
