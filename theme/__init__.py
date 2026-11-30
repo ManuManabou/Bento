@@ -253,7 +253,7 @@ def _gear(screen):
     pal, acc = _look()
     look = {"theme": next((k for k, t in THEMES.items() if t == mw.pm.theme()), "system"),
             "motion": "reduced" if still else "on", "palette": pal, "accent": acc if acc in palette.ACCENTS else "custom",
-            "custom": (c.get("look") or {}).get("custom", "")}
+            "custom": palette.saved_custom(c.get("look"))}
     mods = [] if screen == "review" else [[k, name, c.get("mods", {}).get(k, True)]
                                           for k, _orig, name in modlist.MODS if k != "bento_helper"]
     palettes = [[k, p["label"], {m: {"page": p[m]["page"], "ink": p[m]["ink"]} for m in ("dark", "light")}]
