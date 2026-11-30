@@ -250,11 +250,16 @@ def _gear(screen):
     The card screen gets no Add-ons group: card scripts share that page, so _set ignores mods sent from it."""
     c = _bento()
     still = c.get("motion") == "reduced"
+    pal, acc = _look()
     look = {"theme": next((k for k, t in THEMES.items() if t == mw.pm.theme()), "system"),
-            "motion": "reduced" if still else "on"}
+            "motion": "reduced" if still else "on", "palette": pal, "accent": acc if acc in palette.ACCENTS else "custom",
+            "custom": (c.get("look") or {}).get("custom", "")}
     mods = [] if screen == "review" else [[k, name, c.get("mods", {}).get(k, True)]
                                           for k, _orig, name in modlist.MODS if k != "bento_helper"]
-    return ("<script>window.bentoGear=" + _json({"look": look, "mods": mods}) + ";"
+    palettes = [[k, p["label"], {m: {"page": p[m]["page"], "ink": p[m]["ink"]} for m in ("dark", "light")}]
+                for k, p in palette.PALETTES.items()]
+    accents = [[k, a["label"], {"dark": a["dark"], "light": a["light"]}] for k, a in palette.ACCENTS.items()]
+    return ("<script>window.bentoGear=" + _json({"look": look, "mods": mods, "palettes": palettes, "accents": accents}) + ";"
             + ("document.documentElement.dataset.still='';" if still else "") + "</script>")
 
 
@@ -269,7 +274,25 @@ def _set(d, mods_ok):
     for k, v in (mods if isinstance(mods, dict) else {}).items():
         if k in {m[0] for m in modlist.MODS} and isinstance(v, bool):
             c.setdefault("mods", {})[k] = v
+    look = palette.merge(c.get("look"), d)
+    changed = look != c.get("look", {})
+    if changed:
+        c["look"] = look
     mw.addonManager.writeConfig(BUNDLE, c)
+    if changed:
+        _restyle()
+
+
+def _restyle():
+    """A new colour pick, applied to the open pages without a redraw. Browse and Add pick it up when they next open."""
+    js = ("(function(t){var s=document.getElementById('bento-look');if(!s){s=document.createElement('style');"
+          "s.id='bento-look';document.head.appendChild(s)}s.textContent=t})(" + _json(palette.page_css(*_look())) + ")")
+    for w in (getattr(mw, n, None) for n in ("web", "toolbarWeb", "bottomWeb")):
+        try:
+            w.eval(js)
+            w.page().setBackgroundColor(_paper())
+        except Exception:
+            pass  # a bar that isn't there can't break the save
 
 
 def _flip_theme(to=None):

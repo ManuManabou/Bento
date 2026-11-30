@@ -8,5 +8,6 @@
     "passfail": true,
     "bento_helper": true
   },
-  "motion": "on"
+  "motion": "on",
+  "look": {"palette": "sumi", "accent": "amber"}
 }
