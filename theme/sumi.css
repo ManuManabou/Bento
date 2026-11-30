@@ -362,7 +362,6 @@ html:is([data-sumi="decks"], [data-sumi="overview"]) #sumi-back { zoom: calc(var
 #sumi-ridge .glance b { display: block; margin: 8px 0 4px; font: 400 26px/1.1 var(--jp); color: var(--ink); font-variant-numeric: tabular-nums; }
 #sumi-ridge .glance b small { margin-left: 5px; font: 400 13px var(--ui); color: var(--soft); }
 #sumi-ridge .glance p { margin: 0; min-height: 3em; font-size: 12px; line-height: 1.5; color: var(--soft); }
-#sumi-ridge .glance p em { font-style: normal; color: var(--ink); }
 #sumi-ridge .glance .act { cursor: pointer; border-radius: 6px; outline-offset: 4px; }
 #sumi-ridge .glance .act:hover .cap { color: var(--ink); }
 #sumi-ridge .glance .act:focus-visible { outline: 1px solid var(--acc); }
@@ -372,7 +371,7 @@ html:is([data-sumi="decks"], [data-sumi="overview"]) #sumi-back { zoom: calc(var
 #sumi-ridge .glance .g-ink { fill: var(--ink); opacity: .85; }
 #sumi-ridge .glance .g-acc { fill: var(--acc); }
 #sumi-ridge .glance .g-warn { fill: var(--warn); }
-#sumi-ridge .glance .g-wait { fill: none; stroke: var(--warn); }
+#sumi-ridge .glance .g-accw { fill: none; stroke: var(--acc); }
 /* this week: slim bars on a hairline, no ghost boxes (the text says up or down on last week) */
 #sumi-ridge .glance .g:has(.g-ghost) { border-bottom: 1px solid var(--hair); }
 #sumi-ridge .glance .g-ghost { display: none; }
@@ -380,10 +379,8 @@ html:is([data-sumi="decks"], [data-sumi="overview"]) #sumi-back { zoom: calc(var
 #sumi-ridge .glance .g-old { fill: var(--soft); opacity: .35; }
 #sumi-ridge .glance .g-miss { fill: none; stroke: var(--hair); }
 #sumi-ridge .glance .g-tick { stroke: var(--soft); stroke-width: 1; }
-#sumi-ridge .glance .g-lab { font: 8px var(--ui); fill: var(--soft); letter-spacing: .06em; }
-#sumi-ridge .glance .g-line { fill: none; stroke: var(--ink); stroke-width: 1.2; opacity: .85; stroke-linejoin: round; }
-#sumi-ridge .glance .g-area { fill: var(--ink); opacity: .07; }
-#sumi-ridge .glance .g-avg { stroke: var(--acc); stroke-width: 1; stroke-dasharray: 3 3; }
+#sumi-ridge .glance .g-lab { font: 11px var(--ui); fill: var(--soft); letter-spacing: .06em; }
+#sumi-ridge .glance .g-avg { stroke: var(--soft); stroke-width: 1; stroke-dasharray: 3 3; }
 /* one controls row under the chart */
 #sumi-ridge .ctrl { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 /* deck list: one hairline row over the chart. Views on the left; range, All stats and the sections menu on the right */
@@ -417,21 +414,16 @@ html[data-sumi="decks"] #sumi-ridge.no-all > .ctrl { display: none; opacity: 0; 
 html[data-sumi="decks"] #sumi-ridge > .msec { margin-top: 48px; text-align: left; }
 #sumi-ridge .mhead { display: flex; align-items: baseline; gap: 12px; }
 #sumi-ridge .mhead .sum { font-size: 13px; color: var(--soft); }
-#sumi-ridge .mhead .sum b { font: 400 17px var(--jp); color: var(--ink); margin-right: 4px; }
 #sumi-ridge .optA { display: grid; grid-template-columns: 190px 1fr; gap: 28px; align-items: center; margin-top: 16px; }
 #sumi-ridge .dial { width: 190px; height: 112px; overflow: visible; cursor: pointer; outline-offset: 4px; }
 #sumi-ridge .dial:focus-visible { outline: 1px solid var(--acc); }
 #sumi-ridge .dial .track { fill: none; stroke: var(--hair); stroke-width: 7; }
 #sumi-ridge .dial .fill { fill: none; stroke: var(--ink); stroke-width: 7; }
-#sumi-ridge .dial .cut { stroke: var(--page); stroke-width: 3; }
-#sumi-ridge .dial .nx { stroke: var(--acc); stroke-width: 2; }
-#sumi-ridge .dial .ms { fill: var(--page); stroke: var(--soft); stroke-width: 1.5; }
 #sumi-ridge .dial .n { font: 400 38px var(--jp); fill: var(--ink); }
 #sumi-ridge .dial .z { font: 400 14px var(--jp); fill: var(--soft); }
 #sumi-ridge .dial .ends { font: 400 12px var(--ui); fill: var(--soft); }
 #sumi-ridge .rows { display: grid; grid-template-columns: auto 1fr; gap: 9px 18px; font-size: 13px; color: var(--soft); align-items: baseline; }
 #sumi-ridge .rows b { font: 400 18px var(--jp); color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
-#sumi-ridge .rows i { font-style: normal; color: var(--acc); }
 #sumi-ridge .mnudge { margin: 14px 0 0; font-size: 13px; line-height: 1.5; color: var(--soft); }
 #sumi-ridge .mnudge b { color: var(--ink); font-weight: 400; }
 /* wide windows: under the decks, the chart at its usual 680px, then momentum beside the four numbers in one band.
@@ -471,8 +463,8 @@ html.sumi-nostats #ah-stats details { margin-top: 0; }
 #sumi-ridge .miss.today { stroke: var(--acc); stroke-width: 1.6; }
 #sumi-ridge .duering { fill: none; stroke: var(--soft); stroke-width: 1; stroke-dasharray: 1 2.2; }
 #sumi-ridge .hring { fill: none; stroke: var(--ink); stroke-width: 1.2; }
-#sumi-ridge .now { fill: var(--acc); }
-#sumi-ridge .halo { fill: var(--acc); fill-opacity: .16; }
+#sumi-ridge .now { fill: var(--ink); }
+#sumi-ridge .halo { fill: var(--ink); fill-opacity: .1; }
 #sumi-ridge .hdot { fill: var(--page); stroke: var(--ink); stroke-width: 1.5; }
 #sumi-ridge svg text.big { font-size: 13px; fill: var(--ink); }
 #sumi-ridge svg text.yr { font: 400 17px var(--jp); fill: var(--ink); }  /* All time: the year at the start of each row */
