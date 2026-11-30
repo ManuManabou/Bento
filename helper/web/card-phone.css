@@ -1,5 +1,6 @@
 /* Bento card look for AnkiMobile and AnkiDroid: card.css plus the Sumi review rules, with every colour inlined,
-   so it works with no add-on. Light by default, dark under .night_mode / .nightMode (all Anki clients set one).
+   so it works with no add-on. Light by default, dark under .nightMode (desktop) / .night_mode (AnkiDroid);
+   AnkiMobile's class is not in its docs, so both are listed (UNVERIFIED there).
    Colours are Sumi with the monochrome accent (#ffffff dark, #6c6c6c light, as palette.py fits it).
 
    What couldn't move (needs the add-on running on the computer):
@@ -15,10 +16,10 @@
 
 .card {
   --page: #f2f2f0; --ink: #1a1b1c; --soft: #64666a; --muted: #64666a;
-  --line: rgb(26 27 28 / .13); --rule: rgb(26 27 28 / .30); --accent: #6c6c6c;
+  --rule: rgb(26 27 28 / .30); --accent: #6c6c6c;
   margin: 0;
   min-height: 100vh;
-  font-family: "Murecho", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", "Yu Gothic UI", "Yu Gothic", Meiryo, sans-serif;
+  font-family: "Murecho", "Hiragino Sans", "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
   -webkit-font-smoothing: antialiased;
   background: var(--page);
   color: var(--ink);
@@ -26,7 +27,7 @@
 }
 .card.night_mode, .card.nightMode {
   --page: #151617; --ink: #ecebe8; --soft: #a2a3a1; --muted: #a2a3a1;
-  --line: rgb(236 235 232 / .14); --rule: rgb(236 235 232 / .32); --accent: #ffffff;
+  --rule: rgb(236 235 232 / .32); --accent: #ffffff;
   background: var(--page);
 }
 .card ::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--ink); }
@@ -62,7 +63,7 @@
 .e4.front::after { content: ""; width: 48px; height: 3px; margin-top: 40px; background: var(--accent); border-radius: 2px; opacity: .8; }
 
 /* The key word: ink with an accent underline, opens Jisho */
-a.lookup { color: inherit; text-decoration: underline 2px var(--accent); text-underline-offset: 8px; }
+a.lookup { color: inherit; text-decoration-line: underline; text-decoration-thickness: 2px; text-decoration-color: var(--accent); text-underline-offset: 8px; }
 .japanese a.lookup b { color: var(--ink); }
 a.lookup:focus-visible, .e4 .replay-button:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 
