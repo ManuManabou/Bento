@@ -28,6 +28,8 @@ ADDON = mw.addonManager.addonFromModule(__name__)
 CSS = f"/_addons/{ADDON}/theme/sumi.css"
 JS = f"/_addons/{ADDON}/theme/ridge.js"
 EDITOR_CSS = f"/_addons/{ADDON}/theme/editor.css"
+SETTINGS_CSS = f"/_addons/{ADDON}/theme/settings.css"
+SETTINGS_JS = f"/_addons/{ADDON}/theme/settings.js"
 # deck list and deck page zoom follows the window, so any screen gets the page at a size that fills it.
 # Deck page: 960px tall and 1700px wide at 100%, kept between 80% (small laptops scroll) and 150%.
 # Deck list: its real height (560px at least, so two decks don't blow up), 1280px wide (the 1080px band and a margin),
@@ -101,6 +103,14 @@ def on_content(web, ctx):
                  f"document.documentElement.dataset.state='{_key(mw.state)}'</script>")
     if screen in ("decks", "overview"):
         web.head += ZOOM
+    if screen == "decks":  # the Settings tab draws over the deck list (settings.js)
+        web.css.append(SETTINGS_CSS)
+        web.js.append(SETTINGS_JS)
+        if _on:  # a redrawn deck list has no sheet open, so the toolbar and bottom bar go back too
+            _sheet(False)
+        if _open:  # Settings was clicked on another screen: open it as soon as the deck list is up
+            _open.clear()
+            web.head += "<script>window.bentoOpen=1</script>"
     if screen in ("decks", "overview", "review"):
         web.head += CORNER_ZOOM
     if screen in ("decks", "overview", "review"):
@@ -256,7 +266,7 @@ def _gear(screen):
             "custom": palette.saved_custom(c.get("look"))}
     mods = [] if screen == "review" else [[k, name, c.get("mods", {}).get(k, True)]
                                           for k, _orig, name in modlist.MODS if k != "bento_helper"]
-    palettes = [[k, p["label"], {m: {"page": p[m]["page"], "ink": p[m]["ink"]} for m in ("dark", "light")}]
+    palettes = [[k, p["label"], {m: {n: p[m][n] for n in ("page", "ink", "soft")} for m in ("dark", "light")}]
                 for k, p in palette.PALETTES.items()]
     accents = [[k, a["label"], {"dark": a["dark"], "light": a["light"]}] for k, a in palette.ACCENTS.items()]
     return ("<script>window.bentoGear=" + _json({"look": look, "mods": mods, "palettes": palettes, "accents": accents}) + ";"
@@ -317,6 +327,34 @@ def _flip_theme(to=None):
     mw.progress.single_shot(250, fade.start)
 
 
+_open = []  # set when Settings is clicked away from the deck list
+_on = []  # set while the sheet is open
+
+
+def _settings():
+    """The toolbar's Settings link: open or shut the sheet on the deck list, or go there with it open."""
+    if mw.state == "deckBrowser":
+        mw.web.eval("window.bentoSettings&&bentoSettings()")
+    else:
+        _open.append(1)
+        mw.moveToState("deckBrowser")
+
+
+def on_links(links, toolbar):
+    links.append(toolbar.create_link("bento:settings", "Settings", _settings, tip="Bento's settings", id="settings"))
+
+
+def _sheet(on):
+    """The sheet opened or shut: the toolbar dash moves to Settings, and the deck list's bottom bar goes quiet."""
+    _on[:] = [1] if on else []
+    for w, js in ((mw.toolbar.web, "document.documentElement.dataset.state=%s" % _json("settings" if on else _key(mw.state))),
+                  (mw.bottomWeb, "document.documentElement.toggleAttribute('data-quiet',%s)" % _json(on))):
+        try:
+            w.eval(js)
+        except Exception:
+            pass
+
+
 def on_js(handled, msg, ctx):
     if msg == "sumi:theme":  # the sun/moon button in the top bar: flip Anki between light and dark
         _flip_theme()
@@ -329,8 +367,12 @@ def on_js(handled, msg, ctx):
             d = json.loads(msg[10:])
         except ValueError:
             return True, None
-        if isinstance(d, dict):
-            _set(d, type(ctx).__name__ in ("DeckBrowser", "Overview"))
+        if not isinstance(d, dict):
+            return True, None
+        _set(d, type(ctx).__name__ in ("DeckBrowser", "Overview"))
+        return True, palette.shown(*_look(), theme_manager.night_mode)  # the Settings picker shows the real fitted colour
+    if msg in ("bento:settings:on", "bento:settings:off") and type(ctx).__name__ == "DeckBrowser":
+        _sheet(msg.endswith("on"))
         return True, None
     # sumi:stats:full opens the view; sumi:stats:<i> is its deck picker (-1 = all decks, else an index into _seen)
     # sumi:browse:today / :again opens the Browse window on today's cards (read only)
@@ -579,6 +621,7 @@ gui_hooks.deck_browser_will_render_content.append(on_decks)
 gui_hooks.overview_will_render_content.append(on_overview)
 gui_hooks.state_did_change.append(on_state)
 gui_hooks.webview_did_receive_js_message.append(on_js)
+gui_hooks.top_toolbar_did_init_links.append(on_links)
 
 # ---- Again and Good only: Hard and Easy never show, and keys 2 and 4 do nothing ----
 

@@ -1,0 +1,240 @@
+// Bento's Settings tab: one sheet over the deck list, opened from the toolbar's Settings link (__init__.py _settings).
+// A side list of sections, each with a line on what it's set to now; one section shows at a time, so nothing scrolls.
+// Ported from the approved mockup (anki-mockup/themes/look.js, menu C "Contents"). Round 2 rows (font, card size,
+// timer, goal, deck icons) aren't here yet. Python fits a custom accent and says how it reads (palette.shown).
+
+// what each section is set to now, for the side list. Pure, so tests/test_settings.js can check it
+window.bentoSummary = function (id, gear, secs, cfg) {
+  gear = gear || {};
+  const look = gear.look || {}, name = (list, k) => ((Array.isArray(list) ? list : []).find(x => x[0] === k) || [])[1];
+  if (id === 'look') return [name(gear.palettes, look.palette) || 'Sumi', look.accent === 'custom' ? 'Own colour' : name(gear.accents, look.accent) || 'Amber',
+    { system: 'System', light: 'Light', dark: 'Dark' }[look.theme] || 'System'].join(' · ');
+  if (id === 'text') return 'Murecho · 100%';
+  if (id === 'decks') { let r = []; try { r = secs.rows() || []; } catch (e) {} return `${r.filter(x => x[3]).length} of ${r.length} shown`; }
+  if (id === 'reviews') return 'Again and Good' + (cfg && cfg.lookup ? ' · lookup ' + (cfg.lookup === 'off' ? 'off' : 'on') : '');
+  const m = Array.isArray(gear.mods) ? gear.mods : [];
+  return `${m.filter(x => x[2]).length} of ${m.length} on`;
+};
+
+addEventListener('DOMContentLoaded', () => {
+  const root = document.documentElement, G = window.bentoGear;
+  if (!G || !G.look) return;
+  const SECTIONS = [['look', 'Look'], ['text', 'Text'], ['decks', 'Deck list'], ['reviews', 'Reviews'], ['addons', 'Add-ons']];
+  const HINTS = { sumi: 'Plain ink and grey.', washi: 'Warm paper and brown ink.', slate: 'Cool blue-grey.', matcha: 'A soft green tea.' };
+  const sheet = document.createElement('main');
+  sheet.id = 'bento-settings'; sheet.hidden = true; sheet.setAttribute('aria-label', 'Settings');
+  document.body.appendChild(sheet);
+  let here = 'look', pop = false, hsv = [40, .75, .9], fit = null, night = root.classList.contains('night-mode');
+  const mode = () => root.classList.contains('night-mode') ? 'dark' : 'light';
+
+  // one message in flight; picks made meanwhile are merged and sent next, so a picker drag can't pile up writes
+  let busy = false, next = null;
+  function send(d) {
+    if (busy) { const m = next && next.mods; next = Object.assign(next || {}, d); if (m && d.mods) next.mods = Object.assign(m, d.mods); return; }
+    busy = true;
+    pycmd('bento:set:' + JSON.stringify(d), r => {
+      busy = false;
+      if (r && r.acc) { fit = r; if (pop) paint(); }
+      if (next) { const n = next; next = null; send(n); }
+    });
+  }
+
+  function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  function btn(text, on, click) {
+    const b = el('button', '', text);
+    b.type = 'button'; b.setAttribute('aria-pressed', String(on));
+    b.onclick = e => { if (e.detail) b.blur(); Promise.resolve(click()).then(redraw, redraw); };
+    return b;
+  }
+  function group(id, rows, foot, into) {
+    const g = el('section', 'ah-group');
+    g.id = 'bs-' + id; g.hidden = id !== here;
+    rows.forEach(r => g.appendChild(r));
+    if (foot) g.appendChild(el('p', 'ah-pref-hint ah-foot', foot));
+    into.appendChild(g);
+  }
+  function choice(p, val, pick) {
+    const row = el('div', 'ah-pref bs-line'), seg = el('div', 'ah-seg'), label = el('div', 'ah-pref-label', p.label);
+    label.id = 'bs-pref-' + p.k;
+    seg.setAttribute('role', 'group'); seg.setAttribute('aria-labelledby', label.id);
+    p.opts.forEach(o => { const b = seg.appendChild(btn(o[1], val === o[0], () => pick(o[0]))); b.dataset.v = o[0]; });
+    row.dataset.k = p.k;
+    row.append(label, seg, el('div', 'ah-pref-hint', (p.hint || {})[val] || ''));
+    return row;
+  }
+  function toggle(name, say, on, words, flip, k) {
+    const row = el('div', 'ah-pref ah-flip'), text = el('div'), word = on ? words[0] : words[1];
+    text.appendChild(el('div', 'ah-flip-name', name));
+    if (say) text.appendChild(el('div', 'ah-pref-hint', say));
+    row.appendChild(text);
+    const b = btn(word, on, () => flip(!on));
+    b.setAttribute('aria-label', name + ': ' + word);
+    row.appendChild(b);
+    if (k) row.dataset.k = k;
+    return row;
+  }
+  function look(k, v) { G.look[k] = v; send({ [k]: v }); }
+  // a redraw swaps every button, so put focus back on the same one
+  function redraw() {
+    const f = document.activeElement, k = f && f.closest('[data-k]') && f.closest('[data-k]').dataset.k, v = f && f.dataset.v;
+    if (!sheet.hidden) draw();
+    if (k) (sheet.querySelector(`[data-k="${k}"] [data-v="${v}"]`) || sheet.querySelector(`[data-k="${k}"] button`) || { focus() {} }).focus();
+  }
+
+  // ---------- your own colour: a picker hung under its swatch ----------
+  const hsv2hex = ([h, s, v]) => '#' + [5, 3, 1].map(n => { const k = (n + h / 60) % 6;
+    return Math.round((v - v * s * Math.max(0, Math.min(k, 4 - k, 1))) * 255).toString(16).padStart(2, '0'); }).join('');
+  function hex2hsv(x) {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(x.slice(i, i + 2), 16) / 255), mx = Math.max(r, g, b), d = mx - Math.min(r, g, b);
+    const h = !d ? hsv[0] : mx === r ? 60 * (((g - b) / d) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
+    return [(h + 360) % 360, mx ? d / mx : 0, mx];
+  }
+  const accName = k => (G.accents.find(a => a[0] === k) || [, ''])[1];
+  function accentHint() {
+    if (G.look.accent !== 'custom') return accName(G.look.accent);
+    if (!fit) return 'Your own colour.';
+    return fit.acc === G.look.custom ? 'Your own colour. It reads fine on this page as it is.'
+      : `Your own colour, ${mode() === 'dark' ? 'lightened' : 'darkened'} a touch so it reads on this page.`;
+  }
+  let paint = () => {};
+  function picker() {
+    const p = el('div', 'bs-pop');
+    p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Your own colour');
+    p.innerHTML = `<div class="bs-sv" tabindex="0" role="slider" aria-label="Shade. Arrow keys move it."><i></i></div>
+      <input class="bs-hue" type="range" min="0" max="359" aria-label="Colour">
+      <label class="bs-hexrow">Hex <input class="bs-hex" spellcheck="false" maxlength="7" aria-label="Hex code"></label>
+      <div class="bs-pair"><span><b class="raw"></b>Picked</span><span><b class="used"></b>On this page</span></div>
+      <p class="bs-note" aria-live="polite"></p><div class="bs-done"><button type="button">Done</button></div>`;
+    const sv = p.querySelector('.bs-sv'), hue = p.querySelector('.bs-hue'), hx = p.querySelector('.bs-hex');
+    paint = () => {
+      const raw = hsv2hex(hsv), used = fit && G.look.accent === 'custom' ? fit.acc : raw;
+      sv.style.setProperty('--h', hsv[0]); sv.style.setProperty('--x', hsv[1]); sv.style.setProperty('--y', 1 - hsv[2]);
+      sv.setAttribute('aria-valuetext', raw); hue.value = Math.round(hsv[0]); hue.style.setProperty('--now', hsv2hex([hsv[0], 1, 1]));
+      if (document.activeElement !== hx) hx.value = raw;
+      p.querySelector('.raw').style.background = raw; p.querySelector('.used').style.background = used;
+      p.querySelector('.bs-note').textContent = !fit || G.look.accent !== 'custom' ? '' : used === raw ? `${raw}, ${fit.ratio.toFixed(1)}:1. Reads fine as it is.`
+        : `Shown as ${used} here, ${fit.ratio.toFixed(1)}:1, so text in it stays easy to read.`;
+      const own = sheet.querySelector('.bs-own');
+      sheet.querySelectorAll('.ah-swatches > button, .bs-own').forEach(b => b.setAttribute('aria-pressed', String(b === own && G.look.accent === 'custom')));
+      own.style.setProperty('--own', used);
+      sheet.querySelector('[data-k="accent"] > .ah-pref-hint').textContent = accentHint();
+      summaries();
+    };
+    const pickNow = () => { G.look.custom = hsv2hex(hsv); G.look.accent = 'custom'; send({ accent: 'custom', custom: G.look.custom }); paint(); };
+    const at = e => { const r = sv.getBoundingClientRect();
+      hsv[1] = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); hsv[2] = 1 - Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)); pickNow(); };
+    sv.onpointerdown = e => { sv.setPointerCapture(e.pointerId); at(e); sv.onpointermove = at; };
+    sv.onpointerup = () => { sv.onpointermove = null; };
+    sv.onkeydown = e => { const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (!d) return;
+      e.preventDefault(); const st = e.shiftKey ? .1 : .02;
+      hsv[1] = Math.min(1, Math.max(0, hsv[1] + d[0] * st)); hsv[2] = Math.min(1, Math.max(0, hsv[2] + d[1] * st)); pickNow(); };
+    hue.oninput = () => { hsv[0] = +hue.value; pickNow(); };
+    hx.oninput = () => { let v = hx.value.trim(); if (!v.startsWith('#')) v = '#' + v;
+      if (/^#[0-9a-f]{6}$/i.test(v)) { hsv = hex2hsv(v.toLowerCase()); pickNow(); } };
+    hx.onblur = () => paint();
+    p.querySelector('.bs-done button').onclick = () => closePicker(true);
+    setTimeout(paint);
+    return p;
+  }
+  function closePicker(focus) { if (!pop) return; pop = false; paint = () => {}; draw(); if (focus) sheet.querySelector('.bs-own').focus(); }
+
+  // ---------- the sheet ----------
+  function summaries() { sheet.querySelectorAll('.bs-nav small').forEach(s => { s.textContent = bentoSummary(s.parentNode.dataset.s, G, window.sumiSecs, window.ahCfg); }); }
+  function go(id) { here = id; pop = false; paint = () => {}; draw(); sheet.querySelector(`[data-s="${id}"]`).focus(); }
+  function draw() {
+    const m = mode(), shown = ['Shown', 'Hidden'], secs = window.sumiSecs, cfg = window.ahCfg;
+    sheet.innerHTML = `<div class="bs-wrap"><h1>Settings</h1><p class="bs-lede">Everything Bento does, in one place. Changes save as you go.</p>
+      <div class="bs-body"><nav class="bs-nav" aria-label="Sections"></nav><div class="bs-main"></div></div></div>`;
+    const nav = sheet.querySelector('.bs-nav'), main = sheet.querySelector('.bs-main');
+    SECTIONS.forEach(([id, name]) => { const b = nav.appendChild(el('button', '', name)); b.type = 'button'; b.dataset.s = id;
+      b.appendChild(el('small'));
+      if (id === here) b.setAttribute('aria-current', 'true');
+      b.onclick = () => go(id); });
+    summaries();
+
+    // look: light or dark, the colour theme, the accent, motion
+    const lightDark = choice({ k: 'theme', label: 'Light or dark', opts: [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']],
+      hint: { system: 'Follows Windows.', light: 'Always light.', dark: 'Always dark.' } }, G.look.theme, v => look('theme', v));
+    const th = el('div', 'ah-pref'), tiles = el('div', 'bs-themes');
+    th.dataset.k = 'palette'; tiles.setAttribute('role', 'group'); tiles.setAttribute('aria-label', 'Colour theme');
+    G.palettes.forEach(([k, name, c]) => {
+      const t = c[m], b = tiles.appendChild(btn('', k === G.look.palette, () => look('palette', k)));
+      b.dataset.v = k; b.innerHTML = `<span class="tp" style="background:${t.page};color:${t.ink}">Aa<i style="background:${t.soft}"></i></span>${name}`;
+    });
+    th.append(el('div', 'ah-pref-label', 'Colour theme'), tiles, el('div', 'ah-pref-hint', HINTS[G.look.palette] || ''));
+
+    const ac = el('div', 'ah-pref'), sw = el('div', 'ah-swatches');
+    ac.dataset.k = 'accent'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Accent');
+    G.accents.forEach(([k, label, c]) => { const b = sw.appendChild(btn('', k === G.look.accent, () => look('accent', k)));
+      b.dataset.v = k; b.title = label; b.setAttribute('aria-label', label); b.style.background = c[m]; });
+    const wrap = sw.appendChild(el('span', 'bs-ownwrap')), own = wrap.appendChild(el('button', 'bs-own'));
+    own.type = 'button'; own.dataset.v = 'custom'; own.setAttribute('aria-pressed', String(G.look.accent === 'custom'));
+    own.setAttribute('aria-label', 'Your own colour'); own.setAttribute('aria-expanded', String(pop)); own.title = 'Your own colour';
+    if (fit && G.look.accent === 'custom') own.style.setProperty('--own', fit.acc);
+    own.onclick = () => { if (pop) return closePicker(true);
+      const now = getComputedStyle(root).getPropertyValue('--acc').trim();
+      hsv = hex2hsv(G.look.custom || (/^#[0-9a-f]{6}$/i.test(now) ? now.toLowerCase() : '#e9b43c')); pop = true;
+      if (G.look.custom) { G.look.accent = 'custom'; send({ accent: 'custom' }); }
+      draw(); sheet.querySelector('.bs-sv').focus(); };
+    if (pop) wrap.appendChild(picker());
+    ac.append(el('div', 'ah-pref-label', 'Accent'), sw, el('div', 'ah-pref-hint', accentHint()));
+    const motion = choice({ k: 'motion', label: 'Motion', opts: [['on', 'On'], ['reduced', 'Reduced']],
+      hint: { on: 'Soft fades between screens.', reduced: 'No fades. Pages just appear.' } }, G.look.motion, v => {
+      root.toggleAttribute('data-still', v === 'reduced'); if (v === 'on') root.dataset.played = '';  // as the gear does (prefs.js)
+      look('motion', v); });
+    group('look', [lightDark, th, ac, motion], '', main);
+
+    // text: nothing to set in this round
+    const note = el('div', 'ah-pref');
+    note.append(el('div', 'ah-pref-label', 'Font and card text'),
+      el('div', 'ah-pref-hint', 'Murecho at 100% for now. A pick of fonts and a card text size are on the way.'));
+    group('text', [note], '', main);
+
+    // deck list: ridge.js's own sections
+    const rows = secs ? secs.rows() : [];
+    group('decks', rows.length ? rows.map(r => toggle(r[1], r[0] === 'chart' ? 'The heatmap or Momentum chart, over the deck list.' : r[2], r[3], shown,
+      v => secs.set(r[0], v), r[0])) : [el('div', 'ah-pref-hint', 'Nothing to show or hide here yet.')], '', main);
+
+    // reviews: the two buttons, and word lookup on the answer side when Bento Helper is on
+    const bar = el('div', 'ah-rbar');
+    bar.setAttribute('aria-hidden', 'true');
+    bar.innerHTML = '<span data-ease="1"><em>Again</em></span><span data-ease="3"><em>Good</em></span>';
+    const rv = el('div', 'ah-pref'); rv.append(el('div', 'ah-pref-label', 'Review buttons'), bar,
+      el('div', 'ah-pref-hint', 'Again and Good, nothing else. Hard and Easy make it too easy to wreck a deck.'));
+    group('reviews', [rv, ...(cfg ? [choice({ k: 'lookup', label: 'Word lookup', opts: [['on', 'On'], ['off', 'Off']],
+      hint: { on: 'Tap a word on the answer side to look it up.', off: 'Words on the answer side stay plain.' } },
+    cfg.lookup === 'off' ? 'off' : 'on', v => { cfg.lookup = v; pycmd('ah:cfg:' + JSON.stringify({ lookup: v })); })] : [])], '', main);
+
+    group('addons', G.mods.map(x => toggle(x[1], '', x[2], ['On', 'Off'], v => { x[2] = v; send({ mods: { [x[0]]: v } }); }, x[0])),
+      'A change here needs a restart of Anki.', main);
+  }
+
+  function settings(on) {
+    if (on === undefined) on = sheet.hidden;
+    if (on === !sheet.hidden) return;
+    pop = false; paint = () => {};
+    if (on) { here = 'look'; draw(); send({}); }  // an empty set just asks how the accent shows (fit)
+    sheet.hidden = !on;
+    document.body.classList.toggle('in-settings', on);
+    pycmd('bento:settings:' + (on ? 'on' : 'off'));
+    if (on) sheet.querySelector('[data-s="look"]').focus();
+  }
+  window.bentoSettings = settings;
+
+  document.addEventListener('click', e => { if (pop && !e.target.closest('.bs-ownwrap')) closePicker(false); });
+  addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || sheet.hidden) return;
+    e.stopPropagation();
+    pop ? closePicker(true) : settings(false);
+  }, true);
+  // light or dark flipped (by this sheet or the toolbar's button): the tiles and swatches take the new page's colours
+  new MutationObserver(() => {
+    const n = root.classList.contains('night-mode');
+    if (n === night) return;
+    night = n;
+    if (!sheet.hidden) { redraw(); send({}); }
+  }).observe(root, { attributes: true, attributeFilter: ['class'] });
+  // opened from another screen: wait for Anki's bridge (pycmd), which lands a moment after the page
+  let tries = 0;
+  if (window.bentoOpen) (function go() { window.pycmd ? settings(true) : ++tries < 100 && setTimeout(go, 30); })();
+});
