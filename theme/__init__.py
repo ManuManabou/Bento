@@ -55,18 +55,6 @@ BOOT = ("h.dataset.boot='';h.dataset.arrive='';var t,d=function(){delete h.datas
         "r=function(){clearTimeout(t);t=setTimeout(d,300)};addEventListener('resize',r);addEventListener('load',r);setTimeout(d,1600);")
 IO_KIND = StockNotetype.OriginalStockKind.ORIGINAL_STOCK_KIND_IMAGE_OCCLUSION
 mw.addonManager.setWebExports(__name__, r"theme/.*\.(css|svg|woff2|js)")
-# top bar, after Sync: a sun in dark mode (to go light), a moon in light mode. sumi.css shows the right one
-_LINE = 'fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"'
-THEME_BUTTON = (
-    '<button id="sumi-theme" type="button" onclick="pycmd(&quot;sumi:theme&quot;)" title="Light or dark" aria-label="Switch light or dark">'
-    # sun on the horizon (go light) or moon over it (go dark), with a ripple below: the congrats page's horizon in small
-    f'<svg class="sun" viewBox="0 0 16 16" {_LINE}><path d="M1.5 10h13M5.5 12.8h5"/>'
-    '<path class="orb" d="M3.5 10A4.5 4.5 0 0 1 12.5 10z" fill="currentColor" stroke="none"/></svg>'
-    f'<svg class="moon" viewBox="0 0 16 16" {_LINE}><path d="M1.5 10h13M5.5 12.8h5"/>'
-    '<path class="orb" d="M9.65 2.35A3.3 3.3 0 1 0 10.86 6.85 2.6 2.6 0 0 1 9.65 2.35z" fill="currentColor" stroke="none"/></svg></button>'
-    # into the link row itself, so it sits with Decks, Add, Browse... instead of alone at the window's edge
-    "<script>(t=>t&&t.append(document.getElementById('sumi-theme')))(document.querySelector('.toolbar'))</script>")
-
 # top left on the deck page and the card page, across from the gear: one step back (bento:back)
 BACK_BUTTON = ('<button id="sumi-back" type="button" onclick="pycmd(&quot;bento:back&quot;)">'
                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" '
@@ -124,8 +112,6 @@ def on_content(web, ctx):
                      f"else if(l!=='{page}'){{h.dataset.arrive='';{hold}}}sessionStorage.sumiPage='{page}'}})()</script>")
     if screen in ("overview", "review"):
         web.body += BACK_BUTTON
-    if screen == "toolbar":
-        web.body += THEME_BUTTON
 
 
 def _congrats():
@@ -305,7 +291,7 @@ def _restyle():
             pass  # a bar that isn't there can't break the save
 
 
-def _flip_theme(to=None):
+def _flip_theme(to):
     """Switch light/dark behind a snapshot of the window, then fade the snapshot away: a cross-fade, not a flash."""
     from aqt.qt import QEasingCurve, QGraphicsOpacityEffect, QLabel, QPropertyAnimation
     shot = QLabel(mw)
@@ -313,7 +299,7 @@ def _flip_theme(to=None):
     shot.setGeometry(mw.rect())
     shot.show()
     shot.raise_()
-    mw.set_theme(to if to is not None else Theme.LIGHT if theme_manager.night_mode else Theme.DARK)
+    mw.set_theme(to)
     fx = QGraphicsOpacityEffect(shot)
     fx.setOpacity(1.0)  # Qt starts this effect at 0.7, which let the half-redrawn page show through as a flash
     shot.setGraphicsEffect(fx)
@@ -356,9 +342,6 @@ def _sheet(on):
 
 
 def on_js(handled, msg, ctx):
-    if msg == "sumi:theme":  # the sun/moon button in the top bar: flip Anki between light and dark
-        _flip_theme()
-        return True, None
     if msg == "bento:back":  # a card goes back to its deck page, the deck page to the deck list
         mw.moveToState("overview" if mw.state == "review" else "deckBrowser")
         return True, None
