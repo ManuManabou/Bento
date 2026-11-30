@@ -1,7 +1,7 @@
 // Bento's Settings tab: one sheet over the deck list, opened from the toolbar's Settings link (__init__.py _settings).
 // A side list of sections, each with a line on what it's set to now; one section shows at a time, so nothing scrolls.
-// Ported from the approved mockup (anki-mockup/themes/look.js, menu C "Contents"). Round 2 rows (font, card size,
-// timer, goal, deck icons) aren't here yet. Python fits a custom accent and says how it reads (palette.shown).
+// Ported from the approved mockup (anki-mockup/themes/look.js, menu C "Contents"). Deck icons aren't here yet.
+// Python fits a custom accent and says how it reads (palette.shown), and checks every value (palette.options).
 
 // what each section is set to now, for the side list. Pure, so tests/test_settings.js can check it
 window.bentoSummary = function (id, gear, secs, cfg) {
@@ -9,9 +9,10 @@ window.bentoSummary = function (id, gear, secs, cfg) {
   const look = gear.look || {}, name = (list, k) => ((Array.isArray(list) ? list : []).find(x => x[0] === k) || [])[1];
   if (id === 'look') return [name(gear.palettes, look.palette) || 'Sumi', look.accent === 'custom' ? 'Own colour' : name(gear.accents, look.accent) || 'Amber',
     { system: 'System', light: 'Light', dark: 'Dark' }[look.theme] || 'System'].join(' · ');
-  if (id === 'text') return 'Murecho · 100%';
+  if (id === 'text') return `${{ mincho: 'Mincho', system: 'System' }[look.font] || 'Murecho'} · ${look.card_size || 100}%`;
   if (id === 'decks') { let r = []; try { r = secs.rows() || []; } catch (e) {} return `${r.filter(x => x[3]).length} of ${r.length} shown`; }
-  if (id === 'reviews') return 'Again and Good' + (cfg && cfg.lookup ? ' · lookup ' + (cfg.lookup === 'off' ? 'off' : 'on') : '');
+  if (id === 'reviews') return [look.goal > 0 ? `${look.goal} a day` : 'No goal', cfg && cfg.lookup && 'lookup ' + (cfg.lookup === 'off' ? 'off' : 'on'),
+    look.timer === 'off' && 'no timer'].filter(Boolean).join(' · ');
   const m = Array.isArray(gear.mods) ? gear.mods : [];
   return `${m.filter(x => x[2]).length} of ${m.length} on`;
 };
@@ -72,6 +73,23 @@ addEventListener('DOMContentLoaded', () => {
     b.setAttribute('aria-label', name + ': ' + word);
     row.appendChild(b);
     if (k) row.dataset.k = k;
+    return row;
+  }
+  // the daily goal: Off, or a number of reviews typed in (1 to 999). The Today tile shows it once Settings shuts
+  function goal() {
+    const row = el('div', 'ah-pref bs-line'), seg = el('div', 'ah-seg'), label = el('div', 'ah-pref-label', 'Daily goal'), g = G.look.goal;
+    label.id = 'bs-pref-goal'; row.dataset.k = 'goal';
+    seg.setAttribute('role', 'group'); seg.setAttribute('aria-labelledby', label.id);
+    seg.appendChild(btn('Off', !g, () => look('goal', 0))).dataset.v = 'off';
+    const n = seg.appendChild(el('input', 'bs-goal'));
+    Object.assign(n, { type: 'number', min: 1, max: 999, placeholder: '150', value: g || '' });
+    n.setAttribute('aria-label', 'Reviews a day'); n.setAttribute('aria-pressed', String(!!g)); n.dataset.v = 'n';
+    const hint = el('div', 'ah-pref-hint', g ? `${g} reviews a day, on the Today tile.` : 'Type a number of reviews a day.');
+    n.oninput = () => { const v = +n.value;
+      if (!Number.isInteger(v) || v < 1 || v > 999) return;
+      G.look.goal = v; send({ goal: v }); n.setAttribute('aria-pressed', 'true'); seg.firstChild.setAttribute('aria-pressed', 'false');
+      hint.textContent = `${v} reviews a day, on the Today tile.`; summaries(); };
+    row.append(label, seg, hint);
     return row;
   }
   function look(k, v) { G.look[k] = v; send({ [k]: v }); }
@@ -189,11 +207,14 @@ addEventListener('DOMContentLoaded', () => {
       look('motion', v); });
     group('look', [lightDark, th, ac, motion], '', main);
 
-    // text: nothing to set in this round
-    const note = el('div', 'ah-pref');
-    note.append(el('div', 'ah-pref-label', 'Font and card text'),
-      el('div', 'ah-pref-hint', 'Murecho at 100% for now. A pick of fonts and a card text size are on the way.'));
-    group('text', [note], '', main);
+    // text: the font everywhere, and how big a card's text shows on the review screen
+    const font = choice({ k: 'font', label: 'Font', opts: [['murecho', 'Murecho'], ['mincho', 'Mincho'], ['system', 'System']],
+      hint: { murecho: 'Rounded and plain. Bento’s own.', mincho: 'A brush-edged serif, like a printed book.', system: 'The one Windows uses.' } },
+    G.look.font, v => look('font', v));
+    const size = choice({ k: 'card_size', label: 'Card text size', opts: [80, 90, 100, 115, 130, 150].map(n => [n, n + '%']),
+      hint: { 100: 'As the card is made.' } }, G.look.card_size, v => look('card_size', v));
+    size.lastChild.textContent = G.look.card_size === 100 ? 'As the card is made.' : `${G.look.card_size}% of the card’s own size. Shows when the next card opens.`;
+    group('text', [font, size], '', main);
 
     // deck list: ridge.js's own sections, and the JLPT tile on a Japanese deck's page (Bento Helper)
     const rows = (secs ? secs.rows() : []).map(r => toggle(r[1], r[0] === 'chart' ? 'The heatmap or Momentum chart, over the deck list.' : r[2], r[3], shown,
@@ -215,7 +236,9 @@ addEventListener('DOMContentLoaded', () => {
     if (cfg && 'furigana' in cfg) reading.push(choice({ k: 'furigana', label: 'Furigana', opts: [['off', 'Off'], ['smart', 'Smart'], ['all', 'All']],
       hint: { off: 'No readings.', smart: 'Readings only over kanji you don’t know yet.', all: 'Every reading.' } },
     cfg.furigana, v => ah('furigana', v)));
-    group('reviews', [rv, ...reading], '', main);
+    const timer = choice({ k: 'timer', label: 'Answer timer', opts: [['on', 'On'], ['off', 'Off']],
+      hint: { on: 'Shows when the deck’s options turn it on.', off: 'No timer while you review.' } }, G.look.timer, v => look('timer', v));
+    group('reviews', [rv, goal(), timer, ...reading], '', main);
 
     group('addons', G.mods.map(x => toggle(x[1], '', x[2], ['On', 'Off'], v => { x[2] = v; send({ mods: { [x[0]]: v } }); }, x[0])),
       'A change here needs a restart of Anki.', main);

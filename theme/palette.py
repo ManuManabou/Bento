@@ -193,3 +193,31 @@ def merge(look, d):
     if isinstance(c, str) and _HEX.fullmatch(c):
         out["custom"] = c.lower()
     return out
+
+
+# the font pick: the page's --ui, and the one family a Qt sheet can name (Murecho is loaded from fonts/ at start)
+FONTS = {"murecho": None,
+         "mincho": ('"Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif', "Yu Mincho"),
+         "system": ('"Segoe UI", "Yu Gothic UI", system-ui, sans-serif', "Segoe UI")}
+
+
+def _whole(v, lo, hi):
+    return type(v) is int and lo <= v <= hi  # type(): a bool is an int to isinstance
+
+
+def options(d):
+    """The good Round 2 keys of a bento:set message: font, card text size (%), answer timer, daily goal (0 = off)."""
+    ok = {"font": lambda v: isinstance(v, str) and v in FONTS, "card_size": lambda v: _whole(v, 80, 150),
+          "timer": lambda v: v in ("on", "off"), "goal": lambda v: _whole(v, 0, 999)}
+    return {k: d[k] for k, good in ok.items() if k in d and good(d[k])}
+
+
+def font_css(font):
+    """--ui for the picked font, in the same doubled selector as page_css. Murecho (or junk) needs none."""
+    f = FONTS.get(font) if isinstance(font, str) else None
+    return "\nhtml[data-sumi][data-sumi]{--ui:%s}" % f[0] if f else ""
+
+
+def qt_font(font, murecho):
+    f = FONTS.get(font) if isinstance(font, str) else None
+    return f[1] if f else murecho

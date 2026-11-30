@@ -84,7 +84,7 @@ def on_content(web, ctx):
     if not screen:
         return  # editor, dialogs, card previews: left alone
     web.css.append(CSS)
-    web.head += _look_style(palette.page_css(*_look()))
+    web.head += _look_style(_page_css())
     if screen in ("decks", "overview"):
         web.js.append(JS)
     web.head += (f"<script>document.documentElement.dataset.sumi='{screen}';"
@@ -112,6 +112,8 @@ def on_content(web, ctx):
                      f"else if(l!=='{page}'){{h.dataset.arrive='';{hold}}}sessionStorage.sumiPage='{page}'}})()</script>")
     if screen in ("overview", "review"):
         web.body += BACK_BUTTON
+    if screen == "reviewbar" and _bento().get("timer") == "off":  # sumi.css hides Anki's answer timer (#time)
+        web.head += "<script>document.documentElement.dataset.notimer=''</script>"
 
 
 def _congrats():
@@ -149,7 +151,7 @@ def on_style(web):
     web.eval("(function(){var h=document.documentElement;if(h.dataset.sumi)return;"
              "h.dataset.sumi='congrats';h.dataset.state='overview';"
              f"var l=document.createElement('link');l.rel='stylesheet';l.href='{CSS}';document.head.appendChild(l);"
-             f"var t=document.createElement('style');t.id='bento-look';t.textContent={_json(palette.page_css(*_look()))};"
+             f"var t=document.createElement('style');t.id='bento-look';t.textContent={_json(_page_css())};"
              "document.head.appendChild(t);"
              f"var s=document.createElement('script');s.src='{JS}';s.onload=function(){{sumiCongrats({data})}};"
              "document.head.appendChild(s)})()")
@@ -237,6 +239,11 @@ def _look():
     return palette.pick(_bento().get("look"))
 
 
+def _page_css():
+    """The page's colours and font, for <style id="bento-look">."""
+    return palette.page_css(*_look()) + palette.font_css(_bento().get("font"))
+
+
 def _look_style(css):
     return '<style id="bento-look">' + css + "</style>"  # validated hex only, so nothing can close the tag
 
@@ -250,13 +257,17 @@ def _gear(screen):
     look = {"theme": next((k for k, t in THEMES.items() if t == mw.pm.theme()), "system"),
             "motion": "reduced" if still else "on", "palette": pal, "accent": acc if acc in palette.ACCENTS else "custom",
             "custom": palette.saved_custom(c.get("look"))}
+    look.update({"font": "murecho", "card_size": 100, "timer": "on", "goal": 0}, **palette.options(c))
     mods = [] if screen == "review" else [[k, name, c.get("mods", {}).get(k, True)]
                                           for k, _orig, name in modlist.MODS if k != "bento_helper"]
     palettes = [[k, p["label"], {m: {n: p[m][n] for n in ("page", "ink", "soft")} for m in ("dark", "light")}]
                 for k, p in palette.PALETTES.items()]
     accents = [[k, a["label"], {"dark": a["dark"], "light": a["light"]}] for k, a in palette.ACCENTS.items()]
     return ("<script>window.bentoGear=" + _json({"look": look, "mods": mods, "palettes": palettes, "accents": accents}) + ";"
-            + ("document.documentElement.dataset.still='';" if still else "") + "</script>")
+            + ("document.documentElement.dataset.still='';" if still else "")
+            # card text size: sumi.css zooms the card by --card-z (review screen only)
+            + (f"document.documentElement.dataset.cardz='';document.documentElement.style.setProperty('--card-z','{look['card_size'] / 100}');"
+               if screen == "review" and look["card_size"] != 100 else "") + "</script>")
 
 
 def _set(d, mods_ok):
@@ -270,8 +281,12 @@ def _set(d, mods_ok):
     for k, v in (mods if isinstance(mods, dict) else {}).items():
         if k in {m[0] for m in modlist.MODS} and isinstance(v, bool):
             c.setdefault("mods", {})[k] = v
+    font, goal = c.get("font"), c.get("goal")
+    c.update(palette.options(d))
+    if c.get("goal") != goal:
+        _regoal[:] = [1]  # font, card size, timer, goal: the card screen picks them up when it next opens
     look = palette.merge(c.get("look"), d)
-    changed = look != c.get("look", {})
+    changed = look != c.get("look", {}) or c.get("font") != font
     if changed:
         c["look"] = look
     mw.addonManager.writeConfig(BUNDLE, c)
@@ -282,7 +297,7 @@ def _set(d, mods_ok):
 def _restyle():
     """A new colour pick, applied to the open pages without a redraw. Browse and Add pick it up when they next open."""
     js = ("(function(t){var s=document.getElementById('bento-look');if(!s){s=document.createElement('style');"
-          "s.id='bento-look';document.head.appendChild(s)}s.textContent=t})(" + _json(palette.page_css(*_look())) + ")")
+          "s.id='bento-look';document.head.appendChild(s)}s.textContent=t})(" + _json(_page_css()) + ")")
     for w in (getattr(mw, n, None) for n in ("web", "toolbarWeb", "bottomWeb")):
         try:
             w.eval(js)
@@ -315,6 +330,7 @@ def _flip_theme(to):
 
 _open = []  # set when Settings is clicked away from the deck list
 _on = []  # set while the sheet is open
+_regoal = []  # set when the goal changes, so the deck list redraws once Settings shuts
 
 
 def _settings():
@@ -356,6 +372,9 @@ def on_js(handled, msg, ctx):
         return True, palette.shown(*_look(), theme_manager.night_mode)  # the Settings picker shows the real fitted colour
     if msg in ("bento:settings:on", "bento:settings:off") and type(ctx).__name__ == "DeckBrowser":
         _sheet(msg.endswith("on"))
+        if msg.endswith("off") and _regoal:  # a new goal: redraw the deck list so the Today tile shows it
+            _regoal.clear()
+            mw.deckBrowser.refresh()
         return True, None
     # sumi:stats:full opens the view; sumi:stats:<i> is its deck picker (-1 = all decks, else an index into _seen)
     # sumi:browse:today / :again opens the Browse window on today's cards (read only)
@@ -477,7 +496,7 @@ QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::su
 
 def _qss(sheet):
     """A Qt sheet filled from the picked theme, read each time a window opens."""
-    return string.Template(sheet).substitute(palette.qt_colours(*_look()), font=FONT)
+    return string.Template(sheet).substitute(palette.qt_colours(*_look()), font=palette.qt_font(_bento().get("font"), FONT))
 
 
 # the sidebar sets its own QTreeView sheet, so ours goes on the end of it

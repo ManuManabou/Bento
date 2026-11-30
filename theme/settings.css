@@ -51,6 +51,14 @@ html[data-still] #bento-settings, html[data-still] #bento-settings .bs-wrap { tr
   line-height: 1; box-sizing: border-box; height: 28px; padding: 0 12px; margin: 0; border-radius: 6px; border: 1px solid var(--rule); background: transparent;
   color: var(--soft); cursor: pointer; }
 #bento-settings .ah-flip > button { flex: none; width: 84px; }
+/* card text size: six steps, so narrower buttons */
+#bento-settings [data-k="card_size"] .ah-seg button { min-width: 54px; padding: 0 8px; }
+/* daily goal: Off, then a number box drawn like its neighbour button; a goal set gives it the accent border */
+#bento-settings .bs-goal { width: 76px; height: 28px; box-sizing: border-box; padding: 0 10px; margin: 0; background: none; color: var(--ink);
+  border: 1px solid var(--rule); border-radius: 6px; font: 400 13px var(--ui, inherit); font-variant-numeric: tabular-nums; text-align: center; }
+#bento-settings .bs-goal::placeholder { color: var(--soft); opacity: .6; }
+#bento-settings .bs-goal::-webkit-inner-spin-button { display: none; }
+#bento-settings .bs-goal[aria-pressed="true"], #bento-settings .bs-goal:focus { outline: none; border-color: var(--acc); }
 #bento-settings .ah-seg button:hover, #bento-settings .ah-flip > button:hover { color: var(--ink); }
 #bento-settings button[aria-pressed="true"] { border-color: var(--acc); color: var(--acc); }
 #bento-settings button:focus-visible { outline: 1px solid var(--acc); outline-offset: 2px; }
