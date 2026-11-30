@@ -227,7 +227,7 @@ addEventListener('DOMContentLoaded', () => {
     e.stopPropagation();
     pop ? closePicker(true) : settings(false);
   }, true);
-  // light or dark flipped (by this sheet or the toolbar's button): the tiles and swatches take the new page's colours
+  // light or dark flipped (by this sheet, or Windows when it's on System): the tiles and swatches take the new page's colours
   new MutationObserver(() => {
     const n = root.classList.contains('night-mode');
     if (n === night) return;
