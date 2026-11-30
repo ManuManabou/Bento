@@ -77,14 +77,18 @@ const SECTIONS = [
 ];
 const weekday = d => d.toLocaleDateString("en-NZ", { weekday: "long" });
 const zone = v => v >= 70 ? "Strong" : v >= 40 ? "Steady" : "Slipping";
-// the momentum dial: now as the arc, the number and its zone in the middle
-function dial(now, z) {
-  const cx = 95, cy = 92, r = 78, pt = v => { const a = Math.PI * (1 - v / 100); return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
-  const arc = v => { const [x, y] = pt(v); return `M${cx - r} ${cy}A${r} ${r} 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`; };
-  return `<path class="track" d="${arc(100)}"/>${now ? `<path class="fill" d="${arc(now)}"/>` : ""}
-    <text class="n" x="${cx}" y="${cy - 8}" text-anchor="middle">${now}</text><text class="z" x="${cx}" y="${cy + 12}" text-anchor="middle">${z}</text>
-    <text class="ends" x="${cx - r}" y="${cy + 14}" text-anchor="middle">0</text><text class="ends" x="${cx + r}" y="${cy + 14}" text-anchor="middle">100</text>`;
+// this week's cards against the week before, in words. The only "last week" on the deck list
+const weekSay = (wr, pr) => { const ch = Math.round(100 * (wr - pr) / pr);
+  return ch > 0 ? `${ch}% more than last week` : ch < 0 ? `${-ch}% fewer than last week` : "Same as last week"; };
+// momentum in plain words: one line (zone and streak), then where it goes next. Figures out of 100, no +0 or −24
+function momSay(now, next, miss, streak, done, extra = "") {
+  const run = streak > 1 ? `${num(streak)} days in a row.` : streak ? "Day one of a new run." : "Study today to start a run.";
+  const row = (n, say) => `<b>${n}</b><span>${say}</span>`;
+  return `<p class="mline">${zone(now)}. ${run}</p><div class="rows">${row(now, "out of 100 now")
+    + (next > now ? row(next, done ? "if you study tomorrow" : "if you study today") : "")
+    + row(miss, "after a day off") + extra}</div>`;
 }
+window.sumiWeek = weekSay; window.sumiMom = momSay;  // the tests call them straight
 const motion = matchMedia("(prefers-reduced-motion: no-preference)").matches && !("still" in document.documentElement.dataset);
 // smooth curve through every point (Catmull-Rom)
 const curve = P => P.reduce((d, c, i) => {
@@ -279,10 +283,11 @@ window.sumiRidge = (root, data, mini) => {
     }
 
     const pts = list.map((x, i) => {
-      const [cx, cy] = at(i), s = STREAK[off + i];
+      // a streak is yours, not a deck's: the deck page (mini) counts one deck's days, so it says nothing about streaks
+      const [cx, cy] = at(i), s = STREAK[off + i], say = mini || i > p ? "" : s ? `Day ${s}` : "Streak broken";
       return { x: cx, y: cy, r: cell * .46, ring: true,
-        html: dayText(x) + (i > p ? "" : s ? `<span>Day ${s} of a streak</span>` : `<span>Streak broken</span>`),
-        card: card(dayHead(x), i > p ? "" : s ? `Day ${s}` : "Streak broken", dayRows(x), dayRight(x), !s) };
+        html: dayText(x) + (!say ? "" : s ? `<span>Day ${s} of a streak</span>` : `<span>${say}</span>`),
+        card: card(dayHead(x), say, dayRows(x), dayRight(x), !!say && !s) };
     });
     const clamp = (v, hi) => Math.max(0, Math.min(hi, Math.floor(v)));
     return { h, pts, at: (fx, fy) => { const k = clamp((fy - gy) / band, rows.length - 1), r = rows[k];
@@ -323,27 +328,26 @@ window.sumiRidge = (root, data, mini) => {
   function glance() {
     const x = DAYS[N - 1], wk = DAYS.slice(-7), prev = DAYS.slice(-14, -7), wr = sum(wk, "r"), pr = sum(prev, "r");
     const studied = YEAR.filter(x => x.r), avg = Math.round(AVG);
-    const ch = pr ? Math.round(100 * (wr - pr) / pr) : 0, cur = data.current, best = data.longest;
+    const cur = data.current, best = data.longest;
     // the current run: back from today (or yesterday, if today isn't done yet) to the last day off
     let e = x.r ? N - 1 : N - 2, s = e; while (s >= 0 && DAYS[s].r) s--;
     const run = i => i > s && i <= e;
     return todayCell(x, avg, data.goal, data.due_today)
       + cell("This week", wr, wr === 1 ? "card" : "cards", gWeek(wk, prev, N - 7),
-        !wr ? "Nothing yet this week" : pr ? `${ch < 0 ? "−" : "+"}${Math.abs(ch)}% on last week` : dur(sum(wk, "secs")))
+        !wr ? "Nothing yet this week" : pr ? weekSay(wr, pr) : dur(sum(wk, "secs")))
       + cell("Streak", cur, cur === 1 ? "day" : "days", gStreak(DAYS.slice(-14), N - 14, run),
         !cur ? "Study today to start one" : cur >= best ? "Your longest yet" : `longest ${best} · ${best - cur + 1} to beat it`)
       + cell("Average", avg, "a day", gAvg(DAYS.slice(-30), N - 30, avg), `studied ${pct(studied.length, YEAR.length - YEAR.findIndex(x => x.r))}% of days`,
         ` class="act" data-stats role="button" tabindex="0" aria-label="Open All stats"`);
   }
 
-  // the momentum section: a dial, four numbers and a nudge. Reads the whole history, so the range doesn't change it
+  // the momentum section: one plain line, a few numbers and a nudge. Reads the whole history, so the range doesn't change it
   function momentum() {
     const t = N - 1, done = DAYS[t].r > 0, p = done ? t : t - 1, streak = data.current;
-    const now = Math.round(MOM[p]), wk = now - Math.round(MOM[Math.max(0, p - 7)]);
+    const now = Math.round(MOM[p]);
     const next = Math.round(done ? step1(MOM[t], DUE[0]?.r || Math.round(AVG)) : step1(MOM[p], Math.round(AVG)));
     const miss = Math.round(step1(MOM[p], 0)), from = Math.max(0, N - 365);
-    const shown = MOM.slice(from, p + 1), bi = shown.indexOf(Math.max(...shown)), best = DAYS[from + bi].d;
-    const row = (n, say) => `<b>${n}</b><span>${say}</span>`, delta = v => (v < now ? "−" : "+") + Math.abs(v - now), top = Math.round(shown[bi]);
+    const shown = MOM.slice(from, p + 1), bi = shown.indexOf(Math.max(...shown)), best = DAYS[from + bi].d, top = Math.round(shown[bi]);
     const d1 = DUE[0]?.r || 0, d2 = DUE[1]?.r || 0, waiting = data.due_today;
     const nudge = done
       ? (d1 ? `<b>Today's done.</b> ${plural(d1, "review is", "reviews are")} due tomorrow. Skip it and they roll into ${weekday(DUE[1].d)}`
@@ -351,11 +355,8 @@ window.sumiRidge = (root, data, mini) => {
       : waiting ? `<b>${plural(waiting, "review is", "reviews are")} waiting today.</b> Skip today and they roll into tomorrow`
           + (streak ? `, and your ${streak}-day streak ends.` : ".")
       : `<b>Nothing's due today.</b>` + (streak ? ` A few new cards keep your ${streak}-day streak going.` : "");
-    return `<div class="mhead"><span class="cap">Momentum</span><span class="sum">${wk > 0 ? `Up ${wk} on` : wk < 0 ? `Down ${-wk} on` : "Same as"} last week</span></div>
-      <div class="optA"><svg class="dial" viewBox="0 0 190 112" role="button" tabindex="0" aria-label="Show the momentum chart">${dial(now, zone(now))}</svg>
-        <div class="rows">${row(delta(next), done ? "tomorrow, if you study" : "if you study today")
-          + row(delta(miss), done ? "if you miss a day" : "if you skip today")
-          + (top > now ? row(top, `your best, ${best.getDate()} ${mon(best)}`) : "")}</div></div>
+    return `<div class="mhead"><span class="cap">Momentum</span></div>
+      ${momSay(now, next, miss, streak, done, top > now ? `<b>${top}</b><span>your best, ${best.getDate()} ${mon(best)}</span>` : "")}
       <p class="mnudge">${nudge}</p>`;
   }
   root.innerHTML = `<div class="ctrl"><nav class="range views" aria-label="Chart">${[["heat", "Heatmap"], ["mom", "Momentum"]].map(([v, t]) =>
@@ -479,7 +480,6 @@ window.sumiRidge = (root, data, mini) => {
     const b = t.closest("button"), d = b ? b.dataset : {};
     if (d.r && +d.r !== range) { range = +d.r; store.set("range", range); draw(); return; }
     if (d.v) return setView(d.v);
-    if (t.closest(".dial")) { if (!secs.chart) setSec("chart", true); setView("mom"); showView(); return; }
     if (t.closest("[data-stats]")) return openStats();  // before days: the Average cell's whole box, chart too, opens All stats
     const day = t.closest("[data-day]");  // a day in a small chart: show it on the heatmap
     if (day) { setView("heat"); q(".chart.heat").show(heatAt(+day.dataset.day), true); return; }
