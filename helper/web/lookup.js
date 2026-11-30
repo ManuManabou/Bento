@@ -360,14 +360,24 @@ function ahDeinflect(word) {
           e.stopPropagation();
           kb.disabled = true;
           kb.textContent = 'Known';
-          if (cur && cur.span) cur.span.classList.remove('ah-unk');
+          if (cur && cur.span) {
+            cur.span.classList.remove('ah-unk');
+            var tint = cur.span.closest('.ah-g');
+            if (tint) tint.className = '';  // known now: the gender tint goes too
+          }
           pycmd('ah:know:' + JSON.stringify({ word: it.word }));
         };
         var item = el('div', 'ah-item');
         item.append(head);
         // das · neuter · [haʊ̯s] (from Wiktionary, when it has them)
-        var info = [it.article, it.gender, it.ipa].filter(Boolean).join(' · ');
-        if (info) item.append(el('div', 'ah-info', info));
+        // the gender word wears its card tint, so the pop-up is the colour legend
+        var g = { masculine: 'm', feminine: 'f', neuter: 'n', common: 'c' }[it.gender];
+        var bits = [it.article, it.gender && el('span', g ? 'ah-g ah-g-' + g : '', it.gender), it.ipa].filter(Boolean);
+        if (bits.length) {
+          var info = el('div', 'ah-info');
+          bits.forEach(function (x, i) { info.append(i ? ' · ' : '', x); });
+          item.append(info);
+        }
         item.append(el('div', 'ah-mean', it.meaning), b, ' ', nb, ' ', kb);
         pop.append(item);
       });
