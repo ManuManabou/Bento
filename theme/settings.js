@@ -211,7 +211,7 @@ addEventListener('DOMContentLoaded', () => {
     const font = choice({ k: 'font', label: 'Font', opts: [['murecho', 'Murecho'], ['mincho', 'Mincho'], ['system', 'System']],
       hint: { murecho: 'Rounded and plain. Bento’s own.', mincho: 'A brush-edged serif, like a printed book.', system: 'The one Windows uses.' } },
     G.look.font, v => look('font', v));
-    const size = choice({ k: 'card_size', label: 'Card text size', opts: [80, 90, 100, 115, 130, 150].map(n => [n, n + '%']),
+    const size = choice({ k: 'card_size', label: 'Card text size', opts: [80, 90, 100, 110, 120, 130].map(n => [n, n + '%']),
       hint: { 100: 'As the card is made.' } }, G.look.card_size, v => look('card_size', v));
     size.lastChild.textContent = G.look.card_size === 100 ? 'As the card is made.' : `${G.look.card_size}% of the card’s own size. Shows when the next card opens.`;
     group('text', [font, size], '', main);
