@@ -207,7 +207,7 @@ def _whole(v, lo, hi):
 
 def options(d):
     """The good Round 2 keys of a bento:set message: font, card text size (%), answer timer, daily goal (0 = off)."""
-    ok = {"font": lambda v: isinstance(v, str) and v in FONTS, "card_size": lambda v: _whole(v, 80, 150),
+    ok = {"font": lambda v: isinstance(v, str) and v in FONTS, "card_size": lambda v: _whole(v, 80, 130),
           "timer": lambda v: v in ("on", "off"), "goal": lambda v: _whole(v, 0, 999)}
     return {k: d[k] for k, good in ok.items() if k in d and good(d[k])}
 
