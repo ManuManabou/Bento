@@ -237,7 +237,7 @@ window.sumiRidge = (root, data, mini) => {
     const rows = segs.map(([s, d], k) => ({ s, e: k + 1 < segs.length ? segs[k + 1][0] - 1 : list.length - 1,
       a: new Date(d.getFullYear(), d.getMonth(), d.getDate() - dow(d), 12) }));  // a: the Monday each row lines up from
     const per = Math.max(...rows.map(r => Math.floor(gap(r.a, list[r.e].d) / 7) + 1));
-    const cell = Math.min(20, (x1 - x0) / per), gy = 24, band = 7 * cell + 30, h = gy + rows.length * band - 2;
+    const cell = Math.min(36, (x1 - x0) / per), gy = 24, band = 7 * cell + 30, h = gy + rows.length * band - 2;
     const rowOf = i => rows.findIndex(r => i <= r.e);
     const at = i => { const k = rowOf(i), d = list[i].d;
       return [x0 + cell * (Math.floor(gap(rows[k].a, d) / 7) + .5), gy + k * band + cell * (dow(d) + .5)]; };
