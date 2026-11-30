@@ -432,6 +432,21 @@ html[data-sumi="decks"] #sumi-ridge > .msec { margin-top: 48px; text-align: left
 #sumi-ridge .rows i { font-style: normal; color: var(--acc); }
 #sumi-ridge .mnudge { margin: 14px 0 0; font-size: 13px; line-height: 1.5; color: var(--soft); }
 #sumi-ridge .mnudge b { color: var(--ink); font-weight: 400; }
+/* wide windows: under the decks, momentum sits beside the four numbers in one band, then the chart at its usual 680px.
+   :has(> .glance) skips the lone "Show stats" button. Narrow windows keep the stack above */
+@media (min-width: 1120px) {
+  html[data-sumi="decks"] center > br { display: none; }
+  html[data-sumi="decks"] #sumi-ridge:has(> .glance) { width: 1080px; margin-top: 36px; display: grid; grid-template-columns: 500px 1fr;
+    grid-template-areas: "mom glance" "ctrl ctrl" "chart chart"; }
+  html[data-sumi="decks"] #sumi-ridge:has(> .glance) > :is(.msec, .glance) { margin-top: 0; padding-bottom: 24px; border-bottom: 1px solid var(--hair); }
+  html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .msec { grid-area: mom; }
+  html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .glance { grid-area: glance; align-self: stretch; align-content: center; }
+  html[data-sumi="decks"] #sumi-ridge:has(> .glance) > :is(.ctrl, .chart) { width: 680px; max-width: 100%; justify-self: center; }
+  html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .ctrl { grid-area: ctrl; margin-top: 24px; }
+  html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .chart { grid-area: chart; margin-top: 12px; }
+  /* one of the pair turned off: the other takes the whole band */
+  html[data-sumi="decks"] #sumi-ridge.no-mom > .glance, html[data-sumi="decks"] #sumi-ridge.no-row > .msec { grid-column: 1 / -1; }
+}
 /* toggle groups join up: shared edges, outer corners only */
 html[data-sumi="decks"] #sumi-ridge .range { gap: 0; }
 html[data-sumi="decks"] #sumi-ridge .range .btn { border-radius: 0; margin-left: -1px; }
