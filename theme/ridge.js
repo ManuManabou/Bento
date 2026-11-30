@@ -329,7 +329,7 @@ window.sumiRidge = (root, data, mini) => {
     const run = i => i > s && i <= e;
     return todayCell(x, avg, data.goal, data.due_today)
       + cell("This week", wr, wr === 1 ? "card" : "cards", gWeek(wk, prev, N - 7),
-        !wr ? "Nothing yet this week" : `${dur(sum(wk, "secs"))}${pr ? ` · ${ch >= 0 ? "up" : "down"} ${Math.abs(ch)}% on last week` : ""}`)
+        !wr ? "Nothing yet this week" : pr ? `${ch < 0 ? "−" : "+"}${Math.abs(ch)}% on last week` : dur(sum(wk, "secs")))
       + cell("Streak", cur, cur === 1 ? "day" : "days", gStreak(DAYS.slice(-14), N - 14, run),
         !cur ? "Study today to start one" : cur >= best ? "Your longest yet" : `longest ${best} · ${best - cur + 1} to beat it`)
       + cell("Average", avg, "a day", gAvg(DAYS.slice(-30), N - 30, avg), `studied ${pct(studied.length, YEAR.length - YEAR.findIndex(x => x.r))}% of days`,
