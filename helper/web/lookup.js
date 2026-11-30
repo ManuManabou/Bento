@@ -183,7 +183,6 @@ function ahDeinflect(word) {
     var hi = m.map(function (x, i) { return n === 1 ? i === 0 : i > 0 && (n === 0 || i < n); });
     node.replaceChildren.apply(node, m.map(function (x, i) {
       var s = el('span', hi[i] ? 'ah-hi' : 'ah-lo', x);
-      if (i && hi[i] !== hi[i - 1]) s.classList.add('ah-step');
       if (n && i === n - 1 && i === m.length - 1) s.classList.add('ah-drop');
       return s;
     }));
