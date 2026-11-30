@@ -1,109 +1,158 @@
-// First-run welcome on the deck list. window.ahSetup = {decks: [[id, name]], made: {did, lang} | null}. Talks to Python with pycmd("ah:setup:{...}").
+// First-run setup, on a screen of its own: the deck list stays hidden until it's done or skipped.
+// One question at a time: "Got Anki cards already?", then either the language for a new deck or which of their decks are language decks.
+// window.ahSetup = {decks: [[id, name, language, cards, has bold words]], made: {did, lang} | null, open, feats: {lookup, furigana, jlpt}}.
+// Talks to Python with pycmd("ah:setup:{...}").
 (() => {
   const S = window.ahSetup || {};
   const send = (d) => pycmd('ah:setup:' + JSON.stringify(d));
   const LANGS = window.AH_LANGS;  // langs.js
-  const NOTE = { ja: 'Everything', zh: 'Look-up and word counts', sp: 'Look-up and word counts', other: 'Look-up from Wiktionary' };
-  const FIRST = { py: 'Pinyin', ro: 'Romanisation', g: 'Gender' };  // the language's own help leads its line in the list
-  const note = (l) => { const f = l.help.map((h) => FIRST[h]).find(Boolean); return f ? f + ', look-up and word counts' : NOTE[l.kind]; };
-  const gets = (l) => {
+  const gets = (l) => {  // [label, what it does, setting it can be switched off with]
     const k = l.kind, has = (h) => l.help.includes(h);
     return [
-      ['Hover a word', k === 'ja' ? 'Meaning and reading from JMdict' : k === 'zh' ? 'Meaning from Wiktionary, Chinese entries only' : 'Meaning from Wiktionary'],
-      ['Words you know', k === 'zh' ? 'Counted by character' : 'Counted from your bold words'],
-      ['Study these', 'Cards with just one new word, first'],
-      ['Furigana', k === 'ja' ? 'Readings over kanji you don’t know yet' : null],
-      ['Pinyin', has('py') ? 'Tone-coloured, over characters you don’t know yet' : null],
-      ['Romanisation', has('ro') ? 'Over words you don’t know yet' : null],
-      [has('g') ? 'Gender and IPA' : 'IPA', has('g') ? 'In the pop-up: the article, gender and pronunciation' : has('ipa') ? 'Pronunciation in the pop-up' : null],
-      ['Gender colours', has('g') ? 'Nouns tinted by gender until you know them' : null],
-      ['JLPT levels', k === 'ja' ? 'N5 to N1, from what you know' : null],
-      ['Grammar and pitch', k === 'ja' ? 'Grammar points and pitch accent' : null],
-    ];
+      ['Hover a word', k === 'ja' ? 'Meaning and reading from JMdict' : k === 'zh' ? 'Meaning from Wiktionary, Chinese entries only' : 'Meaning from Wiktionary', 'lookup'],
+      ['Furigana', k === 'ja' ? 'Readings over kanji you don’t know yet' : null, 'furigana'],
+      ['JLPT levels', k === 'ja' ? 'N5 to N1, from what you know' : null, 'jlpt'],
+      ['Words you know', 'x'],
+      ['Study these', 'x'],
+      ['Pinyin', has('py') ? 'x' : null],
+      ['Romanisation', has('ro') ? 'x' : null],
+      [has('g') ? 'Gender and IPA' : 'IPA', has('g') || has('ipa') ? 'x' : null],
+      ['Gender colours', has('g') ? 'x' : null],
+      ['Grammar and pitch', k === 'ja' ? 'x' : null],
+    ].filter(([, v]) => v);
   };
+  const F = S.feats || {};
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
+  // the switchable ones get On / Off, everything else is one "Always on" row
+  const seg = (k, on) => `<div class="seg" role="group" aria-label="${k}" data-k="${k}" data-v="${on ? 'on' : 'off'}">
+    <button type="button" data-v="on" aria-pressed="${on}">On</button><button type="button" data-v="off" aria-pressed="${!on}">Off</button></div>`;
+  const rows = (list) => {
+    const keep = list.filter(([, , k]) => k), rest = list.filter(([, , k]) => !k).map(([f]) => f);
+    return keep.map(([f, v, k]) => `<div class="row"><div><b>${f}</b><span>${v}</span></div>${seg(k, F[k] !== 'off')}</div>`).join('')
+      + (rest.length ? `<div class="row"><div><b>${rest.join(', ')}</b></div><span class="always">Always on</span></div>` : '');
+  };
+  const feats = (pane) => Object.fromEntries([...pane.querySelectorAll('.seg[data-k]')].map((s) =>
+    [s.dataset.k, s.dataset.v === 'on' ? (s.dataset.k === 'furigana' ? (F.furigana && F.furigana !== 'off' ? F.furigana : 'smart') : 'on') : 'off']));
+  const flip = (e) => {  // an On / Off button was pressed
+    const b = e.target.closest('.seg button'); if (!b) return false;
+    const s = b.parentNode; s.dataset.v = b.dataset.v; const k = s.dataset.k;
+    F[k] = b.dataset.v === 'off' ? 'off' : F[k] && F[k] !== 'off' ? F[k] : k === 'furigana' ? 'smart' : 'on';  // remembered when the rows redraw
+    s.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    return true;
+  };
 
   const root = el('<section class="bh" aria-label="Set up Bento"></section>');
   (document.querySelector('center') || document.body).prepend(root);
+  document.body.classList.add('bh-solo');  // setup.css hides everything not on the way to this section
+  for (let n = root.parentElement; n; n = n.parentElement) n.classList.add('bh-path');
+  const centre = () => {  // middle of the window; on open, resize and each new step
+    root.style.marginTop = '0px';
+    const r = root.getBoundingClientRect(), z = r.height / root.offsetHeight || 1;  // the page zoom, from what's on screen
+    root.style.marginTop = `${Math.max(16, ((innerHeight - r.height) / 2 - r.top - scrollY) / z)}px`;
+  };
+  addEventListener('resize', centre);
+  requestAnimationFrame(centre);
 
   if (S.made) {  // just made a deck: say so, offer the first card
     root.innerHTML = `<div class="done"><h2>Your <span class="nm"></span> deck is ready.</h2>
       <p>Add your first card, put the new word in bold, and Bento takes it from there.</p>
-      <div class="acts"><button type="button" class="btn go" data-do="add">Add a card</button><button type="button" class="btn quiet" data-do="close">Close</button></div></div>`;
+      <div class="foot"><span></span><div><button type="button" class="btn quiet" data-do="close">Close</button><button type="button" class="btn go" data-do="add">Add a card</button></div></div></div>`;
     root.querySelector('.nm').textContent = S.made.lang;
     root.onclick = (e) => { const b = e.target.closest('[data-do]'); if (b) send({ do: b.dataset.do, did: S.made.did }); };
     return;
   }
 
-  root.innerHTML = `<div class="ask">
-      <h2>What are you learning?</h2>
-      <div class="lp"><button type="button" class="lp-btn" aria-haspopup="listbox" aria-expanded="false"></button>
-        <ul role="listbox" tabindex="-1" aria-label="Languages"></ul>
-        <input class="lp-own" type="text" placeholder="Which language?" aria-label="Your language" spellcheck="false" maxlength="40" hidden></div>
-      <dl aria-live="polite"></dl>
-      <div class="acts"><button type="button" class="btn go" data-do="make">Make my <span class="nm"></span> deck</button>
-        ${S.open ? '<button type="button" class="btn" data-do="plain">Plain deck</button><button type="button" class="btn quiet" data-do="later">Close</button>'
-          : '<button type="button" class="btn quiet" data-do="later">Not now</button>'}</div>
-      <div class="own">
-        <h3>Got cards already?</h3>
-        <p>Bring them in. Bento finds the sentence and the meaning on each card by itself, as long as the new word is in bold.</p>
-        <div class="acts"><span class="use"><select aria-label="Your deck"></select> <button type="button" class="btn" data-do="use">Use this deck</button>
-          <span class="or">or</span></span><button type="button" class="btn" data-do="import">Import a file</button></div>
-      </div></div>`;
-
-  const btn = root.querySelector('.lp-btn'), ul = root.querySelector('ul'), own = root.querySelector('.lp-own'), sel = root.querySelector('select');
-  (S.decks || []).forEach(([id, name]) => sel.add(new Option(name, id)));
-  root.querySelector('.use').hidden = !sel.options.length;
-
-  ul.innerHTML = LANGS.map((l, i) => `<li role="option" id="lp-${i}"${l.kind === 'other' ? ' class="sep"' : ''}><span class="nat">${l.nat || l.en}</span><span>${l.nat ? l.en : ''}</span><small>${note(l)}</small></li>`).join('');
-  const items = [...ul.children];
-  let pick = 0, cur = 0;
-  const name = () => LANGS[pick].kind === 'other' ? own.value.trim() : LANGS[pick].en;
-  const draw = () => {
-    root.querySelector('.nm').textContent = name() || 'new';
-    root.querySelector('dl').innerHTML = gets(LANGS[pick]).filter(([, v]) => v).map(([f, v]) => `<dt>${f}</dt><dd>${v}</dd>`).join('');  // only what this language gets
+  const decks = S.decks || [];
+  const two = !S.open && decks.length > 0;  // they might have cards: ask that first
+  const step = (n) => two ? `<p class="step">Set up Bento · ${n} of 2</p>` : '<p class="step">Set up Bento</p>';
+  const back = two ? '<button type="button" class="btn quiet" data-to="q1">Back</button>' : S.open
+    ? '<button type="button" class="btn quiet" data-do="later">Close</button>' : '<button type="button" class="btn quiet" data-do="later">Not now</button>';
+  root.innerHTML = `
+    <div class="q1" hidden>${step(1)}<h2>Got Anki cards already?</h2>
+      <div class="choices">
+        <button type="button" class="choice" data-to="ask"><span><strong>No, start me a new deck</strong><span>Pick a language and add your first card.</span></span></button>
+        <button type="button" class="choice" data-to="own"><span><strong>Yes, use my decks</strong><span>Bento works on the cards you’ve got. Nothing about them changes.</span></span></button>
+      </div>
+      <p class="aside">Bento’s made for learning languages. Not doing that? Any deck still works, so skip this.</p>
+      <div class="foot"><span></span><button type="button" class="btn quiet" data-do="later">Not now</button></div></div>
+    <div class="ask" hidden>${step(2)}<h2>Which language?</h2>
+      <div class="langs" aria-label="Languages"></div>
+      <input class="lp-own" type="text" placeholder="Which language?" aria-label="Your language" spellcheck="false" maxlength="40" hidden>
+      <div class="gets"><h3>What you get</h3><div class="list" aria-live="polite"></div></div>
+      <div class="plain"><span>Not learning a language?</span><button type="button" class="btn quiet" data-do="plain">Make a plain deck</button></div>
+      <div class="foot">${back}<div><button type="button" class="btn quiet" data-do="import">Import a file</button>
+        <button type="button" class="btn go" data-do="make"><span>Make my <span class="nm"></span> deck</span></button></div></div></div>
+    <div class="own" hidden>${step(2)}<h2>Which decks are for learning a language?</h2>
+      <p class="lede">Tick those and pick their language. The rest stay plain decks. Your cards and review history stay as they are.</p>
+      <ul class="mine"></ul>
+      <div class="gets"><h3>What you get</h3><div class="list"></div></div>
+      <div class="foot">${back}<button type="button" class="btn go" data-do="use"></button></div></div>`;
+  const ask = root.querySelector('.ask'), own = root.querySelector('.own'), q1 = root.querySelector('.q1');
+  const go = (t) => {
+    [q1, ask, own].forEach((p) => { p.hidden = !p.classList.contains(t); });
+    centre();
+    const f = root.querySelector(`.${t} :is(.choice, .langs .on, .mine input)`); if (f) f.focus();
   };
-  const show = (i) => { cur = i; items.forEach((li, j) => li.classList.toggle('cur', j === i)); ul.setAttribute('aria-activedescendant', 'lp-' + i); items[i].scrollIntoView({ block: 'nearest' }); };
-  const open = (o) => { ul.classList.toggle('open', o); btn.setAttribute('aria-expanded', o); if (o) { show(pick); ul.focus(); } };
-  const choose = (i, focus = true) => {
-    pick = i; const l = LANGS[i];
-    items.forEach((li, j) => li.setAttribute('aria-selected', j === i));
-    btn.innerHTML = l.nat ? `<span class="nat">${l.nat}</span><span class="en">${l.en}</span>` : `<span class="nat">${l.en}</span>`;
-    own.hidden = l.kind !== 'other';
-    open(false);
-    if (focus) (own.hidden ? btn : own).focus();
+  root.addEventListener('click', (e) => { const b = e.target.closest('[data-to]'); if (b) go(b.dataset.to); });
+
+  // --- a new deck: pick the language ---
+  const grid = ask.querySelector('.langs'), typed = ask.querySelector('.lp-own');
+  grid.innerHTML = LANGS.map((l, i) => `<button type="button" class="btn lang${l.nat ? '' : ' else'}" data-i="${i}" aria-pressed="false">
+    <span class="nat${(l.nat || '').length > 12 ? ' long' : ''}">${l.nat || l.en}</span>${l.nat ? `<small>${l.en}</small>` : ''}</button>`).join('');
+  let pick = 0;
+  const name = () => LANGS[pick].kind === 'other' ? typed.value.trim() : LANGS[pick].en;
+  const draw = () => { ask.querySelector('.nm').textContent = name() || 'new'; };
+  const choose = (i) => {
+    pick = i;
+    grid.querySelectorAll('.lang').forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', j === i); });
+    typed.hidden = LANGS[i].kind !== 'other';
+    ask.querySelector('.list').innerHTML = rows(gets(LANGS[i]));  // only what this language gets
     draw();
   };
-  btn.onclick = () => open(!ul.classList.contains('open'));
-  btn.onkeydown = (e) => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(true); } };
-  ul.onkeydown = (e) => {
-    const k = e.key;
-    if (k === 'ArrowDown') show(Math.min(cur + 1, items.length - 1));
-    else if (k === 'ArrowUp') show(Math.max(cur - 1, 0));
-    else if (k === 'Home') show(0);
-    else if (k === 'End') show(items.length - 1);
-    else if (k === 'Enter' || k === ' ') choose(cur);
-    else if (k === 'Escape' || k === 'Tab') { open(false); btn.focus(); return; }
-    else if (k.length === 1) {  // type-ahead on the first letter
-      const f = (j) => LANGS.findIndex((l, i) => i > j && l.en[0].toLowerCase() === k.toLowerCase());
-      const j = f(cur) >= 0 ? f(cur) : f(-1); if (j >= 0) show(j);
-    } else return;
-    e.preventDefault();
-  };
-  items.forEach((li, i) => { li.onclick = () => choose(i); li.onmousemove = () => show(i); });
-  document.addEventListener('click', (e) => { if (!btn.parentNode.contains(e.target)) open(false); });
-  own.oninput = draw;
-  // the deck picked under "Got cards already?" sets the language, so a Chinese deck doesn't promise furigana
-  const follow = () => { const i = LANGS.findIndex((l) => l.en === (S.decks || [])[sel.selectedIndex]?.[2]); if (i >= 0) choose(i, false); };
-  sel.onchange = follow;
-
-  root.onclick = (e) => {
-    const b = e.target.closest('[data-do]');
-    if (!b) return;
+  typed.oninput = draw;
+  ask.onclick = (e) => {
+    if (flip(e)) return;
+    const l = e.target.closest('.lang'); if (l) { choose(+l.dataset.i); if (!typed.hidden) typed.focus(); return; }
+    const b = e.target.closest('[data-do]'); if (!b) return;
     const lang = name();
-    if (!lang && !['later', 'plain'].includes(b.dataset.do)) { own.focus(); return; }  // "Something else" needs a name first
-    send({ do: b.dataset.do, lang, did: b.dataset.do === 'use' ? +sel.value : undefined });
+    if (!lang && !['later', 'plain'].includes(b.dataset.do)) { typed.focus(); return; }  // "Something else" needs a name first
+    send({ do: b.dataset.do, lang, feats: ['later', 'plain'].includes(b.dataset.do) ? undefined : feats(ask) });
   };
-  choose(0, false);
-  follow();
+
+  // --- their own decks: tick the language ones, each with its language ---
+  // ponytail: no "Something else" in the deck's language list; a deck in a language off the list is set up from the new-deck path for now.
+  const opts = (v) => ['<option value="">Pick a language</option>', ...LANGS.filter((l) => l.kind !== 'other').map((l) => l.en),
+    ...(v && !LANGS.some((l) => l.en === v) ? [v] : [])].map((o) => o.startsWith('<') ? o : `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('');
+  const list = own.querySelector('.mine');
+  list.innerHTML = decks.map(([id, n, l, cards, bold]) => `<li data-id="${id}">
+      <label class="tk"><input type="checkbox"${l ? ' checked' : ''}><span class="dn">${esc(n)}<small>${cards.toLocaleString()} card${cards === 1 ? '' : 's'}</small>
+      ${bold ? '' : '<span class="warn">No bold words on most cards, so Words you know and Study these can’t count them. Hover a word still works.</span>'}</span></label>
+      <select aria-label="Language of ${esc(n)}">${opts(l || '')}</select></li>`).join('');
+  const decksOn = () => [...list.children].filter((r) => r.querySelector('input').checked);
+  const drawOwn = () => {  // furigana and JLPT only when a ticked deck is Japanese; none ticked means carry on without
+    const on = decksOn(), ja = on.some((r) => r.querySelector('select').value === 'Japanese');
+    own.querySelector('.gets').hidden = !on.length;
+    own.querySelector('.list').innerHTML = rows([['Hover a word', 'Meaning in a pop-up, on any card', 'lookup'],
+      ...(ja ? [['Furigana', 'Readings over kanji you don’t know yet', 'furigana'], ['JLPT levels', 'N5 to N1, from what you know', 'jlpt']] : []),
+      ['Stats and history']]);
+    own.querySelector('[data-do=use]').textContent = on.length ? `Use ${on.length} deck${on.length === 1 ? '' : 's'}` : 'None of them';
+  };
+  list.onchange = (e) => {
+    if (e.target.tagName === 'SELECT' && e.target.value) e.target.closest('li').querySelector('input').checked = true;  // picking a language ticks the deck
+    drawOwn();
+  };
+  own.onclick = (e) => {
+    if (flip(e)) return;
+    const b = e.target.closest('[data-do]'); if (!b) return;
+    const on = decksOn();
+    if (b.dataset.do === 'later' || !on.length) return send({ do: 'later' });  // no language decks: Bento just carries on
+    const gap = on.find((r) => !r.querySelector('select').value);
+    if (gap) { gap.querySelector('select').focus(); return; }  // each ticked deck needs a language
+    send({ do: 'use', decks: on.map((r) => [+r.dataset.id, r.querySelector('select').value]), feats: feats(own) });
+  };
+
+  choose(0);
+  drawOwn();
+  go(two ? 'q1' : 'ask');
 })();

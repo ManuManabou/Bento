@@ -1,57 +1,77 @@
-/* First-run welcome on the deck list ("Big name" design). Theme vars come from the Bento theme; fallbacks keep it usable without it. */
+/* First-run setup, a screen of its own: one question at a time. Theme vars come from the Bento theme; fallbacks keep it usable without it. */
 .bh { --i: var(--ink, currentColor); --s: var(--soft, #8a8a8a); --r: var(--rule, #8885); --h: var(--hair, #8883); --a: var(--acc, #e9b43c);
-  width: min(560px, 92vw); margin: 40px auto 36px; text-align: left; font: 400 14px var(--ui, inherit); color: var(--i); }
-.bh h2 { font-size: 15px; font-weight: 400; color: var(--s); margin: 0 0 10px; }
-.bh .done h2 { font-size: 30px; line-height: 1.2; color: var(--i); font-weight: 500; }
-.bh p { color: var(--s); font-size: 13px; line-height: 1.65; margin: 0; }
+  width: min(560px, 92vw); margin: 16px auto 24px; text-align: left; font: 400 15px/1.5 var(--ui, inherit); color: var(--i); }
 .bh [hidden] { display: none !important; }
-.bh .btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; box-sizing: border-box; margin: 0; padding: 0 16px;
-  border: 1px solid var(--r); border-radius: 6px; background: transparent; color: var(--s); cursor: pointer;
-  font: 500 11px var(--ui, inherit); letter-spacing: .12em; text-transform: uppercase; transition: color .15s, border-color .15s, background .15s; }
-.bh .btn:hover { color: var(--i); border-color: var(--s); }
-.bh .btn.go { color: var(--i); border-color: var(--i); }
-.bh .btn.go:hover { background: color-mix(in srgb, var(--i) 8%, transparent); }
-.bh .btn.quiet { border-color: transparent; }
-.bh .btn.quiet:hover { border-color: var(--h); }
-.bh :is(.btn, select, .lp-btn, li, .lp-own):focus-visible { outline: 1px solid var(--a); outline-offset: 2px; }
-.bh .acts { display: flex; align-items: center; gap: 8px; margin-top: 24px; }
-.bh .acts .quiet { margin-left: auto; }
+.bh .step { margin: 0; text-align: center; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--s); }
+.bh h2 { margin: 10px 0 26px; text-align: center; font-size: 30px; line-height: 1.2; font-weight: 500; letter-spacing: -.01em; color: var(--i); }
+.bh p { margin: 0; color: var(--s); font-size: 14px; line-height: 1.6; }
+.bh .lede { text-align: center; margin: -12px 0 22px; }
+.bh .done p { text-align: center; }
 
-/* the language dropdown: the name is the headline */
-.bh .lp { position: relative; }
-.bh .lp-btn { display: flex; align-items: baseline; gap: 14px; width: 100%; box-sizing: border-box; cursor: pointer; text-align: left;
-  background: transparent; color: var(--i); border: 0; border-bottom: 1px solid var(--r); border-radius: 0; padding: 4px 2px 10px;
-  font: 400 15px var(--ui, inherit); transition: border-color .15s; }
-.bh .lp-btn:hover, .bh .lp-btn[aria-expanded=true] { border-color: var(--a); }
-.bh .lp-btn .nat { font-size: 44px; line-height: 1.15; }
-.bh .lp-btn .en { color: var(--s); font-size: 15px; }
-.bh .lp-btn::after { content: ""; margin-left: auto; align-self: center; width: 10px; height: 10px; border: solid var(--s); border-width: 0 1px 1px 0;
-  transform: translateY(-2px) rotate(45deg); transition: transform .2s; }
-.bh .lp-btn[aria-expanded=true]::after { transform: translateY(2px) rotate(-135deg); }
-.bh .lp ul { position: absolute; z-index: 5; left: 0; right: 0; top: calc(100% + 6px); margin: 0; padding: 6px 0; list-style: none;
-  max-height: 336px; overflow-y: auto; background: var(--page, var(--canvas, Canvas)); border: 1px solid var(--r); border-radius: 6px;
-  opacity: 0; transform: translateY(-4px); pointer-events: none; transition: opacity .15s, transform .15s; scrollbar-width: thin; }
-.bh .lp ul.open { opacity: 1; transform: none; pointer-events: auto; }
-.bh .lp li { display: grid; grid-template-columns: 7.5em 1fr auto; align-items: baseline; gap: 10px; padding: 9px 14px; cursor: pointer; color: var(--s); font-size: 13px; }
-.bh .lp li .nat { color: var(--i); font-size: 15px; }
-.bh .lp li small { font-size: 11.5px; letter-spacing: .02em; }
-.bh .lp li[aria-selected=true] { box-shadow: inset 2px 0 var(--a); }
-.bh .lp li.cur { background: color-mix(in srgb, var(--i) 6%, transparent); }
-.bh .lp li.sep { border-top: 1px solid var(--h); margin-top: 6px; padding-top: 13px; }
-.bh .lp-own { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; height: 40px; padding: 0 14px; border-radius: 6px;
-  border: 1px solid var(--a); background: transparent; color: var(--i); font: 400 14px var(--ui, inherit); }
+/* buttons: Shoji's, the main one is ink */
+.bh .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; box-sizing: border-box; margin: 0; padding: 0 20px;
+  border: 1px solid var(--r); border-radius: 6px; background: transparent; color: var(--i); cursor: pointer; white-space: nowrap;
+  font: 600 12px var(--ui, inherit); letter-spacing: .12em; text-transform: uppercase; transition: color .15s, border-color .15s, background .15s; }
+.bh .btn:hover { border-color: var(--s); }
+.bh .btn.go { background: var(--i); color: var(--page, #151617); border-color: var(--i); }
+.bh .btn.go:hover { background: color-mix(in srgb, var(--i) 88%, transparent); }
+.bh .btn.quiet { border-color: var(--h); color: var(--s); }
+.bh .btn.quiet:hover { color: var(--i); border-color: var(--r); }
+.bh :is(.btn, .choice, select, input, .seg button):focus-visible { outline: 1px solid var(--a); outline-offset: 2px; }
+.bh .foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 30px; }
+.bh .foot > div { display: flex; gap: 10px; }
 
-/* what that language gets */
-.bh dl { display: grid; grid-template-columns: 10em 1fr; margin: 26px 0 0; font-size: 13.5px; }
-.bh dt, .bh dd { margin: 0; padding: 10px 2px; border-bottom: 1px solid var(--h); transition: color .2s; }
-.bh dt { color: var(--s); }
+/* step 1: two big choices */
+.bh .choices { border-top: 1px solid var(--h); }
+.bh .choice { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; box-sizing: border-box; padding: 20px 6px;
+  border: 0; border-bottom: 1px solid var(--h); background: transparent; color: var(--i); text-align: left; cursor: pointer; font: inherit; transition: background .15s; }
+.bh .choice:hover { background: color-mix(in srgb, var(--i) 5%, transparent); }
+.bh .choice strong { display: block; font-size: 19px; font-weight: 500; }
+.bh .choice span span { color: var(--s); font-size: 14px; }
+.bh .choice::after { content: ""; flex: none; width: 9px; height: 9px; margin-right: 6px; border: solid var(--s); border-width: 1.5px 1.5px 0 0; transform: rotate(45deg); }
+.bh .aside { margin-top: 18px; text-align: center; font-size: 13px; }
 
-/* bring your own cards */
-.bh .own { margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--h); }
-.bh .own h3 { font-size: 13px; font-weight: 500; color: var(--i); margin: 0 0 4px; }
-.bh .own .acts { margin-top: 14px; flex-wrap: wrap; }
-.bh .own select { height: 32px; min-width: 0; max-width: 240px; padding: 0 10px; border: 1px solid var(--r); border-radius: 6px;
-  background: var(--page, var(--canvas, Canvas)); color: var(--i); font: 400 13px var(--ui, inherit); }
-.bh .own .or { color: var(--s); font-size: 12px; padding: 0 4px; }
+/* step 2, new deck: the languages as a grid, native name on top */
+.bh .langs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.bh .lang { flex-direction: column; gap: 4px; height: auto; min-height: 62px; padding: 10px 6px; text-transform: none; letter-spacing: 0; font-weight: 400; white-space: normal; text-align: center; }
+.bh .lang .nat { font: 400 19px/1.2 var(--jp, var(--ui, inherit)); color: var(--i); }
+.bh .lang .nat.long { font-size: 15px; line-height: 1.6; }
+.bh .lang.else .nat { font: 500 12px var(--ui, inherit); letter-spacing: .1em; text-transform: uppercase; color: var(--s); }
+.bh .lang small { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--s); }
+.bh .lang.on { border-color: var(--a); }
+.bh .lp-own { display: block; width: 100%; box-sizing: border-box; margin-top: 10px; height: 42px; padding: 0 14px; border-radius: 6px;
+  border: 1px solid var(--a); background: transparent; color: var(--i); font: 400 15px var(--ui, inherit); }
+.bh .plain { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 22px; color: var(--s); font-size: 14px; }
+.bh .plain .btn { height: 34px; padding: 0 14px; }
+
+/* what you get: On / Off for the switchable ones, the rest always on */
+.bh .gets { margin-top: 24px; }
+.bh .gets h3 { margin: 0 0 4px; font-size: 12px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--s); }
+.bh .row { display: flex; align-items: center; gap: 16px; min-height: 48px; padding: 6px 0; border-bottom: 1px solid var(--h); }
+.bh .row > div:first-child { flex: 1; }
+.bh .row b { font-weight: 500; }
+.bh .row span { margin-left: 8px; color: var(--s); font-size: 13px; }
+.bh .seg { display: inline-flex; flex: none; border: 1px solid var(--h); border-radius: 6px; }
+.bh .seg button { margin: -1px; padding: 8px 14px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--s); cursor: pointer;
+  font: 600 12px/1 var(--ui, inherit); letter-spacing: .1em; text-transform: uppercase; }
+.bh .seg button[aria-pressed=true] { color: var(--i); border-color: var(--a); }
+.bh .row .always { flex: none; margin: 0; font: 600 12px/1 var(--ui, inherit); letter-spacing: .14em; text-transform: uppercase; color: var(--s); }
+
+/* step 2, their decks */
+.bh .mine { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--h); }
+.bh .mine li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--h); }
+.bh .tk { flex: 1; display: flex; align-items: flex-start; gap: 14px; cursor: pointer; }
+.bh .tk input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--a); flex: none; }
+.bh .mine .dn { font-size: 16px; color: var(--i); }
+.bh .mine small { display: block; color: var(--s); font-size: 13px; }
+.bh .mine .warn { display: block; margin-top: 2px; color: var(--a); font-size: 13px; line-height: 1.45; }
+.bh .mine select { flex: none; height: 38px; padding: 0 10px; border: 1px solid var(--r); border-radius: 6px;
+  background: var(--page, var(--canvas, Canvas)); color: var(--i); font: 400 14px var(--ui, inherit); }
+
+/* its own screen: on the way down to .bh, everything else on the deck list stays hidden */
+body.bh-solo .bh-path > :not(.bh-path):not(.bh) { display: none !important; }
 
 @media (prefers-reduced-motion: reduce) { .bh * { transition: none !important; } }
+html body.bh-solo { zoom: min(var(--z, 1), 1.25) !important; }  /* the deck list's zoom goes up to 2x for deck rows; this screen tops out lower */
+/* the theme's contour lines fill the gutter right of the deck list's column at the deck list's zoom; here, right of this column at this zoom */
+html:has(body.bh-solo) #sumi-contours { width: calc((100vw - 560px * min(var(--z, 1), 1.25)) / 2 - 48px); }
