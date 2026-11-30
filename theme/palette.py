@@ -1,7 +1,8 @@
 """Bento's colour themes and accents. Pure Python, no Anki imports, so tests can load it alone.
 
 Every hex comes from the approved mockup (anki-mockup/themes/palette.json). Each accent reaches 4.5:1 on
-every theme's page in both modes; a custom accent is shifted in OKLab lightness until it does too.
+every theme's page in both modes; a custom accent is shifted in OKLab lightness until it does too. In dark mode every
+accent is toned a little towards the palette's ink (tone), so it reads warm on warm paper and cool on cool.
 """
 import re
 
@@ -133,17 +134,29 @@ def _pal(palette):
     return PALETTES.get(palette, PALETTES["sumi"])
 
 
-def _acc(accent, mode, page):
+def tone(h, ink, t=.3):
+    """h with 30% of its colour swapped for the ink's, lightness kept: a dark-mode accent that sits with the paper's ink."""
+    L, a, b = _oklab(h)
+    _, ia, ib = _oklab(ink)
+    return _from_oklab(L, a * (1 - t) + ia * t, b * (1 - t) + ib * t)
+
+
+def _acc(accent, mode, c):
+    """The accent for one palette mode (c): toned towards the ink in dark, where a bright accent glows cold, then fitted to 4.5:1."""
     if accent in ACCENTS:
-        return ACCENTS[accent][mode]
-    return fit(accent, page) if isinstance(accent, str) and _HEX.fullmatch(accent) else ACCENTS["amber"][mode]
+        h = ACCENTS[accent][mode]
+    elif isinstance(accent, str) and _HEX.fullmatch(accent):
+        h = accent.lower()
+    else:
+        h = ACCENTS["amber"][mode]
+    return fit(tone(h, c["ink"]) if mode == "dark" else h, c["page"])
 
 
 def shown(palette, accent, night):
     """The accent as the page shows it (a custom one fitted to 4.5:1), and its contrast, for the Settings picker's note."""
     m = "dark" if night else "light"
     page = _pal(palette)[m]["page"]
-    acc = _acc(accent, m, page)
+    acc = _acc(accent, m, _pal(palette)[m])
     return {"acc": acc, "ratio": round(ratio(acc, page), 1)}
 
 
@@ -160,7 +173,7 @@ def page_css(palette, accent):
         ink = " ".join(str(round(v * 255)) for v in _rgb(c["ink"]))
         v = {"bg": c["bg"], "page": c["page"], "ink": c["ink"], "soft": c["soft"],
              "hair": "rgb(%s / %s)" % (ink, alpha[0]), "rule": "rgb(%s / %s)" % (ink, alpha[1]),
-             "acc": _acc(accent, mode, c["page"]), "warn": WARN[mode], "paper-ink": c["ink"], "paper-soft": c["soft"]}
+             "acc": _acc(accent, mode, c), "warn": WARN[mode], "paper-ink": c["ink"], "paper-soft": c["soft"]}
         v["tick"] = _TICK % v["acc"][1:]
         out.append(sel + "{" + ";".join("--%s:%s" % kv for kv in v.items()) + "}")
     return "\n".join(out)
@@ -169,7 +182,7 @@ def page_css(palette, accent):
 def qt_colours(palette, accent):
     """Colours for the Qt sheets. Browse and Add are dark in both modes, so this is the dark set."""
     c = _pal(palette)["dark"]
-    page, ink, acc = c["page"], c["ink"], _acc(accent, "dark", c["page"])
+    page, ink, acc = c["page"], c["ink"], _acc(accent, "dark", c)
     return {"page": page, "bg": c["bg"], "ink": ink, "soft": c["soft"], "acc": acc,
             "line": mix(ink, page, .042), "hair": mix(ink, page, .13), "hover": mix(ink, page, .237),
             "main": mix(ink, page, .61), "tree": mix(ink, c["bg"], .054), "sel": mix(acc, page, .2)}
