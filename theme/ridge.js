@@ -473,6 +473,14 @@ window.sumiRidge = (root, data, mini) => {
     const t = e.target.closest("[data-tip]"), p = c.lastElementChild;
     p.innerHTML = t ? t.dataset.tip : p._def; };
   q(".glance").onpointerleave = () => cells.forEach(c => { c.lastElementChild.innerHTML = c.lastElementChild._def; });
+  // a new goal from Settings: the Today tile redraws at once, behind the open sheet (theme/__init__.py _set)
+  window.sumiGoal = g => {
+    const t = document.createElement("template");
+    t.innerHTML = todayCell(DAYS[N - 1], Math.round(AVG), data.goal = g, data.due_today);
+    const c = t.content.firstElementChild;
+    c.lastElementChild._def = c.lastElementChild.innerHTML;
+    cells[0].replaceWith(c); cells[0] = c;
+  };
 
   const setView = v => { if (v !== view) { view = v; store.set("view", view); showView(true); } };
   function act(t) {

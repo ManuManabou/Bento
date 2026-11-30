@@ -99,7 +99,6 @@ def on_content(web, ctx):
     if screen in ("decks", "overview"):
         web.head += ZOOM
     if screen == "decks":  # the Settings tab draws over the deck list (settings.js)
-        _regoal.clear()  # a fresh deck list already shows the goal: no redraw owed
         web.css.append(SETTINGS_CSS)
         web.js.append(SETTINGS_JS)
         if _on:  # a redrawn deck list has no sheet open, so the toolbar and bottom bar go back too
@@ -291,8 +290,9 @@ def _set(d, mods_ok):
             c.setdefault("mods", {})[k] = v
     font, goal = c.get("font"), c.get("goal")
     c.update(palette.options(d))
-    if (c.get("goal") or 0) != (goal or 0):  # (no goal saved yet and Off are the same thing)
-        _regoal[:] = [1]  # the deck list redraws when Settings shuts, so the Today tile shows the new goal
+    if (c.get("goal") or 0) != (goal or 0) and mw.state == "deckBrowser":  # (no goal saved yet and Off are the same)
+        # the Today tile behind the open sheet shows the new goal at once (ridge.js sumiGoal)
+        mw.deckBrowser.web.eval(f"window.sumiGoal && sumiGoal({ridge.goal_of(c.get('goal'))})")
     look = palette.merge(c.get("look"), d)
     changed = look != c.get("look", {}) or c.get("font") != font
     if changed:
@@ -338,7 +338,6 @@ def _flip_theme(to):
 
 _open = []  # set when Settings is clicked away from the deck list
 _on = []  # set while the sheet is open
-_regoal = []  # set when the goal changes, so the deck list redraws once Settings shuts
 
 
 def _settings():
@@ -387,9 +386,6 @@ def on_js(handled, msg, ctx):
         return True, palette.shown(*_look(), theme_manager.night_mode)  # the Settings picker shows the real fitted colour
     if msg in ("bento:settings:on", "bento:settings:off") and type(ctx).__name__ == "DeckBrowser":
         _sheet(msg.endswith("on"))
-        if msg.endswith("off") and _regoal:  # a new goal: redraw the deck list so the Today tile shows it
-            _regoal.clear()
-            mw.deckBrowser.refresh()
         return True, None
     # sumi:stats:full opens the view; sumi:stats:<i> is its deck picker (-1 = all decks, else an index into _seen)
     # sumi:browse:today / :again opens the Browse window on today's cards (read only)

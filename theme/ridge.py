@@ -29,6 +29,15 @@ def _in(dids, col="cid"):
     return f" and {deck}" if col == "card" else f" and {col} in (select id from cards where {deck})"
 
 
+def _ago(cutoff):
+    """SQL for how many days before today a review was, by local date, so a 23 or 25 hour daylight-saving day
+    doesn't shift older reviews by a square. A day starts at the rollover hour, which is cutoff's local time."""
+    t = time.localtime(cutoff)
+    shift = f"-{t.tm_hour * 3600 + t.tm_min * 60 + t.tm_sec} seconds"
+    return ("cast(julianday(date(?, 'unixepoch', 'localtime', ?)) - "
+            "julianday(date(id / 1000, 'unixepoch', 'localtime', ?)) as int)"), (cutoff - 1, shift, shift)
+
+
 _old = {}  # study days older than DAYS, by (db, decks, cutoff, newest old review). Only the streaks need them
 
 
@@ -38,8 +47,9 @@ def _old_days(db, cutoff, dids, start):
     if key not in _old:
         if len(_old) > 500 or any(k[2] != cutoff for k in _old):
             _old.clear()
-        _old[key] = {r[0] for r in db.all("select distinct (? * 1000 - id - 1) / 86400000 from revlog "
-                                          "where ease > 0 and id < ?" + _in(dids), cutoff, start)}
+        ago, args = _ago(cutoff)
+        _old[key] = {r[0] for r in db.all(f"select distinct {ago} from revlog where ease > 0 and id < ?" + _in(dids),
+                                          *args, start)}
     return _old[key]
 
 
@@ -49,10 +59,11 @@ _past = {}  # the chart's days before today, by the same kind of key as _old. Op
 def _days(db, cutoff, dids, lo, hi):
     """Reviews per day (0 = today) with ids in [lo, hi); ease 0 rows are manual reschedules, not reviews.
     +cid: keeps SQLite on the id range; the cid index is slower for a big deck."""
-    rows = db.all("select (? * 1000 - id - 1) / 86400000 as ago, count(), "
+    ago, args = _ago(cutoff)
+    rows = db.all(f"select {ago} as ago, count(), "
                   "count(distinct case when type = 0 then cid end), sum(time) / 1000, sum(ease = 1) "
                   "from revlog where ease > 0 and id >= ? and id < ?" + _in(dids, "+cid") + " group by ago",
-                  cutoff, lo, hi)
+                  *args, lo, hi)
     return {r[0]: list(r[1:]) for r in rows}
 
 
@@ -72,7 +83,8 @@ def history(db, cutoff, today, dids=None):
     day0 = (cutoff - 86400) * 1000  # when today started
     old = _old_days(db, cutoff, dids, start)
     span = max(DAYS, max(old, default=-1) + 1)  # back to the first study day, for All time
-    by = {**_past_days(db, cutoff, dids, (cutoff - span * 86400) * 1000, day0), **_days(db, cutoff, dids, day0, cutoff * 1000)}
+    # a day extra at the far end: an hour lost or gained to daylight saving can't drop the oldest square
+    by = {**_past_days(db, cutoff, dids, (cutoff - (span + 1) * 86400) * 1000, day0), **_days(db, cutoff, dids, day0, cutoff * 1000)}
     days = [by.get(a, [0, 0, 0, 0]) for a in range(span - 1, -1, -1)]
 
     studied = set(by) | old
