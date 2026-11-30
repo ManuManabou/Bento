@@ -317,10 +317,11 @@ PLAY = re.compile(r"<a\b[^>]*replay-button.*?</a>", re.S)
 
 def bento_look(text, card, kind):
     # the Bento note type draws itself; reversed (card 2+) and cloze cards keep their own look
-    if not kind.startswith(("review", "preview")) or 'class="e4' in text or card.ord:
+    if not kind.startswith(("review", "preview")) or card.ord:
         return text
     try:
-        if card.note_type()["type"] == 1 or not lang_of(mw.col, card.odid or card.did):
+        nt = card.note_type()
+        if notes.keeps_look(nt["name"]) or nt["type"] == 1 or not lang_of(mw.col, card.odid or card.did):
             return text
         back = kind.endswith("Answer")
         html = notes.draw(card.note(), back, "".join(PLAY.findall(text)))

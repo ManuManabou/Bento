@@ -108,6 +108,11 @@ def _fresh(front, back, surface, new):
 PIC = re.compile(r"<img\b", re.I)
 
 
+def keeps_look(name):
+    """Only the Bento note type (starter.NAME) draws itself. Note types holding an old copy of its template
+    get the add-on's current look, so every card's word rows look the same."""
+    return name == "Bento"
+
 def draw(note, back, buttons=""):
     """The Bento card (same classes as the Bento note type) from any note type: the sentence field, then on the back
     the meaning field and pictures from other fields. buttons: Anki's rendered play buttons. None: no sentence field."""
