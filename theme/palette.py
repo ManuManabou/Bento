@@ -33,6 +33,9 @@ ACCENTS = {
 WARN = {"dark": "#e9b43c", "light": "#845d00"}
 
 _HEX = re.compile(r"#[0-9a-fA-F]{6}")
+# the overview's checkbox tick: a data URL can't read a CSS variable, so the colour goes in here
+_TICK = ("url(\"data:image/svg+xml,%%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%%23%s' "
+         "stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%%3E%%3Cpath d='M20 6 9 17l-5-5'/%%3E%%3C/svg%%3E\")")
 
 
 def pick(look):
@@ -138,6 +141,7 @@ def page_css(palette, accent):
         v = {"bg": c["bg"], "page": c["page"], "ink": c["ink"], "soft": c["soft"],
              "hair": "rgb(%s / %s)" % (ink, alpha[0]), "rule": "rgb(%s / %s)" % (ink, alpha[1]),
              "acc": _acc(accent, mode, c["page"]), "warn": WARN[mode], "paper-ink": c["ink"]}
+        v["tick"] = _TICK % v["acc"][1:]
         out.append(sel + "{" + ";".join("--%s:%s" % kv for kv in v.items()) + "}")
     return "\n".join(out)
 
