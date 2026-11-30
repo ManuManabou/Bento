@@ -92,6 +92,7 @@ def on_content(web, ctx):
     if screen in ("decks", "overview"):
         web.head += ZOOM
     if screen == "decks":  # the Settings tab draws over the deck list (settings.js)
+        _regoal.clear()  # a fresh deck list already shows the goal: no redraw owed
         web.css.append(SETTINGS_CSS)
         web.js.append(SETTINGS_JS)
         if _on:  # a redrawn deck list has no sheet open, so the toolbar and bottom bar go back too
@@ -283,8 +284,8 @@ def _set(d, mods_ok):
             c.setdefault("mods", {})[k] = v
     font, goal = c.get("font"), c.get("goal")
     c.update(palette.options(d))
-    if c.get("goal") != goal:
-        _regoal[:] = [1]  # font, card size, timer, goal: the card screen picks them up when it next opens
+    if (c.get("goal") or 0) != (goal or 0):  # (no goal saved yet and Off are the same thing)
+        _regoal[:] = [1]  # the deck list redraws when Settings shuts, so the Today tile shows the new goal
     look = palette.merge(c.get("look"), d)
     changed = look != c.get("look", {}) or c.get("font") != font
     if changed:

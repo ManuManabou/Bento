@@ -3,6 +3,9 @@
 // Ported from the approved mockup (anki-mockup/themes/look.js, menu C "Contents"). Deck icons aren't here yet.
 // Python fits a custom accent and says how it reads (palette.shown), and checks every value (palette.options).
 
+// what the goal box holds: empty is off (0), a whole 1-999 is the goal, anything else is null (left alone). Tested too
+window.bentoGoal = s => { if (!String(s).trim()) return 0; const v = +s; return Number.isInteger(v) && v >= 1 && v <= 999 ? v : null; };
+
 // what each section is set to now, for the side list. Pure, so tests/test_settings.js can check it
 window.bentoSummary = function (id, gear, secs, cfg) {
   gear = gear || {};
@@ -83,12 +86,16 @@ addEventListener('DOMContentLoaded', () => {
     seg.appendChild(btn('Off', !g, () => look('goal', 0))).dataset.v = 'off';
     const n = seg.appendChild(el('input', 'bs-goal'));
     Object.assign(n, { type: 'number', min: 1, max: 999, placeholder: '150', value: g || '' });
-    n.setAttribute('aria-label', 'Reviews a day'); n.setAttribute('aria-pressed', String(!!g)); n.dataset.v = 'n';
-    const hint = el('div', 'ah-pref-hint', g ? `${g} reviews a day, on the Today tile.` : 'Type a number of reviews a day.');
-    n.oninput = () => { const v = +n.value;
-      if (!Number.isInteger(v) || v < 1 || v > 999) return;
-      G.look.goal = v; send({ goal: v }); n.setAttribute('aria-pressed', 'true'); seg.firstChild.setAttribute('aria-pressed', 'false');
-      hint.textContent = `${v} reviews a day, on the Today tile.`; summaries(); };
+    n.setAttribute('aria-label', 'Reviews a day'); n.classList.toggle('on', !!g); n.dataset.v = 'n';
+    const said = v => v ? `${v} reviews a day, on the Today tile.` : 'Type a number of reviews a day.';
+    const hint = el('div', 'ah-pref-hint', said(g));
+    // empty turns it off; a half-typed or too-big number waits, and leaving the box puts back what's saved
+    n.oninput = () => { const v = n.validity.badInput ? null : bentoGoal(n.value);
+      if (v === null) { hint.textContent = 'A whole number from 1 to 999.'; return; }
+      hint.textContent = said(v);
+      if (v === G.look.goal) return;
+      G.look.goal = v; send({ goal: v }); n.classList.toggle('on', !!v); seg.firstChild.setAttribute('aria-pressed', String(!v)); summaries(); };
+    n.onchange = () => { n.value = G.look.goal || ''; hint.textContent = said(G.look.goal); };
     row.append(label, seg, hint);
     return row;
   }
@@ -257,13 +264,25 @@ addEventListener('DOMContentLoaded', () => {
   window.bentoSettings = settings;
 
   // a click on the blurred deck list shuts the popup (with the colour picker open, it only shuts the picker)
-  sheet.addEventListener('click', e => { if (e.target === sheet && !pop) settings(false); });
+  // (only a click that also started there: a drag out of the panel, like selecting text, doesn't count)
+  let down = null;
+  sheet.addEventListener('pointerdown', e => { down = e.target; });
+  sheet.addEventListener('click', e => { if (e.target === sheet && down === sheet && !pop) settings(false); });
   document.addEventListener('click', e => { if (pop && !e.target.closest('.bs-ownwrap')) closePicker(false); });
   addEventListener('keydown', e => {
-    if (e.key !== 'Escape' || sheet.hidden) return;
+    if (sheet.hidden) return;
+    if (e.key === 'Tab') return keepIn(e);
+    if (e.key !== 'Escape') return;
     e.stopPropagation();
     pop ? closePicker(true) : settings(false);
   }, true);
+  // Tab goes round the popup and never reaches the deck list behind it
+  function keepIn(e) {
+    const f = [...sheet.querySelectorAll('button, input, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent);
+    if (!f.length) return;
+    const a = f[0], z = f[f.length - 1], at = document.activeElement;
+    if (!sheet.contains(at) || at === (e.shiftKey ? a : z)) { e.preventDefault(); (e.shiftKey ? z : a).focus(); }
+  }
   // light or dark flipped (by this sheet, or Windows when it's on System): the tiles and swatches take the new page's colours
   new MutationObserver(() => {
     const n = root.classList.contains('night-mode');

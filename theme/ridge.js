@@ -102,7 +102,7 @@ const GW = 150, GH = 28, short = d => d.toLocaleDateString("en-NZ", { weekday: "
 const mini = (body, label) => `<svg class="g" viewBox="0 0 ${GW} ${GH}" role="img" aria-label="${label}">${body}</svg>`;
 const tipOf = (x, more = "") => esc(`${short(x.d)} · ${x.r ? plural(x.r, "card", "cards") : "no reviews"}${more}`);
 // today: one bar, ink for right and red for wrong, a tick at your average (or your goal, when you've set one).
-// Reaching the goal colours the bar's end in the accent. Click a part to browse those cards
+// Reaching the goal puts an accent cap just past the bar's end (past, so the red end stays seen). Click a part to browse those cards
 function gToday(x, avg, goal) {
   const mark = goal || avg, top = Math.max(x.r, mark, 1) * 1.15, X = v => GW * v / top, ok = x.r - x.again;
   return mini(`<rect x="0" y="11" width="${GW}" height="6" rx="1" class="g-base"/>
@@ -110,7 +110,7 @@ function gToday(x, avg, goal) {
     <rect x="0" y="11" width="${X(ok)}" height="6" rx="1" class="g-ink" pointer-events="none"/>
     ${x.again ? `<rect x="${X(ok)}" y="9" width="${X(x.again)}" height="10" class="g-hit" data-browse="again" data-tip="${plural(x.again, "wrong", "wrong")} · click to see them"/>
     <rect x="${X(ok) + 1}" y="11" width="${Math.max(0, X(x.again) - 1)}" height="6" rx="1" class="g-warn" pointer-events="none"/>` : ""}
-    ${goal && x.r >= goal ? `<rect x="${X(x.r) - 3}" y="11" width="3" height="6" rx="1" class="g-acc" pointer-events="none"/>` : ""}
+    ${goal && x.r >= goal ? `<rect x="${X(x.r) + 1}" y="11" width="3" height="6" rx="1" class="g-acc" pointer-events="none"/>` : ""}
     <line x1="${X(mark)}" x2="${X(mark)}" y1="6" y2="22" class="g-tick"/>
     <text x="${X(mark)}" y="${GH}" class="g-lab" text-anchor="middle">${goal ? "goal" : "avg"}</text>`,
     goal ? "Today's cards, right and wrong, against your goal" : "Today's cards, right and wrong, against your average");
