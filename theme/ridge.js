@@ -108,7 +108,7 @@ function gToday(x, avg) {
     <rect x="0" y="9" width="${X(ok)}" height="10" class="g-hit" data-browse="today" data-tip="${plural(ok, "right", "right")} · click to see today's cards"/>
     <rect x="0" y="11" width="${X(ok)}" height="6" rx="1" class="g-ink" pointer-events="none"/>
     ${x.again ? `<rect x="${X(ok)}" y="9" width="${X(x.again)}" height="10" class="g-hit" data-browse="again" data-tip="${plural(x.again, "wrong", "wrong")} · click to see them"/>
-    <rect x="${X(ok) + 1}" y="11" width="${Math.max(0, X(x.again) - 1)}" height="6" rx="1" class="g-acc" pointer-events="none"/>` : ""}
+    <rect x="${X(ok) + 1}" y="11" width="${Math.max(0, X(x.again) - 1)}" height="6" rx="1" class="g-warn" pointer-events="none"/>` : ""}
     <line x1="${X(avg)}" x2="${X(avg)}" y1="6" y2="22" class="g-tick"/>
     <text x="${X(avg)}" y="${GH}" class="g-lab" text-anchor="middle">avg</text>`, "Today's cards, right and wrong, against your average");
 }
@@ -126,7 +126,7 @@ function gWeek(wk, prev, at) {
 function gStreak(days, at, run) {
   const s = 8, gap = (GW - 14 * s) / 13;
   return mini(days.map((x, i) => `<rect x="${i * (s + gap)}" y="${(GH - s) / 2}" width="${s}" height="${s}" rx="1.5"
-    class="${x.today ? (x.r ? "g-acc" : "g-wait") : !x.r ? "g-miss" : run(at + i) ? "g-ink" : "g-old"}"/>
+    class="${x.today ? (x.r ? "g-warn" : "g-wait") : !x.r ? "g-miss" : run(at + i) ? "g-ink" : "g-old"}"/>
     <rect x="${i * (s + gap) - gap / 2}" y="0" width="${s + gap}" height="${GH}" class="g-hit" data-day="${at + i}" data-tip="${tipOf(x)}"/>`).join(""),
     "The last 14 days, studied or missed");
 }

@@ -20,7 +20,7 @@ from aqt.theme import Theme, theme_manager
 from aqt.utils import tr
 from aqt.webview import AnkiWebView
 
-from . import ridge
+from . import palette, ridge
 from .. import modlist
 
 ADDON = mw.addonManager.addonFromModule(__name__)
@@ -88,10 +88,12 @@ def _json(data):
 def on_content(web, ctx):
     if type(ctx).__name__ == "Editor":
         web.css.append(EDITOR_CSS)  # only hides a few buttons; the editor keeps Anki's own look
+        web.head += _look_style(palette.editor_css(*_look()))
     screen = SCREENS.get(type(ctx).__name__)
     if not screen:
         return  # editor, dialogs, card previews: left alone
     web.css.append(CSS)
+    web.head += _look_style(palette.page_css(*_look()))
     if screen in ("decks", "overview"):
         web.js.append(JS)
     web.head += (f"<script>document.documentElement.dataset.sumi='{screen}';"
@@ -150,6 +152,8 @@ def on_style(web):
     web.eval("(function(){var h=document.documentElement;if(h.dataset.sumi)return;"
              "h.dataset.sumi='congrats';h.dataset.state='overview';"
              f"var l=document.createElement('link');l.rel='stylesheet';l.href='{CSS}';document.head.appendChild(l);"
+             f"var t=document.createElement('style');t.id='bento-look';t.textContent={_json(palette.page_css(*_look()))};"
+             "document.head.appendChild(t);"
              f"var s=document.createElement('script');s.src='{JS}';s.onload=function(){{sumiCongrats({data})}};"
              "document.head.appendChild(s)})()")
 
@@ -230,6 +234,14 @@ THEMES = {"system": Theme.FOLLOW_SYSTEM, "light": Theme.LIGHT, "dark": Theme.DAR
 
 def _bento():
     return mw.addonManager.getConfig(BUNDLE) or {}
+
+
+def _look():
+    return palette.pick(_bento().get("look"))
+
+
+def _look_style(css):
+    return '<style id="bento-look">' + css + "</style>"  # validated hex only, so nothing can close the tag
 
 
 def _gear(screen):

@@ -6,6 +6,7 @@ html[data-sumi] {
   color-scheme: dark;
   --bg: #0e0f10; --page: #151617; --ink: #ecebe8; --soft: #a2a3a1;
   --hair: rgb(236 235 232 / .14); --rule: rgb(236 235 232 / .32); --acc: #e9b43c;
+  --warn: #e9b43c; --paper-ink: #ecebe8;
   --ui: "Murecho", "Yu Gothic UI", "Segoe UI", sans-serif; --jp: var(--ui);
   /* Anki's own tokens, so anything built on them follows along */
   --canvas: var(--page); --canvas-elevated: var(--page); --canvas-inset: var(--bg);
@@ -15,7 +16,8 @@ html[data-sumi] {
 /* light sumi: paper and ink. Anki drops .night-mode in light mode */
 html[data-sumi]:not(.night-mode) { color-scheme: light;
   --bg: #e6e6e3; --page: #f2f2f0; --ink: #1a1b1c; --soft: #64666a;
-  --hair: rgb(26 27 28 / .13); --rule: rgb(26 27 28 / .30); --acc: #9a6d00; }
+  --hair: rgb(26 27 28 / .13); --rule: rgb(26 27 28 / .30); --acc: #845d00;
+  --warn: #845d00; --paper-ink: #1a1b1c; }
 /* the body margin showed a darker frame round every page */
 html[data-sumi] { background: var(--page); scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
 html[data-sumi] ::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
@@ -158,9 +160,9 @@ html[data-sumi="overview"] #ah-stats .ah-subs input[type=checkbox] { appearance:
   background: transparent center / 10px no-repeat; cursor: pointer; transition: border-color .15s; }
 html[data-sumi="overview"] #ah-stats .ah-subs input[type=checkbox]:hover { border-color: var(--soft); }
 html[data-sumi="overview"] #ah-stats .ah-subs input[type=checkbox]:checked { border-color: var(--acc);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e9b43c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
+  background-image: var(--tick, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e9b43c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")); }
 html[data-sumi="overview"]:not(.night-mode) #ah-stats .ah-subs input[type=checkbox]:checked {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239a6d00' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
+  background-image: var(--tick, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23845d00' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")); }
 html[data-sumi="overview"] #ah-stats .ah-subs input:focus-visible { outline: 1px solid var(--acc); outline-offset: 2px; }
 /* chart: the readout sits on the caption line as plain text */
 html[data-sumi="overview"] #sumi-ridge.mini { grid-column: 1 / -1; width: 100%; margin-top: 40px; }
@@ -247,8 +249,7 @@ html[data-sumi="review"] .e4 .rows .m { font-size: 38px; color: var(--ink); }
 html[data-sumi="review"] .e4 .rows .m::before { content: "·"; margin-right: 18px; color: var(--rule); }
 @media (max-width: 600px) { html[data-sumi="review"] .e4 .rows :is(.w, .m) { font-size: 26px; } html[data-sumi="review"] .e4 .rows .r { font-size: 22px; } }
 /* the note type brings its own blue accent and greys: map them onto sumi */
-html[data-sumi] body.card { --ink: #ecebe8; --muted: var(--soft); --line: var(--hair); --accent: var(--acc); background: var(--page); color: var(--ink); }
-html[data-sumi]:not(.night-mode) body.card { --ink: #1a1b1c; }
+html[data-sumi] body.card { --ink: var(--paper-ink); --muted: var(--soft); --line: var(--hair); --accent: var(--acc); background: var(--page); color: var(--ink); }
 html[data-sumi] .card { --ah-bg: color-mix(in srgb, var(--ink) 4%, var(--page)); --ah-edge: var(--hair); --ah-gram: var(--soft); }
 /* vermilion only for the card's own word; unknown words get a quiet ink line */
 html[data-sumi] .e4 .sent .ah-w.ah-unk { text-decoration-color: var(--rule); }
@@ -373,7 +374,8 @@ html:is([data-sumi="decks"], [data-sumi="overview"]) :is(#sumi-back, #ah-gear, #
 #sumi-ridge .glance .g-base { fill: var(--hair); }
 #sumi-ridge .glance .g-ink { fill: var(--ink); opacity: .85; }
 #sumi-ridge .glance .g-acc { fill: var(--acc); }
-#sumi-ridge .glance .g-wait { fill: none; stroke: var(--acc); }
+#sumi-ridge .glance .g-warn { fill: var(--warn); }
+#sumi-ridge .glance .g-wait { fill: none; stroke: var(--warn); }
 /* this week: slim bars on a hairline, no ghost boxes (the text says up or down on last week) */
 #sumi-ridge .glance .g:has(.g-ghost) { border-bottom: 1px solid var(--hair); }
 #sumi-ridge .glance .g-ghost { display: none; }
