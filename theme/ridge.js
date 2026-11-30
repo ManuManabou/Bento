@@ -690,6 +690,34 @@ window.sumiContours = () => {
 // the deck page is drawn hidden (data-hold, set in its <head>) until its two late stats blocks are in, then fades up
 // in one go instead of jumping. The head script lets go after 600ms regardless.
 // ponytail: a slower collection still jumps after 600ms; remembering each block's height per deck would cover that
+// deck list: more than 4 top-level decks fold down to the 3 with the most cards waiting (kept in Anki's order), so the
+// list stays short and the stats stay on screen. The button names the rest and what's waiting in them. Open or folded
+// is remembered. Subdecks ride with their parent: Anki indents them with &nbsp;, the top level has none
+window.sumiFold = () => {
+  const table = document.querySelector("center > table"); if (!table) return;
+  const groups = [];
+  table.querySelectorAll("tr.deck").forEach(r => {
+    if (!/^ /.test(r.querySelector(".decktd")?.textContent || "")) groups.push({ rows: [], n: 0 });
+    const g = groups[groups.length - 1]; if (!g) return;
+    if (!g.rows.length) g.n = [...r.cells].slice(1, 4).reduce((a, c) => a + (parseInt(c.textContent) || 0), 0);
+    g.rows.push(r);
+  });
+  if (groups.length <= 4) return;  // folding away one deck saves nothing: the button takes its row
+  const keep = new Set([...groups].sort((a, b) => b.n - a.n).slice(0, 3)), hid = groups.filter(g => !keep.has(g));
+  const due = hid.reduce((a, g) => a + g.n, 0), tr = document.createElement("tr"), btn = document.createElement("button");
+  tr.className = "sumi-fold"; tr.innerHTML = `<td colspan="9"></td>`; btn.id = "sumi-fold"; tr.firstChild.appendChild(btn);
+  (groups[groups.length - 1].rows.at(-1)).after(tr);
+  const set = open => {
+    hid.forEach(g => g.rows.forEach(r => r.classList.toggle("sumi-hid", !open)));
+    btn.textContent = open ? "Show fewer" : `Show all ${groups.length} decks${due ? ` · ${due} waiting` : ""}`;
+    btn.setAttribute("aria-expanded", open);
+    try { localStorage.sumiFold = open ? "open" : ""; } catch (e) {}
+  };
+  let open = false; try { open = localStorage.sumiFold === "open"; } catch (e) {}
+  set(open);
+  btn.onclick = () => set(open = !open);
+};
+
 window.sumiHold = () => {
   const h = document.documentElement;
   const tick = () => {
