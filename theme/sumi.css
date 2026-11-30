@@ -549,3 +549,33 @@ html[data-view="stats"] body > :not(#sumi-stats) { display: none !important; }
 .sumi-stats th { font-weight: 400; font-size: 12px; color: var(--soft); text-align: right; padding: 0 0 8px; border-bottom: 1px solid var(--rule); }
 .sumi-stats td { text-align: right; padding: 11px 0; border-bottom: 1px solid var(--hair); }
 .sumi-stats :is(th, td):first-child { text-align: left; }
+
+/* ---------- deck icons (icons.js): a slot before each deck name, a picker on click, the icon again in the deck page's title ---------- */
+.sumi-ic { position: relative; display: inline-block; vertical-align: middle; margin: -2px 8px -2px 0; }
+button.sumi-icb { width: 24px; height: 24px; padding: 0; display: inline-grid; place-items: center; color: var(--soft); background: transparent; box-shadow: none;
+  border: 1px dashed transparent; border-radius: 6px; cursor: pointer; font: inherit; }
+.sumi-icb svg { width: 18px; height: 18px; display: block; }
+.sumi-icb.empty svg { width: 14px; height: 14px; opacity: 0; }
+/* the faint slot shows on hover (or focus, or while its picker is open), so rows without an icon stay quiet but still line up */
+tr.deck:hover .sumi-icb.empty, .sumi-icb.empty:focus-visible, .sumi-icb.empty.on { border-color: var(--rule); }
+tr.deck:hover .sumi-icb.empty svg, .sumi-icb.empty:focus-visible svg, .sumi-icb.empty.on svg { opacity: .85; }
+.sumi-icb:not(.empty):hover, .sumi-icb.on { border: 1px solid var(--ink); color: var(--ink); }
+.sumi-icb:focus-visible, .sumi-pick button:focus-visible { outline: 1px solid var(--acc); outline-offset: 2px; }
+.sumi-pick { position: absolute; z-index: 20; left: -8px; top: calc(100% + 4px); width: max-content; max-height: 360px; overflow-y: auto; box-sizing: border-box;
+  display: grid; grid-template-columns: repeat(6, 34px); gap: 4px; align-content: start; padding: 10px; background: var(--page);
+  border: 1px solid var(--rule); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, .18); word-spacing: normal; text-align: left;
+  animation: sumi-pick .12s ease-out; }
+.sumi-pick.up { top: auto; bottom: calc(100% + 4px); }
+@keyframes sumi-pick { from { opacity: 0; transform: translateY(-3px); } }
+.sumi-pick button { width: 34px; height: 34px; padding: 0; display: grid; place-items: center; color: var(--ink); background: transparent; box-shadow: none;
+  border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
+.sumi-pick button svg { width: 20px; height: 20px; }
+.sumi-pick button:hover { border-color: var(--rule); }
+.sumi-pick button[aria-pressed="true"] { border-color: var(--acc); color: var(--acc); }
+.sumi-pick .none { grid-column: 1 / -1; width: auto; height: 28px; font: 500 10px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--soft); border-color: var(--hair); }
+.sumi-pick .gh { grid-column: 1 / -1; margin: 8px 0 2px; font: 500 10px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--soft); }
+html[data-sumi="overview"] h3 .sumi-tic { display: inline-block; vertical-align: -4px; margin-right: 14px; color: var(--soft); }
+html[data-sumi="overview"] h3 .sumi-tic svg { display: block; width: 32px; height: 32px; }
+@media (prefers-reduced-motion: reduce) { .sumi-pick { animation: none; } }
+html[data-still] .sumi-pick { animation: none; }
+html[data-sumi="decks"] td.decktd:has(.sumi-pick) { overflow: visible; }
