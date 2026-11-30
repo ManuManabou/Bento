@@ -21,7 +21,7 @@ from aqt.theme import Theme, theme_manager
 from aqt.utils import tr
 from aqt.webview import AnkiWebView
 
-from . import palette, ridge
+from . import icons, palette, ridge
 from .. import modlist
 
 ADDON = mw.addonManager.addonFromModule(__name__)
@@ -30,6 +30,7 @@ JS = f"/_addons/{ADDON}/theme/ridge.js"
 EDITOR_CSS = f"/_addons/{ADDON}/theme/editor.css"
 SETTINGS_CSS = f"/_addons/{ADDON}/theme/settings.css"
 SETTINGS_JS = f"/_addons/{ADDON}/theme/settings.js"
+ICONS_JS = f"/_addons/{ADDON}/theme/icons.js"
 # deck list and deck page zoom follows the window, so any screen gets the page at a size that fills it.
 # Deck page: 960px tall and 1700px wide at 100%, kept between 80% (small laptops scroll) and 150%.
 # Deck list: its real height (560px at least, so two decks don't blow up), 1280px wide (the 1080px band and a margin),
@@ -87,6 +88,10 @@ def on_content(web, ctx):
     web.head += _look_style(_page_css())
     if screen in ("decks", "overview"):
         web.js.append(JS)
+        web.js.append(ICONS_JS)
+        # deck icons: the picks, the whole set (the picker draws from it), and which deck this page is (the deck page's title)
+        web.head += ("<script>window.bentoIcons=" + _json(icons.shown(_bento().get("icons"))) + ";window.bentoIconData=" + _json(icons.data())
+                     + (f";window.bentoDeckId='{mw.col.decks.current()['id']}'" if screen == "overview" and mw.col else "") + "</script>")
     web.head += (f"<script>document.documentElement.dataset.sumi='{screen}';"
                  f"document.documentElement.dataset.state='{_key(mw.state)}'</script>")
     if screen in ("decks", "overview"):
@@ -361,6 +366,13 @@ def _sheet(on):
 def on_js(handled, msg, ctx):
     if msg == "bento:back":  # a card goes back to its deck page, the deck page to the deck list
         mw.moveToState("overview" if mw.state == "review" else "deckBrowser")
+        return True, None
+    if msg.startswith("bento:icon:") and type(ctx).__name__ == "DeckBrowser":  # bento:icon:<did>:<key>, an empty key clears it
+        pick = icons.parse(msg)
+        if pick and mw.col.decks.get(int(pick[0]), default=False):
+            c = _bento()
+            c["icons"] = icons.apply(c.get("icons"), *pick)
+            mw.addonManager.writeConfig(BUNDLE, c)
         return True, None
     if msg.startswith("bento:set:"):
         try:
