@@ -41,11 +41,13 @@ ICONS_JS = f"/_addons/{ADDON}/theme/icons.js"
 # first lays out (the head only guesses, from the last visit to this screen in sessionStorage)
 ZOOM = ("<script>(function(){var h=document.documentElement,s=sessionStorage,d=h.dataset.sumi=='decks',k='sumiZ'+h.dataset.sumi;"
         "function z(e){var b=document.body,n=d?560:960,c;"
+        # the stats view is a tall page of its own: measured, it would shrink the deck list for good (closeStats re-measures)
+        "if(document.getElementById('sumi-stats'))return;"
         "if(b){c=getComputedStyle(b);n=Math.max(n,b.offsetHeight+parseFloat(c.marginTop)+parseFloat(c.marginBottom))}"
         # rounded down, with 2px to spare
         "var v=Math.floor(1e3*Math.max(.8,Math.min(d?2:1.5,innerWidth/(d?1280:1700),(innerHeight-2)/n)))/1e3,o=parseFloat(h.style.getPropertyValue('--z'))||+s[k]||9;"
         "if(v<o||e&&e.type!='head'){h.style.setProperty('--z',v.toFixed(3));s[k]=v}else if(!h.style.getPropertyValue('--z'))h.style.setProperty('--z',o.toFixed(3))}"
-        "z({type:'head'});addEventListener('resize',z);addEventListener('DOMContentLoaded',function(e){z(e);new ResizeObserver(function(){z()}).observe(document.body)})})()</script>")
+        "window.sumiZoom=z;z({type:'head'});addEventListener('resize',z);addEventListener('DOMContentLoaded',function(e){z(e);new ResizeObserver(function(){z()}).observe(document.body)})})()</script>")
 # The Back button and gear scale with the window's width only (--cz), the same on every screen: the page zoom also
 # follows the height, which differs a little per screen (each bottom bar is its own height), so they would jump
 CORNER_ZOOM = ("<script>(function(){var h=document.documentElement;function z(){"

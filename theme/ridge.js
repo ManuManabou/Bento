@@ -611,6 +611,7 @@ window.sumiStats = (root, data) => {
   function coming() {
     const due = D.due, label = k => `${due[k].d.getDate()} ${mon(due[k].d)}`;
     bars(q('[data-c="due"]'), due.map(x => x.r), "Cards due each day for the next 30 days. Use the arrow keys to read each day.",
+  window.sumiZoom && sumiZoom({ type: "resize" });  // a window resize while stats were open was skipped: measure the deck list again
       [[0, "Tomorrow"], [7, label(7)], [14, label(14)], [21, label(21)], [28, label(28)]], i => dayText(due[i]), 0);
     const next = n => num(due.slice(0, n).reduce((s, x) => s + x.r, 0));
     q('[data-n="due"]').innerHTML = `Tomorrow<b>${num(due[0].r)}</b> · Next 7 days<b>${next(7)}</b> · Next 30 days<b>${next(30)}</b>`;

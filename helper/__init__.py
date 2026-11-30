@@ -474,18 +474,10 @@ def _counts(col):
     return out
 
 
-def _ja(did):
-    """Is this deck Japanese? A deck that can't be read (say, deleted mid-draw) just counts as no."""
-    try:
-        return japanese(mw.col, did)
-    except Exception:
-        return False
-
-
 def on_browser(browser, content):
-    # Bento's Settings opens over the deck list: the Japanese settings join in once any deck is Japanese
+    # Bento's Settings opens over the deck list and lists every setting, Japanese ones too (they only act on a Japanese deck)
     names = [d for d in mw.col.decks.all_names_and_ids(skip_empty_default=True, include_filtered=False) if "::" not in d.name]
-    html = prefs_html(decks.gear_keys(any(_ja(d.id) for d in names)))
+    html = prefs_html(decks.gear_keys(True))
     if _made or _open or not cfg().get("welcomed"):
         tops = [[d.id, d.name, deck_lang(mw.col, d.id) or decks.guess(sample(mw.col, d.id))] for d in names]
         html += _js("ahSetup", {"decks": tops, "made": _made, "open": _open})
