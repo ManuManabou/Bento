@@ -21,7 +21,7 @@ from aqt.theme import Theme, theme_manager
 from aqt.utils import tr
 from aqt.webview import AnkiWebView
 
-from . import answers, palette, ridge
+from . import palette, ridge
 from .. import modlist
 
 ADDON = mw.addonManager.addonFromModule(__name__)
@@ -581,8 +581,6 @@ gui_hooks.state_did_change.append(on_state)
 gui_hooks.webview_did_receive_js_message.append(on_js)
 
 # ---- Again and Good only: Hard and Easy never show, and keys 2 and 4 do nothing ----
-gui_hooks.reviewer_will_init_answer_buttons.append(lambda btns, rev, card: answers.buttons(btns, rev._defaultEase()))
-gui_hooks.state_shortcuts_will_change.append(lambda state, keys: state == "review" and answers.drop_keys(keys))
 
 # ---- extras Dan doesn't use ----
 # deck screen bottom bar: no Get Shared or Import File (File > Import still works)
