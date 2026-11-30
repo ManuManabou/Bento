@@ -740,7 +740,7 @@ window.sumiCongrats = (D, tries = 0) => {
   if (!col) { if (tries < 100) setTimeout(() => window.sumiCongrats(D, tries + 1), 50); return; }  // Svelte draws the page after load
   let L = "en";
   try { L = Intl.getCanonicalLocales(D.lang)[0]; } catch (e) { }
-  const T = {}, en = /^en/.test(L), n = v => v.toLocaleString(L), strip = s => s.replace(/<[^>]+>/g, "");
+  const T = {}, en = /^en/.test(L), n = v => v.toLocaleString(L), strip = s => new DOMParser().parseFromString(s, "text/html").body.textContent;
   for (const k in D.tr) T[k] = D.tr[k].replace(/[⁨⁩]/g, "").replace(/\s+/g, " ");  // Anki's words come with bidi marks and line breaks
   const day = k => { const d = new Date((D.t0 + 43200) * 1000); d.setDate(d.getDate() + k); return d; };
   const ORD = { one: "st", two: "nd", few: "rd", other: "th" };
