@@ -59,6 +59,11 @@ def unknown(front: str, back: str, known, vocab) -> set:
     return (words_from_fields("", back) | sentence_words(front, vocab)) - known
 
 
+def rank(front: str, back: str, vocab, miss=10 ** 9) -> int:
+    """Next best order: how common the card's target word is (1 = most). No target or off the list sorts last."""
+    return min((vocab.get(w) or miss for w in words_from_fields(front, back)), default=miss)
+
+
 # C: words more common than nearly all the words you mine are ones you already knew.
 def frontier(target_ranks, pct=0.1, min_n=30) -> int:
     """Rank above which words count as known: the pct-th percentile of your mined words. 0 = too few cards to guess."""

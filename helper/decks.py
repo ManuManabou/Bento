@@ -2,9 +2,9 @@
 import re
 
 DEFAULTS = {"particle_sub": False, "particle_name": "Particles", "grammar_sub": True, "grammar_name": "Grammar",
-            "furigana": "smart", "lookup": "on", "jlpt": "on"}
-CHOICES = {"furigana": ("off", "smart", "all"), "lookup": ("on", "off"), "jlpt": ("on", "off")}  # anything else is ignored
-GENERAL = ("lookup",)              # any deck, any subject
+            "furigana": "smart", "lookup": "on", "jlpt": "on", "nextbest": "on"}
+CHOICES = {"furigana": ("off", "smart", "all"), "lookup": ("on", "off"), "jlpt": ("on", "off"), "nextbest": ("on", "off")}  # anything else is ignored
+GENERAL = ("lookup", "nextbest")  # any deck, any subject
 JAPANESE = ("furigana", "jlpt")    # added for a Japanese deck (on the deck list: once any deck is)
 KANA = re.compile(r"[぀-ヿ]")
 BOLD = re.compile(r"<(b|strong)\b", re.I)
