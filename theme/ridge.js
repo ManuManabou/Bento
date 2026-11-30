@@ -69,6 +69,7 @@ const dur = s => s < 60 ? `${Math.round(s)}s` : time(s);  // 4s, 12 min, 3.5 h
 const ICON = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
   stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const CHEVRON = ICON("M9 6l6 6-6 6"), BACK = ICON("M15 6l-6 6 6 6");
+const CAL = ICON("M5.5 5h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3.5 10h17M8 3v4M16 3v4");
 // the deck list's sections, and what each one is, in plain words. Bento Helper's gear shows and hides them (window.sumiSecs)
 const SECTIONS = [
   ["chart", "Chart", "Heatmap or Momentum, over the range you pick."],
@@ -97,7 +98,29 @@ function momSay(now, next, miss, streak, done, extra = "") {
     + (next > now ? row(next, done ? "if you study tomorrow" : "if you study today") : "")
     + row(miss, "after a day off") + extra + `</div></div>`;
 }
+// a picked span of days. The From and To boxes give dates; days are counted back from the last one (end, today)
+// returns [first, last] day numbers, or null when it's under two days or misses the history altogether
+// the span's name on the Dates button and the card: the years only when it crosses one
+function spanLabel(a, b) {
+  const [x, y] = [a, b].map(v => new Date(v + "T12:00")), yr = x.getFullYear() !== y.getFullYear();
+  const say = d => d.getDate() + " " + mon(d) + (yr ? " " + d.getFullYear() : "");
+  return say(x) + " – " + say(y);
+}
+function spanOf(from, to, end, n) {
+  const at = s => n - 1 - Math.round((new Date(end + "T12:00") - new Date(s + "T12:00")) / 864e5);
+  if (!from || !to) return null;
+  let [a, b] = [at(from), at(to)].sort((x, y) => x - y);
+  if (b < 0 || a > n - 1) return null;
+  a = Math.max(0, a); b = Math.min(n - 1, b);
+  return b > a ? [a, b] : null;
+}
+// the summary card's numbers for those days. right is null with no reviews, so it never says 0%
+const spanSum = days => { const r = sum(days, "r"), again = sum(days, "again");
+  return { n: days.length, on: days.filter(x => x.r).length, r, right: r ? Math.round(100 * (r - again) / r) : null, secs: sum(days, "secs") }; };
+// a short span has few or no 1sts of the month, so the momentum line gets a date every few days. 0: month names
+const dayStep = len => len < 62 ? Math.ceil(len / 6) : 0;
 window.sumiWeek = weekSay; window.sumiMom = momSay;  // the tests call them straight
+window.sumiSpanOf = spanOf; window.sumiSpanSum = spanSum; window.sumiDayStep = dayStep; window.sumiSpanLabel = spanLabel;
 const motion = matchMedia("(prefers-reduced-motion: no-preference)").matches && !("still" in document.documentElement.dataset);
 // smooth curve through every point (Catmull-Rom)
 const curve = P => P.reduce((d, c, i) => {
@@ -172,7 +195,7 @@ window.sumiRidge = (root, data, mini) => {
   // history before the first day shown is unknown, so warm up as if it looked like the first four weeks
   const seed = DAYS.slice(0, 28).reduce((m, x) => step1(m, x.r), 0);
   DAYS.reduce(([m, s], x) => { m = step1(m, x.r); s = x.r ? s + 1 : 0; MOM.push(m); STREAK.push(s); return [m, s]; }, [seed, 0]);
-  let range = store.get("range", 182), view = store.get("view", "heat"), first = true, heatAt = i => i;  // heatAt: a day's place on the heatmap
+  let span = null, range = store.get("range", 182), view = store.get("view", "heat"), first = true, heatAt = i => i, toDay = k => k;  // heatAt: a day's place on the heatmap
   if (!RANGE[range] && range !== ALL) range = 182;
   if (!["heat", "mom"].includes(view)) view = "heat";
   // stats hidden: one quiet button to bring them back. The class also hides Bento Helper's numbers
@@ -192,7 +215,7 @@ window.sumiRidge = (root, data, mini) => {
     root.querySelector("[data-hide]").onclick = () => redraw(false);
     const box = root.querySelector(".chart"), days = DAYS.slice(-182), list = days.concat(DUE.slice(0, 14));
     const t = days.length - 1, p = days[t].r ? t : t - 1;
-    return mount(box, heatView({ svg: box.querySelector("svg"), days, list, t, p, off: N - 182 }), p);
+    return mount(box, heatView({ svg: box.querySelector("svg"), days, list, t, p, off: N - days.length }), p);
   }
 
   // view 1: momentum as a brush stroke. Thick ink when you're strong, a thin dry line when you're slipping
@@ -219,17 +242,18 @@ window.sumiRidge = (root, data, mini) => {
     el(svg, "path", { d: curve(P.slice(p)), class: "keep" + (first && motion ? " fade" : "") });  // if you keep going
 
     const many = mo || list.length > 550;  // years of history: just the years, month names would crowd
+    const every = mo ? 0 : dayStep(list.length);
     let named = false;
-    list.forEach((x, i) => { const d = x.d; if (d.getDate() !== 1 || many && d.getMonth() || mo && !i) return;
+    list.forEach((x, i) => { const d = x.d; if (every ? i % every : d.getDate() !== 1 || many && d.getMonth() || mo && !i) return;
       el(svg, "line", { x1: X(i), x2: X(i), y1: BASE, y2: BASE + 4, class: "base" });
-      el(svg, "text", { x: X(i), y: BASE + 17, "text-anchor": "middle" }).textContent = many ? d.getFullYear()
+      el(svg, "text", { x: X(i), y: BASE + 17, "text-anchor": "middle" }).textContent = every ? d.getDate() + " " + mon(d) : many ? d.getFullYear()
         : mon(d) + (list.length > 200 && (!named || !d.getMonth()) ? " " + d.getFullYear() : "");
       named = true; });
     el(svg, "circle", { cx: P[p][0], cy: P[p][1], r: 8, class: "halo" });
     el(svg, "circle", { cx: P[p][0], cy: P[p][1], r: 3.5, class: "now" });
 
     // the range rail: best, now, lowest. Labels stack downwards so close values don't overlap; ticks stay true
-    const shown = m.slice(0, p + 1), marks = [["Best", Math.max(...shown)], ["Now", m[p]], ["Lowest", Math.min(...shown)]];
+    const shown = m.slice(0, p + 1), marks = [["Best", Math.max(...shown)], [span && span[1] < N - 1 ? "End" : "Now", m[p]], ["Lowest", Math.min(...shown)]];
     el(svg, "line", { x1: rx, x2: rx, y1: Y(marks[0][1]), y2: Y(marks[2][1]), class: "rail" });
     let last = -99;
     marks.forEach(([label, v]) => {
@@ -270,25 +294,25 @@ window.sumiRidge = (root, data, mini) => {
     let named = false;  // 1 year: the first month and each January carry the year
     list.forEach((x, i) => {
       const [cx, cy] = at(i), d = x.d, k = rowOf(i);
-      if (d.getDate() === 1 || i === rows[k].s && d.getDate() < 20) {  // each month's name sits under its first day
+      if (d.getDate() === 1 || i === rows[k].s && (d.getDate() < 20 || span)) {  // each month's name sits under its first day
         el(svg, "text", { x: cx - cell / 2 + 2, y: gy + k * band + 7 * cell + 16 }).textContent =
           mon(d) + (long && (!named || !d.getMonth()) ? " " + d.getFullYear() : "");
         named = true;
       }
-      if (i > t) return el(svg, "circle", { cx, cy, r: Math.max(MISS + 1, size(x.r / topDue) * .8), class: "duering" });
-      if (!x.r) return el(svg, "circle", { cx, cy, r: MISS, class: "miss" + (i === t ? " today" : "") });
+      if (i > t) return el(svg, "circle", { cx, cy, r: Math.max(MISS + 1, size(x.r / topDue) * .8), class: "duering", "data-i": i });
+      if (!x.r) return el(svg, "circle", { cx, cy, r: MISS, class: "miss" + (off + i === N - 1 ? " today" : ""), "data-i": i });
       const v = x.r / top, age = 1 - i / t;  // fading ink: older days are paler, but never near-white
-      el(svg, "circle", { cx, cy, r: size(v), class: "dot" + (i === t ? " today" : ""),
+      el(svg, "circle", { cx, cy, r: size(v), class: "dot" + (off + i === N - 1 ? " today" : ""), "data-i": i,
         "fill-opacity": ((.34 + .66 * Math.sqrt(v)) * (1 - .55 * age ** 1.2)).toFixed(2) });
     });
 
     // the key: one line under the months, three drops from light to heavy, then the best day
     const studied = days.filter(x => x.r).map(x => x.r);
     if (studied.length) {
-      const ly = h - 6, kx = x0 + 34, best = Math.max(...studied);
+      const ly = h - 6, kx = x0 + 34, best = Math.max(...studied), key = v => size(v) * Math.min(1, 14 / cell);  // the key stays small when a short span zooms the drops
       el(svg, "text", { x: x0, y: ly + 3 }).textContent = "less";
-      [.08, .4, 1].forEach((v, k) => el(svg, "circle", { cx: kx + k * 16, cy: ly, r: size(v), class: "dot", "fill-opacity": (.34 + .66 * Math.sqrt(v)).toFixed(2) }));
-      el(svg, "text", { x: kx + 42, y: ly + 3 }).textContent = `more · best ${num(best)}`;
+      [.08, .4, 1].forEach((v, k) => el(svg, "circle", { cx: kx + k * 16, cy: ly, r: key(v), class: "dot", "fill-opacity": (.34 + .66 * Math.sqrt(v)).toFixed(2) }));
+      el(svg, "text", { x: kx + 32 + key(1) + 7, y: ly + 3 }).textContent = `more · best ${num(best)}`;
     }
 
     const pts = list.map((x, i) => {
@@ -321,9 +345,9 @@ window.sumiRidge = (root, data, mini) => {
     for (let j = ms[last].d.getMonth() + 1; j < 12; j++)  // the rest of this year, still to come
       el(svg, "circle", { cx: x0 + pw * (j + .5), cy: gy + rh * (ny - .5), r: MISS + 1, class: "duering" });
     ms.forEach((c, i) => { const [cx, cy] = at(i);
-      if (!c.r) return el(svg, "circle", { cx, cy, r: MISS, class: "miss" + (i === last ? " today" : "") });
+      if (!c.r) return el(svg, "circle", { cx, cy, r: MISS, class: "miss" + (i === last ? " today" : ""), "data-i": i });
       const v = (c.r / top) ** 1.4;  // bigger, darker drops for busier months
-      el(svg, "circle", { cx, cy, r: 1.5 + (R - 1.5) * v, class: "dot" + (i === last ? " today" : ""), "fill-opacity": (.2 + .8 * v).toFixed(2) });
+      el(svg, "circle", { cx, cy, r: 1.5 + (R - 1.5) * v, class: "dot" + (i === last ? " today" : ""), "data-i": i, "fill-opacity": (.2 + .8 * v).toFixed(2) });
     });
     const pts = ms.map((c, i) => { const [x, y] = at(i);
       return { x, y, r: R + 2, ring: true, card: card(monthName(c.d), i === last ? "So far" : "", !c.r ? [["No reviews", ""]]
@@ -370,11 +394,13 @@ window.sumiRidge = (root, data, mini) => {
   }
   root.innerHTML = `<div class="ctrl"><nav class="range views" aria-label="Chart">${[["heat", "Heatmap"], ["mom", "Momentum"]].map(([v, t]) =>
       `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav><span class="grow"></span>
-      ${rangeNav(true)}<button class="btn ico" data-stats aria-label="All stats" title="All stats">${CHEVRON}</button></div>
+      ${rangeNav(true).replace("</nav>", `<button class="btn" data-pick aria-label="Pick dates">${CAL}<span>Dates</span></button></nav>`)}<button class="btn ico" data-stats aria-label="All stats" title="All stats">${CHEVRON}</button></div>
+    <div class="ft" hidden><label>From <input type="date" data-f></label><label>To <input type="date" data-t></label><span class="or">or drag across the chart</span></div>
     <div class="chart heat"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Cards studied each day, one ink drop per day. Use the arrow keys to move between days."></svg></div>
     <div class="chart mom"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Your study momentum each day. Use the left and right arrow keys to read each day."></svg></div>
+    <div class="sum" hidden></div>
     <div class="glance">${glance()}</div><section class="msec">${momentum()}</section>`;
   const q = s => root.querySelector(s);
   // each section on or off from the gear, kept between visits. Hidden sections are a class on the root
@@ -417,6 +443,7 @@ window.sumiRidge = (root, data, mini) => {
     function show(i, pick) {
       sel = Math.min(v.pts.length - 1, Math.max(0, i));
       const pt = v.pts[sel];
+      if (!pt) return;
       if (v.cursor) ["x1", "y1", "x2", "y2"].forEach((k, j) => v.cursor.setAttribute(k, pt.c[j]));
       hdot.setAttribute("class", pt.ring ? "hring" : "hdot");
       hdot.setAttribute("visibility", pt.hide ? "hidden" : "visible");
@@ -435,35 +462,39 @@ window.sumiRidge = (root, data, mini) => {
       else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(sel, "toggle"); }
       else if (e.key === "Escape" && open !== null) { open = null; show(sel); } };
     box.reshow = () => show(sel);
+    box.len = v.pts.length;
+    box.at = e => { const b = svg.getBoundingClientRect(), k = W / b.width;
+      return Math.max(0, Math.min(v.pts.length - 1, v.at((e.clientX - b.left) * k, (e.clientY - b.top) * k))); };
     box.show = show;
     box.close = () => { if (open !== null) { open = null; show(start); } };
     show(start);
   }
 
   function draw() {
-    root.querySelectorAll("[data-r]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.r === range));
-    const days = DAYS.slice(-range), list = days.concat(DUE.slice(0, range > 200 ? 30 : 14));
-    const t = days.length - 1, off = N - days.length, done = days[t].r > 0, p = done ? t : t - 1;  // p: the last day that's settled
+    root.querySelectorAll("[data-r]").forEach(b => b.setAttribute("aria-pressed", !span && +b.dataset.r === range));
+    // a picked span shows just its days: no days ahead, and a past span is all settled
+    const days = span ? DAYS.slice(span[0], span[1] + 1) : DAYS.slice(-range), list = span ? days : days.concat(DUE.slice(0, range > 200 ? 30 : 14));
+    const t = days.length - 1, off = span ? span[0] : N - days.length, done = days[t].r > 0 || off + t < N - 1, p = done ? t : Math.max(0, t - 1);  // p: the last day that's settled
     // past momentum, then where you'll be if you keep going
     const m = list.map((_, i) => i <= p ? MOM[off + i] : null);
     for (let i = p + 1; i < list.length; i++) m[i] = step1(m[i - 1], i === t || !list[i].r ? Math.round(AVG) : list[i].r);  // nothing due: assume a usual day
 
     // All time: both charts go by month. One drop per month, and momentum as each month's average
     let heat = () => heatView({ svg: hs, days, list, t, p, off }), mom = () => momentumView({ svg: q(".chart.mom > svg"), list, p, m });
-    const hs = q(".chart.heat > svg"), hstart = range === ALL ? null : p;
-    heatAt = i => i - off;
-    hs.setAttribute("aria-label", range === ALL ? "Reviews each month, one ink drop per month and a row per year. Use the arrow keys to move between months."
+    const hs = q(".chart.heat > svg"), hstart = range === ALL && !span ? null : p;
+    heatAt = i => i - off; toDay = k => Math.min(N - 1, off + k);
+    hs.setAttribute("aria-label", range === ALL && !span ? "Reviews each month, one ink drop per month and a row per year. Use the arrow keys to move between months."
       : "Cards studied each day, one ink drop per day. Use the arrow keys to move between days.");
-    if (range === ALL) {
+    if (range === ALL && !span) {
       const ms = [];
       DAYS.forEach((x, i) => { const d = x.d, k = d.getFullYear() * 12 + d.getMonth(), c = ms.at(-1);
         if (c && c.k === k) { c.r += x.r; c.n += x.r ? 1 : 0; c.secs += x.secs; c.again += x.again; c.mom += MOM[i]; c.len++; c.e = i; }
         else ms.push({ k, d: new Date(d.getFullYear(), d.getMonth(), 1, 12), r: x.r, n: x.r ? 1 : 0, secs: x.secs, again: x.again, mom: MOM[i], len: 1, e: i }); });
       const mm = ms.map(c => c.mom / c.len); mm[mm.length - 1] = m[p];  // the line ends on today's momentum
       heat = () => monthView({ svg: hs, ms }); mom = () => momentumView({ svg: q(".chart.mom > svg"), list: ms, p: ms.length - 1, m: mm, mo: true });
-      heatAt = i => ms.findIndex(c => i <= c.e);
+      heatAt = i => ms.findIndex(c => i <= c.e); toDay = (k, end) => end ? ms[k].e : ms[k].e - ms[k].len + 1;
     }
-    const starts = { heat: hstart ?? heatAt(N - 1), mom: range === ALL ? null : p };
+    const starts = { heat: hstart ?? heatAt(N - 1), mom: range === ALL && !span ? null : p };
     [["heat", heat], ["mom", mom]].forEach(([k, view]) => {
       const box = q(".chart." + k), svg = box.querySelector(":scope > svg");
       svg.innerHTML = k === "heat" ? "" : `<defs><linearGradient id="sumi-wash" x1="0" x2="0" y1="${TOP}" y2="${BASE}" gradientUnits="userSpaceOnUse">
@@ -495,7 +526,9 @@ window.sumiRidge = (root, data, mini) => {
   const setView = v => { if (v !== view) { view = v; store.set("view", view); showView(true); } };
   function act(t) {
     const b = t.closest("button"), d = b ? b.dataset : {};
-    if (d.r && +d.r !== range) { range = +d.r; store.set("range", range); draw(); return; }
+    if (d.r && (+d.r !== range || span)) { span = null; range = +d.r; store.set("range", range); draw(); paint(); return; }
+    if ("pick" in d) { ft.hidden = !ft.hidden; if (!ft.hidden) ft.querySelector("input").focus(); return; }
+    if ("clear" in d) return setSpan(null);
     if (d.v) return setView(d.v);
     if (t.closest(".dial")) { if (!secs.chart) setSec("chart", true); setView("mom"); showView(); return; }
     if (t.closest("[data-stats]")) return openStats();  // before days: the Average cell's whole box, chart too, opens All stats
@@ -504,10 +537,49 @@ window.sumiRidge = (root, data, mini) => {
     const br = t.closest("[data-browse]");
     if (br) return pycmd("sumi:browse:" + br.dataset.browse);
   }
+  // a picked span: the Dates boxes, a drag across either chart, and a card that sums it up
+  const ft = q(".ft"), sm = q(".sum"), pick = q("[data-pick]"), [fIn, tIn] = ft.querySelectorAll("input");
+  const iso = i => DAYS[i].d.toLocaleDateString("en-CA"), say = (a, b) => spanLabel(iso(a), iso(b));
+  fIn.min = tIn.min = iso(0); fIn.max = tIn.max = iso(N - 1);
+  function setSpan(a, b) { span = a == null ? null : [Math.min(a, b), Math.max(a, b)]; draw(); paint(); }
+  function paint() {
+    pick.setAttribute("aria-pressed", !!span);
+    pick.querySelector("span").textContent = span ? say(...span) : "Dates";
+    const [a, b] = span || [range === ALL ? 0 : Math.max(0, N - range), N - 1];  // no pick yet: the boxes show what's on screen
+    fIn.value = iso(a); tIn.value = iso(b);
+    sm.hidden = !span;
+    if (!span) return;
+    const s = spanSum(DAYS.slice(a, b + 1));
+    sm.innerHTML = `<div class="hd">${say(a, b)}<small>${plural(s.n, "day", "days")}</small></div>
+      <div><b>${num(s.r)}</b><span>reviews</span></div>
+      <div><b>${s.on}<small> of ${s.n}</small></b><span>days studied</span></div>
+      <div><b>${s.right == null ? "–" : s.right + "%"}</b><span>right</span></div>
+      <div><b>${s.secs ? time(s.secs) : "–"}</b><span>time</span></div>
+      <button class="btn" data-clear>Clear</button>`;
+  }
+  ft.onchange = () => { const s = spanOf(fIn.value, tIn.value, data.end, N); if (s) setSpan(...s); };
+  // drag: points under the pointer, faded drops or a band while it moves, the span on release
+  let from = null, to = null, moved = false, dragBox = null;
+  function mark(a, b) {
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    dragBox.querySelectorAll("circle[data-i]").forEach(c => c.classList.toggle("out", a != null && (+c.dataset.i < lo || +c.dataset.i > hi)));
+    const ms = q(".chart.mom > svg"); ms.querySelector("rect.band")?.remove();
+    if (a == null || dragBox !== q(".chart.mom")) return;
+    const step = (x1 - 2) / dragBox.len;
+    el(ms, "rect", { class: "band", x: 2 + step * lo, width: step * (hi - lo + 1), y: TOP - 14, height: BASE - TOP + 14 });
+  }
+  root.addEventListener("pointerdown", e => { dragBox = !e.button && e.target.closest(".chart:not([hidden])");
+    if (dragBox?.at) { from = to = dragBox.at(e); moved = false; } }, true);
+  root.addEventListener("pointermove", e => { if (from == null || !e.buttons) return; const k = dragBox.at(e);
+    if (k !== to) { to = k; moved = true; mark(from, to); } }, true);
+  addEventListener("pointerup", () => { if (from == null) return; const lo = Math.min(from, to), hi = Math.max(from, to); from = null;
+    if (!moved) return; mark(null); const a = toDay(lo), b = toDay(hi, true); if (b > a) setSpan(a, b); }, true);
+  root.addEventListener("click", e => { if (moved && e.target.closest(".chart")) { e.stopPropagation(); moved = false; } }, true);
   root.onclick = e => act(e.target);
   root.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"]')) { e.preventDefault(); act(e.target); } };
   showView();
   draw();
+  paint();
   showView();
 };
 

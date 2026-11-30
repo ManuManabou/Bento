@@ -403,6 +403,24 @@ html:is([data-sumi="decks"], [data-sumi="overview"]) #sumi-back { zoom: calc(var
 #sumi-ridge .glance .g-avg { stroke: var(--soft); stroke-width: 1; stroke-dasharray: 3 3; }
 /* one controls row under the chart */
 #sumi-ridge .ctrl { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+/* range picker: a Dates button, From/To boxes, a drag across either chart, and a card that sums the span up */
+#sumi-ridge [data-pick] { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+#sumi-ridge [data-pick] svg { width: 13px; height: 13px; }
+#sumi-ridge .chart svg { touch-action: none; }
+#sumi-ridge .chart.heat svg circle.out { opacity: .16; }
+#sumi-ridge .chart.mom svg rect.band { fill: var(--acc); fill-opacity: .08; stroke: var(--acc); stroke-opacity: .5; stroke-width: 1; pointer-events: none; }
+#sumi-ridge .ft { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin: 10px 0 2px; font: 500 11px var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--soft); }
+#sumi-ridge .ft[hidden], #sumi-ridge .sum[hidden] { display: none; }
+#sumi-ridge .ft label { display: inline-flex; align-items: center; gap: 8px; }
+#sumi-ridge .ft input { font: 13px var(--ui); letter-spacing: 0; color: var(--ink); background: none; border: 1px solid var(--rule); border-radius: 6px; padding: 4px 8px; color-scheme: dark; }
+html:not(.night-mode) #sumi-ridge .ft input { color-scheme: light; }
+#sumi-ridge .ft .or { text-transform: none; letter-spacing: 0; font-size: 12px; margin-left: 6px; }
+#sumi-ridge .sum { display: grid; grid-template-columns: auto repeat(4, 1fr) auto; align-items: center; gap: 0 22px; margin: 18px 0 0; padding: 14px 18px; box-sizing: border-box; border: 1px solid var(--hair); border-radius: 6px; text-align: left; }
+#sumi-ridge .sum .hd { font: 400 16px/1.2 var(--jp); color: var(--ink); white-space: nowrap; }
+#sumi-ridge .sum .hd small { display: block; margin-top: 4px; font: 500 10px var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--acc); }
+#sumi-ridge .sum b { display: block; font: 400 20px/1.1 var(--jp); color: var(--ink); font-variant-numeric: tabular-nums; }
+#sumi-ridge .sum b small { font: 13px var(--ui); color: var(--soft); }
+#sumi-ridge .sum span { font-size: 12px; color: var(--soft); }
 /* deck list: one hairline row over the chart. Views on the left; range, All stats and the sections menu on the right */
 html[data-sumi="decks"] #sumi-ridge > .ctrl { margin-top: 50px; padding-bottom: 14px; border-bottom: 1px solid var(--hair); }
 html[data-sumi="decks"] #sumi-ridge > .ctrl .btn.ico { width: 28px; padding: 0; justify-content: center; border-radius: 50%; }
@@ -452,11 +470,13 @@ html[data-sumi="decks"] #sumi-ridge > .msec { margin-top: 48px; text-align: left
   html[data-sumi="decks"] center > br { display: none; }
   html[data-sumi="decks"]:has(#sumi-ridge > .glance) { --col: 1080px; }  /* the contours keep clear of the wide band */
   html[data-sumi="decks"] #sumi-ridge:has(> .glance) { width: 1080px; margin-top: 36px; display: grid; grid-template-columns: 500px 1fr;
-    grid-template-areas: "ctrl ctrl" "chart chart" "mom glance"; }
+    grid-template-areas: "ctrl ctrl" "ft ft" "chart chart" "sum sum" "mom glance"; }
   html[data-sumi="decks"] #sumi-ridge:has(> .glance) > :is(.msec, .glance) { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--hair); }
   html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .msec { grid-area: mom; }
   html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .glance { grid-area: glance; align-self: stretch; align-content: center; }
-  html[data-sumi="decks"] #sumi-ridge:has(> .glance) > :is(.ctrl, .chart) { width: 680px; max-width: 100%; justify-self: center; }
+  html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .ft { grid-area: ft; }
+  html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .sum { grid-area: sum; }
+  html[data-sumi="decks"] #sumi-ridge:has(> .glance) > :is(.ctrl, .ft, .chart, .sum) { width: 680px; max-width: 100%; justify-self: center; }
   html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .ctrl { grid-area: ctrl; margin-top: 0; }
   html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .chart { grid-area: chart; margin-top: 12px; }
   /* one of the pair turned off: the other takes the whole band */
