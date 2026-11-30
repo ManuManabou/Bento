@@ -6,6 +6,20 @@ DAYS, AHEAD = 365, 30  # the chart gets at least DAYS, more when history goes ba
 WINDOWS = (90, 182, 365)  # the range buttons: 3 months, 6 months, 1 year
 
 
+def goal_of(v):
+    """The daily goal in reviews: a whole number 1 to 999, anything else (missing, 0, text, a bool) means no goal."""
+    return v if type(v) is int and 1 <= v <= 999 else 0
+
+
+def config():
+    """Bento's add-on config (the same dict as motion). Empty when Anki isn't there, as in the tests."""
+    try:
+        from aqt import mw
+        return mw.addonManager.getConfig(mw.addonManager.addonFromModule(__name__)) or {}
+    except Exception:
+        return {}
+
+
 def _in(dids, col="cid"):
     """SQL that limits a query to some decks (filtered decks count under the card's home deck). None = all."""
     if dids is None:
@@ -84,6 +98,7 @@ def history(db, cutoff, today, dids=None):
         "due_today": waiting,
         "longest": longest,
         "current": current,
+        "goal": goal_of(config().get("goal")) if dids is None else 0,  # the deck list only: a deck page has no goal
     }
 
 
