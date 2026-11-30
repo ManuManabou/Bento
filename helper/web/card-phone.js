@@ -7,6 +7,7 @@
   var jp = card.querySelector('.japanese');
   var rows = card.querySelector('.rows');
   var extra = card.querySelector('.extra');
+  if (!jp || !rows || !extra) return;  // an edited template without these parts keeps its plain look
   var LINE = /^(\S+?)\s*[=＝]?\s*[（(]\s*([ぁ-んァ-ヶー・ ]+?)\s*[）)]\s*[=＝:：]?\s*(.*)$/;
   // no reading (other languages): "pomme = apple", same as PLAIN in notes.py
   var PLAIN = /^([^\s=＝()（）]+)\s+[=＝]()\s+(.+)$/;
