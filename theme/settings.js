@@ -20,7 +20,8 @@ addEventListener('DOMContentLoaded', () => {
   const root = document.documentElement, G = window.bentoGear;
   if (!G || !G.look) return;
   const SECTIONS = [['look', 'Look'], ['text', 'Text'], ['decks', 'Deck list'], ['reviews', 'Reviews'], ['addons', 'Add-ons']];
-  const HINTS = { sumi: 'Plain ink and grey.', washi: 'Warm paper and brown ink.', slate: 'Cool blue-grey.', matcha: 'A soft green tea.' };
+  const HINTS = { sumi: 'Plain ink and grey.', washi: 'Warm paper and brown ink.', slate: 'Cool blue-grey.', matcha: 'A soft green tea.',
+    sakura: 'Blossom pink, kept quiet.', fuji: 'Wisteria. A lilac grey.' };
   const sheet = document.createElement('main');
   sheet.id = 'bento-settings'; sheet.hidden = true; sheet.setAttribute('aria-label', 'Settings');
   document.body.appendChild(sheet);
