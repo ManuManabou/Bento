@@ -1,5 +1,7 @@
 """Two-minute setup: the Bento note type, a language deck's subdecks, and the welcome seen once per profile.
 No Anki imports: col is duck-typed, so it's testable."""
+import pathlib
+
 try:
     from . import decks
 except ImportError:
@@ -7,21 +9,51 @@ except ImportError:
 
 NAME = "Bento"
 WELCOMED = "bentoWelcomed"  # in the collection's config: one per profile, and it syncs
+HERE = pathlib.Path(__file__).parent
+FONT = "_Murecho.woff2"  # the underscore keeps Check Media from deleting it
+FONTS = (HERE.parents[1] / "theme" / "fonts" / "Murecho.woff2", HERE.parent / "theme" / "fonts" / "Murecho.woff2")  # bento/theme when installed, the repo root in dev
+# The card's own markup, so phones (no add-on) draw the Bento look. On the computer the add-on sees class="e4"
+# and leaves it be; the Styling borrows the picked theme there.
+FRONT = '<div class="e4 front"><div class="japanese"><span class="sent">{{Front}}</span></div></div>'
+BACK = ('<div class="e4 back"><div class="japanese"><span class="sent">{{Front}}</span></div>'
+        '<table class="rows"></table><div class="extra">{{Back}}</div></div>')
+OLD = ("{{Front}}", "{{FrontSide}}<hr id=answer>{{Back}}")  # the first plain template, upgraded once
+
+
+def ours(t) -> bool:
+    """Still Bento's own template (the old plain one, or ours with any script), not one the user changed."""
+    return (t["qfmt"], t["afmt"]) == OLD or (t["qfmt"] == FRONT and t["afmt"].startswith(BACK + "\n<script>"))
+
+
+def look():
+    """(front, back, styling) for the Bento note type, from web/card-phone.*."""
+    web = HERE / "web"
+    js = (web / "card-phone.js").read_text(encoding="utf-8")
+    return FRONT, f"{BACK}\n<script>\n{js}</script>", (web / "card-phone.css").read_text(encoding="utf-8")
 
 
 def note_type(col) -> int:
-    """The Bento note type's id (Front, Back: what Bento reads), made if missing."""
-    m = col.models.by_name(NAME)
-    if m:
-        return m["id"]
+    """The Bento note type's id (Front, Back: what Bento reads), made if missing, with the phone look and font.
+    A template the user changed is left alone."""
     mm = col.models
-    m = mm.new(NAME)
-    for f in ("Front", "Back"):
-        mm.add_field(m, mm.new_field(f))
-    t = mm.new_template("Card 1")
-    t["qfmt"], t["afmt"] = "{{Front}}", "{{FrontSide}}<hr id=answer>{{Back}}"
-    mm.add_template(m, t)
-    return mm.add(m).id
+    front, back, css = look()
+    m = mm.by_name(NAME)
+    if not m:
+        m = mm.new(NAME)
+        for f in ("Front", "Back"):
+            mm.add_field(m, mm.new_field(f))
+        t = mm.new_template("Card 1")
+        t["qfmt"], t["afmt"] = front, back
+        mm.add_template(m, t)
+        m["css"] = css
+        m["id"] = mm.add(m).id
+    elif m["tmpls"] and ours(m["tmpls"][0]) and (m["tmpls"][0]["qfmt"], m["tmpls"][0]["afmt"], m.get("css")) != (front, back, css):
+        m["tmpls"][0]["qfmt"], m["tmpls"][0]["afmt"], m["css"] = front, back, css
+        mm.update_dict(m)
+    src = next((p for p in FONTS if p.exists()), None)
+    if src and not col.media.have(FONT):
+        col.media.write_data(FONT, src.read_bytes())
+    return m["id"]
 
 
 def route(col, did, kind, conf):
