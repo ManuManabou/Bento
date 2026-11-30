@@ -238,7 +238,24 @@ def add(d):
     note[m] = notes.add_row(note[m], d["word"], d["reading"], d["meaning"])
     note[s] = notes.bold_word(note[s], d["surface"])
     # Undoable; the reviewer redraws the answer by itself when note text changes.
-    update_note(parent=mw, note=note).run_in_background()
+    update_note(parent=mw, note=note).success(remember).run_in_background()
+
+
+# --- Undo in the popup, after Add to card or New card ---
+_undo = {}
+
+
+def remember(*_):
+    """Keep the undo step of the change just made, so the popup's Undo takes back only that."""
+    _undo["step"] = mw.col.undo_status().last_step
+
+
+def undo_last():
+    """Undo it while it's still the last change; after anything else, leave it and say so."""
+    ok = mw.col.undo_status().last_step == _undo.pop("step", None)
+    if ok:
+        mw.undo()
+    mw.reviewer.web.eval(f"window.ahUndone && ahUndone({json.dumps(ok)})")
 
 
 # --- New card (feature 2) ---
@@ -267,7 +284,7 @@ def make_new(d, kind=None):
     note.tags = ["bento"]
     did, conf = card.odid or card.did, cfg()  # odid is set while the card sits in a filtered deck
     CollectionOp(parent=mw, op=lambda col: add_new(col, note, did, kind, conf)).success(
-        lambda _: new_done(key, deck=mw.col.decks.name(note.cards()[0].did))).failure(lambda e: new_done(key, str(e))).run_in_background()
+        lambda _: (remember(), new_done(key, deck=mw.col.decks.name(note.cards()[0].did)))).failure(lambda e: new_done(key, str(e))).run_in_background()
 
 
 def on_message(handled, message, context):
@@ -305,6 +322,8 @@ def on_message(handled, message, context):
             make_new(json.loads(message[len("ah:newgram:"):]), "grammar")
         elif message.startswith("ah:know:"):  # "I know this"
             known.mark_known(json.loads(message[len("ah:know:"):])["word"])
+        elif message == "ah:undo":  # Undo in the popup
+            undo_last()
         elif message.startswith("ah:knowgram:"):  # "I know this" on a grammar point
             known.mark_known(json.loads(message[len("ah:knowgram:"):])["label"], grammar.USER)
     return (True, None)
