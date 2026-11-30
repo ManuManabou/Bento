@@ -7,6 +7,7 @@ import time
 from anki.collection import SearchNode
 from anki.utils import ids2str
 from aqt import gui_hooks, mw
+from aqt.operations.deck import remove_decks
 from aqt.operations.scheduling import add_or_update_filtered_deck
 from aqt.utils import tooltip
 from aqt.deckbrowser import DeckBrowser, DeckBrowserBottomBar
@@ -168,7 +169,7 @@ def inject(text, card, kind):
     try:
         # a card: just the reading settings (JLPT readiness is the deck page's)
         ja = japanese(mw.col, card.odid or card.did)
-        gear = prefs_html(tuple(k for k in decks.gear_keys(ja) if k != "jlpt"))
+        gear = prefs_html(tuple(k for k in decks.gear_keys(ja) if k not in ("jlpt", "nextbest")))
     except Exception:
         ja, gear = True, ""
     if kind == "reviewQuestion":  # Anki keeps the page between sides, so drop the answer-side popup and listeners
@@ -380,8 +381,8 @@ def stats(col):  # read-only, runs in a QueryOp
         for nid in col.find_notes(col.build_search_string(SearchNode(deck=cur["name"]), "is:new -is:suspended -is:buried")):
             t = notes.texts(col.get_note(nid))
             if t and len(known.unknown(*t, words, vocab)) <= 1:
-                easy.append(nid)
-    _easy[:] = easy
+                easy.append((known.rank(*t, vocab), nid))
+    _easy[:] = [nid for _, nid in sorted(easy)]  # most common word first
     return {
         "easy": len(easy),
         "known": len(words), "cov": progress.coverage(words, freq.rank), "week": sorted(week),
@@ -404,7 +405,8 @@ def stats_other(col):  # read-only, runs in a QueryOp. The same panel for any ot
     return {"easy": len(easy), "known": len(targets), "week": sorted(week)}
 
 
-_easy = []  # note ids of the deck on screen's i+1 cards, from the last stats() run
+_easy = []  # note ids of the deck on screen's i+1 cards, best first, from the last stats() run
+_home = None  # the deck Study these was pressed in: Next best sends you back there when it runs out
 NEXT = "Next best"
 
 
@@ -420,12 +422,45 @@ def next_best():
     t = d.config.search_terms[0] if d.config.search_terms else d.config.search_terms.add()
     t.search, t.limit, t.order = f"nid:{','.join(map(str, _easy))} is:new", len(_easy), t.ADDED
     d.config.reschedule = True  # answers count, the same as studying in the home deck
+    global _home
+    _home = col.decks.current()["id"]
+    order = {nid: i for i, nid in enumerate(_easy)}
 
     def done(out):
+        # No filtered-deck order is "most common word first", so hand the build's own slots out in _easy's order.
+        # Only the filtered deck's slots move: Empty puts each card back at its home position.
+        cards = [col.get_card(cid) for cid in col.decks.cids(out.id)]
+        slots = sorted(c.due for c in cards)
+        cards.sort(key=lambda c: (order.get(c.nid, len(order)), c.ord))
+        for c, due in zip(cards, slots):
+            c.due = due
+        col.update_cards(cards)
         col.decks.select(out.id)
         mw.moveToState("overview")
 
     add_or_update_filtered_deck(parent=mw, deck=d).success(done).run_in_background()
+
+
+def back_home(new, old):
+    """Next best ran out: drop the empty filtered deck (any card still in it goes home) and open the deck it came from."""
+    col = mw.col
+    if new != "overview" or old != "review" or not col:
+        return
+    cur = col.decks.current()
+    if cur["name"] != NEXT or not cur["dyn"] or any(col.sched.counts()):
+        return
+    home = _home if _home and col.decks.get(_home, default=False) else None
+
+    def gone(_):
+        if home:
+            col.decks.select(home)
+        mw.moveToState("overview" if home else "deckBrowser")
+        tooltip("That's the Next best cards done.")
+
+    remove_decks(parent=mw, deck_ids=[cur["id"]], deck_name=cur["name"]).success(gone).run_in_background()
+
+
+gui_hooks.state_did_change.append(back_home)
 
 
 def gram_deck_id(col):

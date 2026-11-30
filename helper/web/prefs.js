@@ -10,11 +10,12 @@ function ahKnownBase(base, known) {
 // </furigana>
 
 // Furigana off: no readings; smart: only over kanji not known yet; all (or not a Japanese deck): as written on the note.
-// JLPT off hides the tile on the deck page.
+// JLPT off hides the tile on the deck page; Next best off hides its line and Study these.
 function ahApply() {
   var cfg = window.ahCfg || {}, mode = cfg.furigana || 'all', known = window.ahKanji || '';
   document.documentElement.classList.toggle('ah-furi-off', mode === 'off');
   document.documentElement.classList.toggle('ah-jlpt-off', cfg.jlpt === 'off');
+  document.documentElement.classList.toggle('ah-next-off', cfg.nextbest === 'off');
   document.querySelectorAll('ruby').forEach(function (r) {
     var c = r.cloneNode(true);
     c.querySelectorAll('rt, rp').forEach(function (x) { x.remove(); });

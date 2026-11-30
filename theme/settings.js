@@ -228,6 +228,8 @@ addEventListener('DOMContentLoaded', () => {
       v => secs.set(r[0], v), r[0]));
     if (cfg && 'jlpt' in cfg) rows.push(toggle('JLPT readiness', 'How many words of each JLPT level you know, on a Japanese deck’s page.',
       cfg.jlpt === 'on', shown, v => ah('jlpt', v ? 'on' : 'off'), 'jlpt'));
+    if (cfg && 'nextbest' in cfg) rows.push(toggle('Next best', 'New cards with just one new word, and Study these to learn them first, on a deck’s page.',
+      cfg.nextbest !== 'off', shown, v => ah('nextbest', v ? 'on' : 'off'), 'nextbest'));
     group('decks', rows.length ? rows : [el('div', 'ah-pref-hint', 'Nothing to show or hide here yet.')], '', main);
 
     // reviews: the two buttons, and word lookup on the answer side when Bento Helper is on
