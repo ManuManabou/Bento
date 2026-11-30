@@ -60,10 +60,14 @@
 .ah-form { padding: 10px 0 0; font-size: 12px; color: var(--muted); letter-spacing: .02em; }
 .ah-info { font-size: 12px; color: var(--muted); letter-spacing: .02em; margin-top: 2px; }
 
-/* pitch accent (Kanjium data): a line over the high morae and under the low ones,
-   and a short drop after the word when the fall comes after it */
-.ah-pitch { --ah-pl: color-mix(in srgb, var(--accent) 75%, transparent); }
-.ah-pitch span { display: inline-block; position: relative; padding: 2px 1px 1px; border: 0 solid transparent; border-width: 1.5px 0; }
-.ah-pitch .ah-hi { border-top-color: var(--ah-pl); }
-.ah-pitch .ah-lo { border-bottom-color: var(--ah-pl); }
-.ah-pitch .ah-drop::after { content: ''; position: absolute; top: -1.5px; right: -1.5px; height: 45%; border-right: 1.5px solid var(--ah-pl); }
+/* pitch accent (Kanjium data): a dot above each mora, up for high and down for low,
+   then a hollow dot for the particle after the word */
+.ah-pitch { --ah-pl: color-mix(in srgb, var(--accent) 80%, transparent); }
+.ah-pitch span { display: inline-block; position: relative; padding-top: 11px; }
+.ah-pitch span::before { content: ''; position: absolute; left: 50%; width: 5px; height: 5px; margin-left: -2.5px;
+  border-radius: 50%; background: var(--ah-pl); box-sizing: border-box; }
+.ah-pitch .ah-hi::before { top: 0; }
+.ah-pitch .ah-lo::before { top: 5px; }
+/* empty, so line it up by its top or it drops down beside the kana */
+.ah-pitch .ah-pt { width: 7px; margin-left: 2px; vertical-align: top; }
+.ah-pitch .ah-pt::before { background: none; border: 1.25px solid var(--ah-pl); }

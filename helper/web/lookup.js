@@ -174,18 +174,15 @@ function ahDeinflect(word) {
   var subs = window.ahSubs || {};  // subdeck names from Python, null when not routed
   function newLabel(sub) { return 'New card' + (sub ? ' → ' + sub : ''); }
 
-  // Pitch accent as one stepped line: over the high morae, under the low ones, a riser where it changes,
-  // and a short drop after the last mora when the fall comes after the word (はな＼が).
+  // Pitch accent as dots above the kana: a high or low dot over each mora, then a hollow dot for
+  // the particle after the word (high only when the pitch never drops, so はな＼が shows its fall).
   // n = the mora the pitch drops after (0 = it never drops). Not all kana, or n past the end: left as it is.
   function pitch(node, kana, n) {
     var m = kana.match(/.[ゃゅょぁぃぅぇぉゎャュョァィゥェォヮ]?/g);
     if (!/^[ぁ-ゖァ-ヺー]+$/.test(kana) || n > m.length) return;
     var hi = m.map(function (x, i) { return n === 1 ? i === 0 : i > 0 && (n === 0 || i < n); });
-    node.replaceChildren.apply(node, m.map(function (x, i) {
-      var s = el('span', hi[i] ? 'ah-hi' : 'ah-lo', x);
-      if (n && i === n - 1 && i === m.length - 1) s.classList.add('ah-drop');
-      return s;
-    }));
+    node.replaceChildren.apply(node, m.map(function (x, i) { return el('span', hi[i] ? 'ah-hi' : 'ah-lo', x); })
+      .concat(el('span', 'ah-pt ' + (n === 0 ? 'ah-hi' : 'ah-lo'))));
     node.classList.add('ah-pitch');
     node.title = 'Pitch accent from Kanjium (CC BY-SA 4.0)';
   }
