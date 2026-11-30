@@ -160,7 +160,7 @@ def page_css(palette, accent):
         ink = " ".join(str(round(v * 255)) for v in _rgb(c["ink"]))
         v = {"bg": c["bg"], "page": c["page"], "ink": c["ink"], "soft": c["soft"],
              "hair": "rgb(%s / %s)" % (ink, alpha[0]), "rule": "rgb(%s / %s)" % (ink, alpha[1]),
-             "acc": _acc(accent, mode, c["page"]), "warn": WARN[mode], "paper-ink": c["ink"]}
+             "acc": _acc(accent, mode, c["page"]), "warn": WARN[mode], "paper-ink": c["ink"], "paper-soft": c["soft"]}
         v["tick"] = _TICK % v["acc"][1:]
         out.append(sel + "{" + ";".join("--%s:%s" % kv for kv in v.items()) + "}")
     return "\n".join(out)
