@@ -15,7 +15,7 @@ from aqt.operations.note import update_note
 from aqt.overview import Overview
 from aqt.reviewer import Reviewer
 
-from . import decks, freq, grammar, jmdict, kanji, known, gender, notes, progress, reading, wiktionary
+from . import decks, freq, grammar, jmdict, kanji, known, gender, notes, progress, reading, starter, wiktionary
 
 mw.addonManager.setWebExports(__name__, r"web/.*")
 WEB = f"/_addons/{mw.addonManager.addonFromModule(__name__)}/web/"
@@ -31,7 +31,7 @@ def set_cfg(d):
 
 
 def save(**kw):
-    """Config Bento writes itself (welcomed, deck_langs), not the deck-screen settings set_cfg filters."""
+    """Config Bento writes itself (deck_langs), not the deck-screen settings set_cfg filters."""
     mw.addonManager.writeConfig(__name__, dict(cfg(), **kw))
 
 
@@ -76,22 +76,20 @@ def lang_deck(col, did):
 
 
 def set_lang(did, lang):
-    save(welcomed=True, deck_langs=dict(cfg().get("deck_langs", {}), **{str(did): lang}))
+    """The language picked for a deck: remember it, and set the deck up (note type, subdecks). Safe to run again."""
+    save(deck_langs=dict(cfg().get("deck_langs", {}), **{str(did): lang}))
+    starter.welcome(mw.col)
+    starter.ready(mw.col, did, lang, cfg())
 
 
-def route(col, did, kind, conf):
-    """Deck for a new card: the subdeck for this kind (made if missing), else the card's own deck."""
-    name = decks.target(col.decks.name(did), kind, conf)
-    if not name:
-        return did
-    found = col.decks.id_for_name(name)
-    if found:
-        return did if col.decks.is_filtered(found) else found
-    new = col.decks.id(name, create=True)
-    d = col.decks.get(new)
-    d["conf"] = col.decks.get(did)["conf"]  # same options preset, so scheduling doesn't change
-    col.decks.save(d)
-    return new
+def is_welcomed(col):
+    old = cfg().get("welcomed")
+    if old:
+        save(welcomed=False)  # the shared flag from before moves to this profile; other profiles get the welcome once
+    return starter.welcomed(col, old)
+
+
+route = starter.route
 
 
 def add_new(col, note, did, kind, conf):
@@ -478,7 +476,7 @@ def on_browser(browser, content):
     # Bento's Settings opens over the deck list and lists every setting, Japanese ones too (they only act on a Japanese deck)
     names = [d for d in mw.col.decks.all_names_and_ids(skip_empty_default=True, include_filtered=False) if "::" not in d.name]
     html = prefs_html(decks.gear_keys(True))
-    if _made or _open or not cfg().get("welcomed"):
+    if _made or _open or not is_welcomed(mw.col):
         tops = [[d.id, d.name, deck_lang(mw.col, d.id) or decks.guess(sample(mw.col, d.id))] for d in names]
         html += _js("ahSetup", {"decks": tops, "made": _made, "open": _open})
         html += f'<link rel="stylesheet" href="{WEB}setup.css"><script src="{WEB}langs.js"></script><script src="{WEB}setup.js"></script>'
@@ -502,7 +500,7 @@ def setup(d):
         _armed = (time.time(), _counts(col), lang)
         return prompt_for_file_then_import(mw)
     elif do == "later":
-        save(welcomed=True)
+        starter.welcome(col)
     elif do == "add" and _made:
         col.decks.select(_made["did"])
         _made = None
