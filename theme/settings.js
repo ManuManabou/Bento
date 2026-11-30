@@ -222,6 +222,8 @@ addEventListener('DOMContentLoaded', () => {
   }
   window.bentoSettings = settings;
 
+  // a click on the blurred deck list shuts the popup (with the colour picker open, it only shuts the picker)
+  sheet.addEventListener('click', e => { if (e.target === sheet && !pop) settings(false); });
   document.addEventListener('click', e => { if (pop && !e.target.closest('.bs-ownwrap')) closePicker(false); });
   addEventListener('keydown', e => {
     if (e.key !== 'Escape' || sheet.hidden) return;
