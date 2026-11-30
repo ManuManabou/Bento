@@ -57,6 +57,16 @@ if status.get("study_stats") == "loaded":
     except Exception:
         traceback.print_exc()
 
+# Again and Good only, always: here, not in the theme, so turning the theme off doesn't bring Hard and Easy back
+try:
+    from aqt import gui_hooks
+    from . import answers
+    gui_hooks.reviewer_will_init_answer_buttons.append(lambda btns, rev, card: answers.buttons(btns, rev._defaultEase()))
+    gui_hooks.state_shortcuts_will_change.append(lambda state, keys: state == "review" and answers.drop_keys(keys))
+    status["again_good"] = "loaded"
+except Exception:
+    status["again_good"] = "FAILED:\n" + traceback.format_exc()
+
 if (mgr.getConfig(BUNDLE) or {}).get("theme", True):
     try:
         importlib.import_module(f"{BUNDLE}.theme")

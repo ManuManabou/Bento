@@ -1,4 +1,4 @@
-"""Again and Good only. Pure Python so tests can load it; the hooks live in __init__.py."""
+"""Again and Good only. Pure Python so tests can load it; the bundle __init__.py adds the hooks, theme on or off."""
 from functools import partial
 
 
