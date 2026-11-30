@@ -160,3 +160,16 @@ def editor_css(palette, accent):
     q = qt_colours(palette, accent)
     v = {k: q[k] for k in ("page", "bg", "ink", "soft", "hair", "line", "acc")}
     return "html:root[class],html:root{" + ";".join("--b-%s:%s" % kv for kv in v.items()) + "}"
+
+
+def merge(look, d):
+    """The saved `look` with the good keys of a bento:set message laid over it; bad values are dropped."""
+    out = dict(look) if isinstance(look, dict) else {}
+    p, a, c = d.get("palette"), d.get("accent"), d.get("custom")
+    if isinstance(p, str) and p in PALETTES:
+        out["palette"] = p
+    if isinstance(a, str) and (a in ACCENTS or a == "custom"):
+        out["accent"] = a
+    if isinstance(c, str) and _HEX.fullmatch(c):
+        out["custom"] = c.lower()
+    return out
