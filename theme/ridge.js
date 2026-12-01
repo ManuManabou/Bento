@@ -800,15 +800,22 @@ window.sumiFold = () => {
   const due = hid.reduce((a, g) => a + g.n, 0), tr = document.createElement("tr"), btn = document.createElement("button");
   tr.className = "sumi-fold"; tr.innerHTML = `<td colspan="9"></td>`; btn.id = "sumi-fold"; tr.firstChild.appendChild(btn);
   (groups[groups.length - 1].rows.at(-1)).after(tr);
-  const set = open => {
+  const box = table.parentElement;
+  const set = (open, glide) => {
+    const h0 = box.offsetHeight;
     hid.forEach(g => g.rows.forEach(r => r.classList.toggle("sumi-hid", !open)));
-    btn.textContent = open ? "Show fewer" : `Show ${plural(hid.length, "more deck", "more decks")}${due ? ` · ${due} waiting` : ""}`;
+    btn.textContent = open ? "Show fewer" : `Show ${plural(hid.length, "more deck", "more decks")}${due ? ` · ${due} cards to do` : ""}`;
+    // the page glides to its new height instead of jumping (the rows themselves still switch at once)
+    if (glide && !document.documentElement.hasAttribute("data-still")) {
+      const h1 = box.offsetHeight; box.style.overflow = "hidden";
+      box.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: 280, easing: "cubic-bezier(.22, 1, .36, 1)" }).onfinish = () => box.style.overflow = "";
+    }
     btn.setAttribute("aria-expanded", open);
     try { localStorage.sumiFold = open ? "open" : ""; } catch (e) {}
   };
   let open = false; try { open = localStorage.sumiFold === "open"; } catch (e) {}
   set(open);
-  btn.onclick = () => set(open = !open);
+  btn.onclick = () => set(open = !open, true);
 };
 
 window.sumiHold = () => {
