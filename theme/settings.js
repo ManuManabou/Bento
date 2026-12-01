@@ -249,7 +249,15 @@ addEventListener('DOMContentLoaded', () => {
       hint: { on: 'Shows when the deck’s options turn it on.', off: 'No timer while you review.' } }, G.look.timer, v => look('timer', v));
     group('reviews', [rv, goal(), timer, ...reading], '', main);
 
-    group('addons', G.mods.map(x => toggle(x[1], '', x[2], ['On', 'Off'], v => { x[2] = v; send({ mods: { [x[0]]: v } }); }, x[0])),
+    group('addons', G.mods.map(x => {
+      const row = toggle(x[1], '', x[2], ['On', 'Off'], v => { x[2] = v; x[3] = false; send({ mods: { [x[0]]: v } }); }, x[0]);
+      if (x[3]) {  // on and loaded, with settings of its own: they open in Anki's window, no JSON to edit by hand
+        const b = btn('Settings', false, () => { pycmd('bento:modcfg:' + x[0]); });
+        b.removeAttribute('aria-pressed'); b.setAttribute('aria-label', x[1] + ' settings');
+        row.insertBefore(b, row.lastChild);
+      }
+      return row;
+    }),
       'A change here needs a restart of Anki.', main);
   }
 

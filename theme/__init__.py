@@ -304,7 +304,11 @@ def _gear(screen):
             "motion": "reduced" if still else "on", "palette": pal, "accent": acc if acc in palette.ACCENTS else "custom",
             "custom": palette.saved_custom(c.get("look"))}
     look.update({"font": "murecho", "card_size": 100, "timer": "on", "goal": 0}, **palette.options(c))
-    mods = [] if screen == "review" else [[k, name, c.get("mods", {}).get(k, True)]
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    loaded = getattr(sys.modules.get(BUNDLE), "status", {})
+    # the fourth value says the row gets a Settings button: the add-on is on, loaded, and has settings to open
+    mods = [] if screen == "review" else [[k, name, c.get("mods", {}).get(k, True),
+                                           c.get("mods", {}).get(k, True) and loaded.get(k) == "loaded" and modlist.has_config(k, root)]
                                           for k, _orig, name in modlist.MODS if k != "bento_helper"]
     palettes = [[k, p["label"], {m: {n: p[m][n] for n in ("page", "ink", "soft")} for m in ("dark", "light")}, p["hue"]]
                 for k, p in palette.PALETTES.items()]
@@ -454,6 +458,12 @@ def on_js(handled, msg, ctx):
             return True, None
         _set(d, type(ctx).__name__ in ("DeckBrowser", "Overview"))
         return True, palette.shown(*_look(), theme_manager.night_mode)  # the Settings picker shows the real fitted colour
+    if msg.startswith("bento:modcfg:") and type(ctx).__name__ in ("DeckBrowser", "Overview"):  # an add-on's own settings window
+        name = dict((k, n) for k, _o, n in modlist.MODS).get(msg[13:])
+        if name and msg[13:] != "bento_helper":
+            # after the callback returns: the settings window is modal and would freeze the page that asked for it
+            mw.progress.single_shot(0, lambda: sys.modules[BUNDLE].settings(msg[13:], name))
+        return True, None
     if msg in ("bento:settings:on", "bento:settings:off") and type(ctx).__name__ == "DeckBrowser":
         _sheet(msg.endswith("on"))
         return True, None
