@@ -263,15 +263,14 @@ window.sumiRidge = (root, data, mini) => {
   }
 
   // view 2: a heatmap in ink drops. Darker, bigger drops for bigger days, a hollow ring for a day off.
-  // 1 year stacks into two rows, split on the 1st of a month near its middle
+  // one row of weeks; a span longer than a year gets a row per calendar year
   function heatView({ svg, days, list, t, p, off }) {
     const long = list.length > 200, gap = (a, b) => Math.round((b - a) / 864e5), dow = d => (d.getDay() + 6) % 7;
-    const mid = long ? list.findIndex((x, i) => i >= list.length / 2 - 15 && x.d.getDate() === 1) : -1;
-    const segs = [[0, list[0].d], ...(mid > 0 ? [[mid, list[mid].d]] : [])];
+    const segs = [[0, list[0].d], ...(list.length > 400 ? list.flatMap((x, i) => i && !x.d.getMonth() && x.d.getDate() === 1 ? [[i, x.d]] : []) : [])];
     const rows = segs.map(([s, d], k) => ({ s, e: k + 1 < segs.length ? segs[k + 1][0] - 1 : list.length - 1,
       a: new Date(d.getFullYear(), d.getMonth(), d.getDate() - dow(d), 12) }));  // a: the Monday each row lines up from
     const per = Math.max(...rows.map(r => Math.floor(gap(r.a, list[r.e].d) / 7) + 1));
-    const cell = Math.min(36, (x1 - x0) / per), gy = 24, band = 7 * cell + 30, h = gy + rows.length * band + 20;
+    const cell = Math.min(36, (W - 8 - x0) / per), gy = 24, band = 7 * cell + 30, h = gy + rows.length * band + 20;
     const rowOf = i => rows.findIndex(r => i <= r.e);
     const at = i => { const k = rowOf(i), d = list[i].d;
       return [x0 + cell * (Math.floor(gap(rows[k].a, d) / 7) + .5), gy + k * band + cell * (dow(d) + .5)]; };
@@ -280,12 +279,13 @@ window.sumiRidge = (root, data, mini) => {
 
     rows.forEach((_, k) => [["Mon", 0], ["Wed", 2], ["Fri", 4], ["Sun", 6]].forEach(([d, r]) =>
       el(svg, "text", { x: 0, y: gy + k * band + cell * (r + .5) + 3 }).textContent = d));
-    let named = false;  // 1 year: the first month and each January carry the year
+    let named = false, end = [];  // the first month and each January carry the year; a name that would overlap the last one is skipped
     list.forEach((x, i) => {
-      const [cx, cy] = at(i), d = x.d, k = rowOf(i);
-      if (d.getDate() === 1 || i === rows[k].s && (d.getDate() < 20 || span)) {  // each month's name sits under its first day
-        el(svg, "text", { x: cx - cell / 2 + 2, y: gy + k * band + 7 * cell + 16 }).textContent =
-          mon(d) + (long && (!named || !d.getMonth()) ? " " + d.getFullYear() : "");
+      const [cx, cy] = at(i), d = x.d, k = rowOf(i), lx = cx - cell / 2 + 2;
+      if ((d.getDate() === 1 || i === rows[k].s && (d.getDate() < 20 || span)) && lx > (end[k] || 0)) {  // each month's name sits under its first day
+        const tx = el(svg, "text", { x: lx, y: gy + k * band + 7 * cell + 16 });
+        tx.textContent = mon(d) + (long && (!named || !d.getMonth()) ? " " + d.getFullYear() : "");
+        end[k] = lx + (tx.getComputedTextLength?.() || tx.textContent.length * 6) + 6;
         named = true;
       }
       if (i > t) return el(svg, "circle", { cx, cy, r: Math.max(MISS + 1, size(x.r / topDue) * .8), class: "duering", "data-i": i });
@@ -383,8 +383,7 @@ window.sumiRidge = (root, data, mini) => {
   }
   root.innerHTML = `<div class="ctrl"><nav class="range views" aria-label="Chart">${[["heat", "Heatmap"], ["mom", "Momentum"]].map(([v, t]) =>
       `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav><span class="grow"></span>
-      ${rangeNav(true)}<button class="btn ico" data-stats aria-label="All stats" title="All stats">${CHEVRON}</button></div>
-    <p class="hint">Drag across the chart to pick dates.</p>
+      ${rangeNav(true)}<span class="dates"><input type="date" class="from" aria-label="From"> – <input type="date" class="to" aria-label="To"></span><button class="btn ico" data-stats aria-label="All stats" title="All stats">${CHEVRON}</button></div>
     <div class="chart heat"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Cards studied each day, one ink drop per day. Use the arrow keys to move between days."></svg></div>
     <div class="chart mom"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
@@ -525,15 +524,19 @@ window.sumiRidge = (root, data, mini) => {
     const br = t.closest("[data-browse]");
     if (br) return pycmd("sumi:browse:" + br.dataset.browse);
   }
-  // a picked span: a drag across either chart, and a card that sums it up
-  const sm = q(".sum"), hint = q(".hint");
+  // a picked span: the From and To boxes, a drag across either chart, and a card that sums it up
+  const sm = q(".sum"), fromBox = q(".dates .from"), toBox = q(".dates .to");
   const iso = i => DAYS[i].d.toLocaleDateString("en-CA"), say = (a, b) => spanLabel(iso(a), iso(b));
+  const dayOf = v => DAYS.findIndex((_, i) => iso(i) === v);
+  fromBox.min = toBox.min = iso(0); fromBox.max = toBox.max = iso(N - 1);
+  q(".dates").onchange = () => { const a = dayOf(fromBox.value), b = dayOf(toBox.value); if (a >= 0 && b >= 0) setSpan(a, b); };
   function setSpan(a, b) { span = a == null ? null : [Math.min(a, b), Math.max(a, b)]; draw(); paint(); }
   function paint() {
-    hint.hidden = !!span;
+    const [a, b] = span || [range === ALL ? 0 : Math.max(0, N - range), N - 1];  // no pick yet: what's on screen
+    fromBox.value = iso(a); toBox.value = iso(b);
     sm.hidden = !span;
     if (!span) return;
-    const [a, b] = span, s = spanSum(DAYS.slice(a, b + 1));
+    const s = spanSum(DAYS.slice(a, b + 1));
     sm.innerHTML = `<div class="hd">${say(a, b)}<small>${plural(s.n, "day", "days")}</small></div>
       <div><b>${num(s.r)}</b><span>reviews</span></div>
       <div><b>${s.on}<small> of ${s.n}</small></b><span>days studied</span></div>
