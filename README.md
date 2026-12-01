@@ -61,7 +61,7 @@ The package lands in `dist/bento.ankiaddon`. AnkiWeb updates don't reach the bun
 
 Bento's own code is under the GNU Affero General Public License v3.0 (AGPL-3.0), the same as Anki. See `LICENSE`.
 
-Bento Helper's code is in `helper/`. The other bundled add-ons are in `bundle/mods/`, copied from their AnkiWeb versions by `sync.py`. Each one keeps its own licence: Study Stats and FSRS Helper are MIT, Kanji Grid is AGPL-3.0, and AnkiConnect and PassFail are GPL-3.0 (`bundle/LICENSE-GPL-3.0.txt`).
+Bento Helper's code is in `helper/`. The other bundled add-ons are in `bundle/mods/`, copied from their AnkiWeb versions by `sync.py`. Each one keeps its own licence: Study Stats and FSRS Helper are MIT, and AnkiConnect and PassFail are GPL-3.0 (`bundle/LICENSE-GPL-3.0.txt`).
 
 The Murecho font is under the SIL Open Font License (`bundle/theme/fonts/OFL-Murecho.txt`).
 
