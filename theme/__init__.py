@@ -5,6 +5,7 @@ import json
 import os
 import string
 import sys
+import time
 
 import anki.lang
 import aqt
@@ -21,7 +22,7 @@ from aqt.theme import Theme, theme_manager
 from aqt.utils import tr
 from aqt.webview import AnkiWebView
 
-from . import icons, palette, ridge
+from . import icons, kanji, palette, ridge
 from .. import modlist
 
 ADDON = mw.addonManager.addonFromModule(__name__)
@@ -31,6 +32,8 @@ EDITOR_CSS = f"/_addons/{ADDON}/theme/editor.css"
 SETTINGS_CSS = f"/_addons/{ADDON}/theme/settings.css"
 SETTINGS_JS = f"/_addons/{ADDON}/theme/settings.js"
 ICONS_JS = f"/_addons/{ADDON}/theme/icons.js"
+KANJI_CSS = f"/_addons/{ADDON}/theme/kanji.css"
+KANJI_JS = f"/_addons/{ADDON}/theme/kanji.js"
 # deck list and deck page zoom follows the window, so any screen gets the page at a size that fills it.
 # Deck page: 960px tall and 1700px wide at 100%, kept between 80% (small laptops scroll) and 150%.
 # Deck list: its real height (560px at least, so two decks don't blow up), 1280px wide (the 1080px band and a margin),
@@ -91,6 +94,8 @@ def on_content(web, ctx):
     if screen in ("decks", "overview"):
         web.js.append(JS)
         web.js.append(ICONS_JS)
+        web.css.append(KANJI_CSS)  # the Kanji Grid sheet (kanji.js), opened from the Kanji Grid buttons
+        web.js.append(KANJI_JS)
         # deck icons: the picks, the whole set (the picker draws from it), and which deck this page is (the deck page's title)
         web.head += ("<script>window.bentoIcons=" + _json(icons.shown(_bento().get("icons"))) + ";window.bentoIconData=" + _json(icons.data())
                      + (f";window.bentoDeckId='{mw.col.decks.current()['id']}'" if screen == "overview" and mw.col else "") + "</script>")
@@ -140,11 +145,11 @@ def _congrats():
                           f" and queue in (2, 3) and due between ? and ?", today + 1, today + 6))
     ahead = [due.get(k, 0) for k in range(1, 7)]
     try:  # a Kanji Grid button, for Japanese and Chinese decks only
-        kanji = bool(getattr(mw, "kanjigrid", None) and ridge.cjk_deck(col.db, col.decks.deck_and_child_ids(deck["id"])))
+        has_kanji = bool(ridge.cjk_deck(col.db, col.decks.deck_and_child_ids(deck["id"])))
     except Exception as e:
         print("sumi kanji grid:", e)
-        kanji = False
-    return {"kanji": kanji,
+        has_kanji = False
+    return {"kanji": has_kanji,
         "name": deck["name"].split("::")[-1], "lang": anki.lang.current_lang.replace("_", "-"),
         "t0": col.sched.day_cutoff - 86400, "n": n, "secs": secs, "pct": round(100 * right / n) if n else 0, "ahead": ahead,
         "tr": {"custom": tr.actions_custom_study(), "decks": tr.actions_decks(), "week": tr.statistics_future_due_title(),
@@ -165,6 +170,8 @@ def on_style(web):
     web.eval("(function(){var h=document.documentElement;if(h.dataset.sumi)return;"
              "h.dataset.sumi='congrats';h.dataset.state='overview';"
              f"var l=document.createElement('link');l.rel='stylesheet';l.href='{CSS}';document.head.appendChild(l);"
+             f"var k=document.createElement('link');k.rel='stylesheet';k.href='{KANJI_CSS}';document.head.appendChild(k);"
+             f"var j=document.createElement('script');j.src='{KANJI_JS}';document.head.appendChild(j);"
              f"var t=document.createElement('style');t.id='bento-look';t.textContent={_json(_page_css())};"
              "document.head.appendChild(t);"
              f"var s=document.createElement('script');s.src='{JS}';s.onload=function(){{sumiCongrats({data})}};"
@@ -192,14 +199,14 @@ def on_decks(_browser, content):
         print("sumi ridge:", e)
         return
     try:  # a Kanji Grid button, when any deck holds Japanese or Chinese
-        kanji = "true" if getattr(mw, "kanjigrid", None) and any(
+        has_kanji = "true" if any(
             ridge.cjk_deck(mw.col.db, mw.col.decks.deck_and_child_ids(d.id))
             for d in mw.col.decks.all_names_and_ids() if "::" not in d.name) else "false"
     except Exception as e:
         print("sumi kanji grid:", e)
-        kanji = "false"
+        has_kanji = "false"
     content.stats += (f'<div id="sumi-ridge"></div>'
-                      f'<script>window.sumiKanji={kanji};sumiRidge(document.getElementById("sumi-ridge"), {data});sumiContours();sumiFold()</script>')
+                      f'<script>window.sumiKanji={has_kanji};sumiRidge(document.getElementById("sumi-ridge"), {data});sumiContours();sumiFold()</script>')
 
 
 def on_overview(_overview, content):
@@ -212,15 +219,15 @@ def on_overview(_overview, content):
         print("sumi overview:", e)
         return
     try:  # a Kanji Grid button, for Japanese and Chinese decks only
-        kanji = "true" if getattr(mw, "kanjigrid", None) and ridge.cjk_deck(mw.col.db, dids) else "false"
+        has_kanji = "true" if ridge.cjk_deck(mw.col.db, dids) else "false"
     except Exception as e:
         print("sumi kanji grid:", e)
-        kanji = "false"
+        has_kanji = "false"
     content.table = content.table.replace(":</td>", "</td>")  # "New" not "New:" in the ledger rows
     # nothing due: Study Now drops to an outline. The contour lines fill the empty right side (deck page only)
     nodue = "document.documentElement.dataset.nodue='';" if not sum(mw.col.sched.counts()) else ""
     content.table += (f'<div id="sumi-ridge" class="mini"></div>'
-                      f'<script>{nodue}window.sumiKanji={kanji};sumiRidge(document.getElementById("sumi-ridge"), {data}, true);sumiContours();sumiHold()</script>')
+                      f'<script>{nodue}window.sumiKanji={has_kanji};sumiRidge(document.getElementById("sumi-ridge"), {data}, true);sumiContours();sumiHold()</script>')
 
 
 # ---- the stats view ----
@@ -384,7 +391,36 @@ def _sheet(on):
             pass
 
 
+_kcache = kanji.Cache()
+
+
+def _kanji(arg):
+    """Answer a bento:kanji:<arg> message: decks | on | off | browse:<did>:<char> | <did>."""
+    if arg in ("on", "off"):
+        _sheet(arg == "on")
+        return None
+    if arg == "decks":
+        return kanji.decks(mw.col.db, [(g[1][0], g[0], g[1]) for g in _groups()])
+    if arg.startswith("browse:"):
+        _, did, char = (arg.split(":", 2) + ["", ""])[:3]
+        if did.isdigit() and len(char) == 1 and mw.col.decks.get(int(did), default=False):
+            aqt.dialogs.open("Browser", mw).search_for(kanji.search_for(mw.col.decks.name(int(did)), char))
+        return None
+    if not arg.isdigit() or not mw.col.decks.get(int(arg), default=False):
+        return None
+    did = int(arg)
+    key = (mw.col.mod, mw.col.db.scalar("select max(id) from revlog") or 0)
+    dids = list(mw.col.decks.deck_and_child_ids(did))
+    return _kcache.get(did, key, lambda: kanji.payload(mw.col.db, dids, mw.col.decks.name(did), int(time.time())))
+
+
 def on_js(handled, msg, ctx):
+    if msg.startswith("bento:kanji:") and type(ctx).__name__ in ("Overview", "DeckBrowser"):
+        try:
+            return True, _kanji(msg[12:])
+        except Exception as e:  # the sheet gets None and shows its empty state
+            print("bento kanji:", e)
+            return True, None
     if msg == "bento:back":  # a card goes back to its deck page, the deck page to the deck list
         mw.moveToState("overview" if mw.state == "review" else "deckBrowser")
         return True, None
