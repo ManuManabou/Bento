@@ -24,6 +24,9 @@ NOT_IN_PACKAGE = {"__pycache__", "meta.json", "load_log.txt", "user_files"}
 PRIVATE = {"apiKey", "webCorsOriginList"}
 # word-frequency list with no stated licence: fine on your PC, never in a public package
 NOT_PUBLIC = {"freq_ja.txt"}
+# add-ons kept at the version already in mods/: newer upstream releases need a read first
+# (FSRS Helper's newer "campaign" code uploads data to an outside server)
+PINNED = {"fsrs_helper"}
 
 
 def keep_settings(src, dst):
@@ -51,6 +54,9 @@ def sync(src_root, clean=False):
     open(os.path.join(mods, "__init__.py"), "w").close()
     for key, orig, name in MODS:
         src, dst = HELPER if key == "bento_helper" else os.path.join(src_root, orig), os.path.join(mods, key)
+        if key in PINNED:
+            print(f"keep {name}: pinned, not copied from {orig}")
+            continue
         if not os.path.isdir(src):
             print(f"SKIP {name}: not installed ({orig}), skipped")
             continue

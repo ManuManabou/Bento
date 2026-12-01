@@ -26,7 +26,6 @@ from .stats import init_stats
 from .browser.browser import init_browser
 from .configuration import Config, run_on_configuration_change
 from .i18n import t
-from .campaign import setup as setup_campaign
 
 """
 Acknowledgement to Arthur Milchior, Carlos Duarte and oakkitten.
@@ -243,7 +242,7 @@ def export_dataset(did=None):
     QDesktopServices.openUrl(QUrl.fromLocalFile(str(user_files.absolute())))
 
 
-menu_export_dataset = build_action(export_dataset, t("export-revlog"))
+menu_export_dataset = build_action(export_dataset, t("export-dataset"))
 
 
 def pass_fail(did=None):
@@ -348,5 +347,3 @@ init_stats()
 init_browser()
 init_review_hook()
 init_dsr_status_hook()
-
-setup_campaign(__name__, menu_for_helper, menu_export_dataset)
