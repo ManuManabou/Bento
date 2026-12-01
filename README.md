@@ -39,24 +39,37 @@ Nervous? Back up first with **File > Export**. Bento doesn't touch your cards, b
 
 ## How it works
 
-Anki finds an add-on's folder from the first part of its module name. Inside the bundle every add-on would look like `bento`, so they'd share one config. `bundle/shim.py` tells Anki that `bento.mods.study_stats` lives in `bento/mods/study_stats`. Config, saved files and web files then work the same as before.
+Anki finds an add-on's folder from the first part of its module name. Inside the bundle every add-on would look like `bento`, so they'd share one config. `core/shim.py` tells Anki that `bento.mods.study_stats` lives in `bento/mods/study_stats`. Config, saved files and web files then work the same as before.
 
 ## Build it yourself
 
-`sync.py` makes the package from the add-ons installed in your own Anki (`%APPDATA%\Anki2\addons21`). It only reads them, so Anki can stay open. Bento Helper comes from `helper/addon` in this repo instead, so build its offline dictionary first (see [helper/README.md](helper/README.md)).
+`tools/sync.py` makes the package from the add-ons installed in your own Anki (`%APPDATA%\Anki2\addons21`). It only reads them, so Anki can stay open. Bento Helper comes from `helper` in this repo instead, so build its offline dictionary first (below).
 
-- `python sync.py --clean` builds the public version, with each add-on's default settings.
-- `python sync.py` keeps your own settings in the package.
+- `python tools/sync.py --clean` builds the public version, with each add-on's default settings.
+- `python tools/sync.py` keeps your own settings in the package.
 
 The package lands in `dist/bento.ankiaddon`. AnkiWeb updates don't reach the bundle by themselves, so run it again when an add-on updates.
+
+### Build the offline dictionary
+
+The dictionary files are too big for the repo. Build them before you run `tools/sync.py`:
+
+1. Download `JMdict_e.gz` from https://www.edrdg.org/pub/Nihongo/JMdict_e.gz.
+2. Run `python -X utf8 -I tools/build_jmdict.py <path to JMdict_e.gz> helper/data/jmdict.db`.
+3. For pitch accent, download `accents.txt` from https://github.com/mifunetoshiro/kanjium (in `data/source_files/raw/`).
+4. Run `python -X utf8 -I tools/build_pitch.py <path to accents.txt> helper/data/jmdict.db`.
+5. For pinyin over Chinese, download `cedict_1_0_ts_utf-8_mdbg.txt.gz` from https://www.mdbg.net/chinese/dictionary?page=cc-cedict.
+6. Run `python -X utf8 -I tools/build_cedict.py <path to the .gz> helper/data/cedict.db`.
+
+Without steps 1 and 2, Japanese lookups find nothing. Without steps 3 and 4, the popup leaves out the pitch line. Without steps 5 and 6, Chinese cards show no pinyin.
 
 ## Licence
 
 Bento's own code is under the GNU Affero General Public License v3.0 (AGPL-3.0), the same as Anki. See `LICENSE`.
 
-Bento Helper's code is in `helper/`. The other bundled add-ons are in `bundle/mods/`, copied from their AnkiWeb versions by `sync.py`. Each one keeps its own licence: Study Stats and FSRS Helper are MIT, and PassFail is GPL-3.0 (`bundle/LICENSE-GPL-3.0.txt`).
+Bento Helper's code is in `helper/`. The other bundled add-ons are in `mods/`, copied from their AnkiWeb versions by `tools/sync.py`. Each one keeps its own licence: Study Stats and FSRS Helper are MIT, and PassFail is GPL-3.0 (`mods/passfail/LICENSE-GPL-3.0.txt`).
 
-The Murecho font is under the SIL Open Font License (`bundle/theme/fonts/OFL-Murecho.txt`).
+The Murecho font is under the SIL Open Font License (`theme/fonts/OFL-Murecho.txt`).
 
 Bento Helper's offline dictionary (`mods/bento_helper/data/jmdict.db`) is built from JMdict, the property of the Electronic Dictionary Research and Development Group (EDRDG), used under CC BY-SA 4.0 in conformance with the Group's licence (https://www.edrdg.org/edrdg/licence.html). The shortened copy is shared under the same licence. Full credit: `mods/bento_helper/data/JMDICT_CREDIT.txt`.
 
