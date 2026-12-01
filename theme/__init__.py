@@ -436,9 +436,6 @@ def on_js(handled, msg, ctx):
     if msg == "bento:back":  # a card goes back to its deck page, the deck page to the deck list
         mw.moveToState("overview" if mw.state == "review" else "deckBrowser")
         return True, None
-    if msg == "bento:kanjigrid" and type(ctx).__name__ in ("Overview", "DeckBrowser") and getattr(mw, "kanjigrid", None):
-        mw.progress.single_shot(0, mw.kanjigrid.setup)  # its own dialog opens on this deck; not inside the page's callback
-        return True, None
     if msg.startswith("bento:icon:") and type(ctx).__name__ == "DeckBrowser":  # bento:icon:<did>:<key>, an empty key clears it
         pick = icons.parse(msg)
         if pick and mw.col.decks.get(int(pick[0]), default=False):

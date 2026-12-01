@@ -7,7 +7,6 @@ Everything below comes in one file, so you don't need any of them installed firs
 | In the bundle | AnkiWeb code |
 |---|---|
 | Study Stats | 1247171202 |
-| Kanji Grid | 1610304449 |
 | AnkiConnect | 2055492159 |
 | FSRS Helper | 759844606 |
 | PassFail | 876946123 |
@@ -47,7 +46,7 @@ Want a password on it? Open **Tools > Add-ons**, pick **AnkiConnect**, click **C
 
 ## How it works
 
-Anki finds an add-on's folder from the first part of its module name. Inside the bundle every add-on would look like `bento`, so they'd share one config. `bundle/shim.py` tells Anki that `bento.mods.kanji_grid` lives in `bento/mods/kanji_grid`. Config, saved files and web files then work the same as before.
+Anki finds an add-on's folder from the first part of its module name. Inside the bundle every add-on would look like `bento`, so they'd share one config. `bundle/shim.py` tells Anki that `bento.mods.study_stats` lives in `bento/mods/study_stats`. Config, saved files and web files then work the same as before.
 
 ## Build it yourself
 
