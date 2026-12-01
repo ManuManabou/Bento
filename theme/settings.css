@@ -36,6 +36,8 @@ html[data-still] #bento-settings, html[data-still] #bento-settings .bs-wrap { tr
 
 /* rows: a name, buttons, a line on the pick */
 #bento-settings .ah-group[hidden] { display: none; }
+#bento-settings .ah-group.bs-in { animation: bs-in .22s cubic-bezier(.22, 1, .36, 1); }
+@keyframes bs-in { from { opacity: 0; transform: translateY(6px); } }
 #bento-settings .ah-pref { padding: 10px 0; }
 #bento-settings .ah-pref + .ah-pref { border-top: 1px solid var(--hair); }
 #bento-settings .ah-foot { margin: 2px 0 10px; }

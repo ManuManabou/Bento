@@ -23,7 +23,7 @@ from aqt.utils import tr
 from aqt.webview import AnkiWebView
 
 from . import icons, kanji, palette, ridge
-from .. import modlist
+from ..core import modlist
 
 ADDON = mw.addonManager.addonFromModule(__name__)
 CSS = f"/_addons/{ADDON}/theme/sumi.css"
@@ -657,6 +657,22 @@ def on_add(addcards):
         b.setFont(f)
     addcards.addButton.setObjectName("sumiMain")
     addcards.addButton.style().polish(addcards.addButton)
+    # a new window's web view paints black for a beat while Windows sizes it: keep the window see-through until the
+    # fields have painted, then fade in (like _arrive). The 1.5s timer shows it even if that never comes
+    if _bento().get("motion") != "reduced":
+        addcards.setWindowOpacity(0.0)
+        done = []
+
+        def fade():
+            if done:
+                return
+            done.append(1)
+            addcards._sumi_fade = a = QPropertyAnimation(addcards, b"windowOpacity", addcards)
+            a.setDuration(180)
+            a.setEndValue(1.0)
+            a.start()
+        addcards.editor.web.loadFinished.connect(lambda ok: QTimer.singleShot(60, fade))
+        QTimer.singleShot(1500, fade)
 
 
 def on_row(item, is_note, row, _columns):

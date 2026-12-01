@@ -168,7 +168,18 @@ addEventListener('DOMContentLoaded', () => {
 
   // ---------- the sheet ----------
   function summaries() { sheet.querySelectorAll('.bs-nav small').forEach(s => { s.textContent = bentoSummary(s.parentNode.dataset.s, G, window.sumiSecs, window.ahCfg); }); }
-  function go(id) { here = id; pop = false; paint = () => {}; draw(); sheet.querySelector(`[data-s="${id}"]`).focus(); }
+  // swap the section in place (no rebuild), so the new one can ease in; the picker, if open, shuts
+  function go(id) {
+    if (id === here) return;
+    const was = pop; here = id; pop = false; paint = () => {};
+    if (was) return draw(), sheet.querySelector(`[data-s="${id}"]`).focus();
+    sheet.querySelectorAll('.bs-nav button').forEach(b => b.toggleAttribute('aria-current', b.dataset.s === id));
+    sheet.querySelectorAll('.ah-group').forEach(g => {
+      const on = g.id === 'bs-' + id; g.hidden = !on;
+      g.classList.remove('bs-in'); if (on) { void g.offsetWidth; g.classList.add('bs-in'); }
+    });
+    sheet.querySelector(`[data-s="${id}"]`).focus();
+  }
   function draw() {
     const m = mode(), shown = ['Shown', 'Hidden'], secs = window.sumiSecs, cfg = window.ahCfg;
     // the box itself stays: a new one would replay its slide-in on every click, and the whole panel twitches
