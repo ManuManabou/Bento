@@ -1,0 +1,85 @@
+/* Kanji Grid sheet (kanji.js). Same layer, blur and settle-in as Settings; colours come from the theme tokens so light mode and the accent follow. */
+body.in-kanji { overflow: hidden; }
+#bento-kanji { position: fixed; inset: 0; z-index: 70; display: grid; place-items: start center; padding: clamp(24px, 8vh, 96px) 24px 24px; box-sizing: border-box;
+  background: rgb(0 0 0 / .12); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  color: var(--ink); font: 14px/1.45 var(--ui, inherit); transition: opacity .2s ease, display .2s allow-discrete; }
+#bento-kanji[hidden] { display: none; opacity: 0; }
+@starting-style { #bento-kanji { opacity: 0; } #bento-kanji .kg-wrap { transform: translateY(6px); } }
+#bento-kanji .kg-wrap { width: 100%; max-width: 980px; max-height: 100%; overflow: auto; padding: 22px 24px 24px; box-sizing: border-box;
+  background: var(--page); border: 1px solid var(--hair); border-radius: 10px; box-shadow: 0 18px 48px rgb(0 0 0 / .28);
+  transition: transform .24s cubic-bezier(.22, 1, .36, 1); }
+html[data-still] #bento-kanji, html[data-still] #bento-kanji .kg-wrap { transition: none; }
+#bento-kanji h1 { margin: 0; font: 300 22px/1.2 var(--ui, inherit); letter-spacing: .02em; color: var(--ink); }
+#bento-kanji h2 { margin: 0; font: inherit; }
+#bento-kanji .kg-num { font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif; font-variant-numeric: tabular-nums; }
+
+/* buttons: the Settings look */
+#bento-kanji .kg-btn { font: inherit; font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; line-height: 1; box-sizing: border-box;
+  height: 28px; padding: 0 12px; margin: 0; border-radius: 6px; border: 1px solid var(--rule); background: transparent; color: var(--soft); cursor: pointer; }
+#bento-kanji .kg-btn:hover { color: var(--ink); }
+#bento-kanji .kg-btn[aria-pressed="true"] { border-color: var(--acc); color: var(--acc); }
+
+/* header */
+#bento-kanji .kg-top { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+#bento-kanji .kg-fill { flex: 1; }
+#bento-kanji .kg-deckwrap { position: relative; }
+#bento-kanji .kg-deck { max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: .06em; }
+#bento-kanji .kg-pop { position: absolute; z-index: 2; top: calc(100% + 6px); left: 0; display: flex; flex-direction: column; gap: 6px; min-width: 240px; max-width: 360px; max-height: 50vh; overflow: auto;
+  padding: 8px; background: var(--page); border: 1px solid var(--hair); border-radius: 8px; box-shadow: 0 10px 28px rgb(0 0 0 / .25); }
+#bento-kanji .kg-pop .kg-btn { text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* stats */
+#bento-kanji .kg-stats { display: flex; gap: 36px; flex-wrap: wrap; margin-bottom: 22px; }
+#bento-kanji .kg-stat b { display: block; font-size: 30px; font-weight: 400; line-height: 1.1; color: var(--ink); }
+#bento-kanji .kg-stat span { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--soft); }
+#bento-kanji .kg-stat.kg-fail b { color: var(--acc); }
+
+#bento-kanji .kg-lab { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--soft); }
+#bento-kanji .kg-empty, #bento-kanji .kg-more { color: var(--soft); margin: 18px 0; }
+#bento-kanji .kg-more { margin: 8px 0 0; font-size: 12px; }
+
+/* tiles */
+#bento-kanji .kg-grid { display: flex; flex-wrap: wrap; gap: 4px; }
+#bento-kanji .kg-t { position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 38px; height: 38px; padding: 0; margin: 0;
+  border-radius: 4px; border: 1px solid transparent; font: 400 20px/1 var(--jp, var(--ui, inherit)); color: var(--ink); cursor: pointer; background: transparent; }
+#bento-kanji .kg-t.kg-m { background: color-mix(in srgb, var(--ink) 16%, transparent); }
+#bento-kanji .kg-t.kg-y { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+#bento-kanji .kg-t.kg-f { border-color: var(--acc); color: var(--acc); }
+#bento-kanji .kg-t.kg-a { border: 1px dashed var(--rule); color: var(--soft); opacity: .7; }
+#bento-kanji .kg-t.kg-x { border: 1px dotted var(--hair); color: var(--soft); opacity: .45; }
+#bento-kanji .kg-t.kg-f[data-n]::after { content: attr(data-n); position: absolute; right: 2px; bottom: 1px; font: 400 9px/1 "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif; color: var(--acc); }
+#bento-kanji .kg-t:hover { border-color: var(--rule); }
+#bento-kanji .kg-t.kg-f:hover { border-color: var(--acc); }
+#bento-kanji .kg-t.kg-sel { box-shadow: 0 0 0 2px var(--page), 0 0 0 3px var(--ink); }
+#bento-kanji .kg-t.kg-big { width: 56px; height: 56px; font-size: 30px; }
+#bento-kanji .kg-t.kg-big[data-n]::after { font-size: 11px; right: 3px; bottom: 2px; }
+#bento-kanji .kg-t.kg-sw { width: 14px; height: 14px; cursor: default; flex: none; }
+
+/* failing strip */
+#bento-kanji .kg-worst { margin-bottom: 22px; }
+#bento-kanji .kg-worst .kg-lab { display: block; margin-bottom: 8px; color: var(--acc); }
+
+/* group by */
+#bento-kanji .kg-ctl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; padding: 12px 0; margin-bottom: 8px; border-top: 1px solid var(--hair); border-bottom: 1px solid var(--hair); }
+#bento-kanji .kg-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#bento-kanji .kg-group .kg-lab { margin-right: 4px; }
+
+/* rows */
+#bento-kanji .kg-row { padding: 14px 0 6px; }
+#bento-kanji .kg-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+#bento-kanji .kg-name { font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif; font-size: 17px; font-weight: 400; color: var(--ink); }
+#bento-kanji .kg-count { font-size: 13px; color: var(--soft); }
+#bento-kanji .kg-bar { display: flex; height: 3px; margin-bottom: 10px; border-radius: 2px; background: var(--hair); overflow: hidden; }
+#bento-kanji .kg-bar i { display: block; height: 100%; }
+#bento-kanji .kg-bl { background: var(--ink); opacity: .55; }
+#bento-kanji .kg-bf { background: var(--acc); }
+
+/* legend + detail */
+#bento-kanji .kg-key { display: flex; flex-wrap: wrap; gap: 18px; margin: 18px 0 4px; font-size: 12px; color: var(--soft); }
+#bento-kanji .kg-keyitem { display: inline-flex; align-items: center; gap: 7px; }
+#bento-kanji .kg-detail { display: flex; align-items: center; gap: 16px; margin-top: 14px; padding: 12px 16px; border: 1px solid var(--hair); border-radius: 8px; }
+#bento-kanji .kg-big-ch { font: 400 38px/1 var(--jp, var(--ui, inherit)); color: var(--ink); }
+#bento-kanji .kg-dtext { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+#bento-kanji .kg-dtext span { color: var(--soft); font-size: 12px; }
+
+@media (max-height: 680px) { #bento-kanji { padding-top: 16px; padding-bottom: 16px; } #bento-kanji .kg-wrap { padding: 14px 20px 16px; } #bento-kanji h1 { font-size: 18px; } }
