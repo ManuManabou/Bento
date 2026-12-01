@@ -69,7 +69,6 @@ const dur = s => s < 60 ? `${Math.round(s)}s` : time(s);  // 4s, 12 min, 3.5 h
 const ICON = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
   stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const CHEVRON = ICON("M9 6l6 6-6 6"), BACK = ICON("M15 6l-6 6 6 6");
-const CAL = ICON("M5.5 5h13a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM3.5 10h17M8 3v4M16 3v4");
 // the deck list's sections, and what each one is, in plain words. Bento Helper's gear shows and hides them (window.sumiSecs)
 const SECTIONS = [
   ["chart", "Chart", "Heatmap or Momentum, over the range you pick."],
@@ -108,12 +107,9 @@ function spanLabel(a, b) {
 const spanSum = days => { const r = sum(days, "r"), again = sum(days, "again");
   return { n: days.length, on: days.filter(x => x.r).length, r, right: r ? Math.round(100 * (r - again) / r) : null, secs: sum(days, "secs") }; };
 // a short span has few or no 1sts of the month, so the momentum line gets a date every few days. 0: month names
-// a month's days for the Dates calendar, weeks from Monday: blanks (null) before the 1st
-const monthCells = (y, m) => Array((new Date(y, m, 1).getDay() + 6) % 7).fill(null)
-  .concat(Array.from({ length: new Date(y, m + 1, 0).getDate() }, (_, i) => i + 1));
 const dayStep = len => len < 62 ? Math.ceil(len / 6) : 0;
 window.sumiWeek = weekSay; window.sumiMom = momSay;  // the tests call them straight
-window.sumiSpanSum = spanSum; window.sumiDayStep = dayStep; window.sumiSpanLabel = spanLabel; window.sumiMonthCells = monthCells;
+window.sumiSpanSum = spanSum; window.sumiDayStep = dayStep; window.sumiSpanLabel = spanLabel;
 const motion = matchMedia("(prefers-reduced-motion: no-preference)").matches && !("still" in document.documentElement.dataset);
 // smooth curve through every point (Catmull-Rom)
 const curve = P => P.reduce((d, c, i) => {
@@ -387,8 +383,8 @@ window.sumiRidge = (root, data, mini) => {
   }
   root.innerHTML = `<div class="ctrl"><nav class="range views" aria-label="Chart">${[["heat", "Heatmap"], ["mom", "Momentum"]].map(([v, t]) =>
       `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav><span class="grow"></span>
-      ${rangeNav(true).replace("</nav>", `<button class="btn" data-pick aria-label="Pick dates">${CAL}<span>Dates</span></button></nav>`)}<button class="btn ico" data-stats aria-label="All stats" title="All stats">${CHEVRON}</button></div>
-    <div class="ft" hidden><div class="cal" role="group" aria-label="Pick dates"></div><p class="or"></p></div>
+      ${rangeNav(true)}<button class="btn ico" data-stats aria-label="All stats" title="All stats">${CHEVRON}</button></div>
+    <p class="hint">Drag across the chart to pick dates.</p>
     <div class="chart heat"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Cards studied each day, one ink drop per day. Use the arrow keys to move between days."></svg></div>
     <div class="chart mom"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
@@ -520,9 +516,6 @@ window.sumiRidge = (root, data, mini) => {
   function act(t) {
     const b = t.closest("button"), d = b ? b.dataset : {};
     if (d.r && (+d.r !== range || span)) { span = null; range = +d.r; store.set("range", range); draw(); paint(); return; }
-    if ("pick" in d) { ft.hidden = !ft.hidden; anchor = null; if (!ft.hidden) { calAt(span ? span[1] : N - 1); ft.querySelector("[tabindex='0']")?.focus(); } return; }
-    if (d.cd) return pickDay(+d.cd);
-    if (d.m) return calAt(null, +d.m);
     if ("clear" in d) return setSpan(null);
     if (d.v) return setView(d.v);
     if (t.closest(".dial")) { if (!secs.chart) setSec("chart", true); setView("mom"); showView(); return; }
@@ -532,64 +525,15 @@ window.sumiRidge = (root, data, mini) => {
     const br = t.closest("[data-browse]");
     if (br) return pycmd("sumi:browse:" + br.dataset.browse);
   }
-  // a picked span: the Dates boxes, a drag across either chart, and a card that sums it up
-  const ft = q(".ft"), sm = q(".sum"), pick = q("[data-pick]"), calBox = ft.querySelector(".cal"), hint = ft.querySelector(".or");
+  // a picked span: a drag across either chart, and a card that sums it up
+  const sm = q(".sum"), hint = q(".hint");
   const iso = i => DAYS[i].d.toLocaleDateString("en-CA"), say = (a, b) => spanLabel(iso(a), iso(b));
   function setSpan(a, b) { span = a == null ? null : [Math.min(a, b), Math.max(a, b)]; draw(); paint(); }
-  // the Dates calendar: two months, each day an ink drop as big as its reviews. Click a first day, then a last one
-  const day0 = DAYS[0].d, last = DAYS[N - 1].d, monthsIn = d => d.getFullYear() * 12 + d.getMonth();
-  const dayAt = (y, m, n) => N - 1 - Math.round((last - new Date(y, m, n, last.getHours())) / 864e5);
-  let calM = monthsIn(last), anchor = null, focusI = N - 1;  // calM: the right-hand month
-  function calAt(i, step) {
-    if (i != null) { focusI = i; calM = monthsIn(DAYS[i].d); }
-    calM = Math.min(monthsIn(last), Math.max(monthsIn(day0) + 1, calM + (step || 0)));  // the day's month on the right
-    const top = Math.max(...DAYS.slice(-365).map(x => x.r), 1);
-    const month = k => { const y = Math.floor(k / 12), m = k % 12, name = new Date(y, m, 1).toLocaleDateString("en-NZ", { month: "long" });
-      return `<div class="mo"><div class="mh">${name}${y !== last.getFullYear() || k !== calM ? ` <small>${y}</small>` : ""}</div>
-        <div class="wk">${["M", "T", "W", "T", "F", "S", "S"].map(w => `<span>${w}</span>`).join("")}</div><div class="days">`
-        + monthCells(y, m).map(n => { if (n == null) return "<span></span>";
-          const i = dayAt(y, m, n), x = DAYS[i];
-          if (!x) return `<span class="d off">${n}</span>`;
-          const v = Math.min(1, x.r / top);
-          return `<button class="d${i === N - 1 ? " now" : ""}" data-cd="${i}" tabindex="${i === focusI ? 0 : -1}"
-            aria-label="${fmt(x.d)}, ${x.r ? plural(x.r, "review", "reviews") : "no reviews"}">${n}<i style="--s:${x.r ? (3 + 5 * Math.sqrt(v)).toFixed(1) : 0}px;--o:${(.34 + .66 * Math.sqrt(v)).toFixed(2)}"></i></button>`; }).join("")
-        + `</div></div>`; };
-    calBox.innerHTML = `<button class="btn ico" data-m="-1" aria-label="Earlier month"${calM - 1 <= monthsIn(day0) ? " disabled" : ""}>${BACK}</button>`
-      + month(calM - 1) + month(calM)
-      + `<button class="btn ico" data-m="1" aria-label="Later month"${calM >= monthsIn(last) ? " disabled" : ""}>${CHEVRON}</button>`;
-    shade(...(anchor != null ? [anchor, anchor] : span || [-1, -1]));
-  }
-  function shade(a, b) {
-    const lo = Math.min(a, b), hi = Math.max(a, b);
-    calBox.querySelectorAll("[data-cd]").forEach(e => { const i = +e.dataset.cd;
-      e.classList.toggle("in", i >= lo && i <= hi); e.classList.toggle("end", i === lo || i === hi); });
-    hint.textContent = anchor != null ? `From ${fmt(DAYS[anchor].d)}. Now pick the last day.` : "Pick a first and last day, or drag across the chart.";
-  }
-  function pickDay(i) {
-    focusI = i;
-    if (anchor == null || anchor === i) { anchor = anchor === i ? null : i; return shade(i, anchor ?? i); }
-    const a = anchor; anchor = null; setSpan(a, i);
-  }
-  calBox.onpointerover = e => { const b = e.target.closest("[data-cd]"); if (b && anchor != null) shade(anchor, +b.dataset.cd); };
-  calBox.onkeydown = e => {
-    if (e.key === "Escape") { ft.hidden = true; anchor = null; return pick.focus(); }
-    const k = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key], b = e.target.closest("[data-cd]");
-    if (!k || !b) return;
-    e.preventDefault();
-    const i = Math.max(0, Math.min(N - 1, +b.dataset.cd + k));
-    if (!calBox.querySelector(`[data-cd="${i}"]`)) calAt(null, Math.sign(k));
-    focusI = i; calBox.querySelectorAll("[data-cd]").forEach(x => x.tabIndex = +x.dataset.cd === i ? 0 : -1);
-    calBox.querySelector(`[data-cd="${i}"]`)?.focus();
-    if (anchor != null) shade(anchor, i);
-  };
   function paint() {
-    pick.setAttribute("aria-pressed", !!span);
-    pick.querySelector("span").textContent = span ? say(...span) : "Dates";
-    const [a, b] = span || [range === ALL ? 0 : Math.max(0, N - range), N - 1];  // no pick yet: what's on screen
-    if (!ft.hidden) calAt(b);
+    hint.hidden = !!span;
     sm.hidden = !span;
     if (!span) return;
-    const s = spanSum(DAYS.slice(a, b + 1));
+    const [a, b] = span, s = spanSum(DAYS.slice(a, b + 1));
     sm.innerHTML = `<div class="hd">${say(a, b)}<small>${plural(s.n, "day", "days")}</small></div>
       <div><b>${num(s.r)}</b><span>reviews</span></div>
       <div><b>${s.on}<small> of ${s.n}</small></b><span>days studied</span></div>
