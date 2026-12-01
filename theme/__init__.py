@@ -139,7 +139,12 @@ def _congrats():
     due = dict(col.db.all(f"select due - {today}, count() from cards where did in {dl}"
                           f" and queue in (2, 3) and due between ? and ?", today + 1, today + 6))
     ahead = [due.get(k, 0) for k in range(1, 7)]
-    return {
+    try:  # a Kanji Grid button, for Japanese and Chinese decks only
+        kanji = bool(getattr(mw, "kanjigrid", None) and ridge.cjk_deck(col.db, col.decks.deck_and_child_ids(deck["id"])))
+    except Exception as e:
+        print("sumi kanji grid:", e)
+        kanji = False
+    return {"kanji": kanji,
         "name": deck["name"].split("::")[-1], "lang": anki.lang.current_lang.replace("_", "-"),
         "t0": col.sched.day_cutoff - 86400, "n": n, "secs": secs, "pct": round(100 * right / n) if n else 0, "ahead": ahead,
         "tr": {"custom": tr.actions_custom_study(), "decks": tr.actions_decks(), "week": tr.statistics_future_due_title(),
@@ -194,15 +199,21 @@ def on_overview(_overview, content):
     # a small Days chart under the due counts: this deck and its subdecks
     try:
         did = mw.col.decks.current()["id"]
-        data = _json(_history([did] + [c[1] for c in mw.col.decks.children(did)]))
+        dids = [did] + [c[1] for c in mw.col.decks.children(did)]
+        data = _json(_history(dids))
     except Exception as e:
         print("sumi overview:", e)
         return
+    try:  # a Kanji Grid button, for Japanese and Chinese decks only
+        kanji = "true" if getattr(mw, "kanjigrid", None) and ridge.cjk_deck(mw.col.db, dids) else "false"
+    except Exception as e:
+        print("sumi kanji grid:", e)
+        kanji = "false"
     content.table = content.table.replace(":</td>", "</td>")  # "New" not "New:" in the ledger rows
     # nothing due: Study Now drops to an outline. The contour lines fill the empty right side (deck page only)
     nodue = "document.documentElement.dataset.nodue='';" if not sum(mw.col.sched.counts()) else ""
     content.table += (f'<div id="sumi-ridge" class="mini"></div>'
-                      f'<script>{nodue}sumiRidge(document.getElementById("sumi-ridge"), {data}, true);sumiContours();sumiHold()</script>')
+                      f'<script>{nodue}window.sumiKanji={kanji};sumiRidge(document.getElementById("sumi-ridge"), {data}, true);sumiContours();sumiHold()</script>')
 
 
 # ---- the stats view ----
@@ -369,6 +380,9 @@ def _sheet(on):
 def on_js(handled, msg, ctx):
     if msg == "bento:back":  # a card goes back to its deck page, the deck page to the deck list
         mw.moveToState("overview" if mw.state == "review" else "deckBrowser")
+        return True, None
+    if msg == "bento:kanjigrid" and type(ctx).__name__ == "Overview" and getattr(mw, "kanjigrid", None):
+        mw.progress.single_shot(0, mw.kanjigrid.setup)  # its own dialog opens on this deck; not inside the page's callback
         return True, None
     if msg.startswith("bento:icon:") and type(ctx).__name__ == "DeckBrowser":  # bento:icon:<did>:<key>, an empty key clears it
         pick = icons.parse(msg)

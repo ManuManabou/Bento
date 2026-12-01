@@ -1,5 +1,6 @@
 """Numbers for the deck list chart and the All stats page. Reads the review log and cards only, changes nothing.
 No Anki imports, so tests can pass a fake db."""
+import re
 import time
 
 DAYS, AHEAD = 365, 30  # the chart gets at least DAYS, more when history goes back further (All time)
@@ -18,6 +19,15 @@ def config():
         return mw.addonManager.getConfig(mw.addonManager.addonFromModule(__name__)) or {}
     except Exception:
         return {}
+
+
+_CJK = re.compile("[぀-ヿ㐀-鿿]")  # kana and the Han characters Japanese and Chinese share
+
+
+def cjk_deck(db, dids, sample=60):
+    """True when these decks hold Japanese or Chinese: a fifth or more of a sample of their notes has kana or Han characters."""
+    rows = db.all(f"select flds from notes where id in (select nid from cards where 1=1{_in(dids, 'card')}) limit {int(sample)}")
+    return bool(rows) and sum(bool(_CJK.search(r[0])) for r in rows) * 5 >= len(rows)
 
 
 def _in(dids, col="cid"):
