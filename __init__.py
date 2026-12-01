@@ -62,6 +62,14 @@ if status.get("study_stats") == "loaded":
     except Exception:
         traceback.print_exc()
 
+# Kanji Grid leaves its options and grid windows with blank title bars
+if status.get("kanji_grid") == "loaded":
+    try:
+        from .mods.kanji_grid import kanjigrid
+        shim.title_dialogs(kanjigrid, "Kanji Grid options", "Kanji Grid")
+    except Exception:
+        traceback.print_exc()
+
 # Again and Good only, always: here, not in the theme, so turning the theme off doesn't bring Hard and Easy back
 try:
     from aqt import gui_hooks

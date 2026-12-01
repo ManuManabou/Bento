@@ -78,3 +78,15 @@ def restore(root):
             elif os.path.isfile(src):
                 shutil.copy2(src, os.path.join(dst, name))
         shutil.rmtree(os.path.join(kept, key))
+
+
+def title_dialogs(module, options, window):
+    """Give a mod's untitled dialogs a title: `window` for a Qt.Window dialog, `options` for the rest."""
+    base = module.QDialog
+
+    class Titled(base):
+        def __init__(self, *a):
+            super().__init__(*a)
+            self.setWindowTitle(window if len(a) > 1 else options)
+
+    module.QDialog = Titled
