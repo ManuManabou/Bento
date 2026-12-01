@@ -403,33 +403,12 @@ html:is([data-sumi="decks"], [data-sumi="overview"]) #sumi-back { zoom: calc(var
 #sumi-ridge .glance .g-avg { stroke: var(--soft); stroke-width: 1; stroke-dasharray: 3 3; }
 /* one controls row under the chart */
 #sumi-ridge .ctrl { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-/* range picker: a Dates button, From/To boxes, a drag across either chart, and a card that sums the span up */
-#sumi-ridge [data-pick] { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-#sumi-ridge [data-pick] svg { width: 13px; height: 13px; }
+/* range picker: a drag across either chart, and a card that sums the span up */
 #sumi-ridge .chart svg { touch-action: none; }
 #sumi-ridge .chart.heat svg circle.out { opacity: .16; }
 #sumi-ridge .chart.mom svg rect.band { fill: var(--acc); fill-opacity: .08; stroke: var(--acc); stroke-opacity: .5; stroke-width: 1; pointer-events: none; }
-/* the Dates calendar: two months of ink drops, sized like the heatmap's. The picked days sit on a faint gold band */
-#sumi-ridge .ft { margin: 12px 0 2px; padding: 14px 10px 10px; border: 1px solid var(--hair); border-radius: 6px; }
-#sumi-ridge .ft[hidden], #sumi-ridge .sum[hidden] { display: none; }
-#sumi-ridge .cal { display: grid; grid-template-columns: auto 1fr 1fr auto; align-items: start; gap: 0 22px; }
-#sumi-ridge .cal > .btn { margin-top: -4px; }
-#sumi-ridge .cal > .btn:disabled { opacity: .3; cursor: default; }
-#sumi-ridge .cal .mh { font: 500 11px var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); text-align: center; margin-bottom: 10px; }
-#sumi-ridge .cal .mh small { color: var(--soft); font-size: inherit; letter-spacing: inherit; }
-#sumi-ridge .cal .wk, #sumi-ridge .cal .days { display: grid; grid-template-columns: repeat(7, 1fr); }
-#sumi-ridge .cal .wk span { font: 500 9px var(--ui); letter-spacing: .12em; color: var(--soft); text-align: center; padding-bottom: 6px; border-bottom: 1px solid var(--hair); margin-bottom: 4px; }
-#sumi-ridge .cal .d { position: relative; height: 34px; padding: 3px 0 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
-  font: 13px/1.2 var(--ui); font-variant-numeric: tabular-nums; color: var(--ink); background: none; border: 1px solid transparent; border-radius: 0; cursor: pointer; }
-#sumi-ridge .cal .d i { width: var(--s); height: var(--s); border-radius: 50%; background: var(--ink); opacity: var(--o); margin-top: calc((8px - var(--s)) / 2); }
-#sumi-ridge .cal .d.off { color: var(--soft); opacity: .35; cursor: default; }
-#sumi-ridge .cal .d.now { color: var(--acc); }
-#sumi-ridge .cal .d.now i { background: var(--acc); opacity: 1; }
-#sumi-ridge .cal .d:hover { border-color: var(--rule); border-radius: 6px; }
-#sumi-ridge .cal .d:focus-visible { outline: 1px solid var(--acc); outline-offset: -1px; border-radius: 6px; }
-#sumi-ridge .cal .d.in { background: color-mix(in srgb, var(--acc) 10%, transparent); }
-#sumi-ridge .cal .d.end { border-color: var(--acc); border-radius: 6px; }
-#sumi-ridge .ft .or { margin: 10px 0 0; text-align: center; font: 12px var(--ui); color: var(--soft); }
+#sumi-ridge .hint { margin: 8px 0 0; text-align: right; font: 12px var(--ui); color: var(--soft); }
+#sumi-ridge .hint[hidden], #sumi-ridge .sum[hidden] { display: none; }
 #sumi-ridge .sum { display: grid; grid-template-columns: auto repeat(4, 1fr) auto; align-items: center; gap: 0 22px; margin: 18px 0 0; padding: 14px 18px; box-sizing: border-box; border: 1px solid var(--hair); border-radius: 6px; text-align: left; }
 #sumi-ridge .sum .hd { font: 400 16px/1.2 var(--jp); color: var(--ink); white-space: nowrap; }
 #sumi-ridge .sum .hd small { display: block; margin-top: 4px; font: 500 10px var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--acc); }
@@ -489,9 +468,9 @@ html[data-sumi="decks"] #sumi-ridge > .msec { margin-top: 48px; text-align: left
   html[data-sumi="decks"] #sumi-ridge:has(> .glance) > :is(.msec, .glance) { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--hair); }
   html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .msec { grid-area: mom; }
   html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .glance { grid-area: glance; align-self: stretch; align-content: center; }
-  html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .ft { grid-area: ft; }
+  html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .hint { grid-area: ft; }
   html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .sum { grid-area: sum; }
-  html[data-sumi="decks"] #sumi-ridge:has(> .glance) > :is(.ctrl, .ft, .chart, .sum) { width: 680px; max-width: 100%; justify-self: center; }
+  html[data-sumi="decks"] #sumi-ridge:has(> .glance) > :is(.ctrl, .hint, .chart, .sum) { width: 680px; max-width: 100%; justify-self: center; }
   html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .ctrl { grid-area: ctrl; margin-top: 0; }
   html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .chart { grid-area: chart; margin-top: 12px; }
   /* one of the pair turned off: the other takes the whole band */
