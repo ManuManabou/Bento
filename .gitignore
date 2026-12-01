@@ -1,9 +1,9 @@
 __pycache__/
 *.pyc
 dist/
-bundle/mods/bento_helper/
-bundle/meta.json
-bundle/load_log.txt
+mods/bento_helper/
+/meta.json
+/load_log.txt
 Test Anki/
 
 QUEUE.md
@@ -17,7 +17,7 @@ ROADMAP.md
 Start Test Anki.bat
 
 # dev only: kept on the PC, never public
-helper/install.bat
+dev/install.bat
 
 # test copies of Anki and scratch output: kept on the PC, never public
 Fresh Anki/
@@ -43,3 +43,10 @@ Thumbs.db
 desktop.ini
 .vscode/
 .idea/
+
+# Bento Helper: generated or licence-limited data stays local
+helper/meta.json
+helper/user_files/
+helper/data/freq_ja.txt
+helper/data/jmdict.db
+helper/data/cedict.db
