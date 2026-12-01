@@ -409,12 +409,27 @@ html:is([data-sumi="decks"], [data-sumi="overview"]) #sumi-back { zoom: calc(var
 #sumi-ridge .chart svg { touch-action: none; }
 #sumi-ridge .chart.heat svg circle.out { opacity: .16; }
 #sumi-ridge .chart.mom svg rect.band { fill: var(--acc); fill-opacity: .08; stroke: var(--acc); stroke-opacity: .5; stroke-width: 1; pointer-events: none; }
-#sumi-ridge .ft { display: flex; justify-content: flex-end; align-items: center; gap: 10px; margin: 10px 0 2px; font: 500 11px var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--soft); }
+/* the Dates calendar: two months of ink drops, sized like the heatmap's. The picked days sit on a faint gold band */
+#sumi-ridge .ft { margin: 12px 0 2px; padding: 14px 10px 10px; border: 1px solid var(--hair); border-radius: 6px; }
 #sumi-ridge .ft[hidden], #sumi-ridge .sum[hidden] { display: none; }
-#sumi-ridge .ft label { display: inline-flex; align-items: center; gap: 8px; }
-#sumi-ridge .ft input { font: 13px var(--ui); letter-spacing: 0; color: var(--ink); background: none; border: 1px solid var(--rule); border-radius: 6px; padding: 4px 8px; color-scheme: dark; }
-html:not(.night-mode) #sumi-ridge .ft input { color-scheme: light; }
-#sumi-ridge .ft .or { text-transform: none; letter-spacing: 0; font-size: 12px; margin-left: 6px; }
+#sumi-ridge .cal { display: grid; grid-template-columns: auto 1fr 1fr auto; align-items: start; gap: 0 22px; }
+#sumi-ridge .cal > .btn { margin-top: -4px; }
+#sumi-ridge .cal > .btn:disabled { opacity: .3; cursor: default; }
+#sumi-ridge .cal .mh { font: 500 11px var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); text-align: center; margin-bottom: 10px; }
+#sumi-ridge .cal .mh small { color: var(--soft); font-size: inherit; letter-spacing: inherit; }
+#sumi-ridge .cal .wk, #sumi-ridge .cal .days { display: grid; grid-template-columns: repeat(7, 1fr); }
+#sumi-ridge .cal .wk span { font: 500 9px var(--ui); letter-spacing: .12em; color: var(--soft); text-align: center; padding-bottom: 6px; border-bottom: 1px solid var(--hair); margin-bottom: 4px; }
+#sumi-ridge .cal .d { position: relative; height: 34px; padding: 3px 0 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  font: 13px/1.2 var(--ui); font-variant-numeric: tabular-nums; color: var(--ink); background: none; border: 1px solid transparent; border-radius: 0; cursor: pointer; }
+#sumi-ridge .cal .d i { width: var(--s); height: var(--s); border-radius: 50%; background: var(--ink); opacity: var(--o); margin-top: calc((8px - var(--s)) / 2); }
+#sumi-ridge .cal .d.off { color: var(--soft); opacity: .35; cursor: default; }
+#sumi-ridge .cal .d.now { color: var(--acc); }
+#sumi-ridge .cal .d.now i { background: var(--acc); opacity: 1; }
+#sumi-ridge .cal .d:hover { border-color: var(--rule); border-radius: 6px; }
+#sumi-ridge .cal .d:focus-visible { outline: 1px solid var(--acc); outline-offset: -1px; border-radius: 6px; }
+#sumi-ridge .cal .d.in { background: color-mix(in srgb, var(--acc) 10%, transparent); }
+#sumi-ridge .cal .d.end { border-color: var(--acc); border-radius: 6px; }
+#sumi-ridge .ft .or { margin: 10px 0 0; text-align: center; font: 12px var(--ui); color: var(--soft); }
 #sumi-ridge .sum { display: grid; grid-template-columns: auto repeat(4, 1fr) auto; align-items: center; gap: 0 22px; margin: 18px 0 0; padding: 14px 18px; box-sizing: border-box; border: 1px solid var(--hair); border-radius: 6px; text-align: left; }
 #sumi-ridge .sum .hd { font: 400 16px/1.2 var(--jp); color: var(--ink); white-space: nowrap; }
 #sumi-ridge .sum .hd small { display: block; margin-top: 4px; font: 500 10px var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--acc); }
