@@ -104,3 +104,46 @@ def start_group(kanji, lang):
         return "deck"
     listed = {c for _, chars in load(key) for c in chars}
     return key if sum(c in listed for c in kanji) * 10 >= len(kanji) * 7 else "deck"
+
+
+def payload(db, dids, name, now):
+    """Everything the sheet needs for one deck, as plain data (see kanji.js)."""
+    found = scan(db, dids, now)
+    lang = lang_of(db, dids)
+    counts = {"learned": 0, "failing": 0, "ahead": 0, "total": len(found)}
+    for v in found.values():
+        counts[{"a": "ahead", "f": "failing"}.get(v["s"], "learned")] += 1
+    return {
+        "deck": name,
+        "lang": lang,
+        "counts": counts,
+        "kanji": [[ch, v["s"], v["lapses"], v["notes"]] for ch, v in found.items()],
+        "lists": {k: {"label": label, "rows": group(found, k)} for k, (label, lg) in LISTS.items() if lg == lang},
+        "start": start_group(found, lang),
+    }
+
+
+def decks(db, tops):
+    """[{"did", "name", "lang"}] for the (did, name, all dids under it) tuples that hold Japanese or Chinese."""
+    return [{"did": did, "name": name, "lang": lang_of(db, dids)} for did, name, dids in tops if ridge.cjk_deck(db, dids)]
+
+
+class Cache:
+    """One stored result per deck, kept while its key (collection mod time, newest review) is unchanged."""
+
+    def __init__(self):
+        self._d = {}
+
+    def get(self, did, key, build):
+        hit = self._d.get(did)
+        if hit and hit[0] == key:
+            return hit[1]
+        value = build()
+        self._d[did] = (key, value)
+        return value
+
+
+def search_for(deck_name, char):
+    """An Anki search for one kanji inside a deck (and its subdecks)."""
+    esc = "".join("\\" + c if c in '\\"*_:' else c for c in deck_name)
+    return f'"deck:{esc}" {char}'
