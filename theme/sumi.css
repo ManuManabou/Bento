@@ -38,11 +38,13 @@ html[data-sumi="toolbar"] body.fancy .toolbar { background: none; box-shadow: no
 html[data-sumi="toolbar"] body.fancy .hitem { color: var(--soft); font: 400 13px/1.2 var(--ui); background: none; border-color: transparent; position: relative; padding: 4px 9px 6px; }
 html[data-sumi="toolbar"] body.fancy .hitem:hover { color: var(--ink); border-color: transparent; }
 html[data-state="decks"] #decks, html[data-state="overview"] #decks, html[data-state="settings"] #settings { color: var(--ink); }
-html[data-state="decks"] #decks::after, html[data-state="overview"] #decks::after, html[data-state="settings"] #settings::after {
-  content: ""; position: absolute; left: 9px; bottom: 1px; width: 12px; height: 2px; background: var(--acc); }
+html[data-sumi="toolbar"] #decks::after, html[data-sumi="toolbar"] #settings::after {
+  content: ""; position: absolute; left: 9px; bottom: 1px; width: 12px; height: 2px; background: var(--acc); opacity: 0; transition: opacity .2s ease; }
+html[data-state="decks"] #decks::after, html[data-state="overview"] #decks::after, html[data-state="settings"] #settings::after { opacity: 1; }
 
-/* the deck list's bottom bar (Create Deck...) steps away while the Settings tab is open (settings.js, _sheet) */
-html[data-sumi="decksbar"][data-quiet] body { visibility: hidden; }
+/* the deck list's bottom bar (Create Deck...) fades away with the Settings sheet (settings.js, _sheet) */
+html[data-sumi="decksbar"] body { transition: opacity .2s ease; }
+html[data-sumi="decksbar"][data-quiet] body { opacity: 0; pointer-events: none; }
 
 /* ---------- deck list: hairline ledger, plain deck names, small ink counts ---------- */
 html[data-sumi="decks"] body.fancy center > table { border-collapse: collapse; width: 680px; max-width: 100%; background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
