@@ -2,7 +2,6 @@
   "theme": true,
   "mods": {
     "study_stats": true,
-    "ankiconnect": false,
     "fsrs_helper": true,
     "passfail": true,
     "bento_helper": true

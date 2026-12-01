@@ -7,7 +7,6 @@ Everything below comes in one file, so you don't need any of them installed firs
 | In the bundle | AnkiWeb code |
 |---|---|
 | Study Stats | 1247171202 |
-| AnkiConnect | 2055492159 |
 | FSRS Helper | 759844606 |
 | PassFail | 876946123 |
 | [Bento Helper](helper/) | built here |
@@ -26,12 +25,6 @@ To check it's all working, open **Tools > Bento > Status**. Each line should say
 If double-clicking doesn't open Anki, open **Tools > Add-ons**, click **Install from file** and pick `bento.ankiaddon`.
 
 Nervous? Back up first with **File > Export**. Bento doesn't touch your cards, but a backup never hurt anyone.
-
-### A note on AnkiConnect
-
-AnkiConnect lets tools like Yomitan add cards for you. It only listens on your own PC, and Anki asks you first before any website can use it. Browser add-ons and programs on your PC can use it without asking, though.
-
-Want a password on it? Open **Tools > Add-ons**, pick **AnkiConnect**, click **Config**, and set `apiKey` to something only you know. Then put the same key in Yomitan's Anki settings.
 
 ## Go back
 
@@ -61,7 +54,7 @@ The package lands in `dist/bento.ankiaddon`. AnkiWeb updates don't reach the bun
 
 Bento's own code is under the GNU Affero General Public License v3.0 (AGPL-3.0), the same as Anki. See `LICENSE`.
 
-Bento Helper's code is in `helper/`. The other bundled add-ons are in `bundle/mods/`, copied from their AnkiWeb versions by `sync.py`. Each one keeps its own licence: Study Stats and FSRS Helper are MIT, and AnkiConnect and PassFail are GPL-3.0 (`bundle/LICENSE-GPL-3.0.txt`).
+Bento Helper's code is in `helper/`. The other bundled add-ons are in `bundle/mods/`, copied from their AnkiWeb versions by `sync.py`. Each one keeps its own licence: Study Stats and FSRS Helper are MIT, and PassFail is GPL-3.0 (`bundle/LICENSE-GPL-3.0.txt`).
 
 The Murecho font is under the SIL Open Font License (`bundle/theme/fonts/OFL-Murecho.txt`).
 
