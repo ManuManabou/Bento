@@ -123,9 +123,19 @@ def payload(db, dids, name, now):
     }
 
 
+def japanese(db, dids):
+    """True when these decks hold Japanese: CJK text with kana in it. Chinese and everything else say no."""
+    return ridge.cjk_deck(db, dids) and lang_of(db, dids) == "ja"
+
+
 def decks(db, tops):
-    """[{"did", "name", "lang"}] for the (did, name, all dids under it) tuples that hold Japanese or Chinese."""
-    return [{"did": did, "name": name, "lang": lang_of(db, dids)} for did, name, dids in tops if ridge.cjk_deck(db, dids)]
+    """[{"did", "name", "lang"}] for the (did, name, all dids under it) tuples that hold Japanese."""
+    return [{"did": did, "name": name, "lang": "ja"} for did, name, dids in tops if japanese(db, dids)]
+
+
+def any_japanese(db, tops):
+    """True when any of the (did, name, dids) tuples holds Japanese, so the profile gets the Kanji Grid."""
+    return any(japanese(db, dids) for _, _, dids in tops)
 
 
 class Cache:

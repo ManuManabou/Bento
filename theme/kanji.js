@@ -1,6 +1,6 @@
 // Bento's Kanji Grid: one full-window sheet over the deck page, opened by window.bentoKanji(deckId) (the buttons are in ridge.js).
 // Python (__init__.py _kanji, data in kanji.py) answers three messages: bento:kanji:<did> (the deck's kanji and list rows),
-// bento:kanji:decks (the Japanese and Chinese decks, for the deck button) and bento:kanji:browse:<did>:<char>.
+// bento:kanji:decks (the Japanese decks, for the deck button) and bento:kanji:browse:<did>:<char>.
 // The sheet follows settings.js: same fixed layer and blur, same Esc, Tab and backdrop rules. Data goes in with textContent only.
 
 (() => {
