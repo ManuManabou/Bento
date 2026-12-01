@@ -113,6 +113,9 @@ const byMonth = len => len > 400;
 window.sumiByMonth = byMonth;
 window.sumiWeek = weekSay; window.sumiMom = momSay;  // the tests call them straight
 window.sumiSpanSum = spanSum; window.sumiDayStep = dayStep; window.sumiSpanLabel = spanLabel;
+// a typed date before the first review or after today snaps to that edge (ISO strings sort as dates). Blank: none
+const pickDay = (v, first, last) => !v ? null : v < first ? first : v > last ? last : v;
+window.sumiPickDay = pickDay;
 const motion = matchMedia("(prefers-reduced-motion: no-preference)").matches && !("still" in document.documentElement.dataset);
 // smooth curve through every point (Catmull-Rom)
 const curve = P => P.reduce((d, c, i) => {
@@ -198,7 +201,7 @@ window.sumiRidge = (root, data, mini) => {
   document.documentElement.classList.toggle("sumi-nostats", !on);
   const ALLROW = ["stats", "All stats", "The whole block. Hidden, one button brings it back."];
   if (!mini) window.sumiSecs = { rows: () => [[...ALLROW, on]], set: (k, v) => k === "stats" && redraw(v) };
-  if (!on) { root.innerHTML = `<button class="btn" data-show>Show stats</button>`; root.firstChild.onclick = () => redraw(true); return; }
+  if (!on) { root._drag?.abort(); root.innerHTML = `<button class="btn" data-show>Show stats</button>`; root.firstChild.onclick = () => redraw(true); return; }
 
   if (mini) {  // the deck overview: just this deck's Days chart, 6 months, no controls
     root.innerHTML = `<span class="cap">Last 6 months</span><div class="chart heat"><div class="tip" aria-live="polite"></div>
@@ -539,7 +542,8 @@ window.sumiRidge = (root, data, mini) => {
   const iso = i => DAYS[i].d.toLocaleDateString("en-CA"), say = (a, b) => spanLabel(iso(a), iso(b));
   const dayOf = v => DAYS.findIndex((_, i) => iso(i) === v);
   fromBox.min = toBox.min = iso(0); fromBox.max = toBox.max = iso(N - 1);
-  q(".dates").onchange = () => { const a = dayOf(fromBox.value), b = dayOf(toBox.value); if (a >= 0 && b >= 0) setSpan(a, b); };
+  q(".dates").onchange = () => { const f = pickDay(fromBox.value, iso(0), iso(N - 1)), t = pickDay(toBox.value, iso(0), iso(N - 1));
+    if (f && t) setSpan(dayOf(f), dayOf(t)); else paint(); };  // blank box: put back what's shown
   function setSpan(a, b) { span = a == null ? null : [Math.min(a, b), Math.max(a, b)]; draw(); paint(); }
   function paint() {
     const [a, b] = span || [range === ALL ? 0 : Math.max(0, N - range), N - 1];  // no pick yet: what's on screen
@@ -564,13 +568,15 @@ window.sumiRidge = (root, data, mini) => {
     const step = (x1 - 2) / dragBox.len;
     el(ms, "rect", { class: "band", x: 2 + step * lo, width: step * (hi - lo + 1), y: TOP - 14, height: BASE - TOP + 14 });
   }
+  // each draw replaces the last one's listeners: a redraw (stats hidden then shown) would stack another set
+  root._drag?.abort(); const drag = { capture: true, signal: (root._drag = new AbortController()).signal };
   root.addEventListener("pointerdown", e => { dragBox = !e.button && e.target.closest(".chart:not([hidden])");
-    if (dragBox?.at) { from = to = dragBox.at(e); moved = false; } }, true);
+    if (dragBox?.at) { from = to = dragBox.at(e); moved = false; } }, drag);
   root.addEventListener("pointermove", e => { if (from == null || !e.buttons) return; const k = dragBox.at(e);
-    if (k !== to) { to = k; moved = true; mark(from, to); } }, true);
+    if (k !== to) { to = k; moved = true; mark(from, to); } }, drag);
   addEventListener("pointerup", () => { if (from == null) return; const lo = Math.min(from, to), hi = Math.max(from, to); from = null;
-    if (!moved) return; mark(null); const a = dragBox.toDay(lo), b = dragBox.toDay(hi, true); if (b > a) setSpan(a, b); }, true);
-  root.addEventListener("click", e => { if (moved && e.target.closest(".chart")) { e.stopPropagation(); moved = false; } }, true);
+    if (!moved) return; mark(null); const a = dragBox.toDay(lo), b = dragBox.toDay(hi, true); if (b > a) setSpan(a, b); }, drag);
+  root.addEventListener("click", e => { if (moved && e.target.closest(".chart")) { e.stopPropagation(); moved = false; } }, drag);
   root.onclick = e => act(e.target);
   root.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"]')) { e.preventDefault(); act(e.target); } };
   showView();

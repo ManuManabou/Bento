@@ -90,3 +90,23 @@ def title_dialogs(module, options, window):
             self.setWindowTitle(window if len(a) > 1 else options)
 
     module.QDialog = Titled
+
+
+KIND = ((bool, "true or false"), ((int, float), "a number"), (str, "text"), (list, "a list"), (dict, "a { ... } block"))
+
+
+def config_problems(old, new):
+    """What's wrong with a hand-edited config, in plain words. Each key keeps its type; null takes anything."""
+    if not isinstance(new, dict):
+        return ["The settings must be one { ... } block."]
+    out = []
+    for k, v in (old or {}).items():
+        if k not in new:
+            out.append(f'"{k}" is missing.')
+            continue
+        for t, say in KIND:
+            if isinstance(v, t):  # bool is an int in Python: true never passes as a number, or 1 as true
+                if not isinstance(new[k], t) or isinstance(new[k], bool) != isinstance(v, bool):
+                    out.append(f'"{k}" should be {say}.')
+                break
+    return out

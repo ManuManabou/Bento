@@ -7,22 +7,22 @@ accent is toned a little towards the palette's ink (tone), so it reads warm on w
 import re
 
 PALETTES = {
-    "sumi": {"label": "Sumi",
+    "sumi": {"label": "Sumi", "hue": "#8a8c90",
              "dark": {"bg": "#0e0f10", "page": "#151617", "ink": "#ecebe8", "soft": "#a2a3a1"},
              "light": {"bg": "#e6e6e3", "page": "#f2f2f0", "ink": "#1a1b1c", "soft": "#64666a"}},
-    "washi": {"label": "Washi",
+    "washi": {"label": "Washi", "hue": "#c2a273",
               "dark": {"bg": "#14110d", "page": "#1c1813", "ink": "#efe7d8", "soft": "#aa9f8c"},
               "light": {"bg": "#ebe5d8", "page": "#f6f1e6", "ink": "#2a241c", "soft": "#6e6456"}},
-    "slate": {"label": "Slate",
+    "slate": {"label": "Slate", "hue": "#6b8bb3",
               "dark": {"bg": "#0d1117", "page": "#141a22", "ink": "#e6ebf1", "soft": "#9aa5b3"},
               "light": {"bg": "#e3e7ec", "page": "#f1f4f7", "ink": "#17202b", "soft": "#5a6573"}},
-    "matcha": {"label": "Matcha",
+    "matcha": {"label": "Matcha", "hue": "#86a35f",
                "dark": {"bg": "#0f130e", "page": "#161b14", "ink": "#e8ede3", "soft": "#a0aa98"},
                "light": {"bg": "#e4e8df", "page": "#f1f4ec", "ink": "#1c2419", "soft": "#5d6858"}},
-    "sakura": {"label": "Sakura",
+    "sakura": {"label": "Sakura", "hue": "#d08a98",
                "dark": {"bg": "#130e10", "page": "#1b1517", "ink": "#f0e6e8", "soft": "#ab9ca0"},
                "light": {"bg": "#ece2e3", "page": "#f7f0f0", "ink": "#2a1e21", "soft": "#6f5f63"}},
-    "fuji": {"label": "Fuji",
+    "fuji": {"label": "Fuji", "hue": "#9488c6",
              "dark": {"bg": "#100f15", "page": "#17161e", "ink": "#e9e7f1", "soft": "#a29fb2"},
              "light": {"bg": "#e5e3ec", "page": "#f2f1f7", "ink": "#1e1c2a", "soft": "#625f73"}},
 }

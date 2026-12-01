@@ -269,7 +269,7 @@ def _gear(screen):
     look.update({"font": "murecho", "card_size": 100, "timer": "on", "goal": 0}, **palette.options(c))
     mods = [] if screen == "review" else [[k, name, c.get("mods", {}).get(k, True)]
                                           for k, _orig, name in modlist.MODS if k != "bento_helper"]
-    palettes = [[k, p["label"], {m: {n: p[m][n] for n in ("page", "ink", "soft")} for m in ("dark", "light")}]
+    palettes = [[k, p["label"], {m: {n: p[m][n] for n in ("page", "ink", "soft")} for m in ("dark", "light")}, p["hue"]]
                 for k, p in palette.PALETTES.items()]
     accents = [[k, a["label"], {"dark": a["dark"], "light": a["light"]}] for k, a in palette.ACCENTS.items()]
     return ("<script>window.bentoGear=" + _json({"look": look, "mods": mods, "palettes": palettes, "accents": accents}) + ";"
@@ -378,6 +378,8 @@ def on_js(handled, msg, ctx):
             mw.addonManager.writeConfig(BUNDLE, c)
         return True, None
     if msg.startswith("bento:set:"):
+        if type(ctx).__name__ not in ("DeckBrowser", "Overview"):  # the gear lives there; a card's script can't change settings
+            return True, None
         try:
             d = json.loads(msg[10:])
         except ValueError:

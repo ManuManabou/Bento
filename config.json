@@ -3,7 +3,7 @@
   "mods": {
     "study_stats": true,
     "kanji_grid": true,
-    "ankiconnect": true,
+    "ankiconnect": false,
     "fsrs_helper": true,
     "passfail": true,
     "bento_helper": true

@@ -49,7 +49,7 @@
 /* only New card can run long (it names the subdeck), so only it trims */
 .ah-pop .ah-new { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* frequency tag */
-.ah-freq { margin-left: auto; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.ah-freq { margin-left: auto; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .ah-pop { transition: none; } }
 
 /* grammar not met yet: dotted amber line, at the same height as the word underlines */

@@ -290,8 +290,13 @@ def make_new(d, kind=None):
 
 
 def on_message(handled, message, context):
-    if message.startswith("ah:cfg:") and isinstance(context, (DeckBrowser, Overview, Reviewer)):  # from Bento's Settings
-        set_cfg(json.loads(message[len("ah:cfg:"):]))
+    if message.startswith("ah:cfg:"):  # from Bento's Settings and the deck page; never a card's script
+        try:
+            d = json.loads(message[len("ah:cfg:"):])
+        except ValueError:
+            d = None
+        if isinstance(d, dict) and isinstance(context, (DeckBrowser, Overview)):
+            set_cfg(d)
         return (True, None)
     if message == "ah:open:grammar" and isinstance(context, Overview):  # the "in Grammar subdeck" link
         did = gram_deck_id(mw.col)

@@ -187,9 +187,9 @@ addEventListener('DOMContentLoaded', () => {
       hint: { system: 'Follows Windows.', light: 'Always light.', dark: 'Always dark.' } }, G.look.theme, v => look('theme', v));
     const th = el('div', 'ah-pref'), tiles = el('div', 'bs-themes');
     th.dataset.k = 'palette'; tiles.setAttribute('role', 'group'); tiles.setAttribute('aria-label', 'Colour theme');
-    G.palettes.forEach(([k, name, c]) => {
+    G.palettes.forEach(([k, name, c, hue]) => {
       const t = c[m], b = tiles.appendChild(btn('', k === G.look.palette, () => look('palette', k)));
-      b.dataset.v = k; b.innerHTML = `<span class="tp" style="background:${t.page};color:${t.ink}">Aa<i style="background:${t.soft}"></i></span>${name}`;
+      b.dataset.v = k; b.innerHTML = `<span class="tp" style="background:${t.page};color:${t.ink}">Aa<i style="background:${hue || t.soft}"></i></span>${name}`;
     });
     th.append(el('div', 'ah-pref-label', 'Colour theme'), tiles, el('div', 'ah-pref-hint', HINTS[G.look.palette] || ''));
 
