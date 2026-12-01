@@ -144,8 +144,8 @@ def _congrats():
     due = dict(col.db.all(f"select due - {today}, count() from cards where did in {dl}"
                           f" and queue in (2, 3) and due between ? and ?", today + 1, today + 6))
     ahead = [due.get(k, 0) for k in range(1, 7)]
-    try:  # a Kanji Grid button, for Japanese and Chinese decks only
-        has_kanji = bool(ridge.cjk_deck(col.db, col.decks.deck_and_child_ids(deck["id"])))
+    try:  # a Kanji Grid button, for Japanese decks only
+        has_kanji = _japanese(col, col.decks.deck_and_child_ids(deck["id"]))
     except Exception as e:
         print("sumi kanji grid:", e)
         has_kanji = False
@@ -198,10 +198,8 @@ def on_decks(_browser, content):
     except Exception as e:  # a bad query must never take the deck list down with it
         print("sumi ridge:", e)
         return
-    try:  # a Kanji Grid button, when any deck holds Japanese or Chinese
-        has_kanji = "true" if any(
-            ridge.cjk_deck(mw.col.db, mw.col.decks.deck_and_child_ids(d.id))
-            for d in mw.col.decks.all_names_and_ids() if "::" not in d.name) else "false"
+    try:  # a Kanji Grid button, when any deck on this profile holds Japanese
+        has_kanji = "true" if any(_japanese(mw.col, ids) for _, ids in _groups()) else "false"
     except Exception as e:
         print("sumi kanji grid:", e)
         has_kanji = "false"
@@ -218,8 +216,8 @@ def on_overview(_overview, content):
     except Exception as e:
         print("sumi overview:", e)
         return
-    try:  # a Kanji Grid button, for Japanese and Chinese decks only
-        has_kanji = "true" if ridge.cjk_deck(mw.col.db, dids) else "false"
+    try:  # a Kanji Grid button, for Japanese decks only
+        has_kanji = "true" if _japanese(mw.col, dids) else "false"
     except Exception as e:
         print("sumi kanji grid:", e)
         has_kanji = "false"
@@ -231,6 +229,20 @@ def on_overview(_overview, content):
 
 
 # ---- the stats view ----
+
+_jcache = {"key": None, "v": {}}
+
+
+def _japanese(col, dids):
+    """kanji.japanese for these decks, remembered until the collection changes (a new profile or any edit)."""
+    key = (id(col), col.mod)
+    if _jcache["key"] != key:
+        _jcache.update(key=key, v={})
+    ids = tuple(sorted(dids))
+    if ids not in _jcache["v"]:
+        _jcache["v"][ids] = kanji.japanese(col.db, ids)
+    return _jcache["v"][ids]
+
 
 def _groups():
     """Top-level decks with their subdecks, as (name, [deck ids])."""
