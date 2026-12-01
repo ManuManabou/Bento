@@ -791,7 +791,8 @@ async function closeStats() {
 }
 addEventListener("keydown", e => { if (e.key === "Escape" && html.dataset.view === "stats") closeStats(); });
 // 等高線 Tōkōsen: contour lines of a hill seen from above, peak just off the bottom-right corner.
-// Fills the empty right side of the deck page only (never the card screen) and slowly breathes on a 36s loop.
+// Fills the empty right side of the deck page only (never the card screen). Each ring breathes once, then rests:
+// an endless `d` morph relays out every frame and grew the renderer by ~1 GB an hour.
 window.sumiContours = () => {
   const ring = (k, t) => {
     const pts = [];
@@ -804,7 +805,7 @@ window.sumiContours = () => {
   let paths = "";
   for (let k = 1; k <= 22; k++) {
     const [A, B, C] = [0, 1.1, 2].map(t => ring(k, t));
-    paths += `<path d="${A}">${motion ? `<animate attributeName="d" dur="36s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.33;.66;1"
+    paths += `<path d="${A}">${motion ? `<animate attributeName="d" dur="36s" calcMode="spline" keyTimes="0;.33;.66;1"
       keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1" begin="-${(k * 1.3).toFixed(1)}s" values="${A};${B};${C};${A}"/>` : ""}</path>`;
   }
   const box = document.createElement("div");
