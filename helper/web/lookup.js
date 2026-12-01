@@ -300,6 +300,10 @@ function ahJoin(word, run) {
     var rows = document.querySelector('.rows'), rr = rows && !(cur.span && rows.contains(cur.span)) && rows.getBoundingClientRect();
     var covers = rr && rr.top < top + h && rr.bottom > top && rr.left < left + w && rr.right > left;
     if ((top + h > innerHeight - 8 || covers) && above >= 8) top = above;
+    else if (covers) {  // too tall for above: beside the meaning lines instead, so both stay readable
+      if (rr.right + 16 + w <= innerWidth - 8) left = rr.right + 16;
+      else if (rr.left - 16 - w >= 8) left = rr.left - 16 - w;
+    }
     pop.style.left = left + scrollX + 'px';
     pop.style.top = Math.max(8, Math.min(top, innerHeight - h - 8)) + scrollY + 'px';
   }

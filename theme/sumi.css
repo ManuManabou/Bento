@@ -415,7 +415,7 @@ html:is([data-sumi="decks"], [data-sumi="overview"]) #sumi-back { zoom: calc(var
 #sumi-ridge .sum[hidden] { display: none; }
 #sumi-ridge .sum { display: grid; grid-template-columns: auto repeat(4, 1fr) auto; align-items: center; gap: 0 22px; margin: 18px 0 0; padding: 14px 18px; box-sizing: border-box; border: 1px solid var(--hair); border-radius: 6px; text-align: left; }
 #sumi-ridge .sum .hd { font: 400 16px/1.2 var(--jp); color: var(--ink); white-space: nowrap; }
-#sumi-ridge .sum .hd small { display: block; margin-top: 4px; font: 500 10px var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--acc); }
+#sumi-ridge .sum .hd small { display: block; margin-top: 4px; font: 500 11px var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--acc); }
 #sumi-ridge .sum b { display: block; font: 400 20px/1.1 var(--jp); color: var(--ink); font-variant-numeric: tabular-nums; }
 #sumi-ridge .sum b small { font: 13px var(--ui); color: var(--soft); }
 #sumi-ridge .sum span { font-size: 12px; color: var(--soft); }
@@ -519,7 +519,7 @@ html[data-hold] body { opacity: .01; animation: none !important; }
 html[data-boot] body { opacity: .01; animation: none !important; }
 html[data-boot] #sumi-contours { opacity: 0; animation: none !important; }
 html[data-boot]::before, html[data-boot]::after { position: fixed; left: 50%; top: 46%; transform: translateX(-50%); pointer-events: none; }
-html[data-boot]::before { content: "Loading decks"; font: 500 10.5px/1 var(--ui); letter-spacing: .18em; text-transform: uppercase; color: var(--soft); }
+html[data-boot]::before { content: "Loading decks"; font: 500 11px/1 var(--ui); letter-spacing: .18em; text-transform: uppercase; color: var(--soft); }
 html[data-boot]::after { content: ""; margin-top: 24px; width: 64px; height: 1px; background: linear-gradient(90deg, transparent, var(--acc), transparent) 0 0 / 22px 1px no-repeat, var(--hair); }
 /* the page zoom (set by ZOOM in __init__.py); it snaps, a glide rescaled the whole page on every toggle */
 @property --z { syntax: "<number>"; inherits: true; initial-value: .85; }  /* .01, not 0: Chromium holds the old frame until something visible paints, and 0 never counts */
@@ -601,8 +601,8 @@ tr.deck:hover .sumi-icb.empty svg, .sumi-icb.empty:focus-visible svg, .sumi-icb.
 .sumi-pick button svg { width: 20px; height: 20px; }
 .sumi-pick button:hover { border-color: var(--rule); }
 .sumi-pick button[aria-pressed="true"] { border-color: var(--acc); color: var(--acc); }
-.sumi-pick .none { grid-column: 1 / -1; width: auto; height: 28px; font: 500 10px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--soft); border-color: var(--hair); }
-.sumi-pick .gh { grid-column: 1 / -1; margin: 8px 0 2px; font: 500 10px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--soft); }
+.sumi-pick .none { grid-column: 1 / -1; width: auto; height: 28px; font: 500 11px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--soft); border-color: var(--hair); }
+.sumi-pick .gh { grid-column: 1 / -1; margin: 8px 0 2px; font: 500 11px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: var(--soft); }
 html[data-sumi="overview"] h3 .sumi-tic { display: inline-block; vertical-align: -4px; margin-right: 14px; color: var(--soft); }
 html[data-sumi="overview"] h3 .sumi-tic svg { display: block; width: 32px; height: 32px; }
 @media (prefers-reduced-motion: reduce) { .sumi-pick { animation: none; } }

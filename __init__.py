@@ -130,6 +130,17 @@ def settings(key, name):
             conf = json.loads(box.toPlainText())
         except ValueError as e:
             return showWarning(f"That isn't valid JSON: {e}")
+        old = mgr.getConfig(addon) or {}
+        bad = shim.config_problems(old, conf)
+        if bad:
+            return showWarning("Not saved:\n" + "\n".join(bad))
+        try:  # the last good settings, in user_files so an update keeps them
+            keep = os.path.join(mgr.addonsFolder(addon), "user_files")
+            os.makedirs(keep, exist_ok=True)
+            with open(os.path.join(keep, "config-backup.json"), "w", encoding="utf-8") as f:
+                json.dump(old, f, indent=2, ensure_ascii=False)
+        except OSError:
+            pass
         mgr.writeConfig(addon, conf)
         done = mgr.configUpdatedAction(addon)
         if done:
