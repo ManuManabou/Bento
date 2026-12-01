@@ -1,39 +1,26 @@
-"""Kanji Dan knows, for smart furigana. Read from Kanji Grid's own per-kanji data, not a second source."""
-import shlex
-import sys
+"""Kanji Dan knows, for smart furigana. Read straight from the collection: a kanji is known once its cards average a mature interval."""
+import re
 import threading
 import time
-import types
 
-MATURE = 21  # same line as known words (prop:ivl>=21); Kanji Grid's own "Known" is any review, too loose for readings
-
-
-def known_from_units(units, min_ivl=MATURE) -> set:
-    """Kanji Grid units (char -> avg_interval, seen_cards_count) to the kanji that are mature on average."""
-    return {k for k, u in units.items() if u.seen_cards_count and u.avg_interval >= min_ivl}
+MATURE = 21  # same line as known words (prop:ivl>=21)
+_KANJI = re.compile("[㐀-䶿一-鿿]")
+_TAGS = re.compile(r"<[^>]*>")
 
 
-def _grid():
-    """Kanji Grid's modules wherever it loaded: inside Bento (…kanji_grid) or as its own add-on (1610304449)."""
-    for name, mod in list(sys.modules.items()):
-        if name.endswith("kanji_grid.generate_grid") or name == "1610304449.generate_grid":
-            conf = sys.modules.get(name.rpartition(".")[0] + ".config_util")
-            if conf:
-                return mod, conf
-    return None
+def known_from_rows(rows, min_ivl=MATURE) -> set:
+    """rows: (note fields, card interval) for every card studied at least once. Kanji whose cards average >= min_ivl."""
+    total, seen = {}, {}
+    for flds, ivl in rows:
+        for k in set(_KANJI.findall(_TAGS.sub("", flds))):
+            total[k] = total.get(k, 0) + ivl
+            seen[k] = seen.get(k, 0) + 1
+    return {k for k, n in seen.items() if total[k] / n >= min_ivl}
 
 
 def scan(col) -> set:
-    from aqt import mw
-    found = _grid()
-    if not found:
-        return set()
-    grid, conf = found
-    c = types.SimpleNamespace(**conf.get_config(mw))  # Kanji Grid's saved deck and field
-    c.did = (c.defaultdeck and col.decks.id_for_name(c.defaultdeck)) or "*"
-    c.fieldslist = shlex.split(c.defaultfield.lower()) or ["front"]  # its own default: the first field
-    c.timetravel_enabled, c.timetravel_time = False, 0
-    return known_from_units(grid.kanjigrid(mw, c))
+    # whole collection, like the old grid's default "*" deck; type 0 = never studied
+    return known_from_rows(col.db.all("select n.flds, c.ivl from cards c join notes n on n.id = c.nid where c.type != 0"))
 
 
 _cache = (0.0, None, set())  # (time, collection, kanji)

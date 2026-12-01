@@ -9,7 +9,7 @@ from aqt import mw
 from aqt.qt import QAction, QDialog, QDialogButtonBox, QMenu, QPlainTextEdit, QVBoxLayout
 from aqt.utils import showInfo, showWarning
 
-from . import modlist, shim
+from .core import modlist, shim
 
 BUNDLE = __name__
 mgr = mw.addonManager
@@ -62,18 +62,10 @@ if status.get("study_stats") == "loaded":
     except Exception:
         traceback.print_exc()
 
-# Kanji Grid leaves its options and grid windows with blank title bars
-if status.get("kanji_grid") == "loaded":
-    try:
-        from .mods.kanji_grid import kanjigrid
-        shim.title_dialogs(kanjigrid, "Kanji Grid options", "Kanji Grid")
-    except Exception:
-        traceback.print_exc()
-
 # Again and Good only, always: here, not in the theme, so turning the theme off doesn't bring Hard and Easy back
 try:
     from aqt import gui_hooks
-    from . import answers
+    from .core import answers
     gui_hooks.reviewer_will_init_answer_buttons.append(lambda btns, rev, card: answers.buttons(btns, rev._defaultEase()))
     gui_hooks.state_shortcuts_will_change.append(lambda state, keys: state == "review" and answers.drop_keys(keys))
     from anki.hooks import wrap

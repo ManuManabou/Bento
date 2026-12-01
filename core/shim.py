@@ -1,8 +1,8 @@
 """Make add-ons inside the bundle act as if they were installed on their own.
 
 Anki finds an add-on's folder from the first part of its module name. A mod at
-bento.mods.kanji_grid would look like "bento", so it would share
-the bundle's config. The patch maps it to "bento/mods/kanji_grid", the
+bento.mods.study_stats would look like "bento", so it would share
+the bundle's config. The patch maps it to "bento/mods/study_stats", the
 real folder, so config.json, meta.json and user_files all work as before.
 
 No Anki imports: it patches the manager it gets, so tests can pass a fake one.
@@ -78,18 +78,6 @@ def restore(root):
             elif os.path.isfile(src):
                 shutil.copy2(src, os.path.join(dst, name))
         shutil.rmtree(os.path.join(kept, key))
-
-
-def title_dialogs(module, options, window):
-    """Give a mod's untitled dialogs a title: `window` for a Qt.Window dialog, `options` for the rest."""
-    base = module.QDialog
-
-    class Titled(base):
-        def __init__(self, *a):
-            super().__init__(*a)
-            self.setWindowTitle(window if len(a) > 1 else options)
-
-    module.QDialog = Titled
 
 
 KIND = ((bool, "true or false"), ((int, float), "a number"), (str, "text"), (list, "a list"), (dict, "a { ... } block"))
