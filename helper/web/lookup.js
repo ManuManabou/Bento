@@ -193,19 +193,6 @@ function ahJoin(word, run) {
   var subs = window.ahSubs || {};  // subdeck names from Python, null when not routed
   function newLabel(sub) { return 'New card' + (sub ? ' → ' + sub : ''); }
 
-  // Pitch accent as dots above the kana: a high or low dot over each mora, then a hollow dot for
-  // the particle after the word (high only when the pitch never drops, so はな＼が shows its fall).
-  // n = the mora the pitch drops after (0 = it never drops). Not all kana, or n past the end: left as it is.
-  function pitch(node, kana, n) {
-    var m = kana.match(/.[ゃゅょぁぃぅぇぉゎャュョァィゥェォヮ]?/g);
-    if (!/^[ぁ-ゖァ-ヺー]+$/.test(kana) || n > m.length) return;
-    var hi = m.map(function (x, i) { return n === 1 ? i === 0 : i > 0 && (n === 0 || i < n); });
-    node.replaceChildren.apply(node, m.map(function (x, i) { return el('span', hi[i] ? 'ah-hi' : 'ah-lo', x); })
-      .concat(el('span', 'ah-pt ' + (n === 0 ? 'ah-hi' : 'ah-lo'))));
-    node.classList.add('ah-pitch');
-    node.title = 'Pitch accent from Kanjium (CC BY-SA 4.0)';
-  }
-
   function el(tag, cls, text) {
     var e = document.createElement(tag);
     e.className = cls;
@@ -437,8 +424,6 @@ function ahJoin(word, run) {
       if (form) pop.append(el('div', 'ah-form', form.base + ' · ' + form.why.slice().reverse().join(' + ')));
       res.items.forEach(function (it) {
         var head = wordHead(it.word, it.reading);
-        var word = head.querySelector('.ah-word'), read = head.querySelector('.ah-read');
-        if (typeof it.pitch === 'number') pitch(read || word, it.reading || it.word, it.pitch);
         if (typeof it.freq === 'number' && it.band) head.append(el('span', 'ah-freq', it.band));  // frequency tag
         var b = el('button', 'ah-add', it.exists ? 'On card' : 'Add to card');
         b.disabled = !!it.exists;
