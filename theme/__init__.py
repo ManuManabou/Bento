@@ -191,8 +191,15 @@ def on_decks(_browser, content):
     except Exception as e:  # a bad query must never take the deck list down with it
         print("sumi ridge:", e)
         return
+    try:  # a Kanji Grid button, when any deck holds Japanese or Chinese
+        kanji = "true" if getattr(mw, "kanjigrid", None) and any(
+            ridge.cjk_deck(mw.col.db, mw.col.decks.deck_and_child_ids(d.id))
+            for d in mw.col.decks.all_names_and_ids() if "::" not in d.name) else "false"
+    except Exception as e:
+        print("sumi kanji grid:", e)
+        kanji = "false"
     content.stats += (f'<div id="sumi-ridge"></div>'
-                      f'<script>sumiRidge(document.getElementById("sumi-ridge"), {data});sumiContours();sumiFold()</script>')
+                      f'<script>window.sumiKanji={kanji};sumiRidge(document.getElementById("sumi-ridge"), {data});sumiContours();sumiFold()</script>')
 
 
 def on_overview(_overview, content):
@@ -381,7 +388,7 @@ def on_js(handled, msg, ctx):
     if msg == "bento:back":  # a card goes back to its deck page, the deck page to the deck list
         mw.moveToState("overview" if mw.state == "review" else "deckBrowser")
         return True, None
-    if msg == "bento:kanjigrid" and type(ctx).__name__ == "Overview" and getattr(mw, "kanjigrid", None):
+    if msg == "bento:kanjigrid" and type(ctx).__name__ in ("Overview", "DeckBrowser") and getattr(mw, "kanjigrid", None):
         mw.progress.single_shot(0, mw.kanjigrid.setup)  # its own dialog opens on this deck; not inside the page's callback
         return True, None
     if msg.startswith("bento:icon:") and type(ctx).__name__ == "DeckBrowser":  # bento:icon:<did>:<key>, an empty key clears it
