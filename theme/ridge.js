@@ -108,6 +108,9 @@ const spanSum = days => { const r = sum(days, "r"), again = sum(days, "again");
   return { n: days.length, on: days.filter(x => x.r).length, r, right: r ? Math.round(100 * (r - again) / r) : null, secs: sum(days, "secs") }; };
 // a short span has few or no 1sts of the month, so the momentum line gets a date every few days. 0: month names
 const dayStep = len => len < 62 ? Math.ceil(len / 6) : 0;
+// up to a year the heatmap is one row of days; a longer span is the month grid
+const byMonth = len => len > 400;
+window.sumiByMonth = byMonth;
 window.sumiWeek = weekSay; window.sumiMom = momSay;  // the tests call them straight
 window.sumiSpanSum = spanSum; window.sumiDayStep = dayStep; window.sumiSpanLabel = spanLabel;
 const motion = matchMedia("(prefers-reduced-motion: no-preference)").matches && !("still" in document.documentElement.dataset);
@@ -184,7 +187,7 @@ window.sumiRidge = (root, data, mini) => {
   // history before the first day shown is unknown, so warm up as if it looked like the first four weeks
   const seed = DAYS.slice(0, 28).reduce((m, x) => step1(m, x.r), 0);
   DAYS.reduce(([m, s], x) => { m = step1(m, x.r); s = x.r ? s + 1 : 0; MOM.push(m); STREAK.push(s); return [m, s]; }, [seed, 0]);
-  let span = null, range = store.get("range", 182), view = store.get("view", "heat"), first = true, heatAt = i => i, toDay = k => k;  // heatAt: a day's place on the heatmap
+  let span = null, range = store.get("range", 182), view = store.get("view", "heat"), first = true, heatAt = i => i;  // heatAt: a day's place on the heatmap
   if (!RANGE[range] && range !== ALL) range = 182;
   if (!["heat", "mom"].includes(view)) view = "heat";
   // stats hidden: one quiet button to bring them back. The class also hides Bento Helper's numbers
@@ -263,10 +266,10 @@ window.sumiRidge = (root, data, mini) => {
   }
 
   // view 2: a heatmap in ink drops. Darker, bigger drops for bigger days, a hollow ring for a day off.
-  // one row of weeks; a span longer than a year gets a row per calendar year
+  // one row of weeks, up to a year (longer spans use monthView)
   function heatView({ svg, days, list, t, p, off }) {
     const long = list.length > 200, gap = (a, b) => Math.round((b - a) / 864e5), dow = d => (d.getDay() + 6) % 7;
-    const segs = [[0, list[0].d], ...(list.length > 400 ? list.flatMap((x, i) => i && !x.d.getMonth() && x.d.getDate() === 1 ? [[i, x.d]] : []) : [])];
+    const segs = [[0, list[0].d]];
     const rows = segs.map(([s, d], k) => ({ s, e: k + 1 < segs.length ? segs[k + 1][0] - 1 : list.length - 1,
       a: new Date(d.getFullYear(), d.getMonth(), d.getDate() - dow(d), 12) }));  // a: the Monday each row lines up from
     const per = Math.max(...rows.map(r => Math.floor(gap(r.a, list[r.e].d) / 7) + 1));
@@ -318,8 +321,9 @@ window.sumiRidge = (root, data, mini) => {
       keys: { ArrowLeft: -7, ArrowRight: 7, ArrowUp: -1, ArrowDown: 1 } };
   }
 
-  // view 2 for All time: one drop per month, a row per year. Every year shows at once, the year's total on the right
-  function monthView({ svg, ms }) {
+  // view 2 for All time and spans over a year: one drop per month, a row per year, the year's total on the right
+  // now: the last month holds today, so it says "So far" and the rest of the year waits as rings
+  function monthView({ svg, ms, now }) {
     const y0 = ms[0].d.getFullYear(), k0 = ms[0].k, last = ms.length - 1, ny = ms[last].d.getFullYear() - y0 + 1;
     const pw = (x1 - x0) / 12, R = 11, gy = 24, rh = 42, h = gy + ny * rh;
     const top = Math.max(1, ...ms.map(c => c.r));
@@ -331,15 +335,16 @@ window.sumiRidge = (root, data, mini) => {
       el(svg, "text", { x: 0, y: cy + 6, class: y === ny - 1 ? "yr now" : "yr" }).textContent = y0 + y;
       el(svg, "text", { x: rx, y: cy + 4, class: y === ny - 1 ? "big now" : "big" }).textContent = num(sum(yr, "r"));
     }
-    for (let j = ms[last].d.getMonth() + 1; j < 12; j++)  // the rest of this year, still to come
+    if (now) for (let j = ms[last].d.getMonth() + 1; j < 12; j++)  // the rest of this year, still to come
       el(svg, "circle", { cx: x0 + pw * (j + .5), cy: gy + rh * (ny - .5), r: MISS + 1, class: "duering" });
     ms.forEach((c, i) => { const [cx, cy] = at(i);
-      if (!c.r) return el(svg, "circle", { cx, cy, r: MISS, class: "miss" + (i === last ? " today" : ""), "data-i": i });
+      const today = now && i === last ? " today" : "";
+      if (!c.r) return el(svg, "circle", { cx, cy, r: MISS, class: "miss" + today, "data-i": i });
       const v = (c.r / top) ** 1.4;  // bigger, darker drops for busier months
-      el(svg, "circle", { cx, cy, r: 1.5 + (R - 1.5) * v, class: "dot" + (i === last ? " today" : ""), "data-i": i, "fill-opacity": (.2 + .8 * v).toFixed(2) });
+      el(svg, "circle", { cx, cy, r: 1.5 + (R - 1.5) * v, class: "dot" + today, "data-i": i, "fill-opacity": (.2 + .8 * v).toFixed(2) });
     });
     const pts = ms.map((c, i) => { const [x, y] = at(i);
-      return { x, y, r: R + 2, ring: true, card: card(monthName(c.d), i === last ? "So far" : "", !c.r ? [["No reviews", ""]]
+      return { x, y, r: R + 2, ring: true, card: card(monthName(c.d), now && i === last ? "So far" : "", !c.r ? [["No reviews", ""]]
         : [["Reviews", num(c.r)], ["Days studied", num(c.n)], ["Time", dur(c.secs)]], c.r ? pct(c.r - c.again, c.r) : null) }; });
     const clamp = (v, hi) => Math.max(0, Math.min(hi, Math.floor(v)));
     return { h, pts, at: (fx, fy) => clamp((fy - gy) / rh, ny - 1) * 12 + clamp((fx - x0) / pw, 11) - ms[0].d.getMonth(),
@@ -469,25 +474,30 @@ window.sumiRidge = (root, data, mini) => {
 
     // All time: both charts go by month. One drop per month, and momentum as each month's average
     let heat = () => heatView({ svg: hs, days, list, t, p, off }), mom = () => momentumView({ svg: q(".chart.mom > svg"), list, p, m });
-    const hs = q(".chart.heat > svg"), hstart = range === ALL && !span ? null : p;
-    heatAt = i => i - off; toDay = k => Math.min(N - 1, off + k);
-    hs.setAttribute("aria-label", range === ALL && !span ? "Reviews each month, one ink drop per month and a row per year. Use the arrow keys to move between months."
+    // the heatmap fits whatever is picked: up to a year, a drop a day; longer, a drop a month (momentum stays daily for a span)
+    const all = range === ALL && !span, months = all || byMonth(days.length);
+    const hs = q(".chart.heat > svg"), hstart = months ? null : p;
+    heatAt = i => i - off; const byDay = k => Math.min(N - 1, off + k); let byMon = byDay;  // a drop's first (or last) day, for drag-to-pick
+    hs.setAttribute("aria-label", months ? "Reviews each month, one ink drop per month and a row per year. Use the arrow keys to move between months."
       : "Cards studied each day, one ink drop per day. Use the arrow keys to move between days.");
-    if (range === ALL && !span) {
+    if (months) {
       const ms = [];
-      DAYS.forEach((x, i) => { const d = x.d, k = d.getFullYear() * 12 + d.getMonth(), c = ms.at(-1);
+      days.forEach((x, j) => { const i = off + j, d = x.d, k = d.getFullYear() * 12 + d.getMonth(), c = ms.at(-1);
         if (c && c.k === k) { c.r += x.r; c.n += x.r ? 1 : 0; c.secs += x.secs; c.again += x.again; c.mom += MOM[i]; c.len++; c.e = i; }
         else ms.push({ k, d: new Date(d.getFullYear(), d.getMonth(), 1, 12), r: x.r, n: x.r ? 1 : 0, secs: x.secs, again: x.again, mom: MOM[i], len: 1, e: i }); });
-      const mm = ms.map(c => c.mom / c.len); mm[mm.length - 1] = m[p];  // the line ends on today's momentum
-      heat = () => monthView({ svg: hs, ms }); mom = () => momentumView({ svg: q(".chart.mom > svg"), list: ms, p: ms.length - 1, m: mm, mo: true });
-      heatAt = i => ms.findIndex(c => i <= c.e); toDay = (k, end) => end ? ms[k].e : ms[k].e - ms[k].len + 1;
+      heat = () => monthView({ svg: hs, ms, now: ms.at(-1).e === N - 1 });
+      if (all) { const mm = ms.map(c => c.mom / c.len); mm[mm.length - 1] = m[p];  // the line ends on today's momentum
+        mom = () => momentumView({ svg: q(".chart.mom > svg"), list: ms, p: ms.length - 1, m: mm, mo: true }); }
+      heatAt = i => { const k = ms.findIndex(c => i <= c.e); return k < 0 ? ms.length - 1 : k; };
+      byMon = (k, end) => end ? ms[k].e : ms[k].e - ms[k].len + 1;
     }
-    const starts = { heat: hstart ?? heatAt(N - 1), mom: range === ALL && !span ? null : p };
+    const starts = { heat: hstart ?? heatAt(N - 1), mom: all ? null : p };
     [["heat", heat], ["mom", mom]].forEach(([k, view]) => {
       const box = q(".chart." + k), svg = box.querySelector(":scope > svg");
       svg.innerHTML = k === "heat" ? "" : `<defs><linearGradient id="sumi-wash" x1="0" x2="0" y1="${TOP}" y2="${BASE}" gradientUnits="userSpaceOnUse">
         <stop offset="0" stop-color="var(--ink)" stop-opacity=".16"/><stop offset="1" stop-color="var(--ink)" stop-opacity="0"/></linearGradient></defs>`;
       const v = view();
+      box.toDay = (k === "heat" ? months : all) ? byMon : byDay;
       mount(box, v, starts[k] ?? v.pts.length - 1);
       if (!first && motion) svg.animate([{ opacity: .2 }, { opacity: 1 }], { duration: 280, easing: "ease-out" });  // a new range fades in
     });
@@ -559,7 +569,7 @@ window.sumiRidge = (root, data, mini) => {
   root.addEventListener("pointermove", e => { if (from == null || !e.buttons) return; const k = dragBox.at(e);
     if (k !== to) { to = k; moved = true; mark(from, to); } }, true);
   addEventListener("pointerup", () => { if (from == null) return; const lo = Math.min(from, to), hi = Math.max(from, to); from = null;
-    if (!moved) return; mark(null); const a = toDay(lo), b = toDay(hi, true); if (b > a) setSpan(a, b); }, true);
+    if (!moved) return; mark(null); const a = dragBox.toDay(lo), b = dragBox.toDay(hi, true); if (b > a) setSpan(a, b); }, true);
   root.addEventListener("click", e => { if (moved && e.target.closest(".chart")) { e.stopPropagation(); moved = false; } }, true);
   root.onclick = e => act(e.target);
   root.onkeydown = e => { if ((e.key === "Enter" || e.key === " ") && e.target.matches('[role="button"]')) { e.preventDefault(); act(e.target); } };
