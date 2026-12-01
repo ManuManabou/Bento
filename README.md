@@ -106,6 +106,8 @@ The package lands in `dist/bento.ankiaddon`. AnkiWeb updates don't reach the bun
 
 ### Build the offline dictionary
 
+**Just downloading Bento? Skip this.** The release file already has the dictionaries built in. This is only for building from source.
+
 The dictionary files are too big for the repo. Build them before you run `tools/sync.py`:
 
 1. Download `JMdict_e.gz` from https://www.edrdg.org/pub/Nihongo/JMdict_e.gz.
