@@ -117,6 +117,16 @@ The dictionary files are too big for the repo. Build them before you run `tools/
 
 Without steps 1 and 2, Japanese lookups find nothing. Without steps 3 and 4, the pitch line is left out. Without steps 5 and 6, Chinese cards show no pinyin.
 
+## Privacy
+
+Bento collects nothing. It has no accounts and no servers, and it never sends your cards or review history anywhere.
+
+The one online lookup is Wiktionary, for anything other than Japanese. It sends only the word you tapped to Wikimedia. Japanese lookups run offline.
+
+## No warranty
+
+Bento is free and comes as is, with no warranty. Back up your collection first (**File > Export**). The licence below has the full wording.
+
 ## Security
 
 Found a security problem? See [SECURITY.md](SECURITY.md).
