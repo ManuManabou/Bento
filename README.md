@@ -2,7 +2,7 @@
 
 A calmer look for Anki, with a few add-ons that work well together. One install, one settings sheet. Each add-on still loads on its own, so if one breaks, the others keep going.
 
-**[Download Bento](https://github.com/ManuManabou/Bento/releases/latest/download/bento.ankiaddon)** (about 15 MB)
+**[Download Bento](https://github.com/ManuManabou/Bento/releases/download/v0.1.0/bento.ankiaddon)** (about 15 MB, pre-release)
 
 ## What you get
 
