@@ -1,4 +1,7 @@
 """Kanji Grid data: read a deck's kanji and work out what state each one is in. No Anki imports."""
+import functools
+import json
+import os
 import re
 
 try:
@@ -60,3 +63,44 @@ def lang_of(db, dids):
     """'ja' when the deck's notes hold kana, else 'zh'."""
     rows = db.all(f"select flds from notes where id in (select nid from cards where 1{ridge._in(dids, 'card')}) limit 300")
     return "ja" if any(_KANA.search(f) for (f,) in rows) else "zh"
+
+
+# Reference lists: key -> (label on the page, language). The files are in kanji_data/.
+LISTS = {
+    "jlpt": ("JLPT (unofficial)", "ja"),
+    "grade": ("School grade", "ja"),
+    "hsk3": ("HSK 3.1", "zh"),
+    "hsk2": ("HSK 2.0", "zh"),
+}
+_NAME = re.compile(r"^JLPT |( Kanji| Hanzi)$")
+
+
+@functools.lru_cache(maxsize=None)
+def load(key):
+    """[(row name, characters)] in file order. 'JLPT N5 Kanji' -> 'N5', 'HSK 1 Hanzi' -> 'HSK 1'."""
+    path = os.path.join(os.path.dirname(__file__), "kanji_data", key + ".json")
+    with open(path, encoding="utf8") as f:
+        return [(_NAME.sub("", g["name"]), g["characters"]) for g in json.load(f)["groups"]]
+
+
+def group(kanji, key):
+    """One row per list group: {"name", "have" (deck's kanji, deck order), "missing" (list kanji the deck lacks)}.
+    Kanji on no row go in a last 'Other' row."""
+    rows, placed = [], set()
+    for name, chars in load(key):
+        have = "".join(c for c in kanji if c in chars)
+        placed.update(have)
+        rows.append({"name": name, "have": have, "missing": "".join(c for c in chars if c not in kanji)})
+    other = "".join(c for c in kanji if c not in placed)
+    if other:
+        rows.append({"name": "Other", "have": other, "missing": ""})
+    return rows
+
+
+def start_group(kanji, lang):
+    """The language's main list when 70%+ of the deck's kanji are on it, else 'deck' (deck order)."""
+    key = "jlpt" if lang == "ja" else "hsk3"
+    if not kanji:
+        return "deck"
+    listed = {c for _, chars in load(key) for c in chars}
+    return key if sum(c in listed for c in kanji) * 10 >= len(kanji) * 7 else "deck"
