@@ -84,7 +84,7 @@ a.lookup:focus-visible, .e4 .replay-button:focus-visible {
 /* Everything else from Back: notes, pitch accent, screenshot */
 .e4 .extra { max-width: 820px; margin-top: 26px; font-size: 18px; line-height: 1.6; color: var(--muted); }
 .e4 .extra img { display: block; max-width: 100%; max-height: 42vh; margin: 4px auto 0; border-radius: 6px; }
-.e4 svg.pitch text { font-size: 17px; fill: #000; }
+.e4 svg.pitch text { font-size: 24px; fill: #000; }
 /* Pitch-accent graphs are drawn in black; flip them for night mode */
 .card.night_mode .e4 svg.pitch, .card.nightMode .e4 svg.pitch { filter: invert(.92); }
 

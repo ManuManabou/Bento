@@ -106,23 +106,35 @@
     end = prev;
   }
 
-  // Pitch graphs: the add-on draws small kana (ゅ, ょ) as separate text at fixed spots.
-  // Join each to the kana before it and centre every mora under its dot.
+  // Pitch graphs: the add-on draws small kana (ゅ, ょ) as separate text at fixed spots, adds the
+  // particle after the word (an open dot and a kana), and packs it all tight. Join each small kana
+  // to the one before it, drop the particle, and redraw the line roomier: high and low rails, a
+  // line through the dots, each mora centred under its dot.
   card.querySelectorAll('svg.pitch').forEach(function (svg) {
-    var dots = svg.querySelectorAll('circle[r="5"]');
+    var hollow = function (c) { var f = (c.getAttribute('fill') || '').toLowerCase(); return f === 'none' || f === 'transparent' || f === '#fff' || f === '#ffffff' || f === 'white'; };
+    var dots = Array.from(svg.querySelectorAll('circle')).filter(function (c) { return !hollow(c); });
     var morae = [];
     svg.querySelectorAll('text').forEach(function (t) {
-      if (morae.length && /^[ゃゅょぁぃぅぇぉゎャュョァィゥェォヮ]$/.test(t.textContent.trim())) {
-        morae[morae.length - 1].textContent += t.textContent.trim();
-        t.remove();
-      } else morae.push(t);
+      var s = t.textContent.trim();
+      if (morae.length && /^[ゃゅょぁぃぅぇぉゎャュョァィゥェォヮ]$/.test(s)) morae[morae.length - 1] += s;
+      else morae.push(s);
     });
-    if (morae.length > dots.length) return;
-    morae.forEach(function (t, i) {
-      t.setAttribute('x', dots[i].getAttribute('cx'));
-      t.setAttribute('text-anchor', 'middle');
-      t.removeAttribute('style');
+    if (!dots.length || morae.length < dots.length) return;
+    morae.length = dots.length;
+    var ys = dots.map(function (c) { return parseFloat(c.getAttribute('cy')); });
+    var mid = (Math.min.apply(null, ys) + Math.max.apply(null, ys)) / 2;
+    var N = dots.length, S = 56, W = S * (N - 1) + 56, hi = 16, lo = 58, x = function (i) { return 28 + i * S; };
+    var y = function (i) { return ys[i] > mid ? lo : hi; };
+    var g = '<line x1="6" x2="' + (W - 6) + '" y1="' + hi + '" y2="' + hi + '" stroke="#000" stroke-opacity=".10" stroke-dasharray="2 5"/>' +
+            '<line x1="6" x2="' + (W - 6) + '" y1="' + lo + '" y2="' + lo + '" stroke="#000" stroke-opacity=".10" stroke-dasharray="2 5"/>' +
+            '<polyline fill="none" stroke="#000" stroke-width="2" stroke-linejoin="round" points="' + morae.map(function (m, i) { return x(i) + ',' + y(i); }).join(' ') + '"/>';
+    morae.forEach(function (m, i) {
+      g += '<circle cx="' + x(i) + '" cy="' + y(i) + '" r="5.5" fill="#000"/><text x="' + x(i) + '" y="102" text-anchor="middle" fill="#000"></text>';
     });
+    svg.setAttribute('width', W); svg.setAttribute('height', 116); svg.setAttribute('viewBox', '0 0 ' + W + ' 116');
+    svg.style.cssText = 'display:block;margin:0 auto';
+    svg.innerHTML = g;
+    svg.querySelectorAll('text').forEach(function (t, i) { t.textContent = morae[i]; });
   });
 
   if (!rows.rows.length) rows.remove();
