@@ -54,8 +54,13 @@ def sync(src_root, clean=False):
         if not os.path.isdir(src):
             print(f"SKIP {name}: not installed ({orig}), skipped")
             continue
+        # licence texts we added ourselves (LICENSE-*) aren't in the installed copy: keep them
+        kept = {f: open(os.path.join(dst, f), "rb").read() for f in os.listdir(dst) if f.startswith("LICENSE-")} if os.path.isdir(dst) else {}
         shutil.rmtree(dst, ignore_errors=True)
         shutil.copytree(src, dst, ignore=SKIP)
+        for f, data in kept.items():
+            with open(os.path.join(dst, f), "wb") as out:
+                out.write(data)
         if not clean:
             keep_settings(src, dst)
         print(f"ok   {name}")
