@@ -8,9 +8,27 @@ A calmer look for Anki, with a few add-ons that work well together. One install,
 
 **The theme.** A quiet paper-and-ink look for the deck list, deck page, review screen and toolbars. The deck list has a heat map and an All stats view. The deck page has a small chart and your study time. It only reads your collection and never changes cards or scheduling.
 
+![The deck list with its heat map](images/decks.png)
+
+![The All stats view](images/stats.png)
+
+![The deck page](images/deck-page.png)
+
+The review screen gets the same look:
+
+![A card, question side](images/review-question.png)
+
+![The same card, answer side](images/review-answer.png)
+
 **Settings.** One sheet, opened from the gear at the top right. It holds the look, motion, what shows on the page, reading options and an on/off switch for each bundled add-on.
 
+![The Settings sheet](images/settings.png)
+
+![The Add-ons section of Settings](images/addons.png)
+
 **Kanji Grid.** Every kanji in a deck, coloured by how well you know it. It opens straight onto the deck you're in, with no options dialog.
+
+![The Kanji Grid](images/kanji-grid.png)
 
 **Bento Helper.** Built here, for language decks.
 - Tap a word on the answer side to look it up. Japanese uses an offline dictionary. Other languages use Wiktionary.
@@ -19,6 +37,16 @@ A calmer look for Anki, with a few add-ons that work well together. One install,
 - Pitch graphs, and pinyin over Chinese characters you don't know yet.
 - Add a word to the current note, make a card for it, or mark it as known.
 - The deck page shows words you know, sentence coverage and JLPT progress.
+
+![Tapping a word on the answer side](images/word-popup.png)
+
+![A grammar point with its dotted underline](images/grammar-popup.png)
+
+### Languages
+
+Japanese, Chinese, Korean, Russian, Spanish, French and German all work, with example cards below. Gender tints also work for Italian, Portuguese, Dutch, Swedish and Polish. Any other language gets Wiktionary lookups.
+
+![Example cards in seven languages](images/languages.png)
 
 **The other add-ons**, bundled unchanged under their own licences:
 
@@ -38,6 +66,8 @@ If double-clicking doesn't open Anki, open **Tools > Add-ons**, click **Install 
 Got any of the add-ons in the table already? No worries, you don't need to remove them. Bento leaves its own copy of that one off and uses yours, so you never end up with two.
 
 To check it's all working, open **Tools > Bento > Status**. Each line should say "loaded", or "skipped" for any add-on you already had.
+
+![The Status window](images/status.png)
 
 Nervous? Back up first with **File > Export**. Bento doesn't touch your cards, but a backup never hurt anyone.
 
