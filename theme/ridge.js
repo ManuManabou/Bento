@@ -386,7 +386,7 @@ window.sumiRidge = (root, data, mini) => {
       : waiting ? `<b>${plural(waiting, "review is", "reviews are")} waiting today.</b> Skip today and they roll into tomorrow`
           + (streak ? `, and your ${streak}-day streak ends.` : ".")
       : `<b>Nothing's due today.</b>` + (streak ? ` A few new cards keep your ${streak}-day streak going.` : "");
-    return `<div class="mhead"><span class="cap">Momentum</span></div>
+    return `<div class="mhead"><span class="cap">Momentum</span>${window.sumiKanji ? `<button class="btn" data-kanji>Kanji Grid</button>` : ""}</div>
       ${momSay(now, next, miss, streak, done, top > now ? `<b>${top}</b><span>your best, ${best.getDate()} ${mon(best)}</span>` : "")}
       <p class="mnudge">${nudge}</p>`;
   }
@@ -531,6 +531,7 @@ window.sumiRidge = (root, data, mini) => {
     if (d.r && (+d.r !== range || span)) { span = null; range = +d.r; store.set("range", range); draw(); paint(); return; }
     if ("clear" in d) return setSpan(null);
     if (d.v) return setView(d.v);
+    if ("kanji" in d) return pycmd("bento:kanjigrid");
     if (t.closest(".dial")) { if (!secs.chart) setSec("chart", true); setView("mom"); showView(); return; }
     if (t.closest("[data-stats]")) return openStats();  // before days: the Average cell's whole box, chart too, opens All stats
     const day = t.closest("[data-day]");  // a day in a small chart: show it on the heatmap
