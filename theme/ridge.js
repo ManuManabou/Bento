@@ -208,7 +208,7 @@ window.sumiRidge = (root, data, mini) => {
       <svg tabindex="0" role="img" aria-label="Cards studied in this deck each day. Use the arrow keys to move between days."></svg></div>
       <div class="ctrl"><span class="grow"></span>${window.sumiKanji ? `<button class="btn" data-kanji>Kanji Grid</button>` : ""}<button class="btn" data-hide>Hide stats</button></div>`;
     root.querySelector("[data-hide]").onclick = () => redraw(false);
-    const kg = root.querySelector("[data-kanji]"); if (kg) kg.onclick = () => pycmd("bento:kanjigrid");
+    const kg = root.querySelector("[data-kanji]"); if (kg) kg.onclick = () => window.bentoKanji && window.bentoKanji();
     const box = root.querySelector(".chart"), days = DAYS.slice(-182), list = days.concat(DUE.slice(0, 14));
     const t = days.length - 1, p = days[t].r ? t : t - 1;
     return mount(box, heatView({ svg: box.querySelector("svg"), days, list, t, p, off: N - days.length }), p);
@@ -531,7 +531,7 @@ window.sumiRidge = (root, data, mini) => {
     if (d.r && (+d.r !== range || span)) { span = null; range = +d.r; store.set("range", range); draw(); paint(); return; }
     if ("clear" in d) return setSpan(null);
     if (d.v) return setView(d.v);
-    if ("kanji" in d) return pycmd("bento:kanjigrid");
+    if ("kanji" in d) return window.bentoKanji && window.bentoKanji();
     if (t.closest(".dial")) { if (!secs.chart) setSec("chart", true); setView("mom"); showView(); return; }
     if (t.closest("[data-stats]")) return openStats();  // before days: the Average cell's whole box, chart too, opens All stats
     const day = t.closest("[data-day]");  // a day in a small chart: show it on the heatmap
@@ -858,14 +858,17 @@ window.sumiCongrats = (D, tries = 0) => {
   box.id = "sumi-done";
   box.innerHTML = `<h1 class="name" style="--fs:${Math.round(Math.min(96, Math.max(40, W / (.56 * D.name.length))))}px">${esc(D.name)}</h1>
     <p class="lede">${lede}</p>
-    <div class="acts">${D.kanji ? `<button type="button" data-cmd="bento:kanjigrid">Kanji Grid</button>` : ""}<button type="button" data-cmd="customStudy">${en ? "Custom study" : esc(T.custom)}</button><button type="button" data-cmd="decks">${en ? "Back to decks" : esc(T.decks)}</button></div>
+    <div class="acts">${D.kanji ? `<button type="button" data-kanji>Kanji Grid</button>` : ""}<button type="button" data-cmd="customStudy">${en ? "Custom study" : esc(T.custom)}</button><button type="button" data-cmd="decks">${en ? "Back to decks" : esc(T.decks)}</button></div>
     <section class="week"><div class="hd"><span>${head[0]}</span><span>${head[1]}</span></div>
       <div class="plot"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
         <defs><linearGradient id="sumi-hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".11"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient>
         <clipPath id="sumi-hz"><rect x="-100" y="-200" width="${W + 200}" height="${H + 200}"/></clipPath></defs>
         <g clip-path="url(#sumi-hz)"><path d="${hill}Z" fill="url(#sumi-hill)"/><path d="${hill}" fill="none" stroke="currentColor" stroke-opacity=".38" stroke-width="1.25" vector-effect="non-scaling-stroke"/></g></svg>
         <div class="sun"></div><div class="d today" style="--i:0">${D.n ? `<b>${n(D.n)}</b>` : ""}<span class="lab">${label(0)}</span></div>${days}<div class="line"></div></div></section>`;
-  box.addEventListener("click", e => { const b = e.target.closest("[data-cmd]"); if (b) bridgeCommand(b.dataset.cmd); });
+  box.addEventListener("click", e => {
+    if (e.target.closest("[data-kanji]")) return window.bentoKanji && window.bentoKanji();
+    const b = e.target.closest("[data-cmd]"); if (b) bridgeCommand(b.dataset.cmd);
+  });
   col.appendChild(box);
 };
 })();
