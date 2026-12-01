@@ -18,6 +18,8 @@ html[data-still] #bento-kanji, html[data-still] #bento-kanji .kg-wrap { transiti
   height: 28px; padding: 0 12px; margin: 0; border-radius: 6px; border: 1px solid var(--rule); background: transparent; color: var(--soft); cursor: pointer; }
 #bento-kanji .kg-btn:hover { color: var(--ink); }
 #bento-kanji .kg-btn[aria-pressed="true"] { border-color: var(--acc); color: var(--acc); }
+#bento-kanji .kg-ctl .kg-btn[data-f="lens"][aria-pressed="true"] { background: color-mix(in srgb, var(--acc) 12%, transparent); }
+#bento-kanji .kg-fold, #bento-kanji .kg-worst > .kg-btn { margin-top: 10px; }
 
 /* header */
 #bento-kanji .kg-top { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
@@ -42,18 +44,21 @@ html[data-still] #bento-kanji, html[data-still] #bento-kanji .kg-wrap { transiti
 #bento-kanji .kg-grid { display: flex; flex-wrap: wrap; gap: 4px; }
 #bento-kanji .kg-t { position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 38px; height: 38px; padding: 0; margin: 0;
   border-radius: 4px; border: 1px solid transparent; font: 400 20px/1 var(--jp, var(--ui, inherit)); color: var(--ink); cursor: pointer; background: transparent; }
-#bento-kanji .kg-t.kg-m { background: color-mix(in srgb, var(--ink) 16%, transparent); }
-#bento-kanji .kg-t.kg-y { background: color-mix(in srgb, var(--ink) 6%, transparent); }
+#bento-kanji .kg-t.kg-m { background: color-mix(in srgb, var(--ink) 28%, transparent); }
+#bento-kanji .kg-t.kg-y { background: color-mix(in srgb, var(--ink) 7%, transparent); border-color: color-mix(in srgb, var(--ink) 20%, transparent); }
 #bento-kanji .kg-t.kg-f { border-color: var(--acc); color: var(--acc); }
-#bento-kanji .kg-t.kg-a { border: 1px dashed var(--rule); color: var(--soft); opacity: .7; }
-#bento-kanji .kg-t.kg-x { border: 1px dotted var(--hair); color: var(--soft); opacity: .45; }
+#bento-kanji .kg-t.kg-a { border: 1px dashed var(--soft); color: var(--soft); }
+#bento-kanji .kg-t.kg-x { border: 1px dotted var(--rule); color: var(--soft); opacity: .6;
+  background: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--ink) 9%, transparent) 4px 5px); }
 #bento-kanji .kg-t.kg-f[data-n]::after { content: attr(data-n); position: absolute; right: 2px; bottom: 1px; font: 400 9px/1 "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif; color: var(--acc); }
 #bento-kanji .kg-t:hover { border-color: var(--rule); }
 #bento-kanji .kg-t.kg-f:hover { border-color: var(--acc); }
 #bento-kanji .kg-t.kg-sel { box-shadow: 0 0 0 2px var(--page), 0 0 0 3px var(--ink); }
 #bento-kanji .kg-t.kg-big { width: 56px; height: 56px; font-size: 30px; }
 #bento-kanji .kg-t.kg-big[data-n]::after { font-size: 11px; right: 3px; bottom: 2px; }
-#bento-kanji .kg-t.kg-sw { width: 14px; height: 14px; cursor: default; flex: none; }
+#bento-kanji .kg-t.kg-sw { width: 16px; height: 16px; cursor: default; flex: none; }
+#bento-kanji .kg-t.kg-sw.kg-y, #bento-kanji .kg-t.kg-sw.kg-m { border-color: var(--rule); }
+#bento-kanji .kg-t.kg-sw.kg-x { opacity: 1; }
 
 /* failing strip */
 #bento-kanji .kg-worst { margin-bottom: 22px; }
@@ -75,7 +80,7 @@ html[data-still] #bento-kanji, html[data-still] #bento-kanji .kg-wrap { transiti
 #bento-kanji .kg-bf { background: var(--acc); }
 
 /* legend + detail */
-#bento-kanji .kg-key { display: flex; flex-wrap: wrap; gap: 18px; margin: 18px 0 4px; font-size: 12px; color: var(--soft); }
+#bento-kanji .kg-key { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: -8px 0 20px; font-size: 12px; color: var(--soft); }
 #bento-kanji .kg-keyitem { display: inline-flex; align-items: center; gap: 7px; }
 #bento-kanji .kg-detail { display: flex; align-items: center; gap: 16px; margin-top: 14px; padding: 12px 16px; border: 1px solid var(--hair); border-radius: 8px; }
 #bento-kanji .kg-big-ch { font: 400 38px/1 var(--jp, var(--ui, inherit)); color: var(--ink); }

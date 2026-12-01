@@ -35,6 +35,16 @@
     },
     // the failing kanji, most lapses first
     worst(kanji) { return kanji.filter(k => k[1] === 'f').sort((a, b) => b[2] - a[2]); },
+    // the lens folds a row's missing kanji behind one button; null when the row has none
+    lens(missing, open) {
+      const n = chars(missing).length;
+      return n ? { show: open, label: `${open ? 'Hide' : 'Show'} ${n.toLocaleString('en-US')} not in my deck` } : null;
+    },
+    // the failing strip shows 14; a button opens the rest (label null when there is no rest)
+    worstView(w, all) {
+      const more = w.length - 14;
+      return { shown: all ? w : w.slice(0, 14), label: more > 0 ? (all ? 'Show fewer' : `Show ${more} more`) : null };
+    },
   };
   window.bentoKanjiPure = P;
   if (typeof document === 'undefined') return;
@@ -55,7 +65,7 @@
     sheet.id = 'bento-kanji'; sheet.hidden = true; sheet.setAttribute('aria-label', 'Kanji Grid');
     document.body.appendChild(sheet);
 
-    let wrap = null, D = null, by = new Map(), did = '', group = 'deck', lens = false, sel = null, opened = new Set();
+    let wrap = null, D = null, by = new Map(), did = '', group = 'deck', lens = false, sel = null, opened = new Set(), ghosts = new Set(), allWorst = false;
     let decks = null, pop = false, opener = null, seq = 0, rover = null, note = 'Loading…';
 
     function tile(k, big) {
@@ -96,8 +106,14 @@
       }
       const grid = el('div', 'kg-grid');
       chars(r.have).forEach(c => grid.append(tile(by.get(c), false)));
-      if (lens) chars(r.missing).forEach(c => grid.append(ghost(c)));
       sec.append(grid);
+      const l = lens && P.lens(r.missing, ghosts.has(r.name));
+      if (l) {
+        if (l.show) chars(r.missing).forEach(c => grid.append(ghost(c)));
+        const g = btn(l.label, l.show, () => { l.show ? ghosts.delete(r.name) : ghosts.add(r.name); draw(); }, 'x:' + r.name);
+        g.classList.add('kg-fold');
+        sec.append(g);
+      }
       return sec;
     }
 
@@ -132,34 +148,36 @@
       wrap.append(stats);
       if (!c.total) { wrap.append(el('p', 'kg-empty', `No ${what.toLowerCase()} in this deck yet.`)); return; }
 
+      const key = el('div', 'kg-key');
+      [['kg-m', 'Mature'], ['kg-y', 'Young'], ['kg-f', 'Keeps failing'], ['kg-a', 'Ahead']].concat(lens && group !== 'deck' ? [['kg-x', 'On the list, not in my deck']] : []).forEach(([cls, n]) => {
+        const i = el('span', 'kg-keyitem');
+        i.append(el('i', 'kg-t kg-sw ' + cls), n);
+        key.append(i);
+      });
+      wrap.append(key);
+
       const w = P.worst(D.kanji);
       if (w.length) {
         const sec = el('section', 'kg-worst'), grid = el('div', 'kg-grid');
         sec.append(el('h2', 'kg-lab', 'Keeps failing'));
-        w.slice(0, 14).forEach(k => grid.append(tile(k, true)));
+        const v = P.worstView(w, allWorst);
+        v.shown.forEach(k => grid.append(tile(k, true)));
         sec.append(grid);
-        if (w.length > 14) sec.append(el('p', 'kg-more', `${w.length - 14} more in the grid below`));
+        if (v.label) sec.append(btn(v.label, allWorst, () => { allWorst = !allWorst; draw(); }, 'worst'));
         wrap.append(sec);
       }
 
       const ctl = el('div', 'kg-ctl'), g = el('div', 'kg-group');
       g.append(el('span', 'kg-lab', 'Group by'));
       [['deck', 'Deck order']].concat(Object.keys(D.lists).map(k => [k, D.lists[k].label])).forEach(([k, n]) =>
-        g.append(btn(n, group === k, () => { group = k; opened = new Set(); draw(); }, 'g:' + k)));
+        g.append(btn(n, group === k, () => { group = k; opened = new Set(); ghosts = new Set(); draw(); }, 'g:' + k)));
       ctl.append(g);
-      if (group !== 'deck') ctl.append(btn(`Show ${what.toLowerCase()} not in my deck`, lens, () => { lens = !lens; draw(); }, 'lens'));
+      if (group !== 'deck') ctl.append(btn(`${lens ? '✓ ' : ''}${what} from the list I don’t have`, lens, () => { lens = !lens; draw(); }, 'lens'));
       wrap.append(ctl);
 
       const rows = group === 'deck' ? [{ name: 'In deck order', have: D.kanji.map(k => k[0]).join(''), missing: '' }] : D.lists[group].rows;
       rows.forEach(r => { if (r.have || (lens && r.missing)) wrap.append(row(r)); });
 
-      const key = el('div', 'kg-key');
-      [['kg-m', 'Mature'], ['kg-y', 'Young'], ['kg-f', 'Keeps failing'], ['kg-a', 'Ahead']].forEach(([cls, n]) => {
-        const i = el('span', 'kg-keyitem');
-        i.append(el('i', 'kg-t kg-sw ' + cls), n);
-        key.append(i);
-      });
-      wrap.append(key);
 
       if (sel) {
         const k = by.get(sel), d = el('div', 'kg-detail');
@@ -193,7 +211,7 @@
       pycmd('bento:kanji:' + did, d => {
         if (mine !== seq) return;
         D = d || null;
-        if (D) { by = new Map(D.kanji.map(k => [k[0], k])); group = D.start; lens = false; } else note = 'Couldn’t read that deck.';
+        if (D) { by = new Map(D.kanji.map(k => [k[0], k])); group = D.start; lens = false; ghosts = new Set(); allWorst = false; } else note = 'Couldn’t read that deck.';
         draw();
       });
     }
