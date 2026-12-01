@@ -68,6 +68,14 @@ try:
     from . import answers
     gui_hooks.reviewer_will_init_answer_buttons.append(lambda btns, rev, card: answers.buttons(btns, rev._defaultEase()))
     gui_hooks.state_shortcuts_will_change.append(lambda state, keys: state == "review" and answers.drop_keys(keys))
+    from anki.hooks import wrap
+    from aqt.reviewer import Reviewer
+    from aqt.utils import tr
+
+    def _good_title(rev):  # PassFail titles Pass "key 2", a key dropped above: show the real one
+        key = answers.good_key(mw.pm, rev._defaultEase())
+        rev.bottom.web.eval(f"document.getElementById('defease')?.setAttribute('title', {json.dumps(tr.actions_shortcut_key(val=key))})")
+    Reviewer._showEaseButtons = wrap(Reviewer._showEaseButtons, _good_title, "after")
     status["again_good"] = "loaded"
 except Exception:
     status["again_good"] = "FAILED:\n" + traceback.format_exc()

@@ -17,3 +17,9 @@ def _hard_or_easy(key, fn):
 def drop_keys(keys):
     """Take the Hard (2) and Easy (4) answer keys out of the review shortcuts, in place."""
     keys[:] = [k for k in keys if not _hard_or_easy(*k[:2])]
+
+
+def good_key(pm, ease):
+    """The key that answers Good: Anki 26 lets people remap it; older Anki always uses the ease number."""
+    get = getattr(pm, "get_answer_key", None)
+    return (get and get(ease)) or str(ease)
