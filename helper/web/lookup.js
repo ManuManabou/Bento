@@ -58,6 +58,34 @@ function ahDeinflect(word) {
   }
   return out;
 }
+
+// Join a kanji word with the kana segments after it when the ending undoes to a dictionary form.
+// Cuts at any kana, not just segment edges: the segmenter gives 諦|め|たん|だ, and the word is 諦めた.
+// Returns {text, bases, rest} (rest: the kana left over, a lone ん kept with what follows), or null.
+var AH_NOJOIN = ['が', 'を', 'は', 'へ', 'と', 'も', 'の', 'や', 'か', 'から', 'まで', 'より', 'ね', 'よ', 'な', 'に'];
+function ahJoin(word, run) {
+  // a particle can't start the ending; で/だ only after ん/い (読んで, 泳いだ)
+  var first = run[0] || '', tail = run.join('');
+  var max = (/^[でだ]/.test(first) ? !/[んい]$/.test(word) : AH_NOJOIN.indexOf(first) >= 0) ? 0 : tail.length;
+  var stem = word.replace(/[ぁ-ゖ]+$/, '');
+  for (var n = max; n >= 0; n--) {
+    var text = word + tail.slice(0, n);
+    if (text === stem) break;  // a bare kanji word has no ending to undo
+    var bases = ahDeinflect(text).filter(function (b) {
+      return b.base.indexOf(stem) === 0 && b.base.length - stem.length <= 2 && /^[ぁ-ゖ]*$/.test(b.base.slice(stem.length));
+    });
+    if (!bases.length) continue;
+    var rest = [], at = 0;
+    run.forEach(function (s) {
+      var piece = s.slice(Math.max(0, n - at));
+      at += s.length;
+      if (!piece) return;
+      if (rest[rest.length - 1] === 'ん') rest[rest.length - 1] += piece; else rest.push(piece);
+    });
+    return { text: text, bases: bases, rest: rest };
+  }
+  return null;
+}
 // </deinflect>
 
 // Bento Helper: tap a word (or drag over text) in the sentence on the answer side to look it up.
@@ -95,27 +123,18 @@ function ahDeinflect(word) {
   });
 
   // Whole words: the segmenter splits 持っていき into 持|って|いき. Join a kanji word with the kana after it
-  // when the rules below can undo the ending back to a dictionary form (持つ), and keep that form for the lookup.
-  var NOJOIN = ['が', 'を', 'は', 'へ', 'と', 'も', 'の', 'や', 'か', 'から', 'まで', 'より', 'ね', 'よ', 'な', 'に'];
-  sent.querySelectorAll('.ah-w').forEach(function (w) {
+  // when ahJoin can undo the ending back to a dictionary form (持つ), and keep that form for the lookup.
+  // The card's bold word sits in a Jisho link (<a><b>諦め</b></a>たんだ): its ending stays beside it as plain text.
+  sent.querySelectorAll('.ah-w, a.lookup').forEach(function (w) {
     if (!w.isConnected || !/[㐀-鿿]/.test(w.textContent)) return;
-    var stem = w.textContent.replace(/[ぁ-ゖ]+$/, ''), run = [], n = w;
+    var run = [], n = w;
     while (run.length < 5 && (n = n.nextSibling) && n.nodeType === 1 && n.classList.contains('ah-w') && /^[ぁ-ゖ]+$/.test(n.textContent)) run.push(n);
-    // a particle can't start the ending; で/だ only after ん/い (読んで, 泳いだ)
-    var first = run[0] && run[0].textContent;
-    if (first && (/^[でだ]/.test(first) ? !/[んい]$/.test(w.textContent) : NOJOIN.indexOf(first) >= 0)) run = [];
-    for (var k = run.length; k >= 0; k--) {
-      var text = w.textContent + run.slice(0, k).map(function (x) { return x.textContent; }).join('');
-      if (text === stem) break;  // a bare kanji word has no ending to undo
-      var bases = ahDeinflect(text).filter(function (b) {
-        return b.base.indexOf(stem) === 0 && b.base.length - stem.length <= 2 && /^[ぁ-ゖ]*$/.test(b.base.slice(stem.length));
-      });
-      if (!bases.length) continue;
-      run.slice(0, k).forEach(function (x) { x.remove(); });
-      w.textContent = text;
-      w.ahBases = bases;
-      break;
-    }
+    var j = ahJoin(w.textContent, run.map(function (x) { return x.textContent; }));
+    if (!j) return;
+    if (w.tagName === 'A') w.after(j.text.slice(w.textContent.length));
+    else { w.textContent = j.text; w.ahBases = j.bases; }
+    // the leftover kana reuse the old spans in order (they're never more than the spans they came from)
+    run.forEach(function (x, i) { if (i < j.rest.length) x.textContent = j.rest[i]; else x.remove(); });
   });
 
   // known-words: underline words that aren't on a mature card (needs window.ahKnown from Python)
