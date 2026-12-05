@@ -88,14 +88,25 @@ function dial(now, z) {
     <text class="n" x="${cx}" y="${cy - 8}" text-anchor="middle">${now}</text><text class="z" x="${cx}" y="${cy + 12}" text-anchor="middle">${z}</text>
     <text class="ends" x="${cx - r}" y="${cy + 14}" text-anchor="middle">0</text><text class="ends" x="${cx + r}" y="${cy + 14}" text-anchor="middle">100</text>`;
 }
+// Momentum, 0 to 100: your recent pace against your usual. Pace is cards a day with older days counting less (it halves
+// every 4 days), in usual days: 1 is your average. Momentum is 100 x/(x+.3), so 70 (Strong) is 70% of your usual pace,
+// your usual pace is 77 and double it is 87. One day counts at most 3x your average. Studying never costs you momentum; a day off does.
+const PACE = 1 - Math.pow(.5, 1 / 4), K = .3;
+const momOf = x => 100 * x / (x + K), paceOf = m => K * m / (100 - m);
+const momStep = (m, r, avg) => { const x = paceOf(m);
+  return r ? Math.max(m, momOf(x + PACE * (Math.min(r, 3 * avg) / avg - x))) : momOf(x * (1 - PACE)); };
+// usual days of study (r = avg) from this momentum until Strong
+const daysToStrong = m => { let n = 0; while (m < 70 && n < 99) { m = momStep(m, 1, 1); n++; } return n; };
+window.sumiMomRun = (avg, days) => { let m = 0; return days.map(r => (m = momStep(m, r, avg))); };
+window.sumiDaysToStrong = daysToStrong;
 // momentum: the streak in words, then the dial (now and its zone) beside where it goes next. Figures out of 100, no +0 or −24
-function momSay(now, next, miss, streak, done, extra = "") {
+function momSay(now, next, miss, streak, done, extra = "", toStrong = 0) {
   const run = streak > 1 ? `${num(streak)} days in a row.` : streak ? "Day one of a new run." : "Study today to start a run.";
   const row = (n, say) => `<b>${n}</b><span>${say}</span>`;
   return `<p class="mline">${run}</p><div class="optA"><svg class="dial" viewBox="0 0 190 112" role="button" tabindex="0"
     aria-label="Momentum ${now} out of 100, ${zone(now)}. Show the momentum chart">${dial(now, zone(now))}</svg><div class="rows">`
     + (next > now ? row(next, done ? "if you study tomorrow" : "if you study today") : "")
-    + row(miss, "after a day off") + extra + `</div></div>`;
+    + row(miss, "after a day off") + (toStrong ? row(plural(toStrong, "day", "days"), "of your usual to reach Strong") : "") + extra + `</div></div>`;
 }
 // the span's name on the Dates button and the card: the years only when it crosses one
 function spanLabel(a, b) {
@@ -183,9 +194,7 @@ function gAvg(days, at, avg) {
 window.sumiRidge = (root, data, mini) => {
   const { days: DAYS, due: DUE } = unpack(data), N = DAYS.length;
   const YEAR = DAYS.slice(-365), AVG = mean(YEAR.filter(x => x.r).map(x => x.r)) || 1;  // one average everywhere: the last year's
-  // momentum, 0 to 100: any study day pulls it a fifth of the way towards 55, plus up to 45 more for a big day
-  // (1.25x your average fills it). A missed day takes a quarter off. Studying never costs you momentum.
-  const step1 = (m, r) => r ? Math.max(m, m + .2 * (55 + 45 * Math.min(1, r / (AVG * 1.25)) - m)) : m * .75;
+  const step1 = (m, r) => momStep(m, r, AVG);  // the maths is at the top of the file
   const MOM = [], STREAK = [];
   // history before the first day shown is unknown, so warm up as if it looked like the first four weeks
   const seed = DAYS.slice(0, 28).reduce((m, x) => step1(m, x.r), 0);
@@ -387,7 +396,7 @@ window.sumiRidge = (root, data, mini) => {
           + (streak ? `, and your ${streak}-day streak ends.` : ".")
       : `<b>Nothing's due today.</b>` + (streak ? ` A few new cards keep your ${streak}-day streak going.` : "");
     return `<div class="mhead"><span class="cap">Momentum</span>${window.sumiKanji ? `<button class="btn" data-kanji>Kanji Grid</button>` : ""}</div>
-      ${momSay(now, next, miss, streak, done, top > now ? `<b>${top}</b><span>your best, ${best.getDate()} ${mon(best)}</span>` : "")}
+      ${momSay(now, next, miss, streak, done, top > now ? `<b>${top}</b><span>your best, ${best.getDate()} ${mon(best)}</span>` : "", daysToStrong(now))}
       <p class="mnudge">${nudge}</p>`;
   }
   root.innerHTML = `<div class="ctrl"><nav class="range views" aria-label="Chart">${[["heat", "Heatmap"], ["mom", "Momentum"]].map(([v, t]) =>
