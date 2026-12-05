@@ -51,14 +51,19 @@ def row(word: str, reading: str, meaning: str) -> str:
 
 
 # ponytail: lines inside <div>s aren't seen as rows; the new row then goes on top. Handle divs if a card needs it.
-def add_row(back: str, word: str, reading: str, meaning: str) -> str:
+def add_row(back: str, word: str, reading: str, meaning: str, front: str = "", surface: str = "") -> str:
+    """The new row goes after the last row, or, with the sentence given, in sentence order: above the first
+    row whose word comes later in the sentence than the tapped one."""
     new = row(word, reading, meaning)
     lines = BR.split(back) if back else []
     first = next((i for i, l in enumerate(lines) if _row(l)), None)
     if first is None:
         return "<br>".join([new] + lines)
-    last, j = first, first
+    plain = _text(SOUND.sub("", BR.sub(" ", front or "")))
+    here = plain.find(surface) if surface else -1
+    last, j, starts = first, first, []
     while j < len(lines) and _row(lines[j]):
+        starts.append(j)
         last = j
         if not _row(lines[j]).group(3):  # meaning sits on a later line ("英語：…")
             k = j + 1
@@ -67,6 +72,14 @@ def add_row(back: str, word: str, reading: str, meaning: str) -> str:
             if k < len(lines) and _text(lines[k]) and not MEDIA.search(lines[k]) and not _row(lines[k]):
                 last = k
         j = last + 1
+    if here >= 0:
+        for st in starts:
+            w = _row(lines[st]).group(1)
+            at = plain.find(w)
+            if at < 0 and re.sub(r"[ぁ-ゖ]+$", "", w):  # 降りる for 降りろう: the same kanji start
+                at = plain.find(re.sub(r"[ぁ-ゖ]+$", "", w))
+            if at > here:
+                return "<br>".join(lines[:st] + [new] + lines[st:])
     return "<br>".join(lines[: last + 1] + [new] + lines[last + 1 :])
 
 

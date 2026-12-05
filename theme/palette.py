@@ -208,7 +208,8 @@ def merge(look, d):
     return out
 
 
-# the font pick: the page's --ui, and the one family a Qt sheet can name (Murecho is loaded from fonts/ at start)
+# the font pick: the page's --ui, and the one family a Qt sheet can name (Murecho is loaded from fonts/ at start).
+# Nothing picked yet falls back to DEFAULT_FONT, just below.
 FONTS = {"murecho": None,
          "mincho": ('"Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif', "Yu Mincho"),
          "system": ('"Segoe UI", "Yu Gothic UI", system-ui, sans-serif', "Segoe UI")}
@@ -225,12 +226,19 @@ def options(d):
     return {k: d[k] for k, good in ok.items() if k in d and good(d[k])}
 
 
+DEFAULT_FONT = "system"  # nothing picked yet (or junk): the font Windows uses. Murecho and Mincho are options.
+
+
+def _pick(font):
+    return font if isinstance(font, str) and font in FONTS else DEFAULT_FONT
+
+
 def font_css(font):
-    """--ui for the picked font, in the same doubled selector as page_css. Murecho (or junk) needs none."""
-    f = FONTS.get(font) if isinstance(font, str) else None
+    """--ui for the picked font, in the same doubled selector as page_css. Murecho needs none (sumi.css says it)."""
+    f = FONTS[_pick(font)]
     return "\nhtml[data-sumi][data-sumi]{--ui:%s}" % f[0] if f else ""
 
 
 def qt_font(font, murecho):
-    f = FONTS.get(font) if isinstance(font, str) else None
+    f = FONTS[_pick(font)]
     return f[1] if f else murecho

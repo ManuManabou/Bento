@@ -237,7 +237,7 @@ def add(d):
         return show({"surface": d["surface"], "error": "Can't tell which field is the sentence and which the meaning"})
     if notes.has_row(note[m], d["word"]):
         return show({"surface": d["surface"], "error": "Already on card"})
-    note[m] = notes.add_row(note[m], d["word"], d["reading"], d["meaning"])
+    note[m] = notes.add_row(note[m], d["word"], d["reading"], d["meaning"], note[s], d["surface"])  # in sentence order
     note[s] = notes.bold_word(note[s], d["surface"])
     # Undoable; the reviewer redraws the answer by itself when note text changes.
     update_note(parent=mw, note=note).success(remember).run_in_background()
