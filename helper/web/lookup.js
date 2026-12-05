@@ -275,10 +275,21 @@ function ahJoin(word, run) {
     return h;
   }
   function close() {
+    clearTimeout(closeTimer);
     pop.hidden = true;
     if (cur && cur.span) cur.span.classList.remove('ah-on');
     cur = null;
   }
+  // After a word is added the pop-up shows "Added" with Undo for a moment, then closes by itself.
+  // Not while the pointer is on it; moving off starts the count again.
+  var closeTimer;
+  function autoClose() {
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(function () {
+      if (cur && cur.done && !pop.matches(':hover')) close();
+    }, 1600);
+  }
+  pop.addEventListener('mouseleave', function () { if (cur && cur.done) autoClose(); });
   // under the word, unless that runs off the screen or covers the card's meaning table (.rows): then above it
   function place() {
     var r = cur.rect(), w = pop.offsetWidth, h = pop.offsetHeight;
@@ -491,6 +502,7 @@ function ahJoin(word, run) {
       if (old) old.remove();
       finish();
       place();
+      autoClose();
     }
   };
 
@@ -504,5 +516,6 @@ function ahJoin(word, run) {
       all.filter(function (x) { return x.matches('a') && bare(x).indexOf(after.surface) >= 0; })[0];
     if (hit && hit.matches('a')) openTarget(hit, 'Added to this card.', after.surface);
     else if (hit) { openWord(hit); cur.done = 'Added to this card.'; finish(); place(); }
+    if (cur && cur.done) autoClose();
   }
 })();

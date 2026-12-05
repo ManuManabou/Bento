@@ -1,7 +1,7 @@
 """Which subdeck a new card goes to, and which settings a deck gets. Pure, no Anki imports."""
 import re
 
-DEFAULTS = {"particle_sub": False, "particle_name": "Particles", "grammar_sub": True, "grammar_name": "Grammar",
+DEFAULTS = {"particle_sub": False, "particle_name": "Particles", "grammar_sub": False, "grammar_name": "Grammar",
             "furigana": "smart", "lookup": "on", "jlpt": "on", "nextbest": "on"}
 CHOICES = {"furigana": ("off", "smart", "all"), "lookup": ("on", "off"), "jlpt": ("on", "off"), "nextbest": ("on", "off")}  # anything else is ignored
 GENERAL = ("lookup", "nextbest")  # any deck, any subject
