@@ -101,3 +101,115 @@ N3	～てしょうがない	extremely	[てで](?:しょうがな|仕方がな|�
 N3	～ふり	pretend	(?:ふり|振り)を
 N3	～ことはない	no need to	ことはない
 N3	～ずつ	each, at a time	ずつ
+N2	～わりに	considering, for (a)	(?<![代替変か])わりに|割に
+N2	～ものの	although	ものの
+N2	～にもかかわらず	despite	にもかかわらず|にも関わらず|にも拘らず
+N2	～に際して	on the occasion of	に際し
+N2	～をはじめ	starting with, including	をはじめ|を始め(?:と|、)
+N2	～に応じて	according to, in response to	に応じ|におうじ
+N2	～に沿って	along, in line with	に沿[っい]|にそって
+N2	～に基づいて	based on	に基づ|にもとづ
+N2	～をもとに	using as a basis	をもとに|を元に|を基に
+N2	～に関して	regarding	に関し|に関する|にかんし
+N2	～に対して	towards, against, in contrast to	に対し|に対する|にたいし
+N2	～にわたって	across, throughout	にわた[っりる]|に渡[っりる]
+N2	～に加えて	in addition to	に加え|にくわえ
+N2	～から～にかけて	from ... through	から[^。]*にかけて
+N2	～た上で	after doing (and then)	た上で|たうえで
+N2	～上に	on top of that	[いだた](?:上|うえ)に
+N2	～かわりに	instead of, in exchange	かわりに|代わりに|替わりに
+N2	～ばかりか	not only	ばかりか
+N2	～どころか	far from, let alone	どころか
+N2	～からこそ	precisely because	からこそ
+N2	～からには	now that, since	からには
+N2	～以上(は)	given that, since	[るた]以上(?:は|、)
+N2	～ことから	from the fact that	ことから
+N2	～ことに	to my (surprise, regret)	[いたな]ことに、
+N2	～ものなら	if one could	ものなら
+N2	～ないことには	unless	ないことには
+N2	～ないことはない	it's not that ... not	ないことは(?:ない|ありません)
+N2	～ざるを得ない	have no choice but	ざるを(?:得|え)
+N2	～ずにはいられない	can't help doing	ずにはいられ
+N2	～かねない	might well (something bad)	かねない|かねません
+N2	～かねる	can't (politely)	かね(?:ます|る)
+N2	～がちだ	tend to	がち(?:だ|で|な|です|に)
+N2	～気味	a touch of, slightly	気味
+N2	～っぱなし	left on, keeps on	っぱなし|っ放し
+N2	～つつある	in the middle of changing	つつあ[るりっ]
+N2	～つつ(も)	while, even though	つつ(?:も|、)
+N2	～に限って	only when, of all	に限って|にかぎって
+N2	～に限らず	not limited to	に限らず|にかぎらず
+N2	～に過ぎない	merely, nothing more than	に過ぎな|にすぎな
+N2	～にほかならない	nothing but	にほかならな|に他ならな
+N2	～に決まっている	bound to, surely	に決まって|にきまって
+N2	～次第	as soon as, depending on	次第|しだい
+N2	～とたん(に)	the moment	とたん|途端
+N2	～か～ないかのうちに	just as, barely	ないかのうちに
+N2	～をきっかけに	triggered by	をきっかけ|を契機
+N2	～を通じて	through, throughout	を通じ|を通して|をつうじ|をとおし
+N2	～抜きで	without, leaving out	抜き(?:で|に|の)|ぬきで
+N2	～向け	aimed at	(?<!仰)向け(?:の|に|だ)
+N2	～において	in, at (formal)	において|に於いて|における
+N2	～とともに	together with, as	とともに|と共に
+N2	～につれて	as (one thing changes)	につれ
+N2	～に伴って	along with	に伴|にともな
+N2	～反面	on the other hand	反面|はんめん
+N2	～一方(で)	while, meanwhile	一方(?:で|、|だ)
+N2	～というより	rather than	というより
+N2	～というものだ	that's just what it is	というものだ
+N2	～というものではない	not necessarily	というもの(?:では|じゃ)な
+N2	～とは限らない	not always	とは限らな|とはかぎらな
+N2	～ようがない	no way to	ようが(?:な|ありません)
+N2	～っこない	no way, can't possibly	っこない
+N2	～もの(だから)	because (excuse)	もの(?:だから|ですから)|もんだから
+N2	～を込めて	with (feeling)	をこめて|を込めて
+N2	～もかまわず	without caring about	もかまわず|も構わず
+N1	～ものを	if only, and yet	ものを[。、]
+N1	～をもって	with, as of	をもって|を以て
+N1	～に至って	having reached, when it came to	に至[っるり]|にいた[っる]
+N1	～にひきかえ	in contrast to	にひきかえ|に引き換え
+N1	～にもまして	even more than	にもまして|にも増して
+N1	～に即して	in line with	に即し
+N1	～を踏まえて	taking into account	を踏まえ|をふまえ
+N1	～をよそに	ignoring, despite	をよそに
+N1	～をものともせず	in defiance of	をものともせず
+N1	～を余儀なくされる	be forced to	を余儀なく
+N1	～を禁じ得ない	can't help feeling	を禁じ得な
+N1	～ずにはおかない	will surely, can't fail to	ずにはおか(?:な|ず)|ずにはおきません
+N1	～ないではすまない	can't get away without	(?:ないでは|ずには)(?:すま|済ま)な
+N1	～までもない	no need to	までもな
+N1	～ばそれまでだ	if ..., that's the end	ばそれまで
+N1	～たら最後	once ..., there's no going back	たら最後|たらさいご|たが最後
+N1	～が早いか	no sooner than	が早いか|がはやいか
+N1	～や否や	as soon as	や否や|やいなや
+N1	～そばから	no sooner ... than again	そばから
+N1	～てからというもの	ever since	てからというもの
+N1	～に足る	worth, enough to	に足る|に足りる
+N1	～に堪えない	can't bear, deeply	に(?:堪|耐|た)えな
+N1	～かたがた	while also, partly to	かたがた
+N1	～がてら	while (on the way)	がてら
+N1	～ながらも	though, even while	ながらも
+N1	～とはいえ	even though, that said	とはいえ|とは言え
+N1	～といえども	even, no matter	といえども|と雖も
+N1	～とあって	being (a special case)	(?<!こ)とあって
+N1	～とあれば	if it's for	とあれば
+N1	～ならでは	only ... could	ならでは
+N1	～ずくめ	nothing but, full of	ずくめ
+N1	～まみれ	covered in	まみれ
+N1	～極まりない	extremely	極まりな|極まる|きわまりな
+N1	～の至り	the height of	の至り
+N1	～の極み	the peak of	の極み
+N1	～ともなると	when it comes to	ともなると|ともなれば
+N1	～なりとも	even a little	なりとも
+N1	～だに	even (just)	[るに]だに
+N1	～すら	even	(?<=[一-鿿ァ-ヿでにと])すら(?!すら)
+N1	～べからず	must not	べからず|べからざる
+N1	～まじき	unworthy of, must not	まじき
+N1	～んがため	in order to	んがため
+N1	～べく	in order to	(?<!なる)べく(?!も)
+N1	～べくもない	no way to	べくもな
+N1	～ではあるまいし	it's not as if	(?:では|じゃ)あるまいし
+N1	～をおいて	other than	をおいて(?:他|ほか)
+N1	～いかんで	depending on	いかん(?:に|で|によ)|如何(?:に|で)
+N1	～ともなく	without meaning to	ともなく|ともなしに
+N1	～を皮切りに	starting with	を皮切り
