@@ -320,6 +320,22 @@ def on_message(handled, message, context):
             mw.col.decks.select(did)
             mw.moveToState("overview")
         return (True, None)
+    if message.startswith("ah:leech:") and isinstance(context, Overview):  # the Leeches section's buttons
+        what, _, nid = message[len("ah:leech:"):].partition(":")
+        nid = int(nid) if nid.isdigit() else 0
+        if nid not in _leeches:  # only a leech on screen; the deck description can't name any other note
+            return (True, None)
+        if what == "edit":
+            import aqt
+            aqt.dialogs.open("Browser", mw, search=(f"nid:{nid}",))
+        elif what in ("study", "reset"):  # these move cards, so they need a real click
+            if not gate.GATE.allow():
+                tooltip("Click the button to start")
+            elif what == "study":
+                leech_study(nid)
+            else:
+                leech_reset(nid)
+        return (True, None)
     if message == "ah:nextbest" and isinstance(context, Overview):  # Study these: moves cards, so it needs a real click
         if gate.GATE.allow():
             next_best()
@@ -483,7 +499,51 @@ def stats(col):  # read-only, runs in a QueryOp
         "grammar": [(lv, sum(p["label"] in have for p in points if p["level"] == lv),
                      sum(p["level"] == lv for p in points)) for lv in levels],
         "jlpt": progress.jlpt(words),
+        "leeches": [] if cur["dyn"] else leech_items(col, cur["name"]),
     }
+
+
+_leeches = {}  # leech nid -> its look-alikes' nids, for the deck on screen (last stats() run)
+
+
+def leech_items(col, name):
+    """Leeches in this deck, worst first: still under 21 days, not reset to new. Anki's tag stays as it is."""
+    deck = SearchNode(deck=name)
+    cids = col.find_cards(col.build_search_string(deck, "tag:leech -is:new prop:ivl<21"))
+    _leeches.clear()
+    if not cids:
+        return []
+    lapses = dict(col.db.all(f"select nid, max(lapses) from cards where id in {ids2str(cids)} group by nid"))
+    rows = []  # (nid, word, reading, meaning) for every note in the deck
+    # ponytail: reads every note in the deck while there are leeches; cache per note if a big deck drags
+    for nid in col.find_notes(col.build_search_string(deck)):
+        t = notes.texts(col.get_note(nid))
+        if t:
+            rows += [(nid,) + r for r in progress.back_rows(t[1])]
+    index, owner = progress.alike_index(rows), {w: n for n, w, _, _ in rows}
+    mine = {}
+    for n, w, r, m in rows:
+        if n in lapses:
+            mine.setdefault(n, []).append((w, r, m))
+    out = []
+    for nid, n in sorted(lapses.items(), key=lambda x: -x[1]):
+        words = []
+        bold = known.words_from_fields((notes.texts(col.get_note(nid)) or ("",))[0], "") if nid not in mine else ()
+        for w, r, m in mine.get(nid) or [(w, "", "") for w in sorted(bold)]:
+            if not r:  # "とどめて = to stop": the dictionary has the reading
+                hit = (jmdict.lookup(w) or [{}])[0]
+                r, m = hit.get("reading", "") if hit.get("reading") != w else "", m or hit.get("meaning", "")
+            words.append((w, r, m))
+        like = {}
+        for w, r, _ in words:
+            for a in progress.alike(nid, w, r, index):
+                like.setdefault(a[0], a)
+        if not words:  # no word on the card to break down
+            continue
+        like = list(like.values())[:4]
+        _leeches[nid] = [owner[a[0]] for a in like]
+        out.append({"nid": nid, "words": words, "lapses": n, "alike": like})
+    return out
 
 
 def stats_other(col):  # read-only, runs in a QueryOp. The same panel for any other language, minus the Japanese lists.
@@ -504,20 +564,50 @@ _home = None  # the deck Study these was pressed in: Next best sends you back th
 NEXT = "Next best"
 
 
-def next_best():
-    """Gather the i+1 cards into a filtered deck. Deck options and card order stay as they are; Empty sends them home."""
+LEECH = "Leech rescue"
+
+
+def filtered(name, search, limit, then=None):
+    """Gather cards into a filtered deck. Deck options and card order stay as they are; Empty sends them home."""
     col = mw.col
-    did = col.decks.id_for_name(NEXT)
-    if not _easy or (did and not col.decks.is_filtered(did)):  # a normal deck already has the name: leave it alone
-        return tooltip(f'There\'s already a deck called "{NEXT}". Rename it and try again.' if _easy else "No cards to study.")
+    did = col.decks.id_for_name(name)
+    if did and not col.decks.is_filtered(did):  # a normal deck already has the name: leave it alone
+        return tooltip(f'There\'s already a deck called "{name}". Rename it and try again.')
     d = col.sched.get_or_create_filtered_deck(did or 0)
-    d.name = NEXT
+    d.name = name
     del d.config.search_terms[1:]
     t = d.config.search_terms[0] if d.config.search_terms else d.config.search_terms.add()
-    t.search, t.limit, t.order = f"nid:{','.join(map(str, _easy))} is:new", len(_easy), t.ADDED
+    t.search, t.limit, t.order = search, limit, t.ADDED
     d.config.reschedule = True  # answers count, the same as studying in the home deck
     global _home
     _home = col.decks.current()["id"]
+
+    def opened(out):
+        col.decks.select(out.id)
+        mw.moveToState("overview")
+
+    add_or_update_filtered_deck(parent=mw, deck=d).success(then or opened).run_in_background()
+
+
+def leech_study(nid):
+    """Study together: the leech and its look-alikes, back to back. A suspended leech comes back first."""
+    col = mw.col
+    nids = [nid] + _leeches[nid]
+    col.sched.unsuspend_cards(col.find_cards(f"nid:{nid} is:suspended"))
+    filtered(LEECH, f"nid:{','.join(map(str, nids))}", 100)
+
+
+def leech_reset(nid):
+    cids = mw.col.find_cards(f"nid:{nid}")
+    CollectionOp(parent=mw, op=lambda col: col.sched.schedule_cards_as_new(cids, restore_position=True, reset_counts=True)) \
+        .success(lambda _: tooltip("Reset. It starts over as a new card.")).run_in_background()
+
+
+def next_best():
+    """Gather the i+1 cards into the Next best filtered deck, most common word first."""
+    col = mw.col
+    if not _easy:
+        return tooltip("No cards to study.")
     order = {nid: i for i, nid in enumerate(_easy)}
 
     def done(out):
@@ -532,7 +622,7 @@ def next_best():
         col.decks.select(out.id)
         mw.moveToState("overview")
 
-    add_or_update_filtered_deck(parent=mw, deck=d).success(done).run_in_background()
+    filtered(NEXT, f"nid:{','.join(map(str, _easy))} is:new", len(_easy), done)
 
 
 def back_home(new, old):
@@ -541,21 +631,21 @@ def back_home(new, old):
     if new != "overview" or old != "review" or not col:
         return
     cur = col.decks.current()
-    if cur["name"] != NEXT or not cur["dyn"] or any(col.sched.counts()):
+    if cur["name"] not in (NEXT, LEECH) or not cur["dyn"] or any(col.sched.counts()):
         return
     # nothing shows, but a daily limit can hide new or due cards that are still left: keep the deck for tomorrow.
     # Learning cards waiting on a step aren't counted: they go home with the rest and carry on there
     left = col.db.scalar("select count() from cards where did = ? and (queue = 0 or (queue = 2 and due <= ?))",
                          cur["id"], col.sched.today)
     if left:
-        return tooltip(f"Daily limit reached. {left} Next best card{'s' if left != 1 else ''} left for tomorrow.")
+        return tooltip(f"Daily limit reached. {left} {cur['name']} card{'s' if left != 1 else ''} left for tomorrow.")
     home = _home if _home and col.decks.get(_home, default=False) else None
 
     def gone(_):
         if home:
             col.decks.select(home)
         mw.moveToState("overview" if home else "deckBrowser")
-        tooltip("That's the Next best cards done.")
+        tooltip(f"That's the {cur['name']} cards done.")
 
     remove_decks(parent=mw, deck_ids=[cur["id"]], deck_name=cur["name"]).success(gone).run_in_background()
 
