@@ -6,7 +6,8 @@ import time
 import traceback
 
 from aqt import mw
-from aqt.qt import QAction, QDialog, QDialogButtonBox, QMenu, QPlainTextEdit, QVBoxLayout
+from aqt.qt import (QAction, QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QLineEdit, QMenu,
+                     QScrollArea, QSpinBox, QVBoxLayout, QWidget)
 from aqt.utils import showInfo, showWarning
 
 from .core import modlist, shim
@@ -108,21 +109,57 @@ def settings(key, name):
     if action:  # the add-on's own settings window
         if action() is not False:
             return
+    # no window of its own: a plain form, one row per setting (a tick box, a number or text).
+    # Only lists and { } blocks stay as a line of JSON, which few add-ons have.
+    old = mgr.getConfig(addon) or {}
     dlg = QDialog(mw)
     dlg.setWindowTitle(f"{name} settings")
-    box = QPlainTextEdit(json.dumps(mgr.getConfig(addon) or {}, indent=2, ensure_ascii=False))
+    form_box, form = QWidget(), QFormLayout()
+    form_box.setLayout(form)
+    fields = {}
+    for k, v in old.items():
+        if isinstance(v, bool):
+            w = QCheckBox()
+            w.setChecked(v)
+        elif isinstance(v, int):
+            w = QSpinBox()
+            w.setRange(-10**9, 10**9)
+            w.setValue(v)
+        elif isinstance(v, float):
+            w = QDoubleSpinBox()
+            w.setRange(-1e9, 1e9)
+            w.setDecimals(3)
+            w.setValue(v)
+        elif isinstance(v, str):
+            w = QLineEdit(v)
+        else:
+            w = QLineEdit(json.dumps(v, ensure_ascii=False))
+            w.setToolTip("A list or block, written as JSON, for example [] or [\"2026-12-25\"].")
+        fields[k] = w
+        form.addRow(shim.pretty_key(k), w)
+    scroll = QScrollArea()
+    scroll.setWidgetResizable(True)
+    scroll.setWidget(form_box)
     btns = QDialogButtonBox(QDialogButtonBox.StandardButton.Save | QDialogButtonBox.StandardButton.Cancel)
     lay = QVBoxLayout(dlg)
-    lay.addWidget(box)
+    lay.addWidget(scroll)
     lay.addWidget(btns)
-    dlg.resize(560, 480)
+    dlg.resize(520, 480)
+
+    def value(k, w):
+        if isinstance(w, QCheckBox):
+            return w.isChecked()
+        if isinstance(w, (QSpinBox, QDoubleSpinBox)):
+            return w.value()
+        if isinstance(old[k], str):
+            return w.text()
+        return json.loads(w.text())
 
     def save():
         try:
-            conf = json.loads(box.toPlainText())
-        except ValueError as e:
-            return showWarning(f"That isn't valid JSON: {e}")
-        old = mgr.getConfig(addon) or {}
+            conf = {k: value(k, w) for k, w in fields.items()}
+        except ValueError:
+            return showWarning("A list setting isn't written right. Put it back as it was, for example [], and try again.")
         bad = shim.config_problems(old, conf)
         if bad:
             return showWarning("Not saved:\n" + "\n".join(bad))
