@@ -394,61 +394,61 @@ N2	それなら	in that case	それなら|それじゃ
 N2	～ものだ	it's natural, that's how it is	(?:もの|もん)(?:だ|です)
 N2	～てたまらない	can't stand, really	[てで]たまらな
 N2	～てしょうがない	extremely	[てで](?:しょうがな|仕方がな|しかたな)
-N2	～から見ると	from the view of	から(?:見|み)(?:ると|れば|たら)
+N2	～から見ると	from the view of	(?<![たるいだう])から(?:見|み)(?:ると|れば|たら)
 N2	～てからでないと	not until after	[てで]から(?:でな|じゃな)
 N2	～て以来	ever since	[てで](?:以来|いらい)
 N2	～ないで済む	get by without	ないで(?:済|すん|すむ)(?!ません)
 N2	～ずに済む	manage without	ずに(?:済|すん|すむ)(?!ません)
 N2	～ものではない	you shouldn't	(?<=[るうくすつぬぶむぐい])もの(?:では|じゃ)な
 N2	～に向かって	towards, facing	に(?:向|む)か[っい]
-N2	～に向けて	aimed at, for	に向け(?:て|た)
+N2	～に向けて	aimed at, for	に向け(?:て(?:の|、)|た(?=[一-鿿ァ-ヿ]))|(?<=[一-鿿ァ-ヿ])に向けて(?![いおし])
 N2	～ことだから	knowing (someone)	ことだから
-N2	～としても	even if, even as	としても
+N2	～としても	even if, even as	(?<!何)(?<!なん)(?<!もの)としても
 N2	おまけに	to top it off	おまけに
 N2	しかも	moreover	しかも
 N2	要するに	in short	要するに|ようするに
 N2	どうやら	it seems	どうやら
-N2	～わりに	considering, for (a)	(?<![代替変か])わりに|割に
-N2	～ものの	although	ものの
+N2	～わりに	considering, for (a)	(?<![代替変かま])わりに|割に
+N2	～ものの	although	(?:(?<=[ただ])|(?<=とはいう)|(?<=とは言う))ものの(?!ごと|よう|中|うち|方|数)|ものの、
 N2	～にもかかわらず	despite	にもかかわらず|にも関わらず|にも拘らず
 N2	～に際して	on the occasion of	に際し
 N2	～に応じて	according to, in response to	に応じ|におうじ
 N2	～に沿って	along, in line with	に沿[っい]|にそって
 N2	～に基づいて	based on	に基づ|にもとづ
 N2	～をもとに	using as a basis	をもとに|を元に|を基に
-N2	～にわたって	across, throughout	にわた[っりる]|に渡[っりる]
-N2	～に加えて	in addition to	に加え|にくわえ
+N2	～にわたって	across, throughout	にわた[っりる]|(?<=[年月日間代紀度回])に渡[っりる]
+N2	～に加えて	in addition to	(?<!上)に(?:加|くわ)えて(?=[^。]{0,8}?も)|(?<!上)に(?:加|くわ)えて?、|それに(?:加|くわ)えて
 N2	～た上で	after doing (and then)	た上で|たうえで
-N2	～上に	on top of that	[いだた](?:上|うえ)に
-N2	～かわりに	instead of, in exchange	かわりに|代わりに|替わりに
+N2	～上に	on top of that	[いだた](?:上|うえ)に(?!は)
+N2	～かわりに	instead of, in exchange	(?<!れ)(?:かわりに|代わりに|替わりに)
 N2	～ばかりか	not only	ばかりか
 N2	～どころか	far from, let alone	どころか
 N2	～からこそ	precisely because	からこそ
 N2	～からには	now that, since	からには
 N2	～以上(は)	given that, since	[るた]以上(?:は|、)
-N2	～ことに	to my (surprise, regret)	[いたな]ことに、
-N2	～ものなら	if one could	ものなら
-N2	～ないことには	unless	ないことには
+N2	～ことに	to my (surprise, regret)	(?:(?<!をい)いことに|なことに|(?:驚|おどろ|困|こま|呆|あき)[いっれ]たことに)、
+N2	～ものなら	if one could	(?<=[るう])ものなら(?!ぬ)
+N2	～ないことには	unless	(?<!の)ないことには
 N2	～ざるを得ない	have no choice but	ざるを(?:得|え)
 N2	～かねない	might well (something bad)	かねない|かねません
 N2	～かねる	can't (politely)	かね(?:ます|る)
 N2	～つつある	in the middle of changing	つつあ[るりっ]
-N2	～つつ(も)	while, even though	つつ(?:も|、)
+N2	～つつ(も)	while, even though	つつ(?:も(?!り)|、)
 N2	～に限って	only when, of all	に限って|にかぎって
 N2	～に限らず	not limited to	に限らず|にかぎらず
 N2	～に過ぎない	merely, nothing more than	に過ぎな|にすぎな
 N2	～にほかならない	nothing but	にほかならな|に他ならな
-N2	～に決まっている	bound to, surely	に決まって|にきまって
-N2	～次第	as soon as, depending on	次第|しだい
+N2	～に決まっている	bound to, surely	(?<!既)(?<!すで)(?:に決まって|にきまって)
+N2	～次第	as soon as, depending on	(?:次第|しだい)(?!に|次第|しだい)
 N2	～とたん(に)	the moment	とたん|途端
 N2	～か～ないかのうちに	just as, barely	ないかのうちに
 N2	～をきっかけに	triggered by	をきっかけ|を契機
 N2	～を通じて	through, throughout	を通じ|を通して|をつうじ|をとおし
-N2	～抜きで	without, leaving out	抜き(?:で|に|の)|ぬきで
+N2	～抜きで	without, leaving out	(?<![骨息眼手栓間牙])抜き(?:で|に|の)|ぬきで
 N2	～とともに	together with, as	とともに|と共に
-N2	～に伴って	along with	に伴|にともな
+N2	～に伴って	along with	(?:に伴|にともな)(?!れ)
 N2	～反面	on the other hand	反面|はんめん
-N2	～一方(で)	while, meanwhile	一方(?:で|、|だ)
+N2	～一方(で)	while, meanwhile	(?<!片)一方(?:で|、|だ(?!け))
 N2	～というものだ	that's just what it is	というものだ
 N2	～というものではない	not necessarily	というもの(?:では|じゃ)な
 N2	～ようがない	no way to	ようが(?:な|ありません)
@@ -456,66 +456,66 @@ N2	～っこない	no way, can't possibly	っこない
 N2	～もの(だから)	because (excuse)	もの(?:だから|ですから)|もんだから
 N2	～を込めて	with (feeling)	をこめて|を込めて
 N2	～もかまわず	without caring about	もかまわず|も構わず
-N2	～にしろ / にせよ	whether, even if	にしろ|にせよ
+N2	～にしろ / にせよ	whether, even if	(?<![な何])(?:にしろ|にせよ)
 N2	～に反して	contrary to	に反し|に反する
-N2	～を問わず	regardless of	を問わず|をとわず
+N2	～を問わず	regardless of	(?:を問わず|をとわず)(?!語)
 N2	～をめぐって	over, concerning	をめぐ[っり]|を巡[っり]
-N2	～だけあって	as you'd expect from	だけあ[っるり]
+N2	～だけあって	as you'd expect from	だけあって|だけある(?=[。！!ぜよね])
 N2	～だけに	all the more because	だけに[、 ]
 N2	～げ	seeming, -looking	(?<=[しさ])げ(?:に|な|だ)|(?:不安|満足|自慢|得意|意味あり)げ
 N2	～かのようだ	as if	かのよう|かのごとく
 N2	～ものか	no way!	ものか(?=[。！!]|$)|もんか
-N2	～ものがある	there's something (about it)	ものがある
-N2	～からといって	just because	からといって|からって
-N2	～からして	judging from, starting with	からして
+N2	～ものがある	there's something (about it)	(?<!たい)(?<![たな])ものがある(?!の|か)
+N2	～からといって	just because	からといって|(?<!それ)からって
+N2	～からして	judging from, starting with	(?<![いを])からして
 N2	～からすると	from the standpoint of	から(?:すると|すれば)
 N2	～おそれがある	there's a risk of	(?:おそれ|恐れ)が(?:ある|あり|あっ)
 N2	～てならない	can't help feeling	[てで]ならな(?!けれ)
 N2	～はもとより	let alone, of course	はもとより
 N2	～はともかく	setting aside	はともかく
 N2	～まい	won't, surely not	(?<=[るくすつぬむぐぶ])まい(?=[。、とかし]|$)
-N2	～た末(に)	after a long	[たの]末(?:に|、)
+N2	～た末(に)	after a long	た末(?:に|、)|(?<![月年夏春秋冬代紀期])の末(?:に|、)
 N2	～あげく	in the end (bad)	あげく|挙げ句|挙句
 N2	～のみ	only (formal)	(?<!こ)のみ(?![込こ物も会屋やまそ])
 N2	～ほかない	have no choice but	(?:ほか|他)(?:ない|はない|しかない)
-N2	～ようでは	if (things are like this)	ようでは
+N2	～ようでは	if (things are like this)	(?<=[るうくすつぬぶむぐいた])ようでは(?!な|あ|ござ)
 N2	～までして	go as far as	までして
 N2	～てまで	even going so far as	[てで]まで(?!に)
 N2	～ないかぎり	unless	ない(?:限り|かぎり)
 N2	～かぎり	as long as, as far as	(?<![ないはに])(?:限り|かぎり)(?!な|だ|ま)
-N2	～を除いて	except for	を除[いきく]|をのぞ[いき]
+N2	～を除いて	except for	を除[いきく]
 N2	～を前に	facing, just before	を前に(?:して|、|し)
-N2	～に応えて	in response to	に(?:応|こた)え(?:て|る)
+N2	～に応えて	in response to	(?<!確か)(?<!たしか)に応え(?:て|る)
 N2	～に先立って	prior to	に先立[っちつ]
-N2	～にあたって	on the occasion of	にあた(?:って|り)|に当たって
+N2	～にあたって	on the occasion of	(?<=る)に(?:あた|当た)(?:って|り)|に(?:あた|当た)(?:って|り)は|にあた(?:って|り)、
 N2	～にかけては	when it comes to	にかけて[はも]
 N2	～にかかわらず	regardless of	(?<!も)に(?:関|かか)わらず
 N2	～のもとで	under	のもと(?:で|に)
 N2	～際	when, at the time of	(?<=[のたる])際(?:に|は|、|の)
 N2	～かと思うと	just when	かと(?:思|おも)(?:うと|ったら|えば)
-N2	～ことか	how very!	ことか(?=[。！!]|$)
-N2	～ことなく	without	ことなく(?!な)
+N2	～ことか	how very!	(?:なんと|何と|どれほど|どんなに|いかに|如何に|どれだけ|どれ程)[^。]*?ことか(?=[。！!]|$)
+N2	～ことなく	without	(?<!ど)ことなく(?!な)
 N2	～も～ば～も	both ... and	(?<=[一-鿿ァ-ヿ])も[^。]{1,8}?[えけせてねべめれげ]ば[、 ]?[^。]{0,6}?(?<=[一-鿿ァ-ヿ])も
 N2	～やら～やら	what with ... and	やら[^。]{1,10}?やら
-N2	～といった	such as	といった(?!ら)
+N2	～といった	such as	(?<![」』])といった(?![。、らほ])
 N2	～といったら	when it comes to (strong)	といったら|と言ったら
 N2	～とも (at least)	at the (least, latest)	(?:少なく|遅く|多く|早く)とも
 N2	～となると	when it comes to	となると|となれば|となったら
-N2	～ばかりに	simply because	ばかりに
+N2	～ばかりに	simply because	(?<![ぬん])ばかりに
 N2	～得る	can, possible	(?<=[いきしちびみりぎじえけせねべめれげ])得(?:る|ない|ず|ます)|ありうる
 N2	～ねばならない	must (formal)	ねば(?:ならな|なりませ)
 N2	～ないではいられない	can't help doing	ないではいられ
 N2	～どころではない	not the time for	どころ(?:では|じゃ)な
 N2	～てこそ	only by	[てで]こそ
-N2	～てでも	even if I have to	てでも|んででも
+N2	～てでも	even if I have to	(?<!おだ)てでも(?![いあ])|んででも
 N2	～てはいられない	can't afford to	[てで][はも](?:いられ|居られ)な
 N2	～とはいうものの	even so	とは(?:いう|言う)ものの
 N2	～とも限らない	can't say it won't	とも(?:限|かぎ)らな
-N2	～ままに	as, following	ままに(?![しす])
-N2	～あたり	per	(?<=[人日回月年時])(?:あたり|当たり)
-N2	～抜く	all the way through	(?<=[いきしちびみりぎじえけせねべめれげ])(?:抜[くいか]|ぬ(?:く|いた|いて))
-N2	～済み	already done	済み
-N2	～ごと	including, the whole	(?<![人他])(?<=[一-鿿ァ-ヿ])ごと(?![にの])
+N2	～ままに	as, following	(?<!の)ままに(?![しす])
+N2	～あたり	per	(?<=[0-9０-９一二三四五六七八九十百千万何毎][人日回月年時個本件枚]|時間)(?:あたり|当たり)
+N2	～抜く	all the way through	(?<!引き)(?<!切り)(?<!突き)(?<!追い)(?<!書き)(?<!打ち)(?<=[いきしちびみりぎじえけせねべめれげ])(?:抜[くいか]|ぬ(?:く|いた|いて))
+N2	～済み	already done	(?<=[一-鿿ァ-ヿ])済み(?!ま)
+N2	～ごと	including, the whole	(?<![人他来何物仕])(?<=[一-鿿ァ-ヿ])ごと(?![にの])
 N2	～にしたら	from ~'s point of view	(?:人|私|僕|俺|彼|彼女|親|子ども|子供|方|側|者)(?:にしたら|にすれば|にしてみれば)
 N2	～と考えられる	it's thought that	と考えられ
 N2	～とみられる	is believed to be	と(?:見|み)られ(?:る|て|た)
@@ -529,19 +529,19 @@ N2	いかにも	truly, typically	いかにも
 N2	ちなみに	by the way, incidentally	ちなみに
 N2	～だけましだ	at least, it's better	だけ(?:まし|マシ)
 N2	～にて	at, by (formal)	にて
-N2	～としては	for a, as for	としては
-N2	～とかで	(I heard) something about	とかで
+N2	～としては	for a, as for	(?<!っ)としては
+N2	～とかで	(I heard) something about	(?<!何)(?<!なん)とかで(?!あ)
 N2	～はというと	as for (contrast)	はというと|はといえば
 N2	～なしに	without	(?<![ぱ放])なしに
-N2	～ところから	from the fact that	ところから
+N2	～ところから	from the fact that	(?<!ふ)ところから
 N2	～たところ	when I did (and found)	たところ(?:、|が)
 N2	もっとも	mind you, though	(?:^|(?<=[。、]))もっとも(?=[、 ])
 N2	すなわち	that is, namely	すなわち|即ち
 N2	したがって	therefore	(?:^|(?<=[。、]))(?:したがって|従って)[、 ]
 N2	もしくは	or (formal)	もしくは|若しくは
-N2	および	and (formal)	及び|および(?=[一-鿿ァ-ヿ])
-N2	～ば～だけ	the more ... the more	ば[^。]{1,6}?[るうくすつぬぶむぐ]だけ
-N2	～に限り	only for	に限り(?!な)|にかぎり(?!な)
+N2	および	and (formal)	(?<=[一-鿿ァ-ヿー])及び(?!ま)|および(?=[一-鿿ァ-ヿ])
+N2	～ば～だけ	the more ... the more	ば(?!かり)[^。]{1,6}?[るうくすつぬぶむぐ]だけ(?!れ)
+N2	～に限り	only for	に限り(?![なま])|にかぎり(?![なま])
 N2	～上は	now that	(?<=[るた])上は
 N2	～のみならず	not only	のみならず
 N2	～に越したことはない	it's best to	に越したことはな|にこしたことはな
@@ -550,23 +550,23 @@ N2	～ぬ	not (old style)	(?<=[かがさたなばまらわ])ぬ(?=[。、まう]
 N2	～たまえ	do it (to a junior)	たまえ|給え
 N2	～につけ	whenever	(?<=[るた])につけ(?:[、 ]|ても)|何かにつけ
 N2	～甲斐がある	worth the effort	(?<!ち)(?:甲斐|かい|がい)が(?:ある|あっ|な[いか])
-N2	～として～ない	not a single	(?:一[人つ日度回]|誰一人|何一つ)として
+N2	～として～ない	not a single	(?<!の)(?:一[人つ日度回]|誰一人|何一つ)として(?!は)[^。]{0,20}?(?:な[いかく]|ません|ぬ)
 N1	～ったら	(as for, exasperated)	(?:さん|ちゃん|くん|君)ったら
-N1	～ってば	I said! (insisting)	ってば
-N1	～てみせる	I'll prove, I'll definitely	[てで]みせ
-N1	～たところで	even if (no use)	[ただ]ところで
+N1	～ってば	I said! (insisting)	ってば(?=[。、！!？?…」]|$)
+N1	～てみせる	I'll prove, I'll definitely	[てで]みせ(?:る|ます|よう)
+N1	～たところで	even if (no use)	[ただ]ところで(?![あすしだで])
 N1	～ところを	when, at a bad time	ところを(?!見|み)
-N1	～ないでもない	not entirely not	ないで(?:も|は)(?:ない|な)(?!く)
+N1	～ないでもない	not entirely not	ないで(?:も|は)ない(?!か)|ないで(?:も|は)な(?=かっ)
 N1	～放題	as much as you like	放題|ほうだい
 N1	～まくる	do like crazy	(?<=[いきしちびみりぎじえけせねべめれげっ])まく(?:る|って|った|り)
-N1	～なりに	in one's own way	(?<!身)(?<=[一-鿿ァ-ヿもたら])なり(?:に(?!く)|の)
+N1	～なりに	in one's own way	(?<![身可])(?<=[一-鿿ァ-ヿもたら])なり(?:に(?!く)|の)
 N1	～とされる	is considered	とされ(?:る|て|た|ている)
 N1	～折に	on the occasion	(?<=[のた])(?:折|おり)(?:に|は)
 N1	～によらず	regardless of	によらず
-N1	～ものを	if only, and yet	ものを[。、]
-N1	～をもって	with, as of	をもって|を以て
-N1	～に至って	having reached, when it came to	に至[っるり]|にいた[っる]
-N1	～にひきかえ	in contrast to	にひきかえ|に引き換え
+N1	～ものを	if only, and yet	(?<=[いた])ものを(?=[。、]|$)
+N1	～をもって	with, as of	をもって(?![いおき])|を以て
+N1	～に至って	having reached, when it came to	に至[っるり]|にいたる|にいたり(?!ま)
+N1	～にひきかえ	in contrast to	にひきかえ(?!し)|に引き換え
 N1	～にもまして	even more than	にもまして|にも増して
 N1	～に即して	in line with	に即し
 N1	～を踏まえて	taking into account	を踏まえ|をふまえ
@@ -579,28 +579,28 @@ N1	～ないではすまない	can't get away without	(?:ないでは|ずには)
 N1	～までもない	no need to	までもな
 N1	～ばそれまでだ	if ..., that's the end	ばそれまで
 N1	～たら最後	once ..., there's no going back	たら最後|たらさいご|たが最後
-N1	～が早いか	no sooner than	が早いか|がはやいか
+N1	～が早いか	no sooner than	(?:が早いか|がはやいか)(?!ら)
 N1	～や否や	as soon as	や否や|やいなや
-N1	～そばから	no sooner ... than again	そばから
+N1	～そばから	no sooner ... than again	(?<=[るた])そばから
 N1	～てからというもの	ever since	てからというもの
 N1	～に足る	worth, enough to	に足る|に足りる
-N1	～に堪えない	can't bear, deeply	に(?:堪|耐|た)えな
+N1	～に堪えない	can't bear, deeply	に(?:堪|耐|た)えな(?!が)
 N1	～かたがた	while also, partly to	かたがた
 N1	～がてら	while (on the way)	がてら
-N1	～とはいえ	even though, that said	とはいえ|とは言え
+N1	～とはいえ	even though, that said	(?:とはいえ|とは言え)(?![なまる])
 N1	～といえども	even, no matter	といえども|と雖も
 N1	～とあって	being (a special case)	(?<!こ)とあって
-N1	～とあれば	if it's for	とあれば
+N1	～とあれば	if it's for	(?<!こ)とあれば
 N1	～ならでは	only ... could	ならでは
 N1	～ずくめ	nothing but, full of	ずくめ
 N1	～まみれ	covered in	まみれ
-N1	～極まりない	extremely	極まりな|極まる|きわまりな
+N1	～極まりない	extremely	極まりな|(?<=[一-鿿ァ-ヿ])極まる|きわまりな
 N1	～の至り	the height of	の至り
 N1	～の極み	the peak of	の極み
 N1	～ともなると	when it comes to	ともなると|ともなれば
 N1	～なりとも	even a little	なりとも
 N1	～だに	even (just)	[るに]だに
-N1	～すら	even	(?<=[一-鿿ァ-ヿでにと])すら(?!すら)
+N1	～すら	even	(?<=[一-鿿ァ-ヿでにと])すら(?!すら|り)
 N1	～べからず	must not	べからず|べからざる
 N1	～まじき	unworthy of, must not	まじき
 N1	～んがため	in order to	んがため
@@ -608,10 +608,10 @@ N1	～べく	in order to	(?<!なる)べく(?!も)
 N1	～べくもない	no way to	べくもな
 N1	～ではあるまいし	it's not as if	(?:では|じゃ)あるまいし
 N1	～をおいて	other than	をおいて(?:他|ほか)
-N1	～いかんで	depending on	いかん(?:に|で|によ)|如何(?:に|で)
-N1	～ともなく	without meaning to	ともなく|ともなしに
+N1	～いかんで	depending on	(?:いかん|如何)(?:によ|にかか|に関わ)|(?:いかん|如何)で(?!す)
+N1	～ともなく	without meaning to	(?<!みっ)ともなく|ともなしに
 N1	～を皮切りに	starting with	を皮切り
-N1	～を控えて	with ... coming up	を[^。]{0,6}?に控え|を控え
+N1	～を控えて	with ... coming up	(?<!の)を[^。]{0,6}?に控え|(?<!の)を控え
 N1	～を経て	through, after	を経[てた]|をへて
 N1	～を限りに	as of (last time)	を限りに|をかぎりに
 N1	～を機に	taking the chance of	を機に
@@ -630,7 +630,7 @@ N1	～なり～なり	either ... or	なり[^。]{1,8}?なり(?:[、 ]|し)
 N1	～といい～といい	both ... and (praise)	といい[^。]{1,10}?といい
 N1	～ごとく	like, as (formal)	(?<!か)(?:ごと[くき]|如[くき])
 N1	～までだ	simply, just	(?<=[るた])まで(?:だ|のこと)
-N1	～にかたくない	easy to (imagine)	に(?:難|かた)くな
+N1	～にかたくない	easy to (imagine)	に(?:難|かた)くな(?!っ)
 N1	～にあらず	is not (classical)	にあらず|に非ず
 N1	～とみえる	it seems	(?<=[るたいだ])と(?:見|み)え(?:る|て)
 N1	～ことこの上ない	extremely	ことこの(?:上|うえ)な
@@ -648,22 +648,22 @@ N1	～ずとも	even without	ずとも
 N1	～ずじまい	never got to	ずじまい|ず終い
 N1	～ないものか	can't something be done	ないもの(?:か|だろうか)
 N1	～ないものでもない	it's not impossible	ないものでも(?:ない|な)
-N1	～てはかなわない	can't stand	[てで]は(?:かなわ|敵わ)な
+N1	～てはかなわない	can't stand	(?:て|(?<=ん)で)は(?:かなわ|敵わ)な
 N1	～てはばからない	not hesitate to	[てで]はばから
 N1	～てもさしつかえない	it's all right to	[てで]も(?:さしつかえ|差し支え)
 N1	～てしかるべき	ought to	[てで](?:しかるべき|然るべき)
 N1	～ても始まらない	no use	[てで]も(?:始|はじ)まらな
 N1	～たものではない	can't possibly	(?<!大し)たもの(?:では|じゃ)な
-N1	～たりとも	not even one	たりとも
+N1	～たりとも	not even one	(?<!ふ)たりとも
 N1	～たる	being (worthy as)	(?<=[一-鿿])たる(?=[一-鿿者も])
-N1	～ともあろう	of all people	ともあろう
+N1	～ともあろう	of all people	(?<!こ)ともあろう
 N1	～ならいざしらず	would be one thing, but	[なは](?:ら)?いざ(?:知|し)らず
 N1	～とばかりに	as if to say	とばかりに
-N1	～であれ	whether, even if	であれ(?=[、 。]|$)|であろうと
-N1	～かれ～かれ	whether ... or	かれ[^。]{1,6}?かれ
+N1	～であれ	whether, even if	であれ(?=[、 。]|$)|であろうと(?!、?(?:思|おも|言|いう|いい|云|解|考|見|推|存|信))
+N1	～かれ～かれ	whether ... or	(?<=[よ良善多遅大])かれ、?(?:あし|悪し|少な?|すくな|早|速|はや|小な?)かれ
 N1	～ようが～まいが	whether or not	ようが[^。]{1,10}?まいが|ようと[^。]{1,10}?まいと
-N1	～ようが	no matter	(?:(?<=[一-鿿いえけせてねべめれげみび])よう|(?<=[一-鿿])[おこそとのぼもろご]う)が(?!な|ありません)
-N1	～ようにも～ない	can't even if one tries	(?:よう|[おこそとのぼもろご]う)にも[^。]{1,12}?な[いかく]
+N1	～ようが	no matter	(?:(?<=[一-鿿いえけせてねべめれげみび])よう|(?<=[一-鿿])(?<!向)[おこそとのぼもろご]う)が(?!な|ありません)
+N1	～ようにも～ない	can't even if one tries	(?:(?<=[えけせてねべめれげみびし])よう|(?<=[一-鿿])[おこそとのぼもろご]う)にも(?!見|み|思)[^。]{1,12}?な[いかく]
 N1	～なくして	without	(?<=[一-鿿])なくして(?:は|、)
 N1	～ぐるみ	the whole (group)	(?<!ぬい)ぐるみ
 N1	～きらいがある	tend to (bad)	(?:きらい|嫌い)がある
@@ -672,7 +672,7 @@ N1	～が関の山	the best one can do	が関の山|がせきのやま
 N1	～ばこそ	precisely because	ばこそ
 N1	～にかこつけて	using as an excuse	にかこつけ
 N1	～とはうってかわって	completely changed from	とは(?:うって|打って)(?:かわ|変わ)
-N1	～ながらに	while, as (from birth)	ながらに
+N1	～ながらに	while, as (from birth)	(?:涙|生まれ|生れ|生き|昔|居|陰|蔭|我|われ|子供|子ども|今更|いまさら)ながらに|いながらにして
 N1	～つ～つ	back and forth	(?:行きつ戻りつ|持ちつ持たれつ|浮きつ沈みつ|抜きつ抜かれつ|追いつ追われつ)
 N1	～に値する	worth	に値す|にあたいす
 N1	～には及ばない	no need to	には(?:及|およ)ば(?:な|ず)|には及びません
@@ -690,15 +690,15 @@ N1	～とはこのことだ	this is exactly what (~) means	とはこの(?:こと
 N1	～ったらない	extremely	ったらない|ったらありゃしない|といったらない
 N1	～にもほどがある	there are limits to	にも(?:ほど|程)がある
 N1	～も同然	as good as	も同然|もどうぜん
-N1	～んばかり	as if about to	んばかり
+N1	～んばかり	as if about to	(?:(?<=[かがたなばまらわげけせてねべめれ])|(?<=[^嬢兄姉お]さ))んばかり
 N1	～を最後に	with ... as the last	を最後に
 N1	～に言わせれば	if you ask (someone)	に言わせ(?:れば|ると)
 N1	～をいいことに	taking advantage of	をいいことに|を良いことに
 N1	～とやら	something called	とやら(?![なせさずれ])
 N1	～か否か	whether or not	か(?:否|いな)か
-N1	～かつ	and (formal)	(?<=[、い])かつ(?![てぐおらどぎいれ])
+N1	～かつ	and (formal)	(?<=[、い])かつ(?![てぐおらどぎいれくか])
 N1	ひいては	and by extension	ひいては
-N1	ならびに	and (formal)	ならびに|並びに
+N1	ならびに	and (formal)	ならびに|(?<!の)並びに
 N1	～ようによっては	depending on how	ようによっては
 N1	～とでも言うように	as if to say	とでも(?:言|いう|いい|思)
 N1	～がいい	go ahead and (curse)	(?<=[るう])が(?:いい|よい)(?=[。！!]|$)
