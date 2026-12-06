@@ -4,7 +4,10 @@ import html
 import os
 import re
 
+import notes
+
 CJK = re.compile("[぀-鿿]")
+KANJI = re.compile("[㐀-鿿]")
 JLPT = os.path.join(os.path.dirname(__file__), "data", "jlpt.tsv")  # built by tools/build_jlpt.py
 
 
@@ -62,6 +65,28 @@ CSS = """<style>
   border: 1px solid var(--accent, currentColor); background: transparent; color: var(--accent, currentColor); }
 #ah-stats .ah-btn:hover { background: color-mix(in srgb, var(--accent, currentColor) 14%, transparent); }
 #ah-stats .ah-btn:focus-visible { outline: 1px solid var(--accent, currentColor); outline-offset: 2px; }
+.ah-leech { margin-top: 22px; }
+.ah-lhead { display: flex; align-items: baseline; gap: 10px; padding-bottom: 8px;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+.ah-lhead b { font-size: 12px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; }
+.ah-lhead span { font-size: 12px; opacity: .6; }
+.ah-leech .ah-row { padding: 14px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
+.ah-leech .ah-more-row { display: none; }
+.ah-leech.ah-open .ah-more-row { display: block; }
+.ah-word { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.ah-word .w { font-size: 22px; font-weight: 600; }
+.ah-word .r { opacity: .75; }
+.ah-word .m { opacity: .6; font-size: 13px; }
+.ah-word .miss { margin-left: auto; font-size: 12px; opacity: .6; white-space: nowrap; }
+.ah-alike { margin-top: 6px; font-size: 13px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.ah-alike .k { font-size: 12px; opacity: .6; width: 100%; }
+.ah-alike .p small { opacity: .6; margin-left: 4px; }
+.ah-alike mark { background: none; color: var(--accent, currentColor); }
+.ah-acts { display: flex; gap: 8px; margin-top: 10px; }
+#ah-stats .ah-acts .ah-btn { margin: 0; }
+#ah-stats .ah-btn.ah-quiet { border-color: color-mix(in srgb, currentColor 30%, transparent); color: inherit; }
+.ah-showall { display: flex; justify-content: center; margin-top: 14px; }
+#ah-stats .ah-showall .ah-btn { margin: 0; }
 </style>"""
 
 
@@ -89,7 +114,72 @@ def panel_html(s) -> str:
     sep = "、" if any(CJK.search(w) for w in week[:30]) else ", "
     shown = sep.join(e(w) for w in week[:30]) + (f" and {len(week) - 30} more" if len(week) > 30 else "")
     line = f'<div class="ah-week">This week: {shown}</div>' if week else ""  # none new: the 0 tile already says so
-    return f'{CSS}<div class="ah-tiles">{out}</div>{next_html(s.get("easy"))}{line}{subs_html(s.get("cfg"), s.get("top"))}'
+    return f'{CSS}<div class="ah-tiles">{out}</div>{next_html(s.get("easy"))}{line}{leech_html(s.get("leeches") or [])}{subs_html(s.get("cfg"), s.get("top"))}'
+
+
+LEECH_SHOWN = 5
+
+
+def back_rows(back: str) -> list:
+    """[(word, reading, meaning), …] from a card's back: one per "word (reading) = meaning" row. No reading: ""."""
+    rows = (notes._row(line) for line in notes.BR.split(back or ""))
+    return [(m.group(1), m.group(2) or "", m.group(3).strip()) for m in rows if m]
+
+
+def alike_index(rows) -> dict:
+    """rows: (nid, word, reading, meaning) for every note in the deck. Looked up by reading and by each kanji."""
+    by = {}
+    for row in rows:
+        _, word, reading, _ = row
+        for key in ({"r" + reading} if reading else set()) | {"k" + k for k in KANJI.findall(word)}:
+            by.setdefault(key, []).append(row)
+    return by
+
+
+def alike(nid: int, word: str, reading: str, index, cap=4) -> list:
+    """Deck words you might mix this one up with: same reading first, then a shared kanji. Never its own note."""
+    keys = (["r" + reading] if reading else []) + ["k" + k for k in dict.fromkeys(KANJI.findall(word))]
+    out = {}
+    for key in keys:
+        for n, w, r, m in index.get(key, ()):
+            if n != nid and w != word and w not in out:
+                out[w] = (w, r, m)
+    return list(out.values())[:cap]
+
+
+def leech_html(items, shown=LEECH_SHOWN) -> str:
+    """The Leeches section: worst first, `shown` of them until Show all. item: {nid, words, lapses, alike}."""
+    if not items:
+        return ""
+    e = html.escape
+    rows = []
+    for i, it in enumerate(items):
+        nid, words = int(it["nid"]), it["words"]
+        kanji = {k for w, _, _ in words for k in KANJI.findall(w)}
+        readings = {r for _, r, _ in words if r}
+        head = "".join(f'<span class="w">{e(w)}</span><span class="r">{e(r)}</span><span class="m">{e(m)}</span>'
+                       for w, r, m in words)
+        miss = f'missed {it["lapses"]} time{"s" if it["lapses"] != 1 else ""}'
+        if it["alike"]:
+            pairs = "".join(
+                f'<span class="p">{"".join(f"<mark>{e(c)}</mark>" if c in kanji else e(c) for c in w)}'
+                f'<small>{f"<mark>{e(r)}</mark>" if r in readings else e(r)}{" · " if r else ""}{e(m)}</small></span>'
+                for w, r, m in it["alike"])
+            like = f'<span class="k">You might mix it up with</span>{pairs}'
+        else:
+            like = '<span class="k">Nothing in this deck shares its kanji or reading.</span>'
+        btn = lambda what, label, cls="": (f'<button class="ah-btn{cls}" onclick="pycmd(\'ah:leech:{what}:{nid}\')">'
+                                           f'{label}</button>')
+        acts = (btn("study", "Study together") if it["alike"] else "") + btn("edit", "Edit", " ah-quiet") + \
+            btn("reset", "Reset", " ah-quiet")
+        more = " ah-more-row" if i >= shown else ""
+        rows.append(f'<div class="ah-row{more}"><div class="ah-word">{head}<span class="miss">{miss}</span></div>'
+                    f'<div class="ah-alike">{like}</div><div class="ah-acts">{acts}</div></div>')
+    n = len(items)
+    show = ("<div class=\"ah-showall\"><button class=\"ah-btn ah-quiet\" onclick=\"this.closest('.ah-leech')"
+            f".classList.add('ah-open');this.parentNode.remove()\">Show all {n}</button></div>") if n > shown else ""
+    head = f'<div class="ah-lhead"><b>Leeches</b><span>{n} card{"s" if n != 1 else ""} you keep missing · worst first</span></div>'
+    return f'<section class="ah-leech">{head}{"".join(rows)}{show}</section>'
 
 
 def next_html(n) -> str:
