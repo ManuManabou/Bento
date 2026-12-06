@@ -278,59 +278,33 @@ window.sumiRidge = (root, data, mini) => {
     return mount(box, heatView({ svg: box.querySelector("svg"), days, list, t, p, off: N - days.length }), p);
   }
 
-  // view 1: momentum as a brush stroke. Thick ink when you're strong, a thin dry line when you're slipping
-  // All time passes months (mo): each point is that month's average, the last one is now
-  function momentumView({ svg, list, p, m, mo }) {
-    // 1 year and All time get a taller stroke, so the long line keeps its ups and downs
-    const BASE = list.length > 200 || mo ? 280 : 160, H = BASE + 24;
-    svg.querySelector("#sumi-wash").setAttribute("y2", BASE);
-    const L = 2, step = (x1 - L) / list.length, X = i => L + step * (i + .5), Y = v => BASE - (BASE - TOP) * v / 100;
+  // view 1: momentum as a gold line through faint Strong / Steady / Slipping bands, ending on today's score.
+  // All time passes months (mo, ms): each point is that month's average, the last one is now
+  function momentumView({ svg, list, p, m, mo, ms, off }) {
+    const H = BASE + 24, n = p + 1, L = x0, step = (W - 8 - L) / n, X = i => L + step * (i + .5), Y = v => TOP + (BASE - TOP) * (1 - v / 100);
+    [[70, 100, "Strong", "z1"], [40, 70, "Steady", "z2"], [0, 40, "Slipping", "z3"]].forEach(([a, b, t, c]) => {
+      el(svg, "rect", { x: L, y: Y(b), width: W - 8 - L, height: Y(a) - Y(b), class: c });
+      el(svg, "text", { x: L + 6, y: Y(b) + 14 }).textContent = t; });
+    [0, 40, 70, 100].forEach(v => el(svg, "text", { x: 0, y: Y(v) + 4 }).textContent = v);
     const cursor = el(svg, "line", { class: "cursor" });
-    el(svg, "line", { x1: L, x2: x1, y1: BASE, y2: BASE, class: "base" });
-    const P = m.map((v, i) => [X(i), Y(v)]), past = P.slice(0, p + 1);
-    const ink = el(svg, "g");
-    if (first && motion) {  // the stroke paints itself in, left to right
-      const clip = el(el(svg, "clipPath", { id: "sumi-reveal" }), "rect", { x: 0, y: 0, width: 0, height: H });
-      const a = el(clip, "animate", { attributeName: "width", from: 0, to: W, dur: "1.3s", begin: "indefinite", fill: "freeze",
-        calcMode: "spline", keyTimes: "0;1", keySplines: ".3 .6 .2 1" });
-      ink.setAttribute("clip-path", "url(#sumi-reveal)"); requestAnimationFrame(() => a.beginElement());
-    }
-    el(ink, "path", { d: curve(past) + `L${P[p][0]} ${BASE}L${P[0][0]} ${BASE}Z`, fill: "url(#sumi-wash)" });
-    const w = v => .45 + 1.9 * v / 100;
-    const up = past.map(([x, y], i) => [x, y - w(m[i])]), lo = past.map(([x, y], i) => [x, y + w(m[i])]).reverse();
-    el(ink, "path", { d: curve(up) + curve(lo).replace(/^M/, "L") + "Z", class: "brush" });
-    el(svg, "path", { d: curve(P.slice(p)), class: "keep" + (first && motion ? " fade" : "") });  // if you keep going
-
-    const many = mo || list.length > 550;  // years of history: just the years, month names would crowd
-    const every = mo ? 0 : dayStep(list.length);
+    const P = m.slice(0, n).map((v, i) => [X(i), Y(v)]);
+    el(svg, "path", { d: curve(P), class: "mline" });
+    const many = mo || n > 550;  // years of history: just the years, month names would crowd
+    const every = mo ? 0 : dayStep(n);
     let named = false;
-    list.forEach((x, i) => { const d = x.d; if (every ? i % every : d.getDate() !== 1 || many && d.getMonth() || mo && !i) return;
-      el(svg, "line", { x1: X(i), x2: X(i), y1: BASE, y2: BASE + 4, class: "base" });
+    list.slice(0, n).forEach((x, i) => { const d = x.d; if (every ? i % every : d.getDate() !== 1 || many && d.getMonth() || mo && !i) return;
       el(svg, "text", { x: X(i), y: BASE + 17, "text-anchor": "middle" }).textContent = every ? d.getDate() + " " + mon(d) : many ? d.getFullYear()
-        : mon(d) + (list.length > 200 && (!named || !d.getMonth()) ? " " + d.getFullYear() : "");
+        : mon(d) + (n > 200 && (!named || !d.getMonth()) ? " " + d.getFullYear() : "");
       named = true; });
-    el(svg, "circle", { cx: P[p][0], cy: P[p][1], r: 8, class: "halo" });
-    el(svg, "circle", { cx: P[p][0], cy: P[p][1], r: 3.5, class: "now" });
-
-    // the range rail: best, now, lowest. Labels stack downwards so close values don't overlap; ticks stay true
-    const shown = m.slice(0, p + 1), marks = [["Best", Math.max(...shown)], [span && span[1] < N - 1 ? "End" : "Now", m[p]], ["Lowest", Math.min(...shown)]];
-    el(svg, "line", { x1: rx, x2: rx, y1: Y(marks[0][1]), y2: Y(marks[2][1]), class: "rail" });
-    let last = -99;
-    marks.forEach(([label, v]) => {
-      const y = Y(v), ty = Math.max(y, last + 28); last = ty;
-      el(svg, "line", { x1: rx - 4, x2: rx + 4, y1: y, y2: y, class: "rail" });
-      el(svg, "text", { x: rx + 10, y: ty + 2, class: "big" }).textContent = Math.round(v);
-      el(svg, "text", { x: rx + 10, y: ty + 14 }).textContent = label;
-    });
-
-    const pts = list.map((x, i) => {
+    el(svg, "circle", { cx: P[p][0], cy: P[p][1], r: 4, class: "mdot" });
+    const pts = list.slice(0, n).map((x, i) => {
       const v = Math.round(m[i]), dv = i ? v - Math.round(m[i - 1]) : 0;
-      return { x: P[i][0], y: P[i][1], c: [X(i), TOP - 8, X(i), BASE], r: 3.5, hide: i === p,
+      return { x: P[i][0], y: P[i][1], c: [X(i), TOP, X(i), BASE], r: 3.5, hide: i === p,
         card: mo ? card(monthName(x.d), "", [[i === p ? "Momentum now" : "Average momentum", v]])
-          : card(dayHead(x), "", [...dayRows(x), i > p ? ["Momentum if you study", v]
-            : ["Momentum", `${v} · ${dv > 0 ? "+" : dv < 0 ? "−" : "±"}${Math.abs(dv)}`]], dayRight(x)) };
+          : card(dayHead(x), zone(v), [...dayRows(x), ["Momentum", `${v} · ${dv > 0 ? "+" : dv < 0 ? "−" : "±"}${Math.abs(dv)}`]], dayRight(x)) };
     });
-    return { h: H, pts, cursor, at: fx => Math.floor((fx - L) / step), keys: { ArrowLeft: -1, ArrowRight: 1 } };
+    return { h: H, pts, cursor, day: k => mo ? ms[k].e : off + k, at: fx => Math.floor((fx - L) / step), keys: { ArrowLeft: -1, ArrowRight: 1 },
+      band: (lo, hi) => [L + step * lo, step * (hi - lo + 1)] };
   }
 
   // view 2: the heatmap, a gold square a day. Four levels of gold by the range's own quartiles, a faint square for a day off,
@@ -463,7 +437,8 @@ window.sumiRidge = (root, data, mini) => {
     <div class="chart heat"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Cards studied each day, one ink drop per day. Use the arrow keys to move between days."></svg></div>
     <div class="chart mom"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
-      aria-label="Your study momentum each day. Use the left and right arrow keys to read each day."></svg></div>
+      aria-label="Your study momentum each day. Use the left and right arrow keys to read each day."></svg>
+      <p class="mcap">Your last couple of weeks against your usual ${num(Math.round(AVG))} a day. 70 and up is Strong, under 40 is Slipping.</p></div>
     <div class="sum" hidden></div>
     <div class="glance">${glance()}</div><section class="msec">${momentum()}</section>`;
   const q = s => root.querySelector(s);
@@ -528,7 +503,7 @@ window.sumiRidge = (root, data, mini) => {
       else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(sel, "toggle"); }
       else if (e.key === "Escape" && open !== null) { open = null; show(sel); } };
     box.reshow = () => show(sel);
-    box.len = v.pts.length;
+    box.len = v.pts.length; box.band = v.band;
     box.at = e => { const b = svg.getBoundingClientRect(), k = W / b.width;
       return Math.max(0, Math.min(v.pts.length - 1, v.at((e.clientX - b.left) * k, (e.clientY - b.top) * k))); };
     box.show = show;
@@ -548,7 +523,7 @@ window.sumiRidge = (root, data, mini) => {
     // All time and spans over 400 days: the heatmap is year strips, a square a week. All time's momentum goes by month
     const all = range === ALL && !span, long = all || byMonth(days.length), hs = q(".chart.heat > svg");
     const byDay = k => Math.min(N - 1, off + k);  // a point's first (or last) day, for drag-to-pick
-    let heat = () => heatView({ svg: hs, days, list, t, p, off }), mom = () => momentumView({ svg: q(".chart.mom > svg"), list, p, m }), byMon = byDay;
+    let heat = () => heatView({ svg: hs, days, list, t, p, off }), mom = () => momentumView({ svg: q(".chart.mom > svg"), list, p, m, off }), byMon = byDay;
     if (long) heat = () => stripView({ svg: hs, a: off, b: off + t });
     hs.setAttribute("aria-label", long ? "Reviews each week, one gold square per week and a row per year. Use the arrow keys to move between weeks."
       : "Cards studied each day, one gold square per day. Use the arrow keys to move between days.");
@@ -563,8 +538,7 @@ window.sumiRidge = (root, data, mini) => {
     }
     [["heat", heat], ["mom", mom]].forEach(([k, view]) => {
       const box = q(".chart." + k), svg = box.querySelector(":scope > svg");
-      svg.innerHTML = k === "heat" ? "" : `<defs><linearGradient id="sumi-wash" x1="0" x2="0" y1="${TOP}" y2="${BASE}" gradientUnits="userSpaceOnUse">
-        <stop offset="0" stop-color="var(--ink)" stop-opacity=".16"/><stop offset="1" stop-color="var(--ink)" stop-opacity="0"/></linearGradient></defs>`;
+      svg.innerHTML = "";
       const v = view();
       if (k === "heat") heatAt = long ? i => { const j = v.pts.findIndex(x => x.i >= i); return j < 0 ? v.pts.length - 1 : j; } : i => i - off;
       box.toDay = k === "mom" ? (all ? byMon : byDay) : long ? (j, end) => end ? v.pts[j].i : Math.max(off, v.pts[j].i - 6) : byDay;
@@ -633,8 +607,8 @@ window.sumiRidge = (root, data, mini) => {
     dragBox.querySelectorAll("[data-i]").forEach(c => c.classList.toggle("out", a != null && (+c.dataset.i < lo || +c.dataset.i > hi)));
     const ms = q(".chart.mom > svg"); ms.querySelector("rect.band")?.remove();
     if (a == null || dragBox !== q(".chart.mom")) return;
-    const step = (x1 - 2) / dragBox.len;
-    el(ms, "rect", { class: "band", x: 2 + step * lo, width: step * (hi - lo + 1), y: TOP - 14, height: BASE - TOP + 14 });
+    const [bx, bw] = dragBox.band(lo, hi);
+    el(ms, "rect", { class: "band", x: bx, width: bw, y: TOP, height: BASE - TOP });
   }
   // each draw replaces the last one's listeners: a redraw (stats hidden then shown) would stack another set
   root._drag?.abort(); const drag = { capture: true, signal: (root._drag = new AbortController()).signal };
