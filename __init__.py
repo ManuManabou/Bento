@@ -21,8 +21,14 @@ HERE = os.path.dirname(__file__)
 _twin = getattr(mw, "bento_bundle", None)
 if _twin and _twin != BUNDLE:
     mgr.toggleEnabled(BUNDLE, enable=False)
-    raise ImportError(f"Bento is installed twice. This copy (add-on folder {BUNDLE}) is now off; "
-                      f"the one in {_twin} carries on. Restart Anki, then delete the extra copy in Tools > Add-ons.")
+    _say = (f"Bento is installed twice. This copy (add-on folder {BUNDLE}) is now off, and the one in folder {_twin} "
+            f"carries on.\n\nRestart Anki, then delete this copy (folder {BUNDLE}) in Tools > Add-ons.")
+    mw.progress.single_shot(1000, lambda: showWarning(_say))  # once the window is up
+    try:  # stops this copy's import quietly, without Anki's "failed to load" error
+        from aqt.addons import AbortAddonImport
+    except ImportError:
+        AbortAddonImport = ImportError
+    raise AbortAddonImport()
 mw.bento_bundle = BUNDLE
 shim.install(mgr, BUNDLE)
 try:
