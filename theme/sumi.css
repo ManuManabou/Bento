@@ -235,6 +235,8 @@ html[data-sumi="congrats"] .congrats a:hover { color: var(--acc); }
 #sumi-done .lab { position: absolute; top: 154px; font-size: 13px; line-height: 1.5; color: var(--soft); white-space: nowrap; text-align: center; }
 #sumi-done .lab em { font-style: normal; color: var(--ink); opacity: .7; }
 #sumi-done .today .lab { color: var(--ink); }
+/* the sun is a picture, not text: light mode gets a brighter gold than --warn, which is dark enough to read */
+html[data-sumi]:not(.night-mode) #sumi-done .sun { --warn: #d9a21b; }
 #sumi-done .sun { position: absolute; left: calc(100% / 14 - 70px); bottom: 0; width: 140px; height: 70px; overflow: hidden; pointer-events: none; }
 #sumi-done .sun::before { content: ""; position: absolute; inset: 0 0 -70px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--warn) 22%, transparent), transparent 62%); animation: sumi-fade 1.2s .4s both; }
 #sumi-done .sun::after { content: ""; position: absolute; left: 57px; top: 57px; width: 26px; height: 26px; border-radius: 50%; background: var(--warn);
