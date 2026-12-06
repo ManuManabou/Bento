@@ -61,13 +61,11 @@ CSS = """<style>
 .ah-path { margin-left: auto; opacity: .7; }
 .ah-subs input[type=text] { font: inherit; width: 9em; padding: 1px 4px; border-radius: 4px; color: inherit; background: transparent;
   border: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
-.ah-next { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 13px; }
-.ah-next span { opacity: .75; }
 #ah-stats .ah-btn { margin: 0 0 0 auto; padding: 8px 14px; border-radius: 6px; box-shadow: none; cursor: pointer; white-space: nowrap;
   font: inherit; font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; line-height: 1;
   border: 1px solid var(--accent, currentColor); background: transparent; color: var(--accent, currentColor); }
 #ah-stats .ah-btn:hover { background: color-mix(in srgb, var(--accent, currentColor) 14%, transparent); }
-#ah-stats .ah-btn:focus-visible { outline: 1px solid var(--accent, currentColor); outline-offset: 2px; }
+#ah-stats .ah-btn:focus-visible { outline: 1px solid var(--accent, currentColor) !important; outline-offset: 2px; }  /* !important: Anki sets button { outline: none !important } */
 .ah-line { display: flex; align-items: center; gap: 14px; margin-top: 12px; font-size: 13px; }
 .ah-lt { flex: 1; min-width: 0; }
 .ah-lt div + div { opacity: .65; font-size: 12px; }
@@ -112,12 +110,13 @@ def sheet_html(key, title, sub, body, deck="") -> str:
             f'<span>{e(sub)}</span><form method="dialog"><button class="ah-btn ah-quiet">Close</button></form></div>{body}</div></dialog>')
 
 
-def line_html(title, sub, key, label, main=True) -> str:
-    """One line on the deck page: what it is, a quiet second line, and the button that opens its sheet."""
-    opens = (f"const d = document.getElementById('ah-sheet-{key}'); d.showModal();"
-             f" sessionStorage.setItem('ah-sheet', d.id + '|' + d.dataset.deck)")
+def line_html(title, sub, key, label, opens=None) -> str:
+    """One line on the deck page: what it is, a quiet second line, and its button (opens its sheet unless told otherwise).
+    All the lines' buttons are quiet: Study Now is the page's one strong button."""
+    opens = opens or (f"const d = document.getElementById('ah-sheet-{key}'); d.showModal();"
+                      f" sessionStorage.setItem('ah-sheet', d.id + '|' + d.dataset.deck)")
     return (f'<div class="ah-line ah-line-{key}"><div class="ah-lt"><div>{title}</div><div>{sub}</div></div>'
-            f'<button class="ah-btn{"" if main else " ah-quiet"}" onclick="{html.escape(opens)}">{label}</button></div>')
+            f'<button class="ah-btn ah-quiet" onclick="{html.escape(opens)}">{label}</button></div>')
 
 
 def panel_html(s) -> str:
@@ -159,7 +158,7 @@ def panel_html(s) -> str:
     if detail:
         what = ", ".join(x for x, on in (("JLPT levels", s.get("jlpt")), ("grammar", "grammar" in s),
                                          ("words new this week", week)) if on) or "Subdecks"
-        lines += line_html("Progress", what[0].upper() + what[1:], "progress", "See progress", main=False)
+        lines += line_html("Progress", what[0].upper() + what[1:], "progress", "See progress")
         lines += sheet_html("progress", "Progress", deck.replace("::", " › "), detail, deck)
     return f'{CSS}<div class="ah-tiles">{out}</div>{lines}'
 
@@ -232,12 +231,11 @@ def leech_html(items, shown=LEECH_SHOWN) -> str:
 
 
 def next_html(n) -> str:
-    """'12 new cards have just one new word' + Study these, which builds the Next best filtered deck."""
+    """'12 easy new cards / Each has just one new word' + Study these, which builds the Next best filtered deck."""
     if not n:
         return ""
-    what = "1 new card has" if n == 1 else f"{n:,} new cards have"
-    return (f'<div class="ah-next"><span>{what} just one new word.</span>'
-            f'<button class="ah-btn" onclick="pycmd(\'ah:nextbest\')">Study these</button></div>')
+    return line_html(f"{n:,} easy new card{'s' if n != 1 else ''}", "Each has just one new word", "next", "Study these",
+                     "pycmd('ah:nextbest')")
 
 
 # Saves on change: pycmd('ah:cfg:{"grammar_sub": true}'). Inline handlers, since innerHTML doesn't run <script>.
