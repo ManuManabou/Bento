@@ -64,7 +64,7 @@ addEventListener("resize", () => boxes.forEach(b => b.reshow && b.reshow()));
 addEventListener("pointerdown", e => boxes.forEach(b => b.close && !b.contains(e.target) && b.close()));
 
 // ---------------- the deck list chart ----------------
-const x0 = 52, x1 = 566, rx = x1 + 26, TOP = 34, BASE = 160, H = 184, MISS = 2;  // MISS: a day off, the same small ring in every view
+const x0 = 52, TOP = 34, BASE = 160;
 const dur = s => s < 60 ? `${Math.round(s)}s` : time(s);  // 4s, 12 min, 3.5 h
 const ICON = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
   stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -72,10 +72,8 @@ const CHEVRON = ICON("M9 6l6 6-6 6"), BACK = ICON("M15 6l-6 6 6 6");
 // the deck list's sections, and what each one is, in plain words. Settings shows and hides them (window.sumiSecs)
 const SECTIONS = [
   ["chart", "Chart", "Heatmap or Momentum, over the range you pick."],
-  ["row", "Stats row", "Today, this week, your streak and daily average."],
-  ["mom", "Momentum", "Your score out of 100, and what moves it."],
+  ["row", "Numbers", "Cards, this week, momentum, usual day, streak and all time, for today or the day you point at."],
 ];
-const weekday = d => d.toLocaleDateString("en-NZ", { weekday: "long" });
 const zone = v => v >= 70 ? "Strong" : v >= 40 ? "Steady" : "Slipping";
 // a week's cards against the week before, as a count (a percentage blows up after a quiet week). past: a day you point at
 const weekSay = (wr, pr, past) => { const d = wr - pr, w = past ? "the week before" : "last week";
@@ -135,14 +133,6 @@ function rowData(days, mom, i, c) {
 }
 window.sumiDaySay = daySay; window.sumiStreakAt = streakAt; window.sumiLevels = levels; window.sumiParseDay = parseDay;
 window.sumiLevelOf = (counts, rs) => rs.map(levels(counts)); window.sumiYearWeeks = yearWeeks; window.sumiRowData = rowData;
-// the momentum dial: now as the arc, the number and its zone in the middle
-function dial(now, z) {
-  const cx = 95, cy = 92, r = 78, pt = v => { const a = Math.PI * (1 - v / 100); return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
-  const arc = v => { const [x, y] = pt(v); return `M${cx - r} ${cy}A${r} ${r} 0 0 1 ${x.toFixed(1)} ${y.toFixed(1)}`; };
-  return `<path class="track" d="${arc(100)}"/>${now ? `<path class="fill" d="${arc(now)}"/>` : ""}
-    <text class="n" x="${cx}" y="${cy - 8}" text-anchor="middle">${now}</text><text class="z" x="${cx}" y="${cy + 12}" text-anchor="middle">${z}</text>
-    <text class="ends" x="${cx - r}" y="${cy + 14}" text-anchor="middle">0</text><text class="ends" x="${cx + r}" y="${cy + 14}" text-anchor="middle">100</text>`;
-}
 // Momentum, 0 to 100: your recent pace against your usual. Pace is cards a day with older days counting less (it halves
 // every 4 days), in usual days: 1 is your average. Momentum is 100 x/(x+.3), so 70 (Strong) is 70% of your usual pace,
 // your usual pace is 77 and double it is 87. One day counts at most 3x your average. Studying never costs you momentum; a day off does.
@@ -154,15 +144,6 @@ const momStep = (m, r, avg) => { const x = paceOf(m);
 const daysToStrong = m => { let n = 0; while (m < 70 && n < 99) { m = momStep(m, 1, 1); n++; } return n; };
 window.sumiMomRun = (avg, days) => { let m = 0; return days.map(r => (m = momStep(m, r, avg))); };
 window.sumiDaysToStrong = daysToStrong;
-// momentum: the streak in words, then the dial (now and its zone) beside where it goes next. Figures out of 100, no +0 or −24
-function momSay(now, next, miss, streak, done, extra = "", toStrong = 0) {
-  const run = streak > 1 ? `${num(streak)} days in a row.` : streak ? "Day one of a new run." : "Study today to start a run.";
-  const row = (n, say) => `<b>${n}</b><span>${say}</span>`;
-  return `<p class="mline">${run}</p><div class="optA"><svg class="dial" viewBox="0 0 190 112" role="button" tabindex="0"
-    aria-label="Momentum ${now} out of 100, ${zone(now)}. Show the momentum chart">${dial(now, zone(now))}</svg><div class="rows">`
-    + (next > now ? row(next, done ? "if you study tomorrow" : "if you study today") : "")
-    + row(miss, "after a day off") + (toStrong ? row(plural(toStrong, "day", "days"), "of your usual to reach Strong") : "") + extra + `</div></div>`;
-}
 // the span's name on the Dates button and the card: the years only when it crosses one
 function spanLabel(a, b) {
   const [x, y] = [a, b].map(v => new Date(v + "T12:00")), yr = x.getFullYear() !== y.getFullYear();
@@ -177,7 +158,7 @@ const dayStep = len => len < 62 ? Math.ceil(len / 6) : 0;
 // up to a year the heatmap is one row of days; a longer span is the month grid
 const byMonth = len => len > 400;
 window.sumiByMonth = byMonth;
-window.sumiWeek = weekSay; window.sumiMom = momSay;  // the tests call them straight
+window.sumiWeek = weekSay;  // the tests call them straight
 window.sumiSpanSum = spanSum; window.sumiDayStep = dayStep; window.sumiSpanLabel = spanLabel;
 // a typed date before the first review or after today snaps to that edge (ISO strings sort as dates). Blank: none
 const pickDay = (v, first, last) => !v ? null : v < first ? first : v > last ? last : v;
@@ -190,62 +171,6 @@ const curve = P => P.reduce((d, c, i) => {
   return d + `C${b[0] + (c[0] - a[0]) / 6} ${b[1] + (c[1] - a[1]) / 6} ${c[0] - (e[0] - b[0]) / 6} ${c[1] - (e[1] - b[1]) / 6} ${c[0]} ${c[1]}`;
 }, "");
 
-// ---- the four small charts in the stats row, all 150 x 28. data-tip is the hover readout, data-day jumps the heatmap ----
-const GW = 150, GH = 28, short = d => d.toLocaleDateString("en-NZ", { weekday: "short", day: "numeric", month: "short" });
-const mini = (body, label) => `<svg class="g" viewBox="0 0 ${GW} ${GH}" role="img" aria-label="${label}">${body}</svg>`;
-const tipOf = (x, more = "") => esc(`${short(x.d)} · ${x.r ? plural(x.r, "card", "cards") : "no reviews"}${more}`);
-// today: one bar, ink for right and red for wrong, a tick at your average (or your goal, when you've set one).
-// Reaching the goal puts an accent cap just past the bar's end (past, so the red end stays seen). Click a part to browse those cards
-function gToday(x, avg, goal) {
-  const mark = goal || avg, top = Math.max(x.r, mark, 1) * 1.15, X = v => GW * v / top, ok = x.r - x.again;
-  return mini(`<rect x="0" y="11" width="${GW}" height="6" rx="1" class="g-base"/>
-    <rect x="0" y="9" width="${X(ok)}" height="10" class="g-hit" data-browse="today" data-tip="${plural(ok, "right", "right")} · click to see today's cards"/>
-    <rect x="0" y="11" width="${X(ok)}" height="6" rx="1" class="g-ink" pointer-events="none"/>
-    ${x.again ? `<rect x="${X(ok)}" y="9" width="${X(x.again)}" height="10" class="g-hit" data-browse="again" data-tip="${plural(x.again, "wrong", "wrong")} · click to see them"/>
-    <rect x="${X(ok) + 1}" y="11" width="${Math.max(0, X(x.again) - 1)}" height="6" rx="1" class="g-warn" pointer-events="none"/>` : ""}
-    ${goal && x.r >= goal ? `<rect x="${X(x.r) + 1}" y="11" width="3" height="6" rx="1" class="g-acc" pointer-events="none"/>` : ""}
-    <line x1="${X(mark)}" x2="${X(mark)}" y1="6" y2="22" class="g-tick"/>
-    <text x="${X(mark)}" y="${GH}" class="g-lab" text-anchor="middle">${goal ? "goal" : "avg"}</text>`,
-    goal ? "Today's cards, right and wrong, against your goal" : "Today's cards, right and wrong, against your average");
-}
-// a stats row cell: caption, big number with its unit, a small chart, a line under it
-const cell = (cap, n, unit, chart, sub, act = "") =>
-  `<div${act}><span class="cap">${cap}</span><b>${num(n)}<small>${unit}</small></b>${chart}<p>${sub}</p></div>`;
-// the Today cell. goal: 1 to 999 reviews a day, anything else is off. The deck list's stats row only (deck pages don't pass one)
-function todayCell(x, avg, goal, waiting) {
-  goal = Number.isInteger(goal) && goal >= 1 && goal <= 999 ? goal : 0;
-  return cell("Today", x.r, goal ? `/ ${goal}` : x.r === 1 ? "card" : "cards", gToday(x, avg, goal),
-    x.r ? `${dur(x.secs)} · ${pct(x.r - x.again, x.r)}% right` : waiting ? `${plural(waiting, "card", "cards")} waiting` : "Nothing due",
-    x.r ? ` class="act" data-browse="today" role="button" tabindex="0" aria-label="See today's cards in Browse"` : "");
-}
-window.sumiToday = todayCell;  // the tests call it straight
-// this week: seven bars, last week as faint ghosts behind
-function gWeek(wk, prev, at) {
-  const top = Math.max(1, ...wk.map(x => x.r), ...prev.map(x => x.r)), bw = 14, gap = (GW - 7 * bw) / 6;
-  const h = v => Math.max(v ? 2 : 0, (GH - 2) * v / top);
-  return mini(wk.map((x, i) => { const X = i * (bw + gap);
-    return `<rect x="${X}" y="${GH - h(prev[i].r)}" width="${bw}" height="${h(prev[i].r)}" class="g-ghost"/>
-      <rect x="${X + 3}" y="${GH - h(x.r)}" width="${bw - 6}" height="${h(x.r)}" class="g-ink"/>
-      <rect x="${X - gap / 2}" y="0" width="${bw + gap}" height="${GH}" class="g-hit" data-day="${at + i}" data-tip="${tipOf(x, ` (last week ${num(prev[i].r)})`)}"/>`; }).join(""),
-    "Cards each day this week, with last week behind");
-}
-// streak: the last 14 days as squares, the current run in ink, today in the accent (an outline until you study)
-function gStreak(days, at, run) {
-  const s = 8, gap = (GW - 14 * s) / 13;
-  return mini(days.map((x, i) => `<rect x="${i * (s + gap)}" y="${(GH - s) / 2}" width="${s}" height="${s}" rx="1.5"
-    class="${x.today ? (x.r ? "g-acc" : "g-accw") : !x.r ? "g-miss" : run(at + i) ? "g-ink" : "g-old"}"/>
-    <rect x="${i * (s + gap) - gap / 2}" y="0" width="${s + gap}" height="${GH}" class="g-hit" data-day="${at + i}" data-tip="${tipOf(x)}"/>`).join(""),
-    "The last 14 days, studied or missed");
-}
-// average: the last 30 days as slim bars, the same as this week's, your average dashed
-function gAvg(days, at, avg) {
-  const top = Math.max(1, avg, ...days.map(x => x.r)), w = GW / 30, h = v => Math.max(v ? 2 : 0, (GH - 2) * v / top);
-  return mini(`${days.map((x, i) => `<rect x="${i * w + .75}" y="${GH - h(x.r)}" width="${w - 1.5}" height="${h(x.r)}" class="g-ink"/>
-    <rect x="${i * w}" y="0" width="${w}" height="${GH}" class="g-hit" data-day="${at + i}" data-tip="${tipOf(x)}"/>`).join("")}
-    <line x1="0" x2="${GW}" y1="${GH - h(avg)}" y2="${GH - h(avg)}" class="g-avg"/>`,
-    "Cards each day for the last 30 days, with your average");
-}
-
 window.sumiRidge = (root, data, mini) => {
   const { days: DAYS, due: DUE } = unpack(data), N = DAYS.length;
   const YEAR = DAYS.slice(-365), AVG = mean(YEAR.filter(x => x.r).map(x => x.r)) || 1;  // one average everywhere: the last year's
@@ -254,7 +179,7 @@ window.sumiRidge = (root, data, mini) => {
   // history before the first day shown is unknown, so warm up as if it looked like the first four weeks
   const seed = DAYS.slice(0, 28).reduce((m, x) => step1(m, x.r), 0);
   DAYS.reduce(([m, s], x) => { m = step1(m, x.r); s = x.r ? s + 1 : 0; MOM.push(m); STREAK.push(s); return [m, s]; }, [seed, 0]);
-  let span = null, range = store.get("range", 182), view = store.get("view", "heat"), first = true, heatAt = i => i;  // heatAt: a day's place on the heatmap
+  let span = null, range = store.get("range", 182), view = store.get("view", "heat"), first = true;
   if (!RANGE[range] && range !== ALL) range = 182;
   if (!["heat", "mom"].includes(view)) view = "heat";
   // stats hidden: one quiet button to bring them back. The class also hides Bento Helper's numbers
@@ -369,7 +294,7 @@ window.sumiRidge = (root, data, mini) => {
     ["Jan", "Apr", "Jul", "Oct"].forEach((m, k) => el(svg, "text", { x: x0 + 13 * k * pitch, y: 11 }).textContent = m);
     ys.forEach((Y, row) => { const top = gy + row * rh, now = row === last ? " now" : "";
       el(svg, "text", { x: 0, y: top + sq, class: "big" + now }).textContent = Y.y;
-      el(svg, "text", { x: W, y: top + sq, "text-anchor": "end", class: "big" + now }).textContent = num(Y.total);
+      el(svg, "text", { x: W - 2, y: top + sq, "text-anchor": "end", class: "big" + now }).textContent = num(Y.total);
       Y.weeks.forEach(w => { const x = x0 + w.w * pitch, k = pts.length;
         el(svg, "rect", { x, y: top, width: sq, height: sq, rx: 2, "data-i": k,
           class: (w.fut ? "h-fut" : w.r ? "h-l" + lvl(w.r) : "h-off") + (!w.fut && w.i === N - 1 ? " h-today" : "") });
@@ -382,7 +307,7 @@ window.sumiRidge = (root, data, mini) => {
     el(svg, "line", { x1: x0, x2: W, y1: h - 22, y2: h - 22, class: "base" });
     el(svg, "text", { x: x0, y: ly }).textContent = "One square a week";
     if (range === ALL && !span) {
-      const first = DAYS.findIndex(x => x.r), t = el(svg, "text", { x: W, y: ly, "text-anchor": "end" });
+      const first = DAYS.findIndex(x => x.r), t = el(svg, "text", { x: W - 2, y: ly, "text-anchor": "end" });
       t.textContent = first < 0 ? "No reviews yet" : `All time since ${DAYS[first].d.toLocaleDateString("en-NZ", { month: "short", year: "numeric" })}  `;
       if (first >= 0) el(t, "tspan", { class: "acc" }).textContent = num(sum(DAYS, "r"));
     }
@@ -396,41 +321,73 @@ window.sumiRidge = (root, data, mini) => {
       keys: { ArrowLeft: -1, ArrowRight: 1 } };
   }
 
-  // the stats row: today, this week, streak, average. These don't change with the range
-  function glance() {
-    const x = DAYS[N - 1], wk = DAYS.slice(-7), prev = DAYS.slice(-14, -7), wr = sum(wk, "r"), pr = sum(prev, "r");
-    const studied = YEAR.filter(x => x.r), avg = Math.round(AVG);
-    const cur = data.current, best = data.longest;
-    // the current run: back from today (or yesterday, if today isn't done yet) to the last day off
-    let e = x.r ? N - 1 : N - 2, s = e; while (s >= 0 && DAYS[s].r) s--;
-    const run = i => i > s && i <= e;
-    return todayCell(x, avg, data.goal, data.due_today)
-      + cell("This week", wr, wr === 1 ? "card" : "cards", gWeek(wk, prev, N - 7),
-        !wr ? "Nothing yet this week" : pr ? weekSay(wr, pr) : dur(sum(wk, "secs")))
-      + cell("Streak", cur, cur === 1 ? "day" : "days", gStreak(DAYS.slice(-14), N - 14, run),
-        !cur ? "Study today to start one" : cur >= best ? "Your longest yet" : `longest ${best} · ${best - cur + 1} to beat it`)
-      + cell("Average", avg, "a day", gAvg(DAYS.slice(-30), N - 30, avg), `studied ${pct(studied.length, YEAR.length - YEAR.findIndex(x => x.r))}% of days`,
-        ` class="act" data-stats role="button" tabindex="0" aria-label="Open All stats"`);
+  // the row: six numbers for today, or for the day you point at on the chart. One waiting count, said once (Cards)
+  const FIRST = DAYS.findIndex(x => x.r), USUAL = Math.round(AVG), pNow = DAYS[N - 1].r ? N - 1 : Math.max(0, N - 2);
+  const ifToday = Math.round(DAYS[N - 1].r ? step1(MOM[N - 1], DUE[0]?.r || USUAL) : step1(MOM[pNow], USUAL));
+  const HELP = {
+    day: () => `Reviews done that day. The tick is your ${data.goal ? `goal, ${num(data.goal)}` : `usual day, ${num(USUAL)}`}.`,
+    week: () => "The 7 days up to the day you're looking at. Last week sits behind as faint bars.",
+    mom: () => `Your last couple of weeks against your usual ${num(USUAL)} a day. Recent days count most. A usual day nudges it up and a big day pushes it more. A day off lets it slide. 70 and up is Strong, under 40 is Slipping.`,
+    usual: () => "The average on days you study, over the last year. Momentum measures you against it.",
+    streak: () => "Days in a row with at least one review. Today doesn't break it until it's over.",
+    all: () => FIRST < 0 ? "Every review, from your first one." : `Every review since your first one, ${DAYS[FIRST].d.toLocaleDateString("en-NZ", { day: "numeric", month: "long", year: "numeric" })}.`,
+  };
+  const CELLS = [["day", "Cards"], ["week", "This week"], ["mom", "Momentum"], ["usual", "Usual day"], ["streak", "Streak"], ["all", "All time"]];
+  const rowHTML = () => `<div class="fhead"><span class="fwhen">Today</span><span class="grow"></span><span>Point at a day on the chart to see it here</span></div>
+    <div class="frow">${CELLS.map(([k, cap]) => `<div class="fc" data-k="${k}"${k === "usual" ? ' data-stats role="button" tabindex="0" aria-label="Usual day: open All stats"' : ""}>
+      <span class="cap help" tabindex="0" aria-describedby="sumi-h-${k}">${cap}</span><span class="hcard" role="tooltip" id="sumi-h-${k}">${HELP[k]()}</span>
+      <b><span data-n>0</span><small></small></b><div class="fg" aria-hidden="true">${SKEL[k] || ""}</div><p data-s></p></div>`).join("")}</div>`;
+  // numbers count to the new value (260 ms, ease-out); reduced motion sets them at once
+  const count = (e, to, now) => { const from = +e.dataset.v || 0; e.dataset.v = to; cancelAnimationFrame(e._raf);
+    if (now || from === to || !motion || "still" in document.documentElement.dataset) { e.textContent = num(to); return; }
+    const t0 = performance.now(), step = t => { const p = Math.min(1, (t - t0) / 260), k = 1 - (1 - p) ** 3;
+      e.textContent = num(Math.round(from + (to - from) * k)); if (p < 1) e._raf = requestAnimationFrame(step); };
+    e._raf = requestAnimationFrame(step); };
+  let shown = N - 1, backT;
+  function paintRow(i, now) {
+    clearTimeout(backT); shown = i;
+    const R = rowData(DAYS, MOM, i, { avg: AVG, waiting: data.due_today, goal: data.goal, longest: data.longest, current: data.current,
+      first: FIRST, done: DAYS[N - 1].r > 0, momNow: MOM[pNow], ifToday }), row = q(".frow"), $ = k => row.querySelector(`[data-k="${k}"]`);
+    const set = (k, n, unit, sub, g) => { const c = $(k); count(c.querySelector("[data-n]"), n, now); c.querySelector("small").textContent = unit;
+      c.querySelector("[data-s]").innerHTML = sub; if (g) g(c.querySelector(".fg")); };
+    row.classList.toggle("past", !R.live);
+    q(".fwhen").innerHTML = R.live ? "Today" : `${DAYS[i].d.toLocaleDateString("en-NZ", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}<button class="btn" data-today>Back to today</button>`;
+    // Cards: a bar against twice the usual day (or goal), a tick at it. Today's opens Browse
+    set("day", R.day.n, data.goal ? `/ ${num(data.goal)}` : "", R.day.sub, g => {
+      g.querySelector(".bar").style.width = 90 * Math.min(1, R.day.n / R.day.top) + "px";
+      g.querySelector(".tick").style.transform = `translateX(${90 * R.day.mark / R.day.top}px)`; });
+    $("day").querySelector(".hcard").textContent = HELP.day();
+    const br = R.live && R.day.n > 0, dc = $("day"); dc.classList.toggle("act", br);
+    if (br) { dc.dataset.browse = "today"; dc.setAttribute("role", "button"); dc.tabIndex = 0; dc.setAttribute("aria-label", "Cards: see today's cards in Browse"); }
+    else { delete dc.dataset.browse; ["role", "tabindex", "aria-label"].forEach(a => dc.removeAttribute(a)); }
+    // This week: seven bars, the week before as faint ghosts, the last bar gold
+    q('[data-k="week"] .cap').textContent = R.week.cap;
+    set("week", R.week.n, "", R.week.sub, g => { const top = Math.max(1, ...R.week.wk, ...R.week.prev), h = v => Math.max(v ? 2 : 0, 26 * v / top);
+      g.innerHTML = `<svg viewBox="0 0 90 26">${R.week.wk.map((v, j) => `<rect x="${j * 13}" y="${26 - h(R.week.prev[j])}" width="10" height="${h(R.week.prev[j])}" class="g-ghost"/>
+        <rect x="${j * 13 + 2.5}" y="${26 - h(v)}" width="5" height="${h(v)}" class="${j === 6 ? "g-acc" : "g-ink"}"/>`).join("")}</svg>`; });
+    // Momentum: the last 60 days with dashed 40 and 70, a gold dot that slides
+    set("mom", R.mom.n, "", R.mom.ifToday ? `${R.mom.zone} · <span class="acc">${R.mom.ifToday}</span> if you study ${R.mom.when}` : R.mom.zone, g => {
+      const y = v => 24 - 22 * v / 100, n = R.mom.seg.length;
+      g.querySelector(".line").setAttribute("points", R.mom.seg.map((v, j) => `${(n > 1 ? j * 90 / (n - 1) : 90).toFixed(1)},${y(v).toFixed(1)}`).join(" "));
+      g.querySelector(".dot").style.transform = `translateY(${y(R.mom.n)}px)`; });
+    // Usual day: fixed, a 30-day spark
+    set("usual", R.usual.n, "a day", `studied on ${R.usual.pct}% of days`);
+    // Streak: the last 14 days as squares, today a gold outline until studied
+    set("streak", R.streak.n, R.streak.n === 1 ? "day" : "days", R.streak.sub, g => {
+      g.innerHTML = `<svg viewBox="0 0 90 10">${R.streak.last.map((x, j) => `<rect x="${j * 6.5}" y="1" width="5" height="8" rx="1" class="${x.today ? (x.r ? "g-acc" : "g-accw") : x.r ? "g-ink" : "g-miss"}"/>`).join("")}</svg>`; });
+    // All time: the running total against the whole
+    set("all", R.all.n, "", R.all.sub, g => { g.querySelector(".bar").style.width = 90 * R.all.frac + "px"; });
   }
-
-  // the momentum section: one plain line, a few numbers and a nudge. Reads the whole history, so the range doesn't change it
-  function momentum() {
-    const t = N - 1, done = DAYS[t].r > 0, p = done ? t : t - 1, streak = data.current;
-    const now = Math.round(MOM[p]);
-    const next = Math.round(done ? step1(MOM[t], DUE[0]?.r || Math.round(AVG)) : step1(MOM[p], Math.round(AVG)));
-    const miss = Math.round(step1(MOM[p], 0)), from = Math.max(0, N - 365);
-    const shown = MOM.slice(from, p + 1), bi = shown.indexOf(Math.max(...shown)), best = DAYS[from + bi].d, top = Math.round(shown[bi]);
-    const d1 = DUE[0]?.r || 0, d2 = DUE[1]?.r || 0, waiting = data.due_today;
-    const nudge = done
-      ? (d1 ? `<b>Today's done.</b> ${plural(d1, "review is", "reviews are")} due tomorrow. Skip it and they roll into ${weekday(DUE[1].d)}`
-          + (d2 ? `, on top of ${num(d2)} more.` : ".") : `<b>Today's done.</b> Nothing's due tomorrow.`)
-      : waiting ? `<b>${plural(waiting, "review is", "reviews are")} waiting today.</b> Skip today and they roll into tomorrow`
-          + (streak ? `, and your ${streak}-day streak ends.` : ".")
-      : `<b>Nothing's due today.</b>` + (streak ? ` A few new cards keep your ${streak}-day streak going.` : "");
-    return `<div class="mhead"><span class="cap">Momentum</span>${window.sumiKanji ? `<button class="btn" data-kanji>${window.sumiKanji}</button>` : ""}</div>
-      ${momSay(now, next, miss, streak, done, top > now ? `<b>${top}</b><span>your best, ${best.getDate()} ${mon(best)}</span>` : "", daysToStrong(now))}
-      <p class="mnudge">${nudge}</p>`;
-  }
+  // the graphics that move rather than redraw: a bar, a tick, the momentum dot
+  const SKEL = {
+    day: `<svg viewBox="0 0 90 10"><rect width="90" height="4" y="3" rx="2" class="g-base"/><rect height="4" y="3" rx="2" class="g-acc bar f-ease"/>
+      <line x1="0" x2="0" y1="0" y2="10" class="g-tick tick f-ease"/></svg>`,
+    mom: `<svg viewBox="0 0 90 26"><line x1="0" x2="90" y1="${24 - 22 * .7}" y2="${24 - 22 * .7}" class="g-dash"/><line x1="0" x2="90" y1="${24 - 22 * .4}" y2="${24 - 22 * .4}" class="g-dash"/>
+      <polyline class="g-line line"/><circle cx="90" cy="0" r="2.8" class="g-acc dot f-ease"/></svg>`,
+    usual: (() => { const v = DAYS.slice(-30).map(x => x.r), top = Math.max(1, ...v);
+      return `<svg viewBox="0 0 90 22"><polyline class="g-spark" points="${v.map((r, j) => `${(j * 90 / 29).toFixed(1)},${(21 - 20 * r / top).toFixed(1)}`).join(" ")}"/></svg>`; })(),
+    all: `<svg viewBox="0 0 90 10"><rect width="90" height="4" y="3" rx="2" class="g-base"/><rect height="4" y="3" rx="2" class="g-acc bar f-ease"/></svg>`,
+  };
   root.innerHTML = `<div class="ctrl"><nav class="range views" aria-label="Chart">${[["heat", "Heatmap"], ["mom", "Momentum"]].map(([v, t]) =>
       `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav>
       ${rangeNav(true)}<button class="btn" data-custom aria-expanded="false" aria-controls="sumi-custom">Custom</button><span class="grow"></span>
@@ -444,10 +401,10 @@ window.sumiRidge = (root, data, mini) => {
       aria-label="Your study momentum each day. Use the left and right arrow keys to read each day."></svg>
       <p class="mcap">Your last couple of weeks against your usual ${num(Math.round(AVG))} a day. 70 and up is Strong, under 40 is Slipping.</p></div>
     <div class="sum" hidden></div>
-    <div class="glance">${glance()}</div><section class="msec">${momentum()}</section>`;
+    <section class="fsec" aria-label="Your numbers">${rowHTML()}</section>`;
   const q = s => root.querySelector(s);
   // each section on or off from Settings, kept between visits. Hidden sections are a class on the root
-  const secs = { chart: true, row: true, mom: true, ...store.get("sections", {}) };
+  const saved = store.get("sections", {}), secs = Object.fromEntries(SECTIONS.map(([k]) => [k, saved[k] ?? true]));  // an old "mom" key is dropped
   // with every section off the control row goes too (no-all), so nothing is left behind
   const sync = () => { SECTIONS.forEach(([k]) => root.classList.toggle("no-" + k, !secs[k])); root.classList.toggle("no-all", SECTIONS.every(([k]) => !secs[k])); };
   const setSec = (k, v) => { secs[k] = v; folding(); store.set("sections", secs); sync(); if (k === "chart") showView(); };
@@ -544,7 +501,6 @@ window.sumiRidge = (root, data, mini) => {
       const box = q(".chart." + k), svg = box.querySelector(":scope > svg");
       svg.innerHTML = "";
       const v = view();
-      if (k === "heat") heatAt = long ? i => { const j = v.pts.findIndex(x => x.i >= i); return j < 0 ? v.pts.length - 1 : j; } : i => i - off;
       box.toDay = k === "mom" ? (all ? byMon : byDay) : long ? (j, end) => end ? v.pts[j].i : Math.max(off, v.pts[j].i - 6) : byDay;
       mount(box, v, k === "heat" ? (long ? v.start : p) : all ? v.pts.length - 1 : p);
       if (!first && motion) svg.animate([{ opacity: .2 }, { opacity: 1 }], { duration: 280, easing: "ease-out" });  // a new range fades in
@@ -553,21 +509,8 @@ window.sumiRidge = (root, data, mini) => {
     first = false;
   }
 
-  // the stats row: hover a part of a small chart and the line under it says what it is
-  const cells = [...q(".glance").children];
-  cells.forEach(c => { c.lastElementChild._def = c.lastElementChild.innerHTML; });
-  q(".glance").onpointerover = e => { const c = e.target.closest(".glance > div"); if (!c) return;
-    const t = e.target.closest("[data-tip]"), p = c.lastElementChild;
-    p.innerHTML = t ? t.dataset.tip : p._def; };
-  q(".glance").onpointerleave = () => cells.forEach(c => { c.lastElementChild.innerHTML = c.lastElementChild._def; });
-  // a new goal from Settings: the Today tile redraws at once, behind the open sheet (theme/__init__.py _set)
-  window.sumiGoal = g => {
-    const t = document.createElement("template");
-    t.innerHTML = todayCell(DAYS[N - 1], Math.round(AVG), data.goal = g, data.due_today);
-    const c = t.content.firstElementChild;
-    c.lastElementChild._def = c.lastElementChild.innerHTML;
-    cells[0].replaceWith(c); cells[0] = c;
-  };
+  // a new goal from Settings: the Cards cell redraws at once, behind the open sheet (theme/__init__.py _set)
+  window.sumiGoal = g => { data.goal = g; paintRow(shown, true); };
 
   const setView = v => { if (v !== view) { view = v; store.set("view", view); showView(true); } };
   function act(t) {
@@ -578,10 +521,9 @@ window.sumiRidge = (root, data, mini) => {
     if ("go" in d) return go();
     if (d.v) return setView(d.v);
     if ("kanji" in d) return window.bentoKanji && window.bentoKanji();
-    if (t.closest(".dial")) { if (!secs.chart) setSec("chart", true); setView("mom"); showView(); return; }
-    if (t.closest("[data-stats]")) return openStats();  // before days: the Average cell's whole box, chart too, opens All stats
-    const day = t.closest("[data-day]");  // a day in a small chart: show it on the heatmap
-    if (day) { setView("heat"); q(".chart.heat").show(heatAt(+day.dataset.day), true); return; }
+    if ("today" in d) return paintRow(N - 1);
+    if (t.closest(".help")) return;  // a caption's help card, not its cell's click
+    if (t.closest("[data-stats]")) return openStats();  // the chevron, and the Usual day cell
     const br = t.closest("[data-browse]");
     if (br) return pycmd("sumi:browse:" + br.dataset.browse);
   }
@@ -638,6 +580,7 @@ window.sumiRidge = (root, data, mini) => {
   draw();
   paint();
   showView();
+  paintRow(N - 1, true);
 };
 
 // ---------------- the All stats page ----------------

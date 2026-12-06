@@ -407,31 +407,6 @@ html:is([data-sumi="decks"], [data-sumi="overview"]) #sumi-back { zoom: calc(var
 #sumi-ridge { width: 680px; max-width: 100%; margin: 10px auto 0; font-size: 13px; }
 #sumi-ridge .chart[hidden] { display: none; }
 #sumi-ridge .cap { font: 400 13px var(--ui); letter-spacing: .01em; color: var(--soft); transition: color .15s; }
-/* the stats row above the chart: today, this week, streak, average, each with a small chart */
-#sumi-ridge .glance { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 24px; margin-top: 44px; text-align: left; }
-#sumi-ridge .glance > div + div { padding-left: 20px; border-left: 1px solid var(--hair); }
-#sumi-ridge .glance b { display: block; margin: 8px 0 4px; font: 400 24px/1.1 var(--jp); color: var(--ink); font-variant-numeric: tabular-nums; }
-#sumi-ridge .glance b small { margin-left: 5px; font: 400 13px var(--ui); color: var(--soft); }
-#sumi-ridge .glance p { margin: 0; min-height: 3em; font-size: 13px; line-height: 1.5; color: var(--soft); }
-#sumi-ridge .glance .act { cursor: pointer; border-radius: 6px; outline-offset: 4px; }
-#sumi-ridge .glance .act:hover .cap { color: var(--ink); }
-#sumi-ridge .glance .act:focus-visible { outline: 1px solid var(--acc); }
-#sumi-ridge .glance .g { display: block; width: 100%; max-width: 150px; height: 28px; margin: 4px 0 8px; overflow: visible; }
-#sumi-ridge .glance .g-hit { fill: transparent; cursor: pointer; }
-#sumi-ridge .glance .g-base { fill: var(--hair); }
-#sumi-ridge .glance .g-ink { fill: var(--ink); opacity: .85; }
-#sumi-ridge .glance .g-acc { fill: var(--acc); }
-#sumi-ridge .glance .g-warn { fill: var(--warn); }
-#sumi-ridge .glance .g-accw { fill: none; stroke: var(--acc); }
-/* this week: slim bars on a hairline, no ghost boxes (the text says up or down on last week) */
-#sumi-ridge .glance .g:has(.g-ghost) { border-bottom: 1px solid var(--hair); }
-#sumi-ridge .glance .g-ghost { display: none; }
-#sumi-ridge .glance .g:has(.g-ghost) :is(.g-ink, .g-acc) { opacity: 1; rx: 1px; }
-#sumi-ridge .glance .g-old { fill: var(--soft); opacity: .35; }
-#sumi-ridge .glance .g-miss { fill: none; stroke: var(--hair); }
-#sumi-ridge .glance .g-tick { stroke: var(--soft); stroke-width: 1; }
-#sumi-ridge .glance .g-lab { font: 13px var(--ui); fill: var(--soft); letter-spacing: .06em; }
-#sumi-ridge .glance .g-avg { stroke: var(--soft); stroke-width: 1; stroke-dasharray: 3 3; }
 /* one controls row under the chart */
 #sumi-ridge .ctrl { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
 /* range picker: Custom opens From and To boxes typed as "1 Sept 2025"; a drag across either chart works too; a card sums the span up */
@@ -461,19 +436,17 @@ html[data-sumi="decks"] #sumi-ridge > .ctrl .btn.ico { width: 28px; padding: 0; 
 html[data-sumi="decks"] #sumi-ridge > .ctrl .btn.ico svg { width: 14px; height: 14px; }
 html[data-sumi="decks"] #sumi-ridge > .ctrl > [data-stats] { margin-left: 6px; }
 html[data-sumi="decks"] #sumi-ridge > .chart { margin-top: 22px; }
-html[data-sumi="decks"] #sumi-ridge > .glance { margin-top: 48px; }
-html[data-sumi="decks"] #sumi-ridge .glance > div + div { border-left: 0; padding-left: 0; }
 /* a hidden section goes, and with the chart go its view and range buttons.
    It fades and folds its height away (and back) when toggled from the menu. .anim is only set on a toggle (ridge.js),
    so a fresh page load just appears */
 #sumi-ridge { interpolate-size: allow-keywords; }
-#sumi-ridge > :is(.chart, .glance, .msec) { transition: opacity .22s ease, height .28s cubic-bezier(.2, .8, .2, 1),
+#sumi-ridge > :is(.chart, .fsec) { transition: opacity .22s ease, height .28s cubic-bezier(.2, .8, .2, 1),
   margin-top .28s cubic-bezier(.2, .8, .2, 1), display .28s allow-discrete; }
-html[data-sumi="decks"] :is(#sumi-ridge.no-chart > .chart, #sumi-ridge.no-row > .glance, #sumi-ridge.no-mom > .msec) {
+html[data-sumi="decks"] :is(#sumi-ridge.no-chart > .chart, #sumi-ridge.no-row > .fsec) {
   display: none; opacity: 0; height: 0; margin-top: 0; overflow: clip; }
 /* the Heatmap/Momentum switch hides one chart with [hidden]: that must go at once, not linger for the fold */
 #sumi-ridge > .chart[hidden] { transition: none; }
-@starting-style { html[data-sumi="decks"] #sumi-ridge.anim > :is(.chart, .glance, .msec) { opacity: 0; height: 0; margin-top: 0; overflow: clip; } }
+@starting-style { html[data-sumi="decks"] #sumi-ridge.anim > :is(.chart, .fsec) { opacity: 0; height: 0; margin-top: 0; overflow: clip; } }
 /* every section off: the control row folds away the same way, line and all */
 html[data-sumi="decks"] #sumi-ridge > .ctrl { transition: opacity .22s ease, height .28s cubic-bezier(.2, .8, .2, 1), margin-top .28s cubic-bezier(.2, .8, .2, 1),
   padding-bottom .28s cubic-bezier(.2, .8, .2, 1), border-bottom-width .28s, display .28s allow-discrete; }
@@ -481,40 +454,51 @@ html[data-sumi="decks"] #sumi-ridge.no-all > .ctrl { display: none; opacity: 0; 
 @starting-style { html[data-sumi="decks"] #sumi-ridge.anim > .ctrl { opacity: 0; height: 0; margin-top: 0; padding-bottom: 0; border-bottom-width: 0; overflow: clip; } }
 #sumi-ridge > .ctrl > nav { transition: opacity .22s ease, visibility 0s; }
 #sumi-ridge.no-chart > .ctrl > nav { visibility: hidden; opacity: 0; transition: opacity .22s ease, visibility 0s .22s; }
-@media (prefers-reduced-motion: reduce) { #sumi-ridge > :is(.chart, .glance, .msec, .ctrl, .ctrl > nav) { transition: none; } }
-/* the momentum section: one plain line, a few numbers and a nudge */
-html[data-sumi="decks"] #sumi-ridge > .msec { margin-top: 48px; text-align: left; }
-#sumi-ridge .mhead { display: flex; align-items: baseline; gap: 12px; }
-#sumi-ridge .mhead .btn { align-self: center; margin-block: -8px; }  /* sits beside the label without making the row taller */
-#sumi-ridge .mline { margin: 12px 0 16px; color: var(--ink); }
-#sumi-ridge .optA { display: grid; grid-template-columns: 190px 1fr; gap: 28px; align-items: center; margin-top: 16px; }
-#sumi-ridge .dial { width: 190px; height: 112px; overflow: visible; cursor: pointer; outline-offset: 4px; }
-#sumi-ridge .dial:focus-visible { outline: 1px solid var(--acc); }
-#sumi-ridge .dial .track { fill: none; stroke: var(--hair); stroke-width: 7; }
-#sumi-ridge .dial .fill { fill: none; stroke: var(--ink); stroke-width: 7; }
-#sumi-ridge .dial .n { font: 400 38px var(--jp); fill: var(--ink); }
-#sumi-ridge .dial .z { font: 400 14px var(--jp); fill: var(--soft); }
-#sumi-ridge .dial .ends { font: 400 12px var(--ui); fill: var(--soft); }
-#sumi-ridge .rows { display: grid; grid-template-columns: auto 1fr; gap: 9px 18px; font-size: 15px; color: var(--soft); align-items: baseline; }
-#sumi-ridge .rows b { font: 400 18px var(--jp); color: var(--ink); text-align: right; font-variant-numeric: tabular-nums; }
-#sumi-ridge .mnudge { margin: 14px 0 0; font-size: 15px; line-height: 1.5; color: var(--soft); }
-#sumi-ridge .mnudge b { color: var(--ink); font-weight: 400; }
-/* wide windows: under the decks, the chart at its usual 680px, then momentum beside the four numbers in one band.
-   :has(> .glance) skips the lone "Show stats" button. Narrow windows keep the stack above */
+@media (prefers-reduced-motion: reduce) { #sumi-ridge > :is(.chart, .fsec, .ctrl, .ctrl > nav) { transition: none; } }
+/* the row under the chart: six cells for today, or the day you point at. Each caption has a help card */
+#sumi-ridge .fsec { margin-top: 26px; text-align: left; }
+#sumi-ridge .fhead { display: flex; align-items: center; gap: 10px; min-height: 28px; font: 400 13px var(--ui); color: var(--soft); }
+#sumi-ridge .fwhen { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); }
+#sumi-ridge .frow { display: grid; grid-template-columns: repeat(6, 1fr); gap: 20px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--hair); }
+#sumi-ridge .fc { position: relative; min-width: 0; border-radius: 6px; outline-offset: 6px; }
+#sumi-ridge .fc b { display: block; margin: 6px 0 2px; font: 300 26px/1.15 var(--ui); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#sumi-ridge .fc b small { margin-left: 4px; font: 400 13px var(--ui); color: var(--soft); }
+#sumi-ridge .fc b small:empty { display: none; }
+#sumi-ridge .fc p { margin: 4px 0 0; font-size: 12px; line-height: 1.4; color: var(--soft); }
+#sumi-ridge .fc .acc { color: var(--acc); }
+#sumi-ridge .fg { height: 28px; display: flex; align-items: center; }
+#sumi-ridge .fg svg { width: 90px; max-width: 100%; height: auto; overflow: visible; }
+#sumi-ridge :is(.fc.act, .fc[data-stats]) { cursor: pointer; }
+#sumi-ridge :is(.fc.act, .fc[data-stats]):hover .cap { color: var(--ink); }
+#sumi-ridge .fc:focus-visible { outline: 1px solid var(--acc); }
+#sumi-ridge .frow.past .fc[data-k="usual"] .fg { opacity: .45; }  /* the usual day doesn't move with the day you point at */
+#sumi-ridge .help { cursor: help; text-decoration: underline dotted var(--rule); text-underline-offset: 4px; outline-offset: 3px; }
+#sumi-ridge .hcard { position: absolute; z-index: 3; bottom: calc(100% - 14px); left: -12px; width: 240px; padding: 10px 12px; box-sizing: border-box;
+  font: 12px/1.5 var(--ui); color: var(--soft); background: var(--page); border: 1px solid var(--hair); border-radius: 6px;
+  box-shadow: 0 6px 20px rgb(0 0 0 / .18); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .15s, visibility 0s .15s; }
+#sumi-ridge .fc:nth-child(n + 5) .hcard { left: auto; right: -12px; }
+#sumi-ridge .help:is(:hover, :focus-visible) + .hcard { opacity: 1; visibility: visible; transition: opacity .15s; }
+#sumi-ridge .g-base { fill: var(--hair); }
+#sumi-ridge .g-ink { fill: var(--ink); opacity: .85; }
+#sumi-ridge .g-acc { fill: var(--acc); }
+#sumi-ridge .g-accw { fill: none; stroke: var(--acc); }
+#sumi-ridge .g-ghost { fill: var(--hair); }
+#sumi-ridge .g-miss { fill: var(--hair); }
+#sumi-ridge .g-tick { stroke: var(--soft); stroke-width: 1.2; }
+#sumi-ridge .g-dash { stroke: var(--hair); stroke-dasharray: 2 2; }
+#sumi-ridge .g-line { fill: none; stroke: var(--acc); stroke-width: 1.4; stroke-linejoin: round; }
+#sumi-ridge .g-spark { fill: none; stroke: var(--soft); stroke-width: 1.2; stroke-linejoin: round; }
+#sumi-ridge .f-ease { transition: width .26s cubic-bezier(.2, .7, .3, 1), transform .26s cubic-bezier(.2, .7, .3, 1); }
+@media (prefers-reduced-motion: reduce) { #sumi-ridge :is(.f-ease, .hcard) { transition: none; } }
+html[data-still] #sumi-ridge :is(.f-ease, .hcard) { transition: none; }
+/* a narrow window: two rows of three */
+@media (max-width: 899px) { #sumi-ridge .frow { grid-template-columns: repeat(3, 1fr); row-gap: 24px; } }
+/* wide windows: the panel widens to 880px under the decks, the chart and row with it */
 @media (min-width: 1120px) {
   html[data-sumi="decks"] center > br { display: none; }
-  html[data-sumi="decks"]:has(#sumi-ridge > .glance) { --col: 1080px; }  /* the contours keep clear of the wide band */
-  html[data-sumi="decks"] #sumi-ridge:has(> .glance) { width: 1080px; margin-top: 36px; display: grid; grid-template-columns: 500px 1fr;
-    grid-template-areas: "ctrl ctrl" "chart chart" "sum sum" "mom glance"; }
-  html[data-sumi="decks"] #sumi-ridge:has(> .glance) > :is(.msec, .glance) { margin-top: 32px; padding-top: 24px; border-top: 1px solid var(--hair); }
-  html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .msec { grid-area: mom; }
-  html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .glance { grid-area: glance; align-self: stretch; align-content: center; }
-  html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .sum { grid-area: sum; }
-  html[data-sumi="decks"] #sumi-ridge:has(> .glance) > :is(.ctrl, .chart, .sum) { width: 680px; max-width: 100%; justify-self: center; }
-  html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .ctrl { grid-area: ctrl; margin-top: 0; }
-  html[data-sumi="decks"] #sumi-ridge:has(> .glance) > .chart { grid-area: chart; margin-top: 12px; }
-  /* one of the pair turned off: the other takes the whole band */
-  html[data-sumi="decks"] #sumi-ridge.no-mom > .glance, html[data-sumi="decks"] #sumi-ridge.no-row > .msec { grid-column: 1 / -1; }
+  html[data-sumi="decks"]:has(#sumi-ridge > .fsec) { --col: 880px; }  /* the contours keep clear of the wider panel */
+  html[data-sumi="decks"] #sumi-ridge:has(> .fsec) { width: 880px; margin-top: 36px; }
+  html[data-sumi="decks"] #sumi-ridge:has(> .fsec) .chart svg text { font-size: 10px; }  /* the 680-wide chart drawn at 880: text stays 13px on screen */
 }
 /* toggle groups join up: shared edges, outer corners only */
 html[data-sumi="decks"] #sumi-ridge .range { gap: 0; }
@@ -549,7 +533,7 @@ html.sumi-nostats #ah-stats details { margin-top: 0; }
 /* today: a gold edge, studied or not */
 #sumi-ridge .h-today { stroke: var(--acc); stroke-width: 1.5; stroke-dasharray: none; }
 #sumi-ridge .hsq { fill: none; stroke: var(--ink); stroke-width: 1.2; pointer-events: none; }
-#sumi-ridge svg .acc { fill: var(--acc); font-size: 15px; }
+#sumi-ridge svg .acc { fill: var(--acc); font-size: 1.15em; }
 #sumi-ridge .hring { fill: none; stroke: var(--ink); stroke-width: 1.2; }
 #sumi-ridge .hdot { fill: var(--page); stroke: var(--ink); stroke-width: 1.5; }
 #sumi-ridge svg text.big { font-size: 13px; fill: var(--ink); }
