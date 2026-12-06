@@ -108,7 +108,7 @@ function yearWeeks(days, a, b) {
     const y = early ? d0.getFullYear() : md.getFullYear();  // a first week that starts in late December sits at the start of the first year
     if (m > b && (!now || y > end)) break;
     let r = 0; for (let k = Math.max(a, m); k <= Math.min(b, m + 6); k++) r += days[k].r;
-    year(y).weeks.push({ w: early ? 0 : Math.min(52, Math.round((md - new Date(y, 0, 1, 12)) / 6048e5)), d: md, r, i: Math.min(b, m + 6), fut: m > b });
+    year(y).weeks.push({ w: early ? 0 : Math.min(52, Math.floor((md - new Date(y, 0, 1, 12)) / 6048e5 + 1 / 14)), d: md, r, i: Math.min(b, m + 6), fut: m > b });
   }
   return [...ys.values()].sort((p, q) => p.y - q.y);
 }
@@ -335,7 +335,7 @@ window.sumiRidge = (root, data, mini) => {
   };
   const CELLS = [["day", "Cards"], ["week", "This week"], ["mom", "Momentum"], ["usual", "Usual day"], ["streak", "Streak"], ["all", "All time"]];
   const rowHTML = () => `<div class="fhead"><span class="fwhen">Today</span><span class="grow"></span><span>Point at a day on the chart to see it here</span></div>
-    <div class="frow">${CELLS.map(([k, cap]) => `<div class="fc" data-k="${k}"${k === "usual" ? ' data-stats role="button" tabindex="0" aria-label="Usual day: open All stats"' : ""}>
+    <div class="frow">${CELLS.map(([k, cap]) => `<div class="fc" data-k="${k}">
       <span class="cap help" tabindex="0" aria-describedby="sumi-h-${k}">${cap}</span><span class="hcard" role="tooltip" id="sumi-h-${k}">${HELP[k]()}</span>
       <b><span data-n>0</span><small></small></b><div class="fg" aria-hidden="true">${SKEL[k] || ""}</div><p data-s></p></div>`).join("")}</div>`;
   // numbers count to the new value (260 ms, ease-out); reduced motion sets them at once
@@ -353,16 +353,13 @@ window.sumiRidge = (root, data, mini) => {
       first: FIRST, done: DAYS[N - 1].r > 0, momNow: MOM[pNow], ifToday }), row = q(".frow"), $ = k => row.querySelector(`[data-k="${k}"]`);
     const set = (k, n, unit, sub, g) => { const c = $(k); count(c.querySelector("[data-n]"), n, now); c.querySelector("small").textContent = unit;
       c.querySelector("[data-s]").innerHTML = sub; if (g) g(c.querySelector(".fg")); };
-    row.classList.toggle("past", !R.live);
+    row.classList.toggle("past", !R.live); q(".fhead").classList.toggle("past", !R.live);
     q(".fwhen").innerHTML = R.live ? "Today" : `${DAYS[i].d.toLocaleDateString("en-NZ", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}<button class="btn" data-today>Back to today</button>`;
     // Cards: a bar against twice the usual day (or goal), a tick at it. Today's opens Browse
     set("day", R.day.n, data.goal ? `/ ${num(data.goal)}` : "", R.day.sub, g => {
-      g.querySelector(".bar").style.width = 90 * Math.min(1, R.day.n / R.day.top) + "px";
+      g.querySelector(".bar").style.transform = `scaleX(${Math.min(1, R.day.n / R.day.top)})`;
       g.querySelector(".tick").style.transform = `translateX(${90 * R.day.mark / R.day.top}px)`; });
     $("day").querySelector(".hcard").textContent = HELP.day();
-    const br = R.live && R.day.n > 0, dc = $("day"); dc.classList.toggle("act", br);
-    if (br) { dc.dataset.browse = "today"; dc.setAttribute("role", "button"); dc.tabIndex = 0; dc.setAttribute("aria-label", "Cards: see today's cards in Browse"); }
-    else { delete dc.dataset.browse; ["role", "tabindex", "aria-label"].forEach(a => dc.removeAttribute(a)); }
     // This week: seven bars, the week before as faint ghosts, the last bar gold
     q('[data-k="week"] .cap').textContent = R.week.cap;
     set("week", R.week.n, "", R.week.sub, g => { const top = Math.max(1, ...R.week.wk, ...R.week.prev), h = v => Math.max(v ? 2 : 0, 26 * v / top);
@@ -379,17 +376,17 @@ window.sumiRidge = (root, data, mini) => {
     set("streak", R.streak.n, R.streak.n === 1 ? "day" : "days", R.streak.sub, g => {
       g.innerHTML = `<svg viewBox="0 0 90 10">${R.streak.last.map((x, j) => `<rect x="${j * 6.5}" y="1" width="5" height="8" rx="1" class="${x.today ? (x.r ? "g-acc" : "g-accw") : x.r ? "g-ink" : "g-miss"}"/>`).join("")}</svg>`; });
     // All time: the running total against the whole
-    set("all", R.all.n, "", R.all.sub, g => { g.querySelector(".bar").style.width = 90 * R.all.frac + "px"; });
+    set("all", R.all.n, "", R.all.sub, g => { g.querySelector(".bar").style.transform = `scaleX(${R.all.frac})`; });
   }
   // the graphics that move rather than redraw: a bar, a tick, the momentum dot
   const SKEL = {
-    day: `<svg viewBox="0 0 90 10"><rect width="90" height="4" y="3" rx="2" class="g-base"/><rect height="4" y="3" rx="2" class="g-acc bar f-ease"/>
+    day: `<svg viewBox="0 0 90 10"><rect width="90" height="4" y="3" rx="2" class="g-base"/><rect width="90" height="4" y="3" rx="2" class="g-acc bar f-ease"/>
       <line x1="0" x2="0" y1="0" y2="10" class="g-tick tick f-ease"/></svg>`,
     mom: `<svg viewBox="0 0 90 26"><line x1="0" x2="90" y1="${24 - 22 * .7}" y2="${24 - 22 * .7}" class="g-dash"/><line x1="0" x2="90" y1="${24 - 22 * .4}" y2="${24 - 22 * .4}" class="g-dash"/>
       <polyline class="g-line line"/><circle cx="90" cy="0" r="2.8" class="g-acc dot f-ease"/></svg>`,
     usual: (() => { const v = DAYS.slice(-30).map(x => x.r), top = Math.max(1, ...v);
       return `<svg viewBox="0 0 90 22"><polyline class="g-spark" points="${v.map((r, j) => `${(j * 90 / 29).toFixed(1)},${(21 - 20 * r / top).toFixed(1)}`).join(" ")}"/></svg>`; })(),
-    all: `<svg viewBox="0 0 90 10"><rect width="90" height="4" y="3" rx="2" class="g-base"/><rect height="4" y="3" rx="2" class="g-acc bar f-ease"/></svg>`,
+    all: `<svg viewBox="0 0 90 10"><rect width="90" height="4" y="3" rx="2" class="g-base"/><rect width="90" height="4" y="3" rx="2" class="g-acc bar f-ease"/></svg>`,
   };
   root.innerHTML = `<div class="ctrl"><nav class="range views" aria-label="Chart">${[["heat", "Heatmap"], ["mom", "Momentum"]].map(([v, t]) =>
       `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav>
@@ -450,11 +447,11 @@ window.sumiRidge = (root, data, mini) => {
       if (!pt) return;
       if (!mini && !quiet && !pt.fut && v.day) paintRow(v.day(sel));  // the row follows the day you point at (days ahead leave it be)
       if (v.cursor) ["x1", "y1", "x2", "y2"].forEach((k, j) => v.cursor.setAttribute(k, pt.c[j]));
-      hsq.setAttribute("visibility", pt.sq ? "visible" : "hidden");  // a square: an ink frame around it
+      const rest = quiet && !mini && open === null;  // pointer off the chart: no frame, the row is back on today
+      hsq.setAttribute("visibility", pt.sq && !rest ? "visible" : "hidden");  // a square: an ink frame around it
       if (pt.sq) { const z = pt.sq + 4; hsq.setAttribute("x", pt.x - z / 2); hsq.setAttribute("y", pt.y - z / 2); hsq.setAttribute("width", z); hsq.setAttribute("height", z); }
-      hdot.setAttribute("class", pt.ring ? "hring" : "hdot");
-      hdot.setAttribute("visibility", pt.hide || pt.sq ? "hidden" : "visible");
-      hdot.setAttribute("r", pt.r); hdot.setAttribute("cx", pt.x); hdot.setAttribute("cy", pt.y);
+      hdot.setAttribute("visibility", pt.hide || pt.sq || rest ? "hidden" : "visible");
+      if (pt.r) { hdot.setAttribute("r", pt.r); hdot.setAttribute("cx", pt.x); hdot.setAttribute("cy", pt.y); }
       if (mini) { tip.innerHTML = pt.html; place(tip, box, pt.x / W * svg.getBoundingClientRect().width); return; }
       if (pick) open = pick === "toggle" && open === sel ? null : sel;
       pin();
@@ -526,10 +523,7 @@ window.sumiRidge = (root, data, mini) => {
     if (d.v) return setView(d.v);
     if ("kanji" in d) return window.bentoKanji && window.bentoKanji();
     if ("today" in d) return paintRow(N - 1);
-    if (t.closest(".help")) return;  // a caption's help card, not its cell's click
-    if (t.closest("[data-stats]")) return openStats();  // the chevron, and the Usual day cell
-    const br = t.closest("[data-browse]");
-    if (br) return pycmd("sumi:browse:" + br.dataset.browse);
+    if (t.closest("[data-stats]")) return openStats();  // the chevron
   }
   // a picked span: Custom's From and To boxes (typed as "1 Sept 2025"), a drag across either chart, and a card that sums it up
   const sm = q(".sum"), cust = q(".custom"), fromBox = cust.querySelector(".from"), toBox = cust.querySelector(".to");
