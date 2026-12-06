@@ -344,6 +344,7 @@ window.sumiRidge = (root, data, mini) => {
       e.textContent = num(Math.round(from + (to - from) * k)); if (p < 1) e._raf = requestAnimationFrame(step); };
     e._raf = requestAnimationFrame(step); };
   let shown = N - 1, backT;
+  const rowBack = () => { clearTimeout(backT); backT = setTimeout(() => shown !== N - 1 && paintRow(N - 1), 600); };  // off the chart: back to today
   function paintRow(i, now) {
     clearTimeout(backT); shown = i;
     const R = rowData(DAYS, MOM, i, { avg: AVG, waiting: data.due_today, goal: data.goal, longest: data.longest, current: data.current,
@@ -433,17 +434,19 @@ window.sumiRidge = (root, data, mini) => {
       if (open === null) return;
       // z: the page's zoom on wide windows. Screen sizes are divided by it, the card's left and top are unzoomed
       const bb = box.getBoundingClientRect(), z = bb.width / box.offsetWidth || 1;
-      const pt = v.pts[open], b = svg.getBoundingClientRect(), sc = b.width / z / W, gap = pt.r * sc + 12;
+      const pt = v.pts[open], b = svg.getBoundingClientRect(), sc = b.width / z / W, gap = (pt.r || pt.sq / 2) * sc + 12;
       const x = pt.x * sc, y = (b.top - bb.top) / z + pt.y * sc;
       tip.innerHTML = pt.card;
       const w = tip.offsetWidth, h = tip.offsetHeight;
       tip.style.left = (x + gap + w <= box.clientWidth ? x + gap : x - gap - w) + "px";
       tip.style.top = Math.max(-8, Math.min(box.clientHeight - h + 8, y - h / 2)) + "px";
     }
-    function show(i, pick) {
+    // quiet: put the marker back without moving the row (leaving the chart, a resize, the first draw)
+    function show(i, pick, quiet) {
       sel = Math.min(v.pts.length - 1, Math.max(0, i));
       const pt = v.pts[sel];
       if (!pt) return;
+      if (!mini && !quiet && !pt.fut && v.day) paintRow(v.day(sel));  // the row follows the day you point at (days ahead leave it be)
       if (v.cursor) ["x1", "y1", "x2", "y2"].forEach((k, j) => v.cursor.setAttribute(k, pt.c[j]));
       hsq.setAttribute("visibility", pt.sq ? "visible" : "hidden");  // a square: an ink frame around it
       if (pt.sq) { const z = pt.sq + 4; hsq.setAttribute("x", pt.x - z / 2); hsq.setAttribute("y", pt.y - z / 2); hsq.setAttribute("width", z); hsq.setAttribute("height", z); }
@@ -456,20 +459,19 @@ window.sumiRidge = (root, data, mini) => {
     }
     svg.onpointermove = e => { const b = svg.getBoundingClientRect(), k = W / b.width;
       show(v.at((e.clientX - b.left) * k, (e.clientY - b.top) * k)); };
-    svg.onpointerleave = () => show(open ?? start);
-    svg.onblur = () => { open = null; show(start); };
+    svg.onpointerleave = () => open !== null ? show(open) : (show(start, 0, true), rowBack());
+    svg.onblur = () => { open = null; show(start, 0, true); rowBack(); };
     svg.onclick = () => show(sel, "toggle");
     svg.onkeydown = e => { const d = v.keys[e.key], k = d !== undefined ? sel + d : { Home: 0, End: start }[e.key];
       if (k !== undefined) { e.preventDefault(); show(k, open !== null); }
       else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); show(sel, "toggle"); }
       else if (e.key === "Escape" && open !== null) { open = null; show(sel); } };
-    box.reshow = () => show(sel);
+    box.reshow = () => show(sel, 0, true);
     box.len = v.pts.length; box.band = v.band;
     box.at = e => { const b = svg.getBoundingClientRect(), k = W / b.width;
       return Math.max(0, Math.min(v.pts.length - 1, v.at((e.clientX - b.left) * k, (e.clientY - b.top) * k))); };
-    box.show = show;
-    box.close = () => { if (open !== null) { open = null; show(start); } };
-    show(start);
+    box.close = () => { if (open !== null) { open = null; show(start, 0, true); rowBack(); } };
+    show(start, 0, true);
   }
 
   function draw() {
