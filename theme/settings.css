@@ -128,7 +128,7 @@ html[data-still] #bento-settings, html[data-still] #bento-settings .bs-wrap { tr
 
 /* review buttons: sumi.css's reviewbar, small. Again and Good only, the same two line icons (rotate-ccw, check) */
 #bento-settings .ah-rbar { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-items: center; }
-#bento-settings .ah-rbar span { display: flex; align-items: center; justify-content: center; gap: 6px; height: 30px; border: 1px dashed var(--hair); border-radius: 6px;
+#bento-settings .ah-rbar span { display: flex; align-items: center; justify-content: center; gap: 6px; height: 30px; border: 1px dashed var(--rule); border-radius: 6px;
   color: var(--soft); font: 400 11px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; cursor: default; user-select: none; }
 #bento-settings .ah-rbar span::before { content: ""; width: 12px; height: 12px; flex: none; background: currentColor; -webkit-mask: var(--icon) center / contain no-repeat; }
 #bento-settings .ah-rbar span[data-ease="1"] { --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 3-6.7L3 8'/%3E%3Cpath d='M3 3v5h5'/%3E%3C/svg%3E"); }
