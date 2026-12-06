@@ -229,7 +229,10 @@ addEventListener('DOMContentLoaded', () => {
       hint: { on: 'Soft fades between screens.', reduced: 'No fades. Pages just appear.' } }, G.look.motion, v => {
       root.toggleAttribute('data-still', v === 'reduced'); if (v === 'on') root.dataset.played = '';  // motion back on: glides return, but the page's entrance doesn't replay (sumi.css)
       look('motion', v); });
-    group('look', [lightDark, th, ac, motion], '', main);
+    const browse = choice({ k: 'browse', label: 'Browse sidebar', opts: [['trim', 'Trim'], ['full', 'Full']],
+      hint: { trim: 'Hides Flags, Card State and Note Types in the Browse window.', full: 'Every group Anki has, Flags and Note Types too.' } },
+    G.look.browse || 'trim', v => look('browse', v));
+    group('look', [lightDark, th, ac, motion, browse], '', main);
 
     // text: the font everywhere, and how big a card's text shows on the review screen
     const font = choice({ k: 'font', label: 'Font', opts: [['murecho', 'Murecho'], ['mincho', 'Mincho'], ['system', 'System']],
