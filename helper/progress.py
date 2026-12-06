@@ -69,6 +69,7 @@ CSS = """<style>
 .ah-line { display: flex; align-items: center; gap: 14px; margin-top: 12px; font-size: 13px; }
 .ah-lt { flex: 1; min-width: 0; }
 .ah-lt div + div { opacity: .65; font-size: 12px; }
+html:not(.ah-jlpt-off) .ah-what-nojlpt { display: none; }
 /* sheets: a modal <dialog> over the deck page, the Kanji Grid's look */
 .ah-sheet { width: min(760px, calc(100vw - 48px)); max-height: calc(100vh - 2 * clamp(24px, 8vh, 96px)); margin: clamp(24px, 8vh, 96px) auto auto;
   padding: 0; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 10px; color: inherit;
@@ -162,9 +163,12 @@ def panel_html(s) -> str:
         lines += line_html(f"{k} leech{'es' if k != 1 else ''} to work on", f'Worst: <span class="ah-jp">{worst}</span>', "leech", "Fix leeches")
         lines += sheet_html("leech", "Leeches", "Cards you keep missing · worst first", leech_html(leeches), deck)
     if detail:
-        what = ", ".join(x for x, on in (("JLPT levels", s.get("jlpt")), ("grammar", "grammar" in s),
-                                         ("words new this week", week)) if on) or "Subdecks"
-        lines += line_html("Progress", what[0].upper() + what[1:], "progress", "See progress")
+        rest = [x for x, on in (("grammar", "grammar" in s), ("words new this week", week)) if on]
+        say = lambda xs: (", ".join(xs) or "Subdecks").capitalize().replace("Jlpt", "JLPT")
+        what = say(rest)
+        if s.get("jlpt"):  # both wordings: JLPT off (prefs.css) shows the one without it, as it hides the JLPT block
+            what = f'<span class="ah-what-jlpt">{say(["JLPT levels"] + rest)}</span><span class="ah-what-nojlpt">{what}</span>'
+        lines += line_html("Progress", what, "progress", "See progress")
         lines += sheet_html("progress", "Progress", deck.replace("::", " › "), detail, deck)
     return f'{CSS}<div class="ah-tiles">{out}</div>{lines}'
 
