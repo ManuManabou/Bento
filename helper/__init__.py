@@ -530,7 +530,7 @@ def leech_items(col, name):
         words = []
         bold = known.words_from_fields((notes.texts(col.get_note(nid)) or ("",))[0], "") if nid not in mine else ()
         for w, r, m in mine.get(nid) or [(w, "", "") for w in sorted(bold)]:
-            if not r:  # "とどめて = to stop": the dictionary has the reading
+            if not r and progress.KANJI.search(w):  # "成し遂げる = …": the dictionary has the reading. Kana needs none
                 hit = (jmdict.lookup(w) or [{}])[0]
                 r, m = hit.get("reading", "") if hit.get("reading") != w else "", m or hit.get("meaning", "")
             words.append((w, r, m))
