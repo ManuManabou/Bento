@@ -193,7 +193,12 @@ def _history(dids=None):
 def on_decks(_browser, content):
     # the chart goes under the deck list
     try:
-        data = _json(_history())
+        h = _history()
+        try:  # the waiting count the deck list shows (limits applied), not every due card
+            h["due_today"] = ridge.capped(mw.col.sched.deck_due_tree())
+        except Exception as e:
+            print("sumi waiting:", e)
+        data = _json(h)
     except Exception as e:  # a bad query must never take the deck list down with it
         print("sumi ridge:", e)
         return
