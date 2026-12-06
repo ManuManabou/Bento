@@ -95,7 +95,7 @@ CSS = """<style>
 .ah-alike mark { background: none; color: var(--accent, currentColor); }
 .ah-acts { display: flex; gap: 8px; margin-top: 10px; }
 .ah-told { margin-top: 8px; font-size: 13px; }
-.ah-told::before { content: "Tell apart: "; opacity: .6; }
+.ah-told::before { content: "Hook: "; opacity: .6; }
 .ah-tell { margin-top: 12px; }
 .ah-tell textarea { box-sizing: border-box; width: 100%; padding: 8px 10px; border-radius: 6px; font: inherit; font-size: 14px; color: inherit;
   background: transparent; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); resize: vertical; }
@@ -203,23 +203,58 @@ def alike(nid: int, word: str, reading: str, index, cap=4, skip=()) -> list:
 HINT_MAX = 300
 
 
-def tell_apart(words, alike) -> str:
-    """The draft Tell apart line: the leech against its two closest look-alikes, first sense only.
-    '資格 しかく capabilities ≠ 人格 じんかく personality'. Empty when nothing looks alike."""
-    if not alike:
-        return ""
-    one = lambda w, r, m: " ".join(x for x in (w, r, re.split("[;,、]", m)[0].strip(" .")) if x)
-    near = sorted(alike, key=lambda a: abs(len(a[0]) - len(words[0][0])))  # 人格 is the mix-up for 資格, not 運営資金
-    return " ≠ ".join([one(*words[0])] + [one(*a) for a in near[:2]])
+def closest(word, alike, reading=""):
+    """The likeliest mix-up: the same reading counts most (機関, 期間), then kanji in the same spot (資格, 人格 over 投資),
+    then nearest in length (not 運営資金). The word is third from the end and the reading second, so this takes
+    (w, r, m) and (nid, w, r, m) alike. None when nothing looks alike."""
+    def score(a):
+        w, r = a[-3], a[-2]
+        return (-(2 * (bool(reading) and r == reading) + sum(x == y for x, y in zip(w, word))), abs(len(w) - len(word)))
+    return min(alike, key=score) if alike else None
 
 
-def hint_html(hint) -> str:
-    """The saved Tell apart line, under the answer on the card. The Bento look fills the screen and centres itself,
-    so the line moves inside it, right under the answer; any other card keeps it at the end."""
-    return (f'<div id="bento-hint" style="margin: 28px auto 0; max-width: 36em; padding-top: 14px; font-size: 18px; line-height: 1.5;'
-            f' text-align: center; opacity: .8; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent)">'
-            f'{html.escape(hint)}</div><script>(h => {{ const b = document.querySelector("#qa > .back"); b && b.append(h) }})'
-            f'(document.getElementById("bento-hint"))</script>')
+def first_sense(m) -> str:
+    return re.split("[;,、]", m)[0].strip(" .")
+
+
+def pairs(items) -> dict:
+    """{nid: {a: this card's word, b: the one not to mix it up with, hook: the leech nid whose own hook shows}} for
+    every leech and its closest look-alike, so both cards show the pair. A leech keeps its own pair."""
+    out = {}
+    for it in items:
+        near = it.get("near")
+        if not near:
+            continue
+        me, other = list(it["words"][0]), list(near[1:])
+        out[str(it["nid"])] = {"a": me, "b": other, "hook": str(it["nid"])}
+    for it in items:
+        near = it.get("near")
+        if near:
+            out.setdefault(str(near[0]), {"a": list(near[1:]), "b": list(it["words"][0]), "hook": str(it["nid"])})
+    return out
+
+
+def pair_html(a, b, hook="") -> str:
+    """Don't mix up: this card's word and its look-alike side by side under the answer. The kanji that differ in the
+    accent, the shared ones grey. The Bento look fills the screen and centres itself, so the block moves inside it."""
+    e, shared = html.escape, set(a[0]) & set(b[0])
+    paint = lambda w: "".join(f'<span class="s">{e(c)}</span>' if c in shared else
+                              f'<span class="d">{e(c)}</span>' if KANJI.match(c) else e(c) for c in w)
+    word = lambda w, r, m: (f'<div class="w"><div>{paint(w)}</div>'
+                            f'<div class="m">{" · ".join(e(x) for x in (r, first_sense(m)) if x)}</div></div>')
+    return ('<style>#bento-pair { margin: 32px auto 0; padding-top: 20px; max-width: 34em; text-align: center;'
+            ' border-top: 1px solid var(--hair, color-mix(in srgb, currentColor 15%, transparent)); }'
+            ' #bento-pair .lbl { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--soft, inherit); opacity: .9; }'
+            ' #bento-pair .row { display: flex; justify-content: center; align-items: center; gap: 32px; margin-top: 12px; }'
+            ' #bento-pair .w > div:first-child { font-size: 34px; line-height: 1.2; }'
+            ' #bento-pair .m, #bento-pair .vs, #bento-pair .hook { color: var(--soft, inherit); }'
+            ' #bento-pair .m { font-size: 16px; margin-top: 4px; } #bento-pair .vs { font-size: 22px; }'
+            ' #bento-pair .d { color: var(--acc, currentColor); } #bento-pair .s { color: var(--soft, inherit); }'
+            ' #bento-pair .hook { margin-top: 14px; font-size: 17px; }</style>'
+            f'<div id="bento-pair"><div class="lbl">Don’t mix up</div><div class="row">{word(*a)}<div class="vs">≠</div>{word(*b)}</div>'
+            + (f'<div class="hook">{e(hook)}</div>' if hook else "") +
+            '</div><script>(p => { const b = document.querySelector("#qa > .back"); b && b.append(p) })'
+            '(document.getElementById("bento-pair"))</script>')
 
 
 def leech_html(items, shown=LEECH_SHOWN) -> str:
@@ -247,17 +282,19 @@ def leech_html(items, shown=LEECH_SHOWN) -> str:
             like = '<span class="k">Nothing in this deck shares its kanji or reading.</span>'
         btn = lambda what, label, cls="": (f'<button class="ah-btn{cls}" onclick="pycmd(\'ah:leech:{what}:{nid}\')">'
                                            f'{label}</button>')
-        hint, draft = it.get("hint", ""), tell_apart(words, it["alike"])
+        hint, near = it.get("hint", ""), closest(words[0][0], it["alike"], words[0][1])
         told = f'<div class="ah-told">{e(hint)}</div>' if hint else ""
         tell = box = ""
-        if hint or draft:  # the line under the answer: edit the draft (or the saved one), then Save. Empty removes it
+        if hint or near:  # your own hook, shown under the Don't mix up pair on both cards. Empty removes it
+            diff = [c for c in KANJI.findall(words[0][0] + near[0]) if not (c in words[0][0] and c in near[0])] if near else []
+            eg = ", ".join(f"{c} = …" for c in dict.fromkeys(diff)) or "a picture, a sound, a sentence"
             tell = ('<button class="ah-btn ah-quiet" onclick="const t = this.closest(\'.ah-row\').querySelector(\'.ah-tell\');'
-                    ' t.hidden = false; t.querySelector(\'textarea\').focus()">Tell apart</button>')
-            box = (f'<div class="ah-tell" hidden><textarea rows="2" maxlength="{HINT_MAX}">{e(hint or draft)}</textarea>'
+                    f' t.hidden = false; t.querySelector(\'textarea\').focus()">{"Edit hook" if hint else "Add a hook"}</button>')
+            box = (f'<div class="ah-tell" hidden><textarea rows="2" maxlength="{HINT_MAX}" placeholder="{e(eg)}">{e(hint)}</textarea>'
                    f'<div class="ah-acts"><button class="ah-btn" onclick="pycmd(\'ah:leech:hint:{nid}:\' + '
                    f'encodeURIComponent(this.closest(\'.ah-tell\').querySelector(\'textarea\').value))">Save</button>'
                    f'<button class="ah-btn ah-quiet" onclick="this.closest(\'.ah-tell\').hidden = true">Cancel</button></div>'
-                   f'<small>Shows under the answer. Add your own hook if it helps, like what the different kanji means.</small></div>')
+                   f'<small>A hook to tell them apart. It shows under the Don’t mix up pair on both cards.</small></div>')
         acts = (btn("study", "Study together") if it["alike"] else "") + tell + btn("edit", "Edit", " ah-quiet") + \
             btn("reset", "Reset", " ah-quiet")
         more = " ah-more-row" if i >= shown else ""
