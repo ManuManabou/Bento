@@ -643,7 +643,8 @@ def save_pairs(deck, items):
     new = json.loads(json.dumps(progress.pairs(items)))
     old = mw.col.get_config(PAIRS, {})
     if old.get(deck, {}) != new:
-        mw.col.set_config(PAIRS, {**{k: v for k, v in old.items() if k != deck}, **({deck: new} if new else {})})
+        mw.col.set_config(PAIRS, {**{k: v for k, v in old.items() if k != deck and mw.col.decks.id_for_name(k)},  # renamed or deleted decks go
+                                   **({deck: new} if new else {})})
 
 
 def hint(text, card, kind):
@@ -714,8 +715,8 @@ def back_home(new, old):
 
 
 gui_hooks.state_did_change.append(back_home)
-
-
+
+
 def forget_sheet(new_state, _old):
     """An open sheet comes back only after a redraw or Study together's round trip, not hours later: leaving for the
     deck list or a normal review forgets it."""
@@ -723,7 +724,7 @@ def forget_sheet(new_state, _old):
         mw.web.eval("sessionStorage.removeItem('ah-sheet')")
 
 
-gui_hooks.state_did_change.append(forget_sheet)
+gui_hooks.state_did_change.append(forget_sheet)
 
 
 def gram_deck_id(col):
