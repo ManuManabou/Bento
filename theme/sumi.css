@@ -441,7 +441,7 @@ html:is([data-sumi="decks"], [data-sumi="overview"]) #sumi-back { zoom: calc(var
   border: 1px solid var(--rule); border-radius: 6px; }
 #sumi-ridge .dates input:focus-visible { outline: 1px solid var(--acc); outline-offset: -1px; }
 #sumi-ridge .chart svg { touch-action: none; }
-#sumi-ridge .chart.heat svg circle.out { opacity: .16; }
+#sumi-ridge .chart.heat svg .out { opacity: .16; }
 #sumi-ridge .chart.mom svg rect.band { fill: var(--acc); fill-opacity: .08; stroke: var(--acc); stroke-opacity: .5; stroke-width: 1; pointer-events: none; }
 #sumi-ridge .sum[hidden] { display: none; }
 #sumi-ridge .sum { display: grid; grid-template-columns: auto repeat(4, 1fr) auto; align-items: center; gap: 0 22px; margin: 18px 0 0; padding: 14px 18px; box-sizing: border-box; border: 1px solid var(--hair); border-radius: 6px; text-align: left; }
@@ -529,18 +529,23 @@ html.sumi-nostats #ah-stats details { margin-top: 0; }
 #sumi-ridge > [data-show] { margin: 0; }
 #sumi-ridge .brush { fill: var(--ink); }
 #sumi-ridge .keep { fill: none; stroke: var(--ink); stroke-opacity: .7; stroke-width: 1.3; stroke-dasharray: 1 4; stroke-linecap: round; }
-#sumi-ridge .miss { fill: var(--page); stroke: var(--soft); stroke-width: 1.2; }
-#sumi-ridge .dot.today { fill: var(--acc); fill-opacity: 1; }
-/* today before any reviews: the empty ring in the accent, so today is still marked */
-#sumi-ridge .miss.today { stroke: var(--acc); stroke-width: 1.6; }
-#sumi-ridge .duering { fill: none; stroke: var(--soft); stroke-width: 1; stroke-dasharray: 1 2.2; }
+/* the heatmap: four golds by the range's own quartiles, a faint square for a day off, a dashed outline for days to come */
+#sumi-ridge .h-l1 { fill: color-mix(in srgb, var(--acc) 24%, transparent); }
+#sumi-ridge .h-l2 { fill: color-mix(in srgb, var(--acc) 44%, transparent); }
+#sumi-ridge .h-l3 { fill: color-mix(in srgb, var(--acc) 68%, transparent); }
+#sumi-ridge .h-l4 { fill: color-mix(in srgb, var(--acc) 92%, transparent); }
+#sumi-ridge .h-off { fill: color-mix(in srgb, var(--ink) 6%, transparent); }
+#sumi-ridge .h-fut { fill: none; stroke: var(--hair); stroke-width: 1; stroke-dasharray: 2 2; }
+/* today: a gold edge, studied or not */
+#sumi-ridge .h-today { stroke: var(--acc); stroke-width: 1.5; stroke-dasharray: none; }
+#sumi-ridge .hsq { fill: none; stroke: var(--ink); stroke-width: 1.2; pointer-events: none; }
+#sumi-ridge svg .acc { fill: var(--acc); font-size: 15px; }
 #sumi-ridge .hring { fill: none; stroke: var(--ink); stroke-width: 1.2; }
 #sumi-ridge .now { fill: var(--ink); }
 #sumi-ridge .halo { fill: var(--ink); fill-opacity: .1; }
 #sumi-ridge .hdot { fill: var(--page); stroke: var(--ink); stroke-width: 1.5; }
 #sumi-ridge svg text.big { font-size: 13px; fill: var(--ink); }
-#sumi-ridge svg text.yr { font: 400 18px var(--jp); fill: var(--ink); }  /* All time: the year at the start of each row */
-#sumi-ridge .chart.heat svg text:is(.yr, .big):not(.now) { fill: var(--soft); }  /* past years step back, this year stays in ink */
+#sumi-ridge .chart.heat svg text.big:not(.now) { fill: var(--soft); }  /* year strips: past years step back, this year stays in ink */
 @media (prefers-reduced-motion: no-preference) {
   #sumi-ridge .fade { opacity: 0; animation: sumi-show .6s .8s ease-out forwards; }
   @keyframes sumi-show { to { opacity: 1; } }
