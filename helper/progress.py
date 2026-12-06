@@ -37,7 +37,7 @@ def coverage(known, rank_fn, top=20000):
 CSS = """<style>
 #ah-stats { max-width: 560px; margin: 24px auto 0; text-align: left; }
 .ah-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
-.ah-tile { padding: 12px 14px; border-radius: 12px; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+.ah-tile { padding: 12px 14px; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
 .ah-num { font-size: 24px; font-weight: 600; line-height: 1.2; }
 .ah-lbl, .ah-week { font-size: 12px; opacity: .6; }
 .ah-bar { display: flex; align-items: center; gap: 6px; font-size: 11px; margin-top: 4px; }

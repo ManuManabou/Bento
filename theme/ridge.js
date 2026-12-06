@@ -208,7 +208,7 @@ window.sumiRidge = (root, data, mini) => {
   const on = store.get("stats", true), redraw = v => { store.set("stats", v); const go = () => sumiRidge(root, data, mini);
     return document.startViewTransition && motion && !("still" in document.documentElement.dataset) ? document.startViewTransition(go).updateCallbackDone : go(); };
   document.documentElement.classList.toggle("sumi-nostats", !on);
-  const ALLROW = ["stats", "All stats", "The whole block. Hidden, one button brings it back."];
+  const ALLROW = ["stats", "Stats block", "The whole block. Hidden, one button brings it back."];
   if (!mini) window.sumiSecs = { rows: () => [[...ALLROW, on]], set: (k, v) => k === "stats" && redraw(v) };
   if (!on) { root._drag?.abort(); root.innerHTML = `<button class="btn" data-show>Show stats</button>`; root.firstChild.onclick = () => redraw(true); return; }
 

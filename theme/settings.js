@@ -13,7 +13,12 @@ window.bentoSummary = function (id, gear, secs, cfg) {
   if (id === 'look') return [name(gear.palettes, look.palette) || 'Sumi', look.accent === 'custom' ? 'Own colour' : name(gear.accents, look.accent) || 'Amber',
     { system: 'System', light: 'Light', dark: 'Dark' }[look.theme] || 'System'].join(' · ');
   if (id === 'text') return `${{ mincho: 'Mincho', system: 'System' }[look.font] || 'Murecho'} · ${look.card_size || 100}%`;
-  if (id === 'decks') { let r = []; try { r = secs.rows() || []; } catch (e) {} return `${r.filter(x => x[3]).length} of ${r.length} shown`; }
+  if (id === 'decks') {
+    let r = []; try { r = (secs.rows() || []).map(x => x[3]); } catch (e) {}
+    if (cfg && 'jlpt' in cfg) r.push(cfg.jlpt === 'on');  // Bento Helper's rows, same as the Deck list group
+    if (cfg && 'nextbest' in cfg) r.push(cfg.nextbest !== 'off');
+    return `${r.filter(Boolean).length} of ${r.length} shown`;
+  }
   if (id === 'reviews') return [look.goal > 0 ? `${look.goal} a day` : 'No goal', cfg && cfg.lookup && 'lookup ' + (cfg.lookup === 'off' ? 'off' : 'on'),
     look.timer === 'off' && 'no timer'].filter(Boolean).join(' · ');
   const m = Array.isArray(gear.mods) ? gear.mods : [];
@@ -242,7 +247,7 @@ addEventListener('DOMContentLoaded', () => {
       cfg.jlpt === 'on', shown, v => ah('jlpt', v ? 'on' : 'off'), 'jlpt'));
     if (cfg && 'nextbest' in cfg) rows.push(toggle('Next best', 'New cards with just one new word, and Study these to learn them first, on a deck’s page.',
       cfg.nextbest !== 'off', shown, v => ah('nextbest', v ? 'on' : 'off'), 'nextbest'));
-    group('decks', rows.length ? rows : [el('div', 'ah-pref-hint', 'Nothing to show or hide here yet.')], '', main);
+    group('decks', rows.length ? rows : [el('div', 'ah-pref-hint', 'Nothing to show or hide yet. Turn on Bento Helper to add more here.')], '', main);
 
     // reviews: the two buttons, and word lookup on the answer side when Bento Helper is on
     const bar = el('div', 'ah-rbar');

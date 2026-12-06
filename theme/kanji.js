@@ -38,7 +38,7 @@
     // the lens folds a row's missing kanji behind one button; null when the row has none
     lens(missing, open) {
       const n = chars(missing).length;
-      return n ? { show: open, label: `${open ? 'Hide' : 'Show'} ${n.toLocaleString('en-US')} not in my deck` } : null;
+      return n ? { show: open, label: `${open ? 'Hide' : 'Show'} ${n.toLocaleString('en-US')} not in your deck` } : null;
     },
     // the failing strip shows 14; a button opens the rest (label null when there is no rest)
     worstView(w, all) {
@@ -130,7 +130,7 @@
       if (pop) {
         const list = el('div', 'kg-pop');
         if (!decks) list.append(el('p', 'kg-empty', 'Loading…'));
-        else if (!decks.length) list.append(el('p', 'kg-empty', 'No Japanese or Chinese decks.'));
+        else if (!decks.length) list.append(el('p', 'kg-empty', 'No Japanese decks yet. Add one and it’ll show up here.'));
         else decks.forEach(d => list.append(btn(d.name, String(d.did) === did, () => { pop = false; load(d.did); }, 'd:' + d.did)));
         dw.append(list);
       }
@@ -149,7 +149,7 @@
       if (!c.total) { wrap.append(el('p', 'kg-empty', `No ${what.toLowerCase()} in this deck yet.`)); return; }
 
       const key = el('div', 'kg-key');
-      [['kg-m', 'Mature'], ['kg-y', 'Young'], ['kg-f', 'Keeps failing'], ['kg-a', 'Ahead']].concat(lens && group !== 'deck' ? [['kg-x', 'On the list, not in my deck']] : []).forEach(([cls, n]) => {
+      [['kg-m', 'Mature'], ['kg-y', 'Young'], ['kg-f', 'Keeps failing'], ['kg-a', 'Ahead']].concat(lens && group !== 'deck' ? [['kg-x', 'On the list, not in your deck']] : []).forEach(([cls, n]) => {
         const i = el('span', 'kg-keyitem');
         i.append(el('i', 'kg-t kg-sw ' + cls), n);
         key.append(i);
@@ -172,7 +172,7 @@
       [['deck', 'Deck order']].concat(Object.keys(D.lists).map(k => [k, D.lists[k].label])).forEach(([k, n]) =>
         g.append(btn(n, group === k, () => { group = k; opened = new Set(); ghosts = new Set(); draw(); }, 'g:' + k)));
       ctl.append(g);
-      if (group !== 'deck') ctl.append(btn(`${lens ? '✓ ' : ''}${what} from the list I don’t have`, lens, () => { lens = !lens; draw(); }, 'lens'));
+      if (group !== 'deck') ctl.append(btn(`${what} from the list you don’t have`, lens, () => { lens = !lens; draw(); }, 'lens'));
       wrap.append(ctl);
 
       const rows = group === 'deck' ? [{ name: 'In deck order', have: D.kanji.map(k => k[0]).join(''), missing: '' }] : D.lists[group].rows;
@@ -211,7 +211,7 @@
       pycmd('bento:kanji:' + did, d => {
         if (mine !== seq) return;
         D = d || null;
-        if (D) { by = new Map(D.kanji.map(k => [k[0], k])); group = D.start; lens = false; ghosts = new Set(); allWorst = false; } else note = 'Couldn’t read that deck.';
+        if (D) { by = new Map(D.kanji.map(k => [k[0], k])); group = D.start; lens = false; ghosts = new Set(); allWorst = false; } else note = 'Couldn’t read that deck. Try another one, or restart Anki.';
         draw();
       });
     }
@@ -228,7 +228,7 @@
         seq++; D = null; note = 'Loading…'; draw();
         pycmd('bento:kanji:decks', d => {
           decks = d || [];
-          if (decks.length) load(decks[0].did); else { note = 'No Japanese or Chinese decks.'; draw(); }
+          if (decks.length) load(decks[0].did); else { note = 'No Japanese decks yet. Add one and it’ll show up here.'; draw(); }
         });
       }
       const c = wrap.querySelector('button');
