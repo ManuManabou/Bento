@@ -94,6 +94,12 @@ CSS = """<style>
 .ah-alike .p small { opacity: .6; margin-left: 4px; }
 .ah-alike mark { background: none; color: var(--accent, currentColor); }
 .ah-acts { display: flex; gap: 8px; margin-top: 10px; }
+.ah-told { margin-top: 8px; font-size: 13px; }
+.ah-told::before { content: "Tell apart: "; opacity: .6; }
+.ah-tell { margin-top: 12px; }
+.ah-tell textarea { box-sizing: border-box; width: 100%; padding: 8px 10px; border-radius: 6px; font: inherit; font-size: 14px; color: inherit;
+  background: transparent; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); resize: vertical; }
+.ah-tell small { display: block; margin-top: 6px; font-size: 12px; opacity: .6; }
 #ah-stats .ah-acts .ah-btn { margin: 0; }
 #ah-stats .ah-btn.ah-quiet { border-color: color-mix(in srgb, currentColor 30%, transparent); color: inherit; }
 .ah-showall { display: flex; align-items: center; gap: 14px; margin-top: 18px; font-size: 13px; }
@@ -194,6 +200,28 @@ def alike(nid: int, word: str, reading: str, index, cap=4, skip=()) -> list:
     return list(out.values())[:cap]
 
 
+HINT_MAX = 300
+
+
+def tell_apart(words, alike) -> str:
+    """The draft Tell apart line: the leech against its two closest look-alikes, first sense only.
+    '資格 しかく capabilities ≠ 人格 じんかく personality'. Empty when nothing looks alike."""
+    if not alike:
+        return ""
+    one = lambda w, r, m: " ".join(x for x in (w, r, re.split("[;,、]", m)[0].strip(" .")) if x)
+    near = sorted(alike, key=lambda a: abs(len(a[0]) - len(words[0][0])))  # 人格 is the mix-up for 資格, not 運営資金
+    return " ≠ ".join([one(*words[0])] + [one(*a) for a in near[:2]])
+
+
+def hint_html(hint) -> str:
+    """The saved Tell apart line, under the answer on the card. The Bento look fills the screen and centres itself,
+    so the line moves inside it, right under the answer; any other card keeps it at the end."""
+    return (f'<div id="bento-hint" style="margin: 28px auto 0; max-width: 36em; padding-top: 14px; font-size: 18px; line-height: 1.5;'
+            f' text-align: center; opacity: .8; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent)">'
+            f'{html.escape(hint)}</div><script>(h => {{ const b = document.querySelector("#qa > .back"); b && b.append(h) }})'
+            f'(document.getElementById("bento-hint"))</script>')
+
+
 def leech_html(items, shown=LEECH_SHOWN) -> str:
     """The Leeches section: worst first, `shown` of them until Show all. item: {nid, words, lapses, alike}."""
     if not items:
@@ -219,11 +247,22 @@ def leech_html(items, shown=LEECH_SHOWN) -> str:
             like = '<span class="k">Nothing in this deck shares its kanji or reading.</span>'
         btn = lambda what, label, cls="": (f'<button class="ah-btn{cls}" onclick="pycmd(\'ah:leech:{what}:{nid}\')">'
                                            f'{label}</button>')
-        acts = (btn("study", "Study together") if it["alike"] else "") + btn("edit", "Edit", " ah-quiet") + \
+        hint, draft = it.get("hint", ""), tell_apart(words, it["alike"])
+        told = f'<div class="ah-told">{e(hint)}</div>' if hint else ""
+        tell = box = ""
+        if hint or draft:  # the line under the answer: edit the draft (or the saved one), then Save. Empty removes it
+            tell = ('<button class="ah-btn ah-quiet" onclick="const t = this.closest(\'.ah-row\').querySelector(\'.ah-tell\');'
+                    ' t.hidden = false; t.querySelector(\'textarea\').focus()">Tell apart</button>')
+            box = (f'<div class="ah-tell" hidden><textarea rows="2" maxlength="{HINT_MAX}">{e(hint or draft)}</textarea>'
+                   f'<div class="ah-acts"><button class="ah-btn" onclick="pycmd(\'ah:leech:hint:{nid}:\' + '
+                   f'encodeURIComponent(this.closest(\'.ah-tell\').querySelector(\'textarea\').value))">Save</button>'
+                   f'<button class="ah-btn ah-quiet" onclick="this.closest(\'.ah-tell\').hidden = true">Cancel</button></div>'
+                   f'<small>Shows under the answer. Add your own hook if it helps, like what the different kanji means.</small></div>')
+        acts = (btn("study", "Study together") if it["alike"] else "") + tell + btn("edit", "Edit", " ah-quiet") + \
             btn("reset", "Reset", " ah-quiet")
         more = " ah-more-row" if i >= shown else ""
         rows.append(f'<div class="ah-row{more}"><div class="ah-word">{head}</div>'
-                    f'<div class="ah-alike">{like}</div><div class="ah-acts">{acts}</div></div>')
+                    f'<div class="ah-alike">{like}</div>{told}<div class="ah-acts">{acts}</div>{box}</div>')
     n = len(items)
     show = ("<div class=\"ah-showall\"><button class=\"ah-btn ah-quiet\" onclick=\"this.closest('.ah-leech')"
             f".classList.add('ah-open');this.parentNode.remove()\">Show all</button><span>{n:,} in this deck</span></div>") if n > shown else ""

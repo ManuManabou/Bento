@@ -3,6 +3,7 @@ import json
 import pathlib
 import re
 import time
+import urllib.parse
 
 from anki.collection import SearchNode
 from anki.utils import ids2str
@@ -322,12 +323,18 @@ def on_message(handled, message, context):
         return (True, None)
     if message.startswith("ah:leech:") and isinstance(context, Overview):  # the Leeches section's buttons
         what, _, nid = message[len("ah:leech:"):].partition(":")
+        nid, _, arg = nid.partition(":")  # hint:<nid>:<the line, URI-encoded>
         nid = int(nid) if re.fullmatch(r"[0-9]{1,19}", nid) else 0
         if nid not in _leeches:  # only a leech on screen; the deck description can't name any other note
             return (True, None)
         if what == "edit":
             import aqt
             aqt.dialogs.open("Browser", mw, search=(f"nid:{nid}",))
+        elif what == "hint":  # writes to the collection, so it needs a real click too
+            if gate.GATE.allow():
+                save_hint(nid, urllib.parse.unquote(arg))
+            else:
+                tooltip("Click Save to keep it")
         elif what in ("study", "reset"):  # these move cards, so they need a real click
             if not gate.GATE.allow():
                 tooltip("Click the button to start")
@@ -533,7 +540,7 @@ def leech_items(col, name):
     for n, w, r, m in rows:
         if n in lapses:
             mine.setdefault(n, []).append((w, r, m))
-    out, found = [], {}
+    out, found, hints = [], {}, col.get_config(HINTS, {})
     for nid, n in sorted(lapses.items(), key=lambda x: -x[1]):
         words = []
         bold = known.words_from_fields((notes.texts(col.get_note(nid)) or ("",))[0], "") if nid not in mine else ()
@@ -550,7 +557,7 @@ def leech_items(col, name):
                 like.setdefault(a[1], a)
         like = list(like.values())[:4]
         found[nid] = ([a[0] for a in like], by_nid[nid])
-        out.append({"nid": nid, "words": words, "lapses": n, "alike": [a[1:] for a in like]})
+        out.append({"nid": nid, "words": words, "lapses": n, "alike": [a[1:] for a in like], "hint": hints.get(str(nid), "")})
     if page == _leech_page[0]:  # whole, at the end, and only if this deck page is still the one on screen
         _leeches.update(found)
     return out
@@ -608,6 +615,32 @@ def leech_study(nid):
         return filtered(LEECH, "", 0)
     col.sched.unsuspend_cards(cids)  # only the leech cards: a sibling suspended on purpose stays so
     filtered(LEECH, f"nid:{','.join(map(str, [nid] + alike))}", 100)
+
+
+HINTS = "bentoHints"  # {nid: Tell apart line}, in the collection's config: it syncs, and no note type changes
+
+
+def save_hint(nid, text):
+    hints = dict(mw.col.get_config(HINTS, {}))
+    text = " ".join(text.split())[:progress.HINT_MAX]
+    if text:
+        hints[str(nid)] = text
+    else:
+        hints.pop(str(nid), None)
+    mw.col.set_config(HINTS, hints)
+    tooltip("Saved. It shows under the answer." if text else "Removed.")
+    mw.overview.refresh()  # the sheet comes back open, with the line saved
+
+
+def hint(text, card, kind):
+    """The leech's Tell apart line, under the answer."""
+    if kind not in ("reviewAnswer", "previewAnswer") or cfg().get("leeches") == "off":
+        return text
+    line = mw.col.get_config(HINTS, {}).get(str(card.nid))
+    return text + progress.hint_html(line) if line else text
+
+
+gui_hooks.card_will_show.append(hint)  # after inject: plain text under everything else
 
 
 def leech_reset(nid):
