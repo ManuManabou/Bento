@@ -144,12 +144,20 @@ html[data-sumi="overview"] #ah-stats details[open] summary { color: var(--ink); 
 /* each subdeck is a ledger row: tick, name, then where its cards go ("Test › Grammar") on the right */
 html[data-sumi="overview"] #ah-stats .ah-subs { margin-top: 16px; color: var(--soft); font-size: 15px; }
 html[data-sumi="overview"] #ah-stats .ah-subs > div { opacity: 1; font-size: 13px; margin: 0 0 8px; }
-/* Leeches (Bento Helper): full width under the tiles, the word in the card font, the shared kanji or reading in the accent */
-html[data-sumi="overview"] #ah-stats .ah-leech { grid-column: 1 / -1; margin-top: 28px; }
-html[data-sumi="overview"] #ah-stats :is(.ah-lhead, .ah-leech .ah-row) { border-color: var(--hair); }
-html[data-sumi="overview"] #ah-stats .ah-lhead b { color: var(--ink); }
-html[data-sumi="overview"] #ah-stats :is(.ah-lhead span, .ah-word .r, .ah-word .m, .ah-word .miss, .ah-alike .k, .ah-alike small) { opacity: 1; color: var(--soft); }
-html[data-sumi="overview"] #ah-stats :is(.ah-lhead span, .ah-word .miss, .ah-alike .k, .ah-alike small) { font-size: 13px; }
+/* Bento Helper's lines (Study these, Leeches, Progress) and their sheets (modal dialogs) */
+html[data-sumi="overview"] #ah-stats .ah-line { grid-column: 1 / -1; margin: 0; padding: 12px 0; border-top: 1px solid var(--hair); font-size: 15px; }
+html[data-sumi="overview"] #ah-stats .ah-lt div + div { opacity: 1; color: var(--soft); font-size: 13px; }
+html[data-sumi="overview"] #ah-stats .ah-jp { font-family: var(--jp); color: var(--ink); }
+html[data-sumi="overview"] #ah-stats .ah-sheet { background: var(--page); color: var(--ink); border-color: var(--hair); font: 14px/1.45 var(--ui); }
+html[data-sumi="overview"] #ah-stats .ah-sheet-top b { color: var(--ink); }
+html[data-sumi="overview"] #ah-stats .ah-sheet-top span { opacity: 1; color: var(--soft); font-size: 13px; }
+html[data-sumi="overview"] #ah-stats .ah-sheet :is(.ah-week, details) { margin: 0; }
+html[data-sumi="overview"] #ah-stats .ah-sheet details { padding-top: 16px; }
+html[data-still] #ah-stats .ah-sheet { transition: none; }
+/* Leeches: the word in the card font, the shared kanji or reading in the accent */
+html[data-sumi="overview"] #ah-stats .ah-leech .ah-row { border-color: var(--hair); }
+html[data-sumi="overview"] #ah-stats :is(.ah-word .r, .ah-word .m, .ah-word .miss, .ah-alike .k, .ah-alike small) { opacity: 1; color: var(--soft); }
+html[data-sumi="overview"] #ah-stats :is(.ah-word .miss, .ah-alike .k, .ah-alike small) { font-size: 13px; }
 html[data-sumi="overview"] #ah-stats .ah-word .w { font: 400 24px var(--jp); color: var(--ink); }
 html[data-sumi="overview"] #ah-stats :is(.ah-word .r, .ah-alike .p) { font-family: var(--jp); }
 html[data-sumi="overview"] #ah-stats :is(.ah-word .m, .ah-alike) { font-size: 15px; }
@@ -503,7 +511,7 @@ html[data-sumi="decks"] #sumi-ridge .range .btn:last-child { border-radius: 0 6p
 html[data-sumi="decks"] #sumi-ridge .range .btn:is([aria-pressed="true"], :hover) { position: relative; z-index: 1; }
 #sumi-ridge .grow { flex: 1; }
 /* stats turned off: Study Stats and Bento Helper's numbers go too, the subdeck picker stays */
-html.sumi-nostats :is(#sts-table, #ah-stats .ah-tiles, #ah-stats .ah-week) { display: none; }
+html.sumi-nostats :is(#sts-table, #ah-stats .ah-tiles, #ah-stats .ah-line-progress) { display: none; }
 /* if the study hours box held nothing else, drop it and let the subdeck picker move up into its row */
 html.sumi-nostats[data-sumi="overview"] body > center > center:not(:has(> :not(#sts-table))) { display: none; }
 html.sumi-nostats #ah-stats details { margin-top: 0; }

@@ -68,11 +68,21 @@ CSS = """<style>
   border: 1px solid var(--accent, currentColor); background: transparent; color: var(--accent, currentColor); }
 #ah-stats .ah-btn:hover { background: color-mix(in srgb, var(--accent, currentColor) 14%, transparent); }
 #ah-stats .ah-btn:focus-visible { outline: 1px solid var(--accent, currentColor); outline-offset: 2px; }
-.ah-leech { margin-top: 22px; }
-.ah-lhead { display: flex; align-items: baseline; gap: 10px; padding-bottom: 8px;
-  border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
-.ah-lhead b { font-size: 12px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; }
-.ah-lhead span { font-size: 12px; opacity: .6; }
+.ah-line { display: flex; align-items: center; gap: 14px; margin-top: 12px; font-size: 13px; }
+.ah-lt { flex: 1; min-width: 0; }
+.ah-lt div + div { opacity: .65; font-size: 12px; }
+/* sheets: a modal <dialog> over the deck page, the Kanji Grid's look */
+.ah-sheet { width: min(760px, calc(100vw - 48px)); max-height: calc(100vh - 2 * clamp(24px, 8vh, 96px)); margin: clamp(24px, 8vh, 96px) auto auto;
+  padding: 0; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 10px; color: inherit;
+  background: var(--page, Canvas); box-shadow: 0 18px 48px rgb(0 0 0 / .28); text-align: left; }
+.ah-sheet::backdrop { background: rgb(0 0 0 / .12); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+.ah-sheet-in { padding: 22px 24px 24px; }
+.ah-sheet-top { display: flex; align-items: baseline; gap: 10px; padding-bottom: 10px; }
+.ah-sheet-top b { font-size: 12px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; }
+.ah-sheet-top span { font-size: 12px; opacity: .6; }
+.ah-sheet-top form { margin: 0 0 0 auto; }
+#ah-stats .ah-sheet-top .ah-btn { margin: 0; }
+.ah-sheet .ah-tile { margin-top: 10px; }
 .ah-leech .ah-row { padding: 14px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
 .ah-leech .ah-more-row { display: none; }
 .ah-leech.ah-open .ah-more-row { display: block; }
@@ -93,31 +103,65 @@ CSS = """<style>
 </style>"""
 
 
-def panel_html(s) -> str:
+def sheet_html(key, title, sub, body, deck="") -> str:
+    """A sheet over the deck page: a native modal <dialog>, so Esc, focus and the backdrop come free. A click on the
+    backdrop closes it. sessionStorage remembers it's open, so it comes back when the page redraws (after a Reset)."""
     e = html.escape
-    week = s["week"]
-    tiles = [(f"{s['known']:,}", "words you know", ""), (str(len(week)), "new this week", "")]
+    return (f'<dialog id="ah-sheet-{key}" class="ah-sheet" data-deck="{e(deck)}" onclick="if (event.target === this) this.close()"'
+            f' onclose="sessionStorage.removeItem(&#39;ah-sheet&#39;)"><div class="ah-sheet-in"><div class="ah-sheet-top"><b>{e(title)}</b>'
+            f'<span>{e(sub)}</span><form method="dialog"><button class="ah-btn ah-quiet">Close</button></form></div>{body}</div></dialog>')
+
+
+def line_html(title, sub, key, label, main=True) -> str:
+    """One line on the deck page: what it is, a quiet second line, and the button that opens its sheet."""
+    opens = (f"const d = document.getElementById('ah-sheet-{key}'); d.showModal();"
+             f" sessionStorage.setItem('ah-sheet', d.id + '|' + d.dataset.deck)")
+    return (f'<div class="ah-line ah-line-{key}"><div class="ah-lt"><div>{title}</div><div>{sub}</div></div>'
+            f'<button class="ah-btn{"" if main else " ah-quiet"}" onclick="{html.escape(opens)}">{label}</button></div>')
+
+
+def panel_html(s) -> str:
+    """The deck page: a few numbers, then one line per feature. The detail (bars, word lists, leeches) is in sheets."""
+    e = html.escape
+    week, deck = s["week"], s.get("deck", "")
+    tiles = [(f"{s['known']:,}", "words you know"), (f"{len(week):,}", "new this week")]
+    detail = ""
     if "grammar" in s:  # Japanese: coverage from the frequency list, and grammar points
         gram = s["grammar"]
         cov = "–" if s["cov"] is None else f"{round(s['cov'] * 100)}%"
         gk, gt = sum(g[1] for g in gram), sum(g[2] for g in gram)
+        tiles = [tiles[0], (cov, "of the words in everyday text"), (f"{gk}<small> / {gt}</small>", "grammar points")]
         bars = "".join(
             f'<div class="ah-bar"><span>{e(lv)}</span><i><b style="width:{round(100 * k / t) if t else 0}%"></b></i><span>{k}/{t}</span></div>'
             for lv, k, t in gram)
-        tiles[1:1] = [(cov, "of the words in everyday text", "")]
-        tiles.append((f"{gk}<small> / {gt}</small>", "grammar points" + gram_where(s.get("gram_deck")), bars))
-    out = "".join(f'<div class="ah-tile"><div class="ah-num">{n}</div><div class="ah-lbl">{l}</div>{x}</div>' for n, l, x in tiles)
-    if s.get("jlpt"):  # full-width tile: one bar per level, "62% of 2,075"
+        detail += f'<div class="ah-tile"><div class="ah-num">{gk}<small> / {gt}</small></div><div class="ah-lbl">Grammar points{gram_where(s.get("gram_deck"))}</div>{bars}</div>'
+    out = "".join(f'<div class="ah-tile"><div class="ah-num">{n}</div><div class="ah-lbl">{l}</div></div>' for n, l in tiles)
+    if s.get("jlpt"):  # one bar per level, "62% of 2,075"
         pct = lambda k, t: round(100 * k / t) if t else 0
         rows = "".join(
             f'<div class="ah-bar" title="You know about {pct(k, t)}% of {e(lv)} words"><span>{e(lv)}</span>'
             f'<i><b style="width:{pct(k, t)}%"></b></i><span>{pct(k, t)}%<small> of {t:,}</small></span></div>'
             for lv, k, t in s["jlpt"])
-        out += f'<div class="ah-tile ah-wide"><div class="ah-lbl">JLPT words you know</div>{rows}</div>'
+        detail += f'<div class="ah-tile ah-wide"><div class="ah-lbl">JLPT words you know</div>{rows}</div>'
     sep = "、" if any(CJK.search(w) for w in week[:30]) else ", "
-    shown = sep.join(e(w) for w in week[:30]) + (f" and {len(week) - 30} more" if len(week) > 30 else "")
-    line = f'<div class="ah-week">This week: {shown}</div>' if week else ""  # none new: the 0 tile already says so
-    return f'{CSS}<div class="ah-tiles">{out}</div>{next_html(s.get("easy"))}{line}{leech_html(s.get("leeches") or [])}{subs_html(s.get("cfg"), s.get("top"))}'
+    shown = sep.join(e(w) for w in week[:30]) + (f" and {len(week) - 30:,} more" if len(week) > 30 else "")
+    if week:
+        detail += f'<div class="ah-week">New this week ({len(week):,}): {shown}</div>'
+    detail += subs_html(s.get("cfg"), s.get("top"))
+    lines = next_html(s.get("easy"))
+    leeches = s.get("leeches") or []
+    if leeches:
+        worst = " · ".join(e(w) for it in leeches[:3] for w, _, _ in it["words"][:1])
+        n = len(leeches)
+        lines += line_html(f"{n} leech{'es' if n != 1 else ''}", f'Worst: <span class="ah-jp">{worst}</span>', "leech", "Fix leeches")
+        lines += sheet_html("leech", "Leeches", f"{n} card{'s' if n != 1 else ''} you keep missing · worst first",
+                            leech_html(leeches), deck)
+    if detail:
+        what = ", ".join(x for x, on in (("JLPT levels", s.get("jlpt")), ("grammar", "grammar" in s),
+                                         ("words new this week", week)) if on) or "Subdecks"
+        lines += line_html("Progress", what[0].upper() + what[1:], "progress", "See progress", main=False)
+        lines += sheet_html("progress", "Progress", deck.replace("::", " › "), detail, deck)
+    return f'{CSS}<div class="ah-tiles">{out}</div>{lines}'
 
 
 LEECH_SHOWN = 5
@@ -184,8 +228,7 @@ def leech_html(items, shown=LEECH_SHOWN) -> str:
     n = len(items)
     show = ("<div class=\"ah-showall\"><button class=\"ah-btn ah-quiet\" onclick=\"this.closest('.ah-leech')"
             f".classList.add('ah-open');this.parentNode.remove()\">Show all {n}</button></div>") if n > shown else ""
-    head = f'<div class="ah-lhead"><b>Leeches</b><span>{n} card{"s" if n != 1 else ""} you keep missing · worst first</span></div>'
-    return f'<section class="ah-leech">{head}{"".join(rows)}{show}</section>'
+    return f'<section class="ah-leech">{"".join(rows)}{show}</section>'
 
 
 def next_html(n) -> str:

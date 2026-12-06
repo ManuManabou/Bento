@@ -687,11 +687,15 @@ def on_overview(overview, content):
     content.table += '<div id="ah-stats"></div>'
     name = ja and decks.target(mw.col.decks.current()["name"], "grammar", cfg())
     where = name and (name.split("::", 1)[1], bool(gram_deck_id(mw.col)))
-    top = mw.col.decks.current()["name"].split("::")[0]
+    deck = mw.col.decks.current()["name"]
+    top = deck.split("::")[0]
 
     def done(res):
-        page = progress.panel_html(dict(res, cfg=cfg() if ja else None, gram_deck=where, top=top))
-        overview.web.eval(f"(d => d && (d.innerHTML = {json.dumps(page)}))(document.getElementById('ah-stats'))")
+        page = progress.panel_html(dict(res, cfg=cfg() if ja else None, gram_deck=where, top=top, deck=deck))
+        # a sheet open before the page redrew (Reset, Study together's way back) opens again, on the same deck only
+        overview.web.eval(f"""(d => {{ if (!d) return; d.innerHTML = {json.dumps(page)};
+            const [id, at] = (sessionStorage.getItem('ah-sheet') || '').split('|'), s = id && document.getElementById(id);
+            if (s && s.dataset.deck === at) s.showModal(); }})(document.getElementById('ah-stats'))""")
 
     QueryOp(parent=mw, op=stats if ja else stats_other, success=done).failure(lambda e: None).run_in_background()
 
