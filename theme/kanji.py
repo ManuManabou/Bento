@@ -133,11 +133,6 @@ def decks(db, tops):
     return [{"did": did, "name": name, "lang": "ja"} for did, name, dids in tops if japanese(db, dids)]
 
 
-def any_japanese(db, tops):
-    """True when any of the (did, name, dids) tuples holds Japanese, so the profile gets the Kanji Grid."""
-    return any(japanese(db, dids) for _, _, dids in tops)
-
-
 class Cache:
     """One stored result per deck, kept while its key (collection mod time, newest review) is unchanged."""
 
