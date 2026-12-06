@@ -21,6 +21,63 @@ N5	～でしょう / だろう	probably, right?	でしょう|だろう
 N5	～と思う	I think	と(?:思|おも)[うい]
 N5	～がほしい	want (a thing)	が(?:ほし|欲し)い
 N5	～たり～たり	doing things like	[たど]り[^。]{1,12}?[たど]り
+N5	～です	is, am, are (polite)	です
+N5	～ます	polite verb ending	(?<!ま)ます(?!ます)|ました|ません
+N5	～ない	not (plain negative)	(?<=[かがさたなばまらわ])ない
+N5	～た	did (plain past)	(?<=[一-鿿っいきしちびみりぎじえけせねべめれげ])た(?=[。！!？?」\s]|$)
+N5	～かった	was (adjective past)	かった
+N5	～くない	isn't (adjective negative)	くな(?:い|かっ)
+N5	～くて	and (joining adjectives)	くて(?!は|も)
+N5	～の	's, of (linking nouns)	(?<=[一-鿿ァ-ヿ])の(?=[一-鿿ァ-ヿ])
+N5	～を	object marker	を
+N5	～に	to, at, in (time, place)	(?<=[一-鿿ァ-ヿ])に(?=[一-鿿ァ-ヿ、])
+N5	～で	at, by, with	(?<=[一-鿿ァ-ヿ])で(?=[一-鿿ァ-ヿ、])
+N5	～へ	towards	(?<=[一-鿿ァ-ヿ])へ
+N5	～から	from, because	から(?![だいかすっ])
+N5	～まで	until, as far as	まで(?!も|に|し)
+N5	～までに	by (a deadline)	までに
+N5	～も	also, too	(?<=[一-鿿ァ-ヿ])も(?=[、 一-鿿ァ-ヿ])
+N5	～と	and, with	(?<![一-鿿ァ-ヿ]外)(?<=[一-鿿ァ-ヿ])(?<!ッ)と(?=[一-鿿ァ-ヿ])
+N5	～や	and (among others)	(?<=[一-鿿ァ-ヿ])や(?=[一-鿿ァ-ヿ])
+N5	～か	question marker	か(?=[。？?」]|$)
+N5	～ね	right?, isn't it	ね(?=[。！!？?」…〜～ー]|$)
+N5	～よ	I tell you	よ(?=[。！!？?」…〜～ー]|$|ね)
+N5	～が	subject marker	(?<=[一-鿿ァ-ヿ])が(?![らりるれろっ])
+N5	～が (but)	but	(?<=[すただ])が[、 ]
+N5	～より	than	より
+N5	一番	the most	一番|いちばん
+N5	どちら / どっち	which (of two)	どちら|どっち
+N5	何か / 誰か	something, someone	(?:何|なに|誰|だれ|どこ|いつ)か(?![らりるれ])
+N5	何も / 誰も	nothing, no one (with not)	(?:何|なに|誰|だれ)も
+N5	誰でも / 何でも	anyone, anything	(?:何|なん|誰|だれ|どこ|いつ)でも
+N5	～をください	please give me	を(?:ください|下さい)
+N5	～ませんでした	didn't (polite)	ませんでした
+N5	～でした	was (polite)	でした
+N5	～じゃない / ではない	isn't	(?:では|じゃ)(?:ない|ありません|なかっ)
+N5	～がある / いる	there is, have	が(?:ある|あります|あった|あって|いる|います|いた)
+N5	～に行く	go to do	(?<=[いきしちにびみりぎじえけせてねべめれげ])に(?:行|い[くっき]|来|き[たてま]|帰)
+N5	～とき	when	(?<=[るたいなの])(?:とき|時)(?!間|代|計|刻|点|期)
+N5	～ないで	without doing	ないで(?!く|下|す|し)
+N5	～なくて	not, and so	なくて(?!も|は)
+N5	～て、	and (then), te-form link	(?<=[いきしちにびみりぎじえけせてねべめれげっん])[てで]、
+N5	～あとで	after	[ただの](?:あと|後)(?:で|に|、)
+N5	～ましょうか	shall I?	ましょうか
+N5	～が好き	like, good at	が(?:好き|すき|嫌い|きらい|上手|じょうず|下手|へた|得意|苦手)
+N5	～が分かる / できる	understand, can do	が(?:わか|分か|でき|出来)
+N5	～になる / くなる	become	[にく](?:な[るりっら]|成[るっ])
+N5	～にする	choose, make it	(?<=[一-鿿ァ-ヿ])に(?:す[るれ]|し[たてま])
+N5	～だけ	only, just	だけ(?!ど|れ)
+N5	～しか～ない	nothing but	しか(?![しただもら])[^。]{0,15}?な[いかくけ]
+N5	～ごろ	around (a time)	(?<=[時日月年])ごろ|頃
+N5	まだ～ていない	not yet	まだ[^。]{0,12}?(?:ていな|てな|ていませ|でいな|でな)
+N5	～の (doing is)	turns a verb into a noun	(?<=[るうくすつぬぶむぐた])の(?:が|は|を)
+N5	～こと	the act of, thing	(?<=[るうくすつぬぶむぐた])こと(?:が|は|を|も)
+N5	～な (before a noun)	na-adjective + noun	(?<=[一-鿿])な(?=[一-鿿ァ-ヿ])
+N5	～から～まで	from ... to	から[^。]{0,15}?まで
+N5	～よう (let's)	let's (plain volitional)	(?:(?<=[一-鿿])[おことのぼもろご]う|(?<=[一-鿿いえけせてねべめれげみび])よう|やろう|しよう|こよう)(?=[。！!]|$|か[。？?]|よ|ぜ)
+N5	～だ	is (plain)	(?<=[一-鿿ァ-ヿ])だ(?=[。！!よね]|$)
+N5	あまり～ない	not very	(?<![るのた])あまり(?![、])[^。]{0,12}?な[いかく]
+N5	全然～ない	not at all	全然|ぜんぜん
 N4	～てしまう / ちゃう	end up, completely	[てで]しま[うっいわ]|ちゃ(?:う|った|って)|じゃ(?:う|った|って)
 N4	～ておく	do in advance	[てで]お[くきいけこ]
 N4	～てみる	try doing	[てで]み(?:る|た|て|ます|よう|ない)
@@ -61,6 +118,103 @@ N4	～ばよかった	should have	ばよかった|ば良かった|たらよか�
 N4	～なくてもいい	don't have to	なくても(?:いい|良い|大丈夫)
 N4	～かもしれない	might	かもしれ|かも(?![ぁ-ゖ])
 N4	～し	and also (reasons)	(?<=[いだた])し[、 ]
+N4	～てくる	come to, start to, go and come	(?:(?<=[っいきしちびみりぎえけせねべめれげ])て|(?<=[んい])で)(?:くる|くれば|き[たてま]|来)
+N4	～ていく	go on, go and	(?:(?<=[っいきしちびみりぎえけせねべめれげ])て|(?<=[んい])で)(?:い[くかきけこ]|いっ(?!ぱ)|行)
+N4	～てすみません	sorry for doing	[てで](?:すみません|ごめん)
+N4	～てよかった	glad that	[てで](?:よかった|良かった)
+N4	～てもかまわない	it doesn't matter if	[てで]も(?:かまわ|構わ)
+N4	～てはじめて	not until	(?:(?<=[一-鿿っいきしちにびみりぎえけせねべめれげ])て|(?<=[んい])で)(?:はじめて|初めて)
+N4	～なくなる	stop, no longer	なくな[るっりら]
+N4	～ないうちに	before (it stops)	ないうちに
+N4	～ないように	so as not to	ないように
+N4	～ように (so that)	so that, in order to	(?<!の)ように(?!な[るっり]|し|す|言|い[うっわ]|見|み)
+N4	～ように言う	tell someone to	ように(?:言|い[うっわ]|頼|たの|伝)
+N4	～かな	I wonder	かな(?=[。？?！!…」〜～ー]|$|あ)
+N4	～かしら	I wonder (soft)	かしら
+N4	～と (whenever)	when, if, whenever	(?<=[るいない])と(?=[、 ])
+N4	～ているところ	in the middle of	[てで]いるところ
+N4	～たばかり	just did	[ただ]ばかり
+N4	～そうだ (I hear)	I hear that	[るただ]そう(?:だ|です)
+N4	～さ (-ness)	-ness (noun from adjective)	(?:(?<=[一-鿿])|(?<=[しきろ]))さ(?=[がはをにもの、])
+N4	～くする	make it (adjective)	(?<![失尽])く(?:す[るれ]|し[たてま])
+N4	～がる	show signs of (feeling)	(?:しが(?!み)|怖が|寒が|暑が|嫌が|痛が|面白が|不思議が)(?:る|って|ら(?!せ)|り|った)
+N4	～たがる	(someone else) wants to	(?<!ま)たが(?:る|って|らな|ります|った)
+N4	～な (don't!)	don't! (rough command)	(?<=[るうくすつぬぶむぐ])な(?=[！!]|よ)
+N4	～させられる	be made to do	させられ
+N4	～させてください	let me do	させて(?:ください|下さい|くだ)
+N4	～ように見える	looks as if	ように(?:見え|みえ)
+N4	～みたいな	like a	みたい(?:な|に)
+N4	～のに (for)	for, in order to	(?<=[るうくすつぬぶむぐ])のに(?:[使便必大要良役]|いい|かか)
+N4	それでも	even so	それでも
+N4	それなのに	and yet	それなのに
+N4	だから	so, that's why	だから(?!こそ|と)
+N4	でも (but)	but (to start a sentence)	(?:^|(?<=[。、！？!?」「 ]))でも[、 ]
+N4	それに	besides	それに[、 ]
+N4	ところで	by the way	(?:^|(?<=[。「 ]))ところで
+N4	すると	then, and then	(?:^|(?<=[。「 ]))すると
+N4	そして / それから	and then	そして|それから
+N4	～場合は	in case of	(?:場合|ばあい)(?:は|に|、|も|で)
+N4	～と言っていた	said that	と(?:言|い)って(?:い|た)
+N4	～か (embedded question)	whether, what (inside a sentence)	(?<=[るたいだ])か(?:[、]|わか|分か|知|しら|覚え|聞|教え)
+N4	～てやる	do for (to a lower person)	[てで]や(?:る|った|ろう|れ)
+N4	～ていただく	have someone do (humble)	[てで](?:いただ|頂)
+N4	～てくださる	someone kindly does (polite)	[てで](?:くださ|下さ)(?:る|っ|いま)
+N4	～てさしあげる	do for (very polite)	[てで](?:さしあげ|差し上げ)
+N4	お～になる	honorific action	お(?!金)[一-鿿]+[いきしちにびみりぎ]にな[るっりら]
+N4	お～する	humble action	お[一-鿿]+[いきしちにびみりぎ](?:します|しま|する|した|して|いたし|致し)
+N4	ご～ください	please (polite request)	ご[一-鿿]{2}(?:ください|下さい)
+N4	いらっしゃる	be, come, go (honorific)	いらっしゃ
+N4	～ございます	there is, is (very polite)	ござい(?:ます|まし)
+N4	～ております	-ing (humble)	[てで]おりま|おります
+N4	～ようか	shall we?	(?:(?<=[一-鿿いえけせてねべめれげみび])よう|(?<=[一-鿿])[おこそとのぼもろご]う)か(?=[。？?な]|$)
+N4	～てもらえませんか	could you please	[てで]もらえ(?:ません|ない)か
+N4	～てくれませんか	would you	[てで]くれ(?:ません|ない)か
+N4	～ていただけませんか	could you kindly	[てで](?:いただ|頂)け(?:ません|ない)か
+N4	～たらどう	why don't you	たら(?:どう|いかが)
+N4	～も～も	both ... and	[一-鿿ァ-ヿ]も[、 ]?[一-鿿ァ-ヿ]{1,6}も(?![ぁ-ゖ])
+N4	～だけでなく	not only	だけで(?:なく|は(?:なく|ない))|だけじゃなく
+N4	～はずがない	can't possibly be	はずが(?:な|ありません)
+N4	～なあ	(sigh), I wish	なあ(?=[。！!？?…ー〜～、」]|$)
+N4	～ぞ / ぜ	(rough emphasis)	(?<=[るただいうくすつぬぶむぐ])[ぞぜ](?=[。！!]|$)
+N4	～わ	(soft emphasis)	(?<=[るただいようくすつぬぶむぐ])わ(?=[。！!よね]|$)
+N4	～の？	casual question	(?<=[るたいなうくすつぬぶむぐ])の(?=[？?])
+N4	～予定だ	plan to, scheduled	(?<=[るうくすつぬぶむぐい])予定(?![がを])
+N4	～終わる	finish doing	(?<=[いきしちびみりぎじえけせねべめれげ])(?:終わ|おわ)[るっりら]
+N4	～続ける	keep doing	(?<=[いきしちびみりぎじえけせねべめれげ])(?:続け|つづけ)
+N4	～出す	burst out, start suddenly	(?<!引き)(?<=[いきしちびみりぎじえけせねべめれげ])出[しすさせ]
+N4	～合う	do to each other	(?<=[いきしちびみりぎじえけせねべめれげ])(?:合[うっいわえ]|あ(?:う|って|います|った))
+N4	～直す	redo	(?<!それ)(?<=[いきしちびみりぎじえけせねべめれげ])(?:直[しすさせ]|なお[しすさ])
+N4	～間に	while, during	(?<=[るいたの])(?:間|あいだ)(?:に|は|、|中)
+N4	～に気がつく	notice	に気(?:が)?(?:つ|付)
+N4	～ほど～ない	not as ... as	ほど[^。]{1,10}?な[いかく]
+N4	～のほうが	(the one that's) more	の(?:ほう|方)が
+N4	～とく	do in advance (casual)	(?<![ずもょゃ])っと(?:く|いた|いて|け|こう)
+N4	～んじゃない？	isn't it?, I think	んじゃない(?:か|の|[？?])
+N4	～よね	right?	よね
+N4	～てばかりいる	do nothing but	[てで]ばかり
+N4	～てごらん	try and see	[てで](?:ごらん|御覧)
+N4	～中	during, throughout	(?<=[一-鿿])中(?:に|は|で|、|だ)
+N4	～目	-th (ordinal)	(?<=[一二三四五六七八九十0-9０-９つ回度年人])(?:目|め)(?=[にのはだ、])
+N4	～おきに	every other	おきに|置きに
+N4	～と思っている	have been thinking	と(?:思|おも)って(?:い|る|た|ま)
+N4	～てくれてありがとう	thanks for doing	[てで]くれて(?:ありがと|有難)
+N4	～はずだった	was supposed to	はずだった|はずでした
+N4	～がする	there's a (sound, smell, taste)	(?:音|味|匂い|におい|香り|感じ|声)が(?:する|し[たてま])
+N4	～と同じ	same as	と(?:同じ|おなじ)
+N4	～ほかに	besides, other than	(?:ほか|他)に
+N4	～以外	except	以外
+N4	～のこと	about (someone)	のこと(?:を|が|は)
+N4	～ばいいのに	I wish	ばいいのに|ばよかったのに|たらいいのに
+N4	～だろうと思う	I think probably	だろうと(?:思|おも)
+N4	～ろ	do it! (command)	(?<!う)(?<=[いきしちにびみりぎじえけせてねべめれげ])ろ(?=[。！!]|$|よ)
+N4	それとも	or	それとも
+N4	または	or	または|又は
+N4	しかし	but, however	(?<!も)しかし(?!な|て|た)
+N4	それで	and so	それで(?!も|は)
+N4	それなら	in that case	それなら|それじゃ
+N4	もし～たら	if	もし(?!か)[^。]{1,15}?(?:たら|ば|なら|ても)
+N4	なかなか～ない	not easily	なかなか[^。]{0,12}?な[いかく]
+N4	ぜひ	by all means	ぜひ|是非
 N3	～わけだ	that's why, no wonder	(?:わけ|訳)(?:だ|です)
 N3	～わけではない	it doesn't mean	(?:わけ|訳)(?:では|じゃ)な
 N3	～わけがない	no way that	(?:わけ|訳)[がは]な
@@ -101,6 +255,138 @@ N3	～てしょうがない	extremely	[てで](?:しょうがな|仕方がな|�
 N3	～ふり	pretend	(?:ふり|振り)を
 N3	～ことはない	no need to	ことはない
 N3	～ずつ	each, at a time	ずつ
+N3	～とおり	just as, in the way	(?<=[るたの])(?:とおり|通り)(?:に|だ|です|、)|(?<=[一-鿿])どおり
+N3	～かける	half-done, about to	(?<=[いきしちびみりぎじえけせねべめれげ])(?:かけ|掛け)(?:る|た|て|の|ま)
+N3	～もん	because (casual, childish)	(?<=[るただい])もん(?=[。！!ね]|$)
+N3	～さえ～ば	if only	さえ[^。]{0,10}?ば
+N3	～ぶり	first time in, manner of	(?:(?<=[一-鿿])|(?<=し))(?:ぶり|振り)(?![返向込])
+N3	～ごとに	every, each	ごとに|毎に
+N3	～気がする	have a feeling	気がす[るれ]|気がし[たてま]
+N3	～と違って	unlike	と(?:違|ちが)[っい]
+N3	～ないことにする	decide not to	ないことに(?:する|した|して|しよう)
+N3	～とは	what (~) means, as for	(?<=[一-鿿ァ-ヿ」])とは(?=何|なに|、|[。！!]|$)
+N3	～から見ると	from the view of	から(?:見|み)(?:ると|れば|たら)
+N3	～だって	even, but (casual)	(?:^|(?<=[。、「 ]))だって|(?<=[一-鿿ァ-ヿ])だって
+N3	～て済む	get by with	[てで](?:済[むんみ]|すん|すむ)(?!ません)
+N3	～というのは	what is meant by	というのは|っていうのは
+N3	～そうもない	unlikely to	そうも(?:ない|な)
+N3	～か何か	or something	か(?:何|なに)か
+N3	～だけしか	nothing but, only	だけしか
+N3	～ことにしている	make a habit of	ことにして(?:いる|います|る)
+N3	～ことになっている	it's arranged that, rule	ことになって(?:いる|います|る)
+N3	～てからでないと	not until after	[てで]から(?:でな|じゃな)
+N3	～て以来	ever since	[てで](?:以来|いらい)
+N3	～ても仕方ない	no use, can't be helped	[てで]も(?:仕方|しかた|しょうが)(?:ない|が)
+N3	～ないで済む	get by without	ないで(?:済|すん|すむ)(?!ません)
+N3	～ずに済む	manage without	ずに(?:済|すん|すむ)(?!ません)
+N3	～にしては	for (a), considering	にしては
+N3	～にしても	even if, granted	にしても
+N3	～に比べて	compared with	[にと](?:比|くら)べ(?:て|る|ると|れば|、)
+N3	～に代わって	in place of	に(?:代|か)わ(?:って|り)
+N3	～に従って	in line with, as	に(?:従|したが)[っいう]
+N3	～に慣れる	get used to	に慣れ
+N3	～を中心に	centred on	を中心[にと]
+N3	～としたら	supposing that	と(?:したら|すれば|すると)
+N3	～といっても	even though I say	と(?:いって|言って)も
+N3	～といえば	speaking of	といえば|と言えば|というと
+N3	～ということだ	it means, I hear	ということ(?:だ|です|は|で)
+N3	～というか	or rather	というか|っていうか
+N3	～とのことだ	I'm told that	とのこと
+N3	ところが	however, but then	(?:^|(?<=[。「 ]))ところが
+N3	～ばかりでなく	not only	ばかりでなく|ばかりじゃなく
+N3	～ますように	I hope, may it	ますように
+N3	まるで～ようだ	just like	まるで
+N3	いくら～ても	no matter how much	いくら[^。]{1,15}?[てで]も
+N3	どんなに～ても	however much	どんなに[^。]{1,15}?[てで]も
+N3	せっかく	with all that trouble, rare chance	せっかく
+N3	～くせに	even though (blame)	くせに|癖に
+N3	～から言うと	in terms of	から(?:言|い)(?:うと|えば)
+N3	～ないこともない	it's not impossible	ないことも(?:ない|ありません)
+N3	～はもちろん	not to mention	はもちろん
+N3	～ほど～はない	nothing is as ... as	(?:ほど|くらい|ぐらい)[^。]{1,8}?はない
+N3	～ようなら	if it seems	(?<!さ)ようなら
+N3	～ことだし	since, given that	ことだし
+N3	～ものではない	you shouldn't	(?<=[るうくすつぬぶむぐい])もの(?:では|じゃ)な
+N3	～べきではない	should not	べきで(?:は|も)な|べきじゃな
+N3	～ったら	(as for, exasperated)	(?:さん|ちゃん|くん|君)ったら
+N3	～ってば	I said! (insisting)	ってば
+N3	～たって	even if (casual)	(?<=[いきしちにびみりぎじえけせてねべめれげっ])たって(?=[、 ]|も|どう)
+N3	～んだって	I hear (casual)	んだって|んですって|のだって
+N3	～と言われている	it's said that	と(?:言|い)われて(?:いる|います|る)
+N3	～つもりはない	have no intention	つもりは(?:ない|な|ありません)
+N3	～たつもり	thought one had	たつもり
+N3	～てみせる	show, I'll prove	[てで]みせ
+N3	～ずにいる	keep not doing	ずにい[るたて]
+N3	～ないでいる	stay without doing	ないでい[るたて]
+N3	～だらけ	full of, covered in	だらけ
+N3	～向き	suited to	(?<=[一-鿿ァ-ヿ])向き(?:の|だ|に|で)
+N3	～的	-ic, -al	(?<=[一-鿿]{2})的(?:に|な|だ)
+N3	～こそ	precisely, (this) is the one	(?<![そ起])こそ(?!こそ|ばゆ|う)
+N3	～なんか	things like, kind of	なんか
+N3	～に向かって	towards, facing	に(?:向|む)か[っい]
+N3	～に向けて	aimed at, for	に向け(?:て|た)
+N3	～結果	as a result	(?<=[たの])結果(?:、|が|は|に|を)
+N3	～ことで	by doing	(?<=[るうくすつぬぶむぐた])ことで(?!は|も|す)
+N3	～ことによって	by means of	ことによ(?:って|り)
+N3	～ことだから	knowing (someone)	ことだから
+N3	～さ (casual end)	(casual emphasis)	(?<=[だるたい])さ(?=[。！!、]|$)
+N3	～かい / だい	question (casual, male)	(?<=[るただ])かい(?=[？?。]|$)|(?<=[何誰こ])だい
+N3	～くさい	smelling of, a pain	(?<=[一-鿿ァ-ヿ])(?:くさ|臭)[いく]
+N3	～きる	completely, all the way	(?<=[いきしちびみりぎじえけせねべめれげ])切[るれっり]|(?<=[いきしちびみりぎじえけせねべめれげ])き(?:れな|れず|れま|った(?![らり]))
+N3	～込む	into, deeply	(?<=[いきしちびみりぎじえけせねべめれげ])込[むまみんめ]
+N3	～など	and so on, such as	など(?!ころ)
+N3	～ないわけにはいかない	can't not do	ないわけにはいか
+N3	～ようとしない	won't even try	[おこそとのぼもろごよ]うとしな
+N3	～ようにしている	make a point of	ようにして(?:いる|います|る)
+N3	～ほうがましだ	would rather, better	(?:ほう|方)が(?:まし|マシ)
+N3	～くらいなら	rather than	[くぐ]らいなら
+N3	～に関係なく	regardless of	[にと]関係な
+N3	～てもらいたい	want someone to	[てで](?:もらい|頂き|いただき)た[いく]
+N3	～のではないか	I suspect that	のでは(?:ないか|ないだろうか)|(?<!も)のじゃないか(?!ら)
+N3	～ないと (gotta)	have to (casual)	ないと(?=[。！!ね]|$)
+N3	～ず	not (written style)	(?:(?<=[かがさたなばらわ])|(?<=[一-鿿]ま))ず(?=[、。])
+N3	～ん (not)	not (casual)	(?<![ごぐ]ら)(?<!らか)(?<=[かがたなばまらわ])ん(?=[。！!よね]|$|かった)
+N3	～たものだ	used to (fondly)	[ただ]もの(?:だ|です)
+N3	～もしない	not even	も(?:し|せ)ない
+N3	～ても～ても	no matter how often	[てで]も[^。]{1,10}?[てで]も
+N3	～か～ないか	whether or not	(?<=[るうくすつぬぶむぐ])か[^。]{1,6}?ないか(?!のうち)
+N3	～てもいいから	even if, just	[てで]もいいから
+N3	～というわけだ	so that's how	というわけ
+N3	～ほどではない	not to the point of	ほど(?:では|じゃ)な
+N3	～そうにない	doesn't look like	そうに(?:ない|な|ありません)
+N3	なぜなら	because, the reason is	なぜなら
+N3	～でいらっしゃる	is (honorific)	でいらっしゃ
+N3	～させていただく	humbly do	させて(?:いただ|頂)
+N3	ご～する	humble action (ご)	ご[一-鿿]{2}(?:します|しま|する|した|して|いたし|致し)
+N3	お～ください	please (honorific)	お[一-鿿]+[いきしちにびみりぎ](?:ください|下さい)
+N3	お～です	is doing (honorific)	お[一-鿿]+[いきしちにびみりぎ]です
+N3	～てくれ	do it for me! (rough)	[てで]くれ(?=[。！!]|$|よ)
+N3	～こと (rule)	must do (written rule)	(?:る|ない)こと(?=[。]|$)
+N3	～のように	like (a noun)	のよう(?:に|な)
+N3	～としても	even if, even as	としても
+N3	～と同時に	at the same time as	と(?:同時|どうじ)に
+N3	あるいは	or, perhaps	あるいは|或いは
+N3	ただし	however, provided	ただし|但し
+N3	つまり	in other words	つまり
+N3	そのうえ	on top of that	その(?:うえ|上)[、 ]
+N3	おまけに	to top it off	おまけに
+N3	しかも	moreover	しかも
+N3	要するに	in short	要するに|ようするに
+N3	そのため	because of that	そのため|その為
+N3	～途中で	on the way, partway	(?:途中|とちゅう)(?:で|に|、)
+N3	～には (in order to)	to, in order to	(?<=る)には、
+N3	～てみたら	when I tried	[てで]み(?:たら|ると)
+N3	～ないでおく	leave undone	(?:ないで|ずに)お[くきいけこ]
+N3	もしかして	could it be, maybe	もしかして|もしかしたら|もしかすると
+N3	決して～ない	never	決して|けっして
+N3	少しも～ない	not at all	少しも|すこしも
+N3	めったに～ない	rarely	めったに|滅多に
+N3	ちっとも	not at all (casual)	ちっとも
+N3	まさか	no way, surely not	まさか
+N3	さすが	as you'd expect	さすが|流石
+N3	どうしても	no matter what	どうしても
+N3	一体	what on earth	一体|いったい
+N3	どうやら	it seems	どうやら
 N2	～わりに	considering, for (a)	(?<![代替変か])わりに|割に
 N2	～ものの	although	ものの
 N2	～にもかかわらず	despite	にもかかわらず|にも関わらず|にも拘らず
@@ -164,6 +450,109 @@ N2	～っこない	no way, can't possibly	っこない
 N2	～もの(だから)	because (excuse)	もの(?:だから|ですから)|もんだから
 N2	～を込めて	with (feeling)	をこめて|を込めて
 N2	～もかまわず	without caring about	もかまわず|も構わず
+N2	～にしろ / にせよ	whether, even if	にしろ|にせよ
+N2	～に反して	contrary to	に反し|に反する
+N2	～を問わず	regardless of	を問わず|をとわず
+N2	～をめぐって	over, concerning	をめぐ[っり]|を巡[っり]
+N2	～たところで	even if (no use)	[ただ]ところで
+N2	～ばかりだ	keeps getting (worse)	(?<=る)ばかり(?:だ|です)
+N2	～だけあって	as you'd expect from	だけあ[っるり]
+N2	～だけに	all the more because	だけに[、 ]
+N2	～げ	seeming, -looking	(?<=[しさ])げ(?:に|な|だ)|(?:不安|満足|自慢|得意|意味あり)げ
+N2	～かのようだ	as if	かのよう|かのごとく
+N2	～ものか	no way!	ものか(?=[。！!]|$)|もんか
+N2	～ものがある	there's something (about it)	ものがある
+N2	～からといって	just because	からといって|からって
+N2	～からして	judging from, starting with	からして
+N2	～からすると	from the standpoint of	から(?:すると|すれば)
+N2	～おそれがある	there's a risk of	(?:おそれ|恐れ)が(?:ある|あり|あっ)
+N2	～に限る	nothing beats	に限る|にかぎる
+N2	～てならない	can't help feeling	[てで]ならな(?!けれ)
+N2	～はもとより	let alone, of course	はもとより
+N2	～はともかく	setting aside	はともかく
+N2	～まい	won't, surely not	(?<=[るくすつぬむぐぶ])まい(?=[。、とかし]|$)
+N2	～た末(に)	after a long	[たの]末(?:に|、)
+N2	～あげく	in the end (bad)	あげく|挙げ句|挙句
+N2	～きり	only, since then	(?<!思い)(?<![てはすくばし])っきり|(?<=[た人])きり
+N2	～のみ	only (formal)	(?<!こ)のみ(?![込こ物も会屋やまそ])
+N2	～ほかない	have no choice but	(?:ほか|他)(?:ない|はない|しかない)
+N2	～ようでは	if (things are like this)	ようでは
+N2	～までして	go as far as	までして
+N2	～てまで	even going so far as	[てで]まで(?!に)
+N2	～ないかぎり	unless	ない(?:限り|かぎり)
+N2	～かぎり	as long as, as far as	(?<![ないはに])(?:限り|かぎり)(?!な|だ|ま)
+N2	～を除いて	except for	を除[いきく]|をのぞ[いき]
+N2	～を前に	facing, just before	を前に(?:して|、|し)
+N2	～に応えて	in response to	に(?:応|こた)え(?:て|る)
+N2	～に先立って	prior to	に先立[っちつ]
+N2	～にあたって	on the occasion of	にあた(?:って|り)|に当たって
+N2	～にかけては	when it comes to	にかけて[はも]
+N2	～にかかわらず	regardless of	(?<!も)に(?:関|かか)わらず
+N2	～のもとで	under	のもと(?:で|に)
+N2	～際	when, at the time of	(?<=[のたる])際(?:に|は|、|の)
+N2	～かと思うと	just when	かと(?:思|おも)(?:うと|ったら|えば)
+N2	～ことか	how very!	ことか(?=[。！!]|$)
+N2	～ことなく	without	ことなく(?!な)
+N2	～ことは～が	it's true that ... but	(?<=[るいただ])ことは[^。]{1,10}?[るいただ]が[、 ]
+N2	～も～ば～も	both ... and	(?<=[一-鿿ァ-ヿ])も[^。]{1,8}?[えけせてねべめれげ]ば[、 ]?[^。]{0,6}?(?<=[一-鿿ァ-ヿ])も
+N2	～やら～やら	what with ... and	やら[^。]{1,10}?やら
+N2	～といった	such as	といった(?!ら)
+N2	～といったら	when it comes to (strong)	といったら|と言ったら
+N2	～とも (at least)	at the (least, latest)	(?:少なく|遅く|多く|早く)とも
+N2	～となると	when it comes to	となると|となれば|となったら
+N2	～ところを	when, at a bad time	ところを(?!見|み)
+N2	～あまり	so much that	(?<=[のた])あまり[、に]
+N2	～ばかりに	simply because	ばかりに
+N2	～がたい	hard to (do)	(?<!あり)(?<!有り)(?<=[いきしちびみりぎじえけせねべめれげ])がた[いく]
+N2	～得る	can, possible	(?<=[いきしちびみりぎじえけせねべめれげ])得(?:る|ない|ず|ます)|ありうる
+N2	～ねばならない	must (formal)	ねば(?:ならな|なりませ)
+N2	～ないではいられない	can't help doing	ないではいられ
+N2	～どころではない	not the time for	どころ(?:では|じゃ)な
+N2	～てこそ	only by	[てで]こそ
+N2	～てでも	even if I have to	てでも|んででも
+N2	～ないでもない	not entirely not	ないで(?:も|は)(?:ない|な)(?!く)
+N2	～てはいられない	can't afford to	[てで][はも](?:いられ|居られ)な
+N2	～とはいうものの	even so	とは(?:いう|言う)ものの
+N2	～とも限らない	can't say it won't	とも(?:限|かぎ)らな
+N2	～ままに	as, following	ままに(?![しす])
+N2	～あたり	per	(?<=[人日回月年時])(?:あたり|当たり)
+N2	～抜く	all the way through	(?<=[いきしちびみりぎじえけせねべめれげ])(?:抜[くいか]|ぬ(?:く|いた|いて))
+N2	～放題	as much as you like	放題|ほうだい
+N2	～まくる	do like crazy	(?<=[いきしちびみりぎじえけせねべめれげっ])まく(?:る|って|った|り)
+N2	～たて	freshly	(?<=[いきしちびみりぎじえけせねべめれげ])たて(?:の|だ|で)
+N2	～済み	already done	済み
+N2	～ごと	including, the whole	(?<![人他])(?<=[一-鿿ァ-ヿ])ごと(?![にの])
+N2	～なりに	in one's own way	(?<!身)(?<=[一-鿿ァ-ヿもたら])なり(?:に(?!く)|の)
+N2	～にしたら	from ~'s point of view	(?:人|私|僕|俺|彼|彼女|親|子ども|子供|方|側|者)(?:にしたら|にすれば|にしてみれば)
+N2	～とされる	is considered	とされ(?:る|て|た|ている)
+N2	～と考えられる	it's thought that	と考えられ
+N2	～とみられる	is believed to be	と(?:見|み)られ(?:る|て|た)
+N2	～と思われる	it seems that	と(?:思|おも)われ(?:る|ます|た)
+N2	～たいものだ	I'd really like to	たいもの(?:だ|です)
+N2	～折に	on the occasion	(?<=[のた])(?:折|おり)(?:に|は)
+N2	～だけのことはある	it lives up to	だけのことは(?:ある|あ)
+N2	～というのも	the reason is	というのも
+N2	必ずしも～ない	not necessarily	必ずしも|かならずしも
+N2	せめて	at least	せめて
+N2	むしろ	rather	むしろ
+N2	いかにも	truly, typically	いかにも
+N2	ちなみに	by the way, incidentally	ちなみに
+N2	～だけましだ	at least, it's better	だけ(?:まし|マシ)
+N2	～にて	at, by (formal)	にて
+N2	～としては	for a, as for	としては
+N2	～とかで	(I heard) something about	とかで
+N2	～はというと	as for (contrast)	はというと|はといえば
+N2	～なしに	without	(?<![ぱ放])なしに
+N2	～ところから	from the fact that	ところから
+N2	～たところ	when I did (and found)	たところ(?:、|が)
+N2	もっとも	mind you, though	(?:^|(?<=[。、]))もっとも(?=[、 ])
+N2	すなわち	that is, namely	すなわち|即ち
+N2	したがって	therefore	(?:^|(?<=[。、]))(?:したがって|従って)[、 ]
+N2	もしくは	or (formal)	もしくは|若しくは
+N2	および	and (formal)	及び|および(?=[一-鿿ァ-ヿ])
+N2	～によらず	regardless of	によらず
+N2	～ば～だけ	the more ... the more	ば[^。]{1,6}?[るうくすつぬぶむぐ]だけ
+N2	～に限り	only for	に限り(?!な)|にかぎり(?!な)
 N1	～ものを	if only, and yet	ものを[。、]
 N1	～をもって	with, as of	をもって|を以て
 N1	～に至って	having reached, when it came to	に至[っるり]|にいた[っる]
@@ -213,3 +602,110 @@ N1	～をおいて	other than	をおいて(?:他|ほか)
 N1	～いかんで	depending on	いかん(?:に|で|によ)|如何(?:に|で)
 N1	～ともなく	without meaning to	ともなく|ともなしに
 N1	～を皮切りに	starting with	を皮切り
+N1	～を控えて	with ... coming up	を[^。]{0,6}?に控え|を控え
+N1	～を経て	through, after	を経[てた]|をへて
+N1	～を限りに	as of (last time)	を限りに|をかぎりに
+N1	～を機に	taking the chance of	を機に
+N1	～にあって	in, given (a situation)	にあって
+N1	～に至るまで	even down to	に(?:至|いた)るまで
+N1	～ときたら	speaking of (complaint)	ときたら|と来たら
+N1	～ゆえ(に)	because of (formal)	(?:ゆえ|(?<![一-鿿])故)(?:に|の)
+N1	～こととて	since, as (apology)	こととて
+N1	～手前	in front of, saving face	(?<=[るた])手前
+N1	～上は	now that	(?<=[るた])上は
+N1	～のみならず	not only	のみならず
+N1	～ことなしに	without	ことなしに
+N1	～はおろか	let alone	はおろか
+N1	～もさることながら	not to mention	もさることながら
+N1	～はさておき	setting aside	はさて(?:おき|置き)
+N1	～だの～だの	and ... and (complaining)	だの[^。]{1,10}?だの
+N1	～なり～なり	either ... or	なり[^。]{1,8}?なり(?:[、 ]|し)
+N1	～といい～といい	both ... and (praise)	といい[^。]{1,10}?といい
+N1	～ごとく	like, as (formal)	(?<!か)(?:ごと[くき]|如[くき])
+N1	～までだ	simply, just	(?<=[るた])まで(?:だ|のこと)
+N1	～に越したことはない	it's best to	に越したことはな|にこしたことはな
+N1	～に相違ない	no doubt	に相違な
+N1	～にかたくない	easy to (imagine)	に(?:難|かた)くな
+N1	～にあらず	is not (classical)	にあらず|に非ず
+N1	～とみえる	it seems	(?<=[るたいだ])と(?:見|み)え(?:る|て)
+N1	～ことこの上ない	extremely	ことこの(?:上|うえ)な
+N1	～がまま	just as it is	(?<!わ)がまま
+N1	～ぬ	not (old style)	(?<=[かがさたなばまらわ])ぬ(?=[。、まう]|$|[一-鿿])
+N1	～めく	show signs of	(?<!ひら)(?<!きら)(?<!ざわ)(?<!うご)(?:めい[てた]|めく(?![ぁ-ゖ]))
+N1	～じみた	smacking of	じみ(?:た|て|る)
+N1	～ぶる	act like, pretend	(?:偉|大人|上品|学者|善人|もったい|悪)ぶ(?:る|って|った|らない)
+N1	～かたわら	while also (doing)	かたわら|傍ら
+N1	～にして	at, only at	(?:歳|年|才|代|度目|回目)にして
+N1	～ならまだしも	would be one thing, but	[なば]らまだしも|はまだしも
+N1	～ないまでも	even if not	ないまでも
+N1	～にとどまらず	not limited to	にとどまらず|に留まらず
+N1	～に限ったことではない	not just	に(?:限|かぎ)ったことでは
+N1	～ずとも	even without	ずとも
+N1	～ずじまい	never got to	ずじまい|ず終い
+N1	～ないものか	can't something be done	ないもの(?:か|だろうか)
+N1	～ないものでもない	it's not impossible	ないものでも(?:ない|な)
+N1	～てはかなわない	can't stand	[てで]は(?:かなわ|敵わ)な
+N1	～てはばからない	not hesitate to	[てで]はばから
+N1	～てもさしつかえない	it's all right to	[てで]も(?:さしつかえ|差し支え)
+N1	～てしかるべき	ought to	[てで](?:しかるべき|然るべき)
+N1	～ても始まらない	no use	[てで]も(?:始|はじ)まらな
+N1	～たものではない	can't possibly	(?<!大し)たもの(?:では|じゃ)な
+N1	～たまえ	do it (to a junior)	たまえ|給え
+N1	～たりとも	not even one	たりとも
+N1	～たる	being (worthy as)	(?<=[一-鿿])たる(?=[一-鿿者も])
+N1	～ともあろう	of all people	ともあろう
+N1	～ならいざしらず	would be one thing, but	[なは](?:ら)?いざ(?:知|し)らず
+N1	～とばかりに	as if to say	とばかりに
+N1	～であれ	whether, even if	であれ(?=[、 。]|$)|であろうと
+N1	～かれ～かれ	whether ... or	かれ[^。]{1,6}?かれ
+N1	～ようが～まいが	whether or not	ようが[^。]{1,10}?まいが|ようと[^。]{1,10}?まいと
+N1	～ようが	no matter	(?:(?<=[一-鿿いえけせてねべめれげみび])よう|(?<=[一-鿿])[おこそとのぼもろご]う)が(?!な|ありません)
+N1	～ようにも～ない	can't even if one tries	(?:よう|[おこそとのぼもろご]う)にも[^。]{1,12}?な[いかく]
+N1	～なくして	without	(?<=[一-鿿])なくして(?:は|、)
+N1	～ぐるみ	the whole (group)	(?<!ぬい)ぐるみ
+N1	～きらいがある	tend to (bad)	(?:きらい|嫌い)がある
+N1	～始末だ	end up (badly)	(?:始末|しまつ)(?:だ|で)
+N1	～が関の山	the best one can do	が関の山|がせきのやま
+N1	～ばこそ	precisely because	ばこそ
+N1	～につけ	whenever	(?<=[るた])につけ(?:[、 ]|ても)|何かにつけ
+N1	～にかこつけて	using as an excuse	にかこつけ
+N1	～とはうってかわって	completely changed from	とは(?:うって|打って)(?:かわ|変わ)
+N1	～ながらに	while, as (from birth)	ながらに
+N1	～つ～つ	back and forth	(?:行きつ戻りつ|持ちつ持たれつ|浮きつ沈みつ|抜きつ抜かれつ|追いつ追われつ)
+N1	～に値する	worth	に値す|にあたいす
+N1	～には及ばない	no need to	には(?:及|およ)ば(?:な|ず)|には及びません
+N1	～と思いきや	contrary to expectation	と(?:思|おも)いきや
+N1	～べくして	as was bound to	べくして
+N1	～てやまない	never stop (wishing)	[てで]やまな
+N1	～限りだ	extremely, so very	(?<=[いな])(?:限り|かぎり)(?:だ|です)
+N1	～ずして	without	(?<=[かがさたなばまらわ])ずして
+N1	～とあいまって	combined with	(?:あいま|相俟|相ま)って
+N1	～には当たらない	no need to, not worth	には(?:当た|あた)らな
+N1	～でなくてなんだろう	if not ... then what	でなくて(?:何|なん)
+N1	～というところだ	about, at most	(?:という|といった)ところ(?:だ|です)
+N1	～がましい	smacking of	がまし[いく]
+N1	～とはこのことだ	this is exactly what (~) means	とはこの(?:こと|事)だ
+N1	～ったらない	extremely	ったらない|ったらありゃしない|といったらない
+N1	～にもほどがある	there are limits to	にも(?:ほど|程)がある
+N1	～も同然	as good as	も同然|もどうぜん
+N1	～んばかり	as if about to	んばかり
+N1	～を最後に	with ... as the last	を最後に
+N1	～に言わせれば	if you ask (someone)	に言わせ(?:れば|ると)
+N1	～をいいことに	taking advantage of	をいいことに|を良いことに
+N1	～とやら	something called	とやら(?![なせさずれ])
+N1	～か否か	whether or not	か(?:否|いな)か
+N1	～かつ	and (formal)	(?<=[、い])かつ(?![てぐおらどぎいれ])
+N1	ひいては	and by extension	ひいては
+N1	ならびに	and (formal)	ならびに|並びに
+N1	～ようによっては	depending on how	ようによっては
+N1	～甲斐がある	worth the effort	(?<!ち)(?:甲斐|かい|がい)が(?:ある|あっ|な[いか])
+N1	～とでも言うように	as if to say	とでも(?:言|いう|いい|思)
+N1	～がいい	go ahead and (curse)	(?<=[るう])が(?:いい|よい)(?=[。！!]|$)
+N1	～として～ない	not a single	(?:一[人つ日度回]|誰一人|何一つ)として
+N1	～に先駆けて	ahead of	に先駆け|にさきがけ
+N1	～にのっとって	in accordance with	にのっと[っり]|に則[っり]
+N1	～に準じて	in line with	に準じ|に準ずる
+N1	～にかかわる	affecting, concerning	に(?:関|かか)わ(?:る|り)
+N1	あたかも	as if	あたかも
+N1	～ようものなら	if one dares	ようものなら|[おこそとのぼもろご]うものなら
+N1	～を境に	since (a turning point)	を境に
