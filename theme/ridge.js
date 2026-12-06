@@ -77,9 +77,64 @@ const SECTIONS = [
 ];
 const weekday = d => d.toLocaleDateString("en-NZ", { weekday: "long" });
 const zone = v => v >= 70 ? "Strong" : v >= 40 ? "Steady" : "Slipping";
-// this week's cards against the week before, in words. The only "last week" on the deck list
-const weekSay = (wr, pr) => { const ch = Math.round(100 * (wr - pr) / pr);
-  return ch > 0 ? `${ch}% more than last week` : ch < 0 ? `${-ch}% fewer than last week` : "Same as last week"; };
+// a week's cards against the week before, as a count (a percentage blows up after a quiet week). past: a day you point at
+const weekSay = (wr, pr, past) => { const d = wr - pr, w = past ? "the week before" : "last week";
+  return d > 0 ? `${num(d)} more than ${w}` : d < 0 ? `${num(-d)} fewer than ${w}` : `Same as ${w}`; };
+// one day against your usual day, as a count
+const daySay = (r, avg) => { const a = Math.round(avg);
+  return !r ? "Day off" : r === a ? "Your usual day" : r > a ? `${num(r - a)} over your usual day` : `${num(a - r)} under your usual day`; };
+// the streak at the end of day i. live: today, which doesn't break it until it's over
+const streakAt = (days, i, live) => { let j = live && !days[i].r ? i - 1 : i, n = 0; while (j >= 0 && days[j].r) { n++; j--; } return n; };
+// four gold levels: cuts at the 25th, 50th and 80th percentile of the studied days. 0 is a day off
+const levels = counts => { const s = counts.filter(Boolean).sort((a, b) => a - b), q = p => s[Math.floor(p * (s.length - 1))];
+  if (!s.length) return r => r ? 4 : 0;
+  const c = [q(.25), q(.5), q(.8)]; return r => !r ? 0 : r <= c[0] ? 1 : r <= c[1] ? 2 : r <= c[2] ? 3 : 4; };
+// a typed date: "1 Sept 2025" (any month name of 3+ letters) or 2025-09-01. null when it isn't a real day
+const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+function parseDay(s) {
+  s = String(s || "").trim().toLowerCase(); let m, y, mo, d;
+  if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) [y, mo, d] = [+m[1], +m[2], +m[3]];
+  else if ((m = s.match(/^(\d{1,2})\s+([a-z]{3,})\.?,?\s+(\d{4})$/))) [d, mo, y] = [+m[1], MONTHS.findIndex(n => n.startsWith(m[2])) + 1, +m[3]];
+  else return null;
+  const t = new Date(y, mo - 1, d, 12);
+  return mo && t.getMonth() === mo - 1 && t.getDate() === d ? t.toLocaleDateString("en-CA") : null;
+}
+// All time as year strips: a square per week (in its Monday's year), each year's total summed by day.
+// i: the week's last day (the row follows it). When the span ends today the rest of this year waits as dashed squares (fut)
+function yearWeeks(days, a, b) {
+  const ys = new Map(), year = y => ys.get(y) || ys.set(y, { y, total: 0, weeks: [] }).get(y);
+  for (let k = a; k <= b; k++) year(new Date(days[k].d).getFullYear()).total += days[k].r;
+  const d0 = new Date(days[a].d), back = (d0.getDay() + 6) % 7, end = new Date(days[b].d).getFullYear(), now = b === days.length - 1;
+  for (let w = 0; ; w++) {
+    const m = a - back + 7 * w, md = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - back + 7 * w, 12), y = md.getFullYear();
+    if (m > b && (!now || y > end)) break;
+    let r = 0; for (let k = Math.max(a, m); k <= Math.min(b, m + 6); k++) r += days[k].r;
+    year(y).weeks.push({ w: Math.min(52, Math.floor((md - new Date(y, 0, 1, 12)) / 6048e5)), r, i: Math.min(b, m + 6), fut: m > b });
+  }
+  return [...ys.values()].sort((p, q) => p.y - q.y);
+}
+// the six-cell row's numbers for day i. c: avg, waiting, goal, current, longest, ifToday, momNow (today's settled score), first, done
+function rowData(days, mom, i, c) {
+  const live = i === days.length - 1, x = days[i], avg = Math.round(c.avg) || 1, rs = k => k >= 0 ? days[k].r : 0;
+  const span = (a, b) => { const o = []; for (let k = a; k <= b; k++) o.push(rs(k)); return o; };
+  const add = (s, v) => s + v, wk = span(i - 6, i), prev = span(i - 13, i - 7), ws = wk.reduce(add, 0), ps = prev.reduce(add, 0);
+  const mark = c.goal || avg, year = days.slice(-365), on = year.filter(d => d.r).length;
+  let upto = 0, all = 0; days.forEach((d, k) => { all += d.r; if (k <= i) upto += d.r; });
+  const m = live ? Math.round(c.momNow) : Math.round(mom[i]), seg = mom.slice(Math.max(0, i - 59), i + 1).map(Math.round);
+  if (live) seg[seg.length - 1] = m;
+  const long = d => new Date(d).toLocaleDateString("en-NZ", { day: "numeric", month: "short", year: "numeric" });
+  return { live,
+    day: { n: x.r, mark, top: Math.max(2 * mark, x.r), sub: !live ? daySay(x.r, avg) : c.waiting ? `of ${num(c.waiting)} waiting` : "Nothing waiting" },
+    week: { n: ws, wk, prev, cap: live ? "This week" : "That week", sub: weekSay(ws, ps, !live) },
+    mom: { n: m, zone: zone(m), ifToday: live && c.ifToday > m ? c.ifToday : 0, when: c.done ? "tomorrow" : "today", seg },
+    usual: { n: avg, pct: pct(on, year.length - year.findIndex(d => d.r)) },
+    streak: { n: live ? c.current : streakAt(days, i, false), sub: `longest ${num(c.longest)}`,
+      last: span(i - 13, i).map((r, k) => ({ r, today: i - 13 + k === days.length - 1 })) },
+    all: { n: upto, frac: all ? upto / all : 0, sub: c.first < 0 ? "No reviews yet"
+      : live ? "since " + new Date(days[c.first].d).toLocaleDateString("en-NZ", { month: "short", year: "numeric" }) : "by " + long(x.d) } };
+}
+window.sumiDaySay = daySay; window.sumiStreakAt = streakAt; window.sumiLevels = levels; window.sumiParseDay = parseDay;
+window.sumiLevelOf = (counts, rs) => rs.map(levels(counts)); window.sumiYearWeeks = yearWeeks; window.sumiRowData = rowData;
 // the momentum dial: now as the arc, the number and its zone in the middle
 function dial(now, z) {
   const cx = 95, cy = 92, r = 78, pt = v => { const a = Math.PI * (1 - v / 100); return [cx + r * Math.cos(a), cy - r * Math.sin(a)]; };
