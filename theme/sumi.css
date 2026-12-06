@@ -514,7 +514,10 @@ html[data-sumi="decks"] #sumi-ridge .range .btn:last-child { border-radius: 0 6p
 html[data-sumi="decks"] #sumi-ridge .range .btn:is([aria-pressed="true"], :hover) { position: relative; z-index: 1; }
 #sumi-ridge .grow { flex: 1; }
 /* stats turned off: Study Stats and Bento Helper's numbers go too, the subdeck picker stays */
-html.sumi-nostats :is(#sts-table, #ah-stats .ah-tiles, #ah-stats .ah-line-progress) { display: none; }
+html.sumi-nostats :is(#sts-table, #ah-stats .ah-tiles, #ah-sheet-progress :is(.ah-tile, .ah-week)) { display: none; }
+/* the Progress line stays only to reach the subdeck picker in its sheet; its "JLPT levels, grammar..." note goes */
+html.sumi-nostats #ah-stats .ah-line-progress:not(:has(+ #ah-sheet-progress details)) { display: none; }
+html.sumi-nostats #ah-stats .ah-line-progress .ah-lt > div + div { display: none; }
 /* if the study hours box held nothing else, drop it and let the subdeck picker move up into its row */
 html.sumi-nostats[data-sumi="overview"] body > center > center:not(:has(> :not(#sts-table))) { display: none; }
 html.sumi-nostats #ah-stats details { margin-top: 0; }
