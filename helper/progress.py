@@ -304,7 +304,7 @@ def leech_html(items, shown=LEECH_SHOWN) -> str:
                    f'encodeURIComponent(this.closest(\'.ah-tell\').querySelector(\'textarea\').value))">Save</button>'
                    f'<button class="ah-btn ah-quiet" onclick="this.closest(\'.ah-tell\').hidden = true">Cancel</button></div>'
                    f'<small>A hook to tell them apart. It shows under the Don’t mix up pair on both cards.</small></div>')
-        acts = (btn("study", "Study together") if it["alike"] else "") + tell + btn("edit", "Edit", " ah-quiet") + \
+        acts = (btn("study", "Study together") if it["alike"] else "") + tell + btn("edit", "Edit card", " ah-quiet") + \
             btn("reset", "Reset", " ah-quiet")
         more = " ah-more-row" if i >= shown else ""
         rows.append(f'<div class="ah-row{more}"><div class="ah-word">{head}</div>'
