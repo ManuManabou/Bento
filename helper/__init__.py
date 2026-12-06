@@ -714,6 +714,16 @@ def back_home(new, old):
 
 
 gui_hooks.state_did_change.append(back_home)
+
+
+def forget_sheet(new_state, _old):
+    """An open sheet comes back only after a redraw or Study together's round trip, not hours later: leaving for the
+    deck list or a normal review forgets it."""
+    if new_state == "deckBrowser" or (new_state == "review" and mw.col.decks.current()["name"] != LEECH):
+        mw.web.eval("sessionStorage.removeItem('ah-sheet')")
+
+
+gui_hooks.state_did_change.append(forget_sheet)
 
 
 def gram_deck_id(col):
