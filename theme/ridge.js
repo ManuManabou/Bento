@@ -69,7 +69,7 @@ const dur = s => s < 60 ? `${Math.round(s)}s` : time(s);  // 4s, 12 min, 3.5 h
 const ICON = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
   stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const CHEVRON = ICON("M9 6l6 6-6 6"), BACK = ICON("M15 6l-6 6 6 6");
-// the deck list's sections, and what each one is, in plain words. Bento Helper's gear shows and hides them (window.sumiSecs)
+// the deck list's sections, and what each one is, in plain words. Settings shows and hides them (window.sumiSecs)
 const SECTIONS = [
   ["chart", "Chart", "Heatmap or Momentum, over the range you pick."],
   ["row", "Stats row", "Today, this week, your streak and daily average."],
@@ -203,8 +203,8 @@ window.sumiRidge = (root, data, mini) => {
   if (!RANGE[range] && range !== ALL) range = 182;
   if (!["heat", "mom"].includes(view)) view = "heat";
   // stats hidden: one quiet button to bring them back. The class also hides Bento Helper's numbers
-  // the swap cross-fades (a view transition), unless motion is reduced (checked live: the gear can change it)
-  // returns when the new block is in, so the gear redraws its rows from the new window.sumiSecs (not the old "Hidden")
+  // the swap cross-fades (a view transition), unless motion is reduced (checked live: Settings can change it)
+  // returns when the new block is in, so Settings redraws its rows from the new window.sumiSecs (not the old "Hidden")
   const on = store.get("stats", true), redraw = v => { store.set("stats", v); const go = () => sumiRidge(root, data, mini);
     return document.startViewTransition && motion && !("still" in document.documentElement.dataset) ? document.startViewTransition(go).updateCallbackDone : go(); };
   document.documentElement.classList.toggle("sumi-nostats", !on);
@@ -409,7 +409,7 @@ window.sumiRidge = (root, data, mini) => {
     <div class="sum" hidden></div>
     <div class="glance">${glance()}</div><section class="msec">${momentum()}</section>`;
   const q = s => root.querySelector(s);
-  // each section on or off from the gear, kept between visits. Hidden sections are a class on the root
+  // each section on or off from Settings, kept between visits. Hidden sections are a class on the root
   const secs = { chart: true, row: true, mom: true, ...store.get("sections", {}) };
   // with every section off the control row goes too (no-all), so nothing is left behind
   const sync = () => { SECTIONS.forEach(([k]) => root.classList.toggle("no-" + k, !secs[k])); root.classList.toggle("no-all", SECTIONS.every(([k]) => !secs[k])); };

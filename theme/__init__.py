@@ -113,7 +113,6 @@ def on_content(web, ctx):
             web.head += "<script>window.bentoOpen=1</script>"
     if screen in ("decks", "overview", "review"):
         web.head += CORNER_ZOOM
-    if screen in ("decks", "overview", "review"):
         web.head += _gear(screen)
         # fade in only when arriving from another screen or deck, not when the same page redraws (a deck collapsed)
         page = f"{screen}:{mw.col.decks.current()['id']}" if screen == "overview" and mw.col else screen
@@ -273,12 +272,11 @@ def _full():
 BROWSE = {"today": "rated:1", "again": "rated:1:1"}  # today's reviews, and the ones you got wrong
 
 
-BUNDLE = mw.addonManager.addonFromModule(__name__)
 THEMES = {"system": Theme.FOLLOW_SYSTEM, "light": Theme.LIGHT, "dark": Theme.DARK}
 
 
 def _bento():
-    return mw.addonManager.getConfig(BUNDLE) or {}
+    return mw.addonManager.getConfig(ADDON) or {}
 
 
 def _look():
@@ -305,7 +303,7 @@ def _gear(screen):
             "custom": palette.saved_custom(c.get("look"))}
     look.update({"font": palette.DEFAULT_FONT, "card_size": 100, "timer": "on", "goal": 0}, **palette.options(c))
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    loaded = getattr(sys.modules.get(BUNDLE), "status", {})
+    loaded = getattr(sys.modules.get(ADDON), "status", {})
     # the fourth value says the row gets a Settings button: the add-on is on, loaded, and has settings to open
     mods = [] if screen == "review" else [[k, name, c.get("mods", {}).get(k, True),
                                            c.get("mods", {}).get(k, True) and loaded.get(k) == "loaded" and modlist.has_config(k, root)]
@@ -320,14 +318,14 @@ def _gear(screen):
                if screen == "review" and look["card_size"] != 100 else "") + "</script>")
 
 
-def _set(d, mods_ok):
-    """bento:set from the gear: theme and motion now, an add-on on or off at the next start (deck list and deck page only)."""
+def _set(d):
+    """bento:set from Settings: theme and motion now, an add-on on or off at the next start."""
     c = _bento()
     if isinstance(d.get("theme"), str) and d["theme"] in THEMES and THEMES[d["theme"]] != mw.pm.theme():
         _flip_theme(THEMES[d["theme"]])
     if isinstance(d.get("motion"), str) and d["motion"] in ("on", "reduced"):
         c["motion"] = d["motion"]
-    mods = d.get("mods") if mods_ok else None
+    mods = d.get("mods")
     for k, v in (mods if isinstance(mods, dict) else {}).items():
         if k in {m[0] for m in modlist.MODS} and isinstance(v, bool):
             c.setdefault("mods", {})[k] = v
@@ -340,7 +338,7 @@ def _set(d, mods_ok):
     changed = look != c.get("look", {}) or c.get("font") != font
     if changed:
         c["look"] = look
-    mw.addonManager.writeConfig(BUNDLE, c)
+    mw.addonManager.writeConfig(ADDON, c)
     if changed:
         _restyle()
 
@@ -445,7 +443,7 @@ def on_js(handled, msg, ctx):
         if pick and mw.col.decks.get(int(pick[0]), default=False):
             c = _bento()
             c["icons"] = icons.apply(c.get("icons"), *pick)
-            mw.addonManager.writeConfig(BUNDLE, c)
+            mw.addonManager.writeConfig(ADDON, c)
         return True, None
     if msg.startswith("bento:set:"):
         if type(ctx).__name__ != "DeckBrowser":  # Settings lives there. A card, or a deck page's description (HTML from whoever made the deck), can't change settings
@@ -456,13 +454,13 @@ def on_js(handled, msg, ctx):
             return True, None
         if not isinstance(d, dict):
             return True, None
-        _set(d, type(ctx).__name__ in ("DeckBrowser", "Overview"))
+        _set(d)
         return True, palette.shown(*_look(), theme_manager.night_mode)  # the Settings picker shows the real fitted colour
     if msg.startswith("bento:modcfg:") and type(ctx).__name__ == "DeckBrowser":  # an add-on's own settings window
         name = dict((k, n) for k, _o, n in modlist.MODS).get(msg[13:])
         if name and msg[13:] != "bento_helper":
             # after the callback returns: the settings window is modal and would freeze the page that asked for it
-            mw.progress.single_shot(0, lambda: sys.modules[BUNDLE].settings(msg[13:], name))
+            mw.progress.single_shot(0, lambda: sys.modules[ADDON].settings(msg[13:], name))
         return True, None
     if msg in ("bento:settings:on", "bento:settings:off") and type(ctx).__name__ == "DeckBrowser":
         _sheet(msg.endswith("on"))
