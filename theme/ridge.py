@@ -87,6 +87,11 @@ def _past_days(db, cutoff, dids, start, today):
     return _past[key]
 
 
+def capped(tree):
+    """Cards waiting now as the deck list counts them: each top-level deck's reviews and learning, its limits applied."""
+    return sum(c.review_count + c.learn_count for c in tree.children)
+
+
 def history(db, cutoff, today, dids=None):
     """cutoff: when today ends (epoch secs). today: the scheduler's day number. dids: decks to count, None = all."""
     start = (cutoff - DAYS * 86400) * 1000
