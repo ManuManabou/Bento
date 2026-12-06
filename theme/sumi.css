@@ -144,6 +144,19 @@ html[data-sumi="overview"] #ah-stats details[open] summary { color: var(--ink); 
 /* each subdeck is a ledger row: tick, name, then where its cards go ("Test › Grammar") on the right */
 html[data-sumi="overview"] #ah-stats .ah-subs { margin-top: 16px; color: var(--soft); font-size: 15px; }
 html[data-sumi="overview"] #ah-stats .ah-subs > div { opacity: 1; font-size: 13px; margin: 0 0 8px; }
+/* Leeches (Bento Helper): full width under the tiles, the word in the card font, the shared kanji or reading in the accent */
+html[data-sumi="overview"] #ah-stats .ah-leech { grid-column: 1 / -1; margin-top: 28px; }
+html[data-sumi="overview"] #ah-stats :is(.ah-lhead, .ah-leech .ah-row) { border-color: var(--hair); }
+html[data-sumi="overview"] #ah-stats .ah-lhead b { color: var(--ink); }
+html[data-sumi="overview"] #ah-stats :is(.ah-lhead span, .ah-word .r, .ah-word .m, .ah-word .miss, .ah-alike .k, .ah-alike small) { opacity: 1; color: var(--soft); }
+html[data-sumi="overview"] #ah-stats :is(.ah-lhead span, .ah-word .miss, .ah-alike .k, .ah-alike small) { font-size: 13px; }
+html[data-sumi="overview"] #ah-stats .ah-word .w { font: 400 24px var(--jp); color: var(--ink); }
+html[data-sumi="overview"] #ah-stats :is(.ah-word .r, .ah-alike .p) { font-family: var(--jp); }
+html[data-sumi="overview"] #ah-stats :is(.ah-word .m, .ah-alike) { font-size: 15px; }
+html[data-sumi="overview"] #ah-stats .ah-alike small { font-family: var(--ui); }
+html[data-sumi="overview"] #ah-stats .ah-alike mark { color: var(--acc); }
+html[data-sumi="overview"] #ah-stats .ah-btn.ah-quiet { border-color: var(--rule); color: var(--soft); }
+html[data-sumi="overview"] #ah-stats .ah-btn.ah-quiet:hover { border-color: var(--soft); color: var(--ink); background: none; }
 html[data-sumi="overview"] #ah-stats .ah-sub { display: grid; grid-template-columns: 14px auto 1fr; align-items: center; column-gap: 12px;
   margin: 0; padding: 12px 0; border-top: 1px solid var(--hair); cursor: pointer; }
 html[data-sumi="overview"] #ah-stats .ah-sub > span:first-of-type { color: var(--ink); transition: opacity .15s; }
