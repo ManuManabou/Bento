@@ -36,9 +36,13 @@
   max-width: 900px;
   font-size: 38px;
   line-height: 1.4;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
+  /* keep-all stopped Japanese wrapping between characters, so a long sentence ran off the card. Normal breaks, strict
+     kinsoku (no line starting with ゃ or ー), and on a lang="ja" sentence breaks only between phrases */
+  word-break: auto-phrase;
+  line-break: strict;
+  overflow-wrap: break-word;
 }
+.e4 .japanese .sent { min-width: 0; }
 .card b { font-weight: 700; color: var(--accent); }
 
 /* Front: bigger sentence, short accent line below it */

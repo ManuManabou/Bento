@@ -128,17 +128,23 @@ def keeps_look(name):
     get the add-on's current look, so every card's word rows look the same."""
     return name == "Bento"
 
-def draw(note, back, buttons=""):
+LANG_TAG = {"Japanese": "ja", "Chinese": "zh", "Korean": "ko"}
+
+
+def draw(note, back, buttons="", lang=""):
     """The Bento card (same classes as the Bento note type) from any note type: the sentence field, then on the back
-    the meaning field and pictures from other fields. buttons: Anki's rendered play buttons. None: no sentence field."""
+    the meaning field and pictures from other fields. buttons: Anki's rendered play buttons. None: no sentence field.
+    lang: the deck's language; marked on the sentence so Japanese wraps at phrases and gets Japanese glyphs."""
     f = fields(note)
     if not f:
         return None
     sent = SOUND.sub("", note[f[0]] or "")
+    tag = LANG_TAG.get(lang)
+    jp = f'<div class="japanese" lang="{tag}">' if tag else '<div class="japanese">'
     if not back:
-        return f'<div class="e4 front"><div class="japanese"><span class="sent">{sent}</span>{buttons}</div></div>'
+        return f'<div class="e4 front">{jp}<span class="sent">{sent}</span>{buttons}</div></div>'
     extra = [SOUND.sub("", note[f[1]] or "")] if f[1] else []
     extra += [note[k] for k in note.keys() if k not in f and PIC.search(note[k] or "")]
     extra = "<br>".join(e for e in extra if _text(e) or PIC.search(e))
-    return (f'<div class="e4 back"><div class="japanese"><span class="sent">{sent}</span></div>'
+    return (f'<div class="e4 back">{jp}<span class="sent">{sent}</span></div>'
             f'<table class="rows"></table><div class="extra">{buttons}{"<br>" if buttons and extra else ""}{extra}</div></div>')
