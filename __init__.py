@@ -7,7 +7,7 @@ import traceback
 
 from aqt import mw
 from aqt.qt import (QAction, QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QLineEdit, QMenu,
-                     QScrollArea, QSpinBox, QVBoxLayout, QWidget)
+                     QScrollArea, Qt, QVBoxLayout, QWidget)
 from aqt.utils import showInfo, showWarning
 
 from .core import modlist, shim
@@ -103,6 +103,23 @@ def show_status():
     showInfo("\n".join(lines) + "\n\nFull errors: load_log.txt in the bundle folder.")
 
 
+class Num(QDoubleSpinBox):
+    """A number box that shows 7, not 7.000, takes 0.05 even where the default was 0, and ignores the mouse wheel
+    until clicked, so scrolling the form can't change a value."""
+    def __init__(self):
+        super().__init__()
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+
+    def textFromValue(self, v):
+        return f"{v:.3f}".rstrip("0").rstrip(".")
+
+    def wheelEvent(self, e):
+        if self.hasFocus():
+            super().wheelEvent(e)
+        else:
+            e.ignore()
+
+
 def settings(key, name):
     addon = mgr.addonFromModule(f"{BUNDLE}.mods.{key}")
     action = mgr.configAction(addon)
@@ -121,12 +138,8 @@ def settings(key, name):
         if isinstance(v, bool):
             w = QCheckBox()
             w.setChecked(v)
-        elif isinstance(v, int):
-            w = QSpinBox()
-            w.setRange(-10**9, 10**9)
-            w.setValue(v)
-        elif isinstance(v, float):
-            w = QDoubleSpinBox()
+        elif isinstance(v, (int, float)):
+            w = Num()
             w.setRange(-1e9, 1e9)
             w.setDecimals(3)
             w.setValue(v)
@@ -149,8 +162,8 @@ def settings(key, name):
     def value(k, w):
         if isinstance(w, QCheckBox):
             return w.isChecked()
-        if isinstance(w, (QSpinBox, QDoubleSpinBox)):
-            return w.value()
+        if isinstance(w, Num):  # a whole number stays an int, so 7 isn't saved as 7.0
+            return int(w.value()) if isinstance(old[k], int) and w.value().is_integer() else w.value()
         if isinstance(old[k], str):
             return w.text()
         return json.loads(w.text())
