@@ -83,6 +83,15 @@ def restore(root):
 KIND = ((bool, "true or false"), ((int, float), "a number"), (str, "text"), (list, "a list"), (dict, "a { ... } block"))
 
 
+_WORDS = {"fsrs": "FSRS", "jlpt": "JLPT", "ivl": "interval", "sub": "subdeck"}
+
+
+def pretty_key(key):
+    """A config key as a form label: "days_to_reschedule" -> "Days to reschedule", "fsrs_stats" -> "FSRS stats"."""
+    words = [_WORDS.get(w, w) for w in str(key).replace("-", "_").split("_") if w]
+    return " ".join(words)[:1].upper() + " ".join(words)[1:] if words else str(key)
+
+
 def config_problems(old, new):
     """What's wrong with a hand-edited config, in plain words. Each key keeps its type; null takes anything."""
     if not isinstance(new, dict):

@@ -9,9 +9,9 @@
 .bh .done p { text-align: center; }
 
 /* buttons: Shoji's, the main one is ink */
-.bh .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; box-sizing: border-box; margin: 0; padding: 0 20px;
+.bh .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 28px; box-sizing: border-box; margin: 0; padding: 0 12px;
   border: 1px solid var(--r); border-radius: 6px; background: transparent; color: var(--i); cursor: pointer; white-space: nowrap;
-  font: 600 12px var(--ui, inherit); letter-spacing: .12em; text-transform: uppercase; transition: color .15s, border-color .15s, background .15s; }
+  font: 500 11px var(--ui, inherit); letter-spacing: .12em; text-transform: uppercase; transition: color .15s, border-color .15s, background .15s; }
 .bh .btn:hover { border-color: var(--s); }
 .bh .btn.go { background: var(--i); color: var(--page, #151617); border-color: var(--i); }
 .bh .btn.go:hover { background: color-mix(in srgb, var(--i) 88%, transparent); }
@@ -42,7 +42,7 @@
 .bh .lp-own { display: block; width: 100%; box-sizing: border-box; margin-top: 10px; height: 42px; padding: 0 14px; border-radius: 6px;
   border: 1px solid var(--a); background: transparent; color: var(--i); font: 400 15px var(--ui, inherit); }
 .bh .plain { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 22px; color: var(--s); font-size: 14px; }
-.bh .plain .btn { height: 34px; padding: 0 14px; }
+.bh .plain .btn { padding: 0 12px; }
 
 /* what you get: On / Off for the switchable ones, the rest always on */
 .bh .gets { margin-top: 24px; }
@@ -53,9 +53,9 @@
 .bh .row span { margin-left: 8px; color: var(--s); font-size: 13px; }
 .bh .seg { display: inline-flex; flex: none; border: 1px solid var(--h); border-radius: 6px; }
 .bh .seg button { margin: -1px; padding: 8px 14px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--s); cursor: pointer;
-  font: 600 12px/1 var(--ui, inherit); letter-spacing: .1em; text-transform: uppercase; }
+  font: 500 11px/1 var(--ui, inherit); letter-spacing: .1em; text-transform: uppercase; }
 .bh .seg button[aria-pressed=true] { color: var(--i); border-color: var(--a); }
-.bh .row .always { flex: none; margin: 0; font: 600 12px/1 var(--ui, inherit); letter-spacing: .14em; text-transform: uppercase; color: var(--s); }
+.bh .row .always { flex: none; margin: 0; font: 500 11px/1 var(--ui, inherit); letter-spacing: .14em; text-transform: uppercase; color: var(--s); }
 
 /* step 2, their decks */
 .bh .mine { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--h); }
