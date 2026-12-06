@@ -184,9 +184,10 @@ addEventListener('DOMContentLoaded', () => {
     const m = mode(), shown = ['Shown', 'Hidden'], secs = window.sumiSecs, cfg = window.ahCfg;
     // the box itself stays: a new one would replay its slide-in on every click, and the whole panel twitches
     const box = sheet.querySelector('.bs-wrap') || sheet.appendChild(el('div', 'bs-wrap'));
-    box.innerHTML = `<h1>Settings</h1><p class="bs-lede">Everything Bento does, in one place. Changes save as you go.</p>
+    box.innerHTML = `<div class="bs-top"><h1>Settings</h1><button type="button" class="bs-close">Close</button></div><p class="bs-lede">Everything Bento does, in one place. Changes save as you go.</p>
       <div class="bs-body"><nav class="bs-nav" aria-label="Sections"></nav><div class="bs-main"></div></div>`;
     const nav = sheet.querySelector('.bs-nav'), main = sheet.querySelector('.bs-main');
+    sheet.querySelector('.bs-close').onclick = () => settings(false);
     SECTIONS.forEach(([id, name]) => { const b = nav.appendChild(el('button', '', name)); b.type = 'button'; b.dataset.s = id;
       b.appendChild(el('small'));
       if (id === here) b.setAttribute('aria-current', 'true');

@@ -1,8 +1,10 @@
 """Copy the installed add-ons (Bento Helper from helper/) into mods/ and build dist/bento.ankiaddon.
 
 Run it again whenever an original add-on updates: AnkiWeb updates don't reach the bundle.
-Usage: python sync.py [--clean] [addons21 folder]
---clean builds the public package: each add-on's default settings, and only data we may share.
+Usage: python sync.py [--private] [addons21 folder]
+The default is the public package: each add-on's default settings, and only data we may share.
+--private keeps your own settings and the unlicensed word list, and builds dist/bento-private.ankiaddon instead,
+so it can't be mistaken for the public one. It writes your settings into mods/*/config.json: don't commit those.
 """
 import json
 import os
@@ -48,7 +50,7 @@ def keep_settings(src, dst):
         json.dump(conf, f, indent=2, ensure_ascii=False)
 
 
-def sync(src_root, clean=False):
+def sync(src_root, clean=True):
     mods = os.path.join(ROOT, "mods")
     os.makedirs(mods, exist_ok=True)
     open(os.path.join(mods, "__init__.py"), "w").close()
@@ -72,9 +74,9 @@ def sync(src_root, clean=False):
         print(f"ok   {name}")
 
 
-def build(clean=False):
+def build(clean=True):
     os.makedirs(os.path.join(ROOT, "dist"), exist_ok=True)
-    out = os.path.join(ROOT, "dist", "bento.ankiaddon")
+    out = os.path.join(ROOT, "dist", "bento.ankiaddon" if clean else "bento-private.ankiaddon")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for part in PARTS:
             top = os.path.join(ROOT, part)
@@ -91,8 +93,8 @@ def build(clean=False):
 
 
 if __name__ == "__main__":
-    args = [a for a in sys.argv[1:] if a != "--clean"]
-    clean = "--clean" in sys.argv
+    args = [a for a in sys.argv[1:] if a not in ("--clean", "--private")]  # --clean: the old flag, now the default
+    clean = "--private" not in sys.argv
     src = args[0] if args else os.path.join(os.environ["APPDATA"], "Anki2", "addons21")
     sync(src, clean)
     print("Built", build(clean))

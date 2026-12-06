@@ -1,7 +1,8 @@
 """Write guard for messages from card pages: a card's own script can call pycmd() too,
-so a note write only goes through right after a real click or Enter in the review screen.
+so a note write only goes through right after a real click, Enter or Space in the review screen.
+Each new page (a card side, the deck page) starts with no click, so its script can't use the click or Enter that opened it.
 ponytail: card JS could still ride a real click on its own page (one write per click);
-space on a focused button isn't counted, so those writes get turned away."""
+Enter and Space count too: if they show the next card side instead, that page starts with no click (reset)."""
 import json, time
 
 WINDOW = 2.0  # seconds a click stays good for
@@ -13,6 +14,9 @@ class Gate:
 
     def clicked(self, now=None):
         self._at = time.monotonic() if now is None else now
+
+    def reset(self):
+        self._at = None
 
     def allow(self, now=None):
         now = time.monotonic() if now is None else now
