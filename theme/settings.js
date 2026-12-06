@@ -17,6 +17,7 @@ window.bentoSummary = function (id, gear, secs, cfg) {
     let r = []; try { r = (secs.rows() || []).map(x => x[3]); } catch (e) {}
     if (cfg && 'jlpt' in cfg) r.push(cfg.jlpt === 'on');  // Bento Helper's rows, same as the Deck list group
     if (cfg && 'nextbest' in cfg) r.push(cfg.nextbest !== 'off');
+    if (cfg && 'leeches' in cfg) r.push(cfg.leeches !== 'off');
     return `${r.filter(Boolean).length} of ${r.length} shown`;
   }
   if (id === 'reviews') return [look.goal > 0 ? `${look.goal} a day` : 'No goal', cfg && cfg.lookup && 'lookup ' + (cfg.lookup === 'off' ? 'off' : 'on'),
@@ -250,6 +251,8 @@ addEventListener('DOMContentLoaded', () => {
       cfg.jlpt === 'on', shown, v => ah('jlpt', v ? 'on' : 'off'), 'jlpt'));
     if (cfg && 'nextbest' in cfg) rows.push(toggle('Next best', 'New cards with just one new word, and Study these to learn them first, on a deck’s page.',
       cfg.nextbest !== 'off', shown, v => ah('nextbest', v ? 'on' : 'off'), 'nextbest'));
+    if (cfg && 'leeches' in cfg) rows.push(toggle('Leeches', 'Cards you keep missing, the words you mix them up with, and ways to fix them, on a Japanese deck’s page.',
+      cfg.leeches !== 'off', shown, v => ah('leeches', v ? 'on' : 'off'), 'leeches'));
     group('decks', rows.length ? rows : [el('div', 'ah-pref-hint', 'Nothing to show or hide yet. Turn on Bento Helper to add more here.')], '', main);
 
     // reviews: the two buttons, and word lookup on the answer side when Bento Helper is on

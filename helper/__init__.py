@@ -171,7 +171,7 @@ def inject(text, card, kind):
     try:
         # a card: just the reading settings (JLPT readiness is the deck page's)
         ja = japanese(mw.col, card.odid or card.did)
-        gear = prefs_html(tuple(k for k in decks.gear_keys(ja) if k not in ("jlpt", "nextbest")))
+        gear = prefs_html(tuple(k for k in decks.gear_keys(ja) if k not in ("jlpt", "nextbest", "leeches")))
     except Exception:
         ja, gear = True, ""
     if kind == "reviewQuestion":  # Anki keeps the page between sides, so drop the answer-side popup and listeners
