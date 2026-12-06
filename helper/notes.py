@@ -147,7 +147,8 @@ def field_filters(template):
 
 def shown(text, how):
     """Field text as the user's template shows it: bracket readings become ruby, or just the reading or the word."""
-    return FURI.sub(SHOWN[how], text) if how in SHOWN else text
+    # Anki turns &nbsp; into a space first, or it would end up inside the word under the reading
+    return FURI.sub(SHOWN[how], text.replace("&nbsp;", " ")) if how in SHOWN else text
 
 
 LANG_TAG = {"Japanese": "ja", "Chinese": "zh", "Korean": "ko"}

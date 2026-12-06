@@ -104,11 +104,6 @@ def start(words, lang):
     threading.Thread(target=fill, args=(list(words), lang), daemon=True).start()
 
 
-def fill_once(top, lang, words):
-    """One background fill per deck per session."""
-    if claim(top, lang):
-        start(words, lang)
-
 
 def after_lookup(word, lang, hits):
     """A look-up in the deck's language: keep that word's gender too (the page is already fetched, so no extra request)."""

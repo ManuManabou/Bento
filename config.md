@@ -1,6 +1,6 @@
 **theme**: the Sumi look for the deck list, overview and review screens (`true`) or stock Anki (`false`). Restart Anki after a change.
 
-**again_good**: `true` shows only Again and Good when you answer a card (keys 2 and 4 do nothing). `false` brings Hard and Easy back. Restart Anki after a change.
+**again_good**: `true` shows only Again and Good when you answer a card (keys 2 and 4 do nothing). `false` brings Hard and Easy back, once PassFail is off too (`mods` below): PassFail shows Again and Pass by itself. Restart Anki after a change.
 
 **mods**: turn a bundled add-on on (`true`) or off (`false`). Restart Anki after a change.
 

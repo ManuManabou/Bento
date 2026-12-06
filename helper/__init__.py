@@ -438,7 +438,11 @@ def bento_look(text, card, kind):
             return text
         back = kind.endswith("Answer")
         tmpl = nt["tmpls"][card.ord]  # ord is 0 here
-        how = notes.field_filters(tmpl["qfmt"] + tmpl["afmt"])
+        # each side as its own template shows it: the front's {{kanji:Front}} must not get the back's readings.
+        # The back also shows the front's fields through {{FrontSide}}, so its own filters win over the front's
+        how = notes.field_filters(tmpl["qfmt"])
+        if back:
+            how.update(notes.field_filters(tmpl["afmt"]))
         html = notes.draw(card.note(), back, "".join(PLAY.findall(text)), lang, how)
         if html is None:
             return text
