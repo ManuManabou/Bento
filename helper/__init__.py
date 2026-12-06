@@ -386,10 +386,11 @@ def bento_look(text, card, kind):
         return text
     try:
         nt = card.note_type()
-        if notes.keeps_look(nt["name"]) or nt["type"] == 1 or not lang_of(mw.col, card.odid or card.did):
+        lang = lang_of(mw.col, card.odid or card.did)
+        if notes.keeps_look(nt["name"]) or nt["type"] == 1 or not lang:
             return text
         back = kind.endswith("Answer")
-        html = notes.draw(card.note(), back, "".join(PLAY.findall(text)))
+        html = notes.draw(card.note(), back, "".join(PLAY.findall(text)), lang)
         if html is None:
             return text
         html = mw.col.media.escape_media_filenames(html)

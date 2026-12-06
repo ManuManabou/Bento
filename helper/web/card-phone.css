@@ -58,8 +58,9 @@ html[data-sumi] .card { --accent: var(--acc); --muted: var(--soft); }
   max-width: min(1500px, 94vw);
   font-size: 60px;
   line-height: 1.4;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
+  word-break: auto-phrase;
+  line-break: strict;
+  overflow-wrap: break-word;
 }
 .card b { font-weight: 700; color: var(--accent); }
 
