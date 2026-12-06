@@ -5,7 +5,7 @@
   --line: #dcdcd7;
   --accent: #1f6feb;
   margin: 0;
-  font-family: "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", "Hiragino Sans", Meiryo, sans-serif;
+  font-family: "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", "Hiragino Sans", Meiryo, Murecho, sans-serif;
   background: #fafaf9;
   color: var(--ink);
   text-align: center;

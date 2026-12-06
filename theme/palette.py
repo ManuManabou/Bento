@@ -210,9 +210,16 @@ def merge(look, d):
 
 # the font pick: the page's --ui, and the one family a Qt sheet can name (Murecho is loaded from fonts/ at start).
 # Nothing picked yet falls back to DEFAULT_FONT, just below.
+# Kanji go to the first listed font that has them; with none, Windows picks by region, and an English Windows
+# without Yu Gothic picked Microsoft YaHei (Chinese forms). So every list ends in Murecho, which Bento ships.
 FONTS = {"murecho": None,
-         "mincho": ('"Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", serif', "Yu Mincho"),
-         "system": ('"Segoe UI", "Yu Gothic UI", system-ui, sans-serif', "Segoe UI")}
+         "mincho": ('"Yu Mincho", "Hiragino Mincho ProN", "Noto Serif CJK JP", "MS Mincho", Murecho, serif', "Yu Mincho"),
+         "system": ('"Segoe UI", "Yu Gothic UI", Meiryo, "Hiragino Sans", system-ui, Murecho, sans-serif', "Segoe UI")}
+
+
+def han_fallback(murecho):
+    """Fonts Qt windows try for kanji before Windows' own regional pick (QFontDatabase, Qt 6.8+)."""
+    return ["Yu Gothic UI", "Meiryo UI", "Meiryo", murecho]
 
 
 def _whole(v, lo, hi):

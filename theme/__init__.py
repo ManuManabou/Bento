@@ -559,6 +559,11 @@ def _font():
 
 
 FONT = _font()
+# Qt windows (Browse, Add) draw kanji with Windows' regional pick, Chinese forms on an English Windows without
+# Yu Gothic. Japanese fonts first instead; older Qt (before 6.8) has no such setting and keeps its own pick
+if hasattr(QFontDatabase, "setApplicationFallbackFontFamilies"):
+    from aqt.qt import QChar
+    QFontDatabase.setApplicationFallbackFontFamilies(QChar.Script.Script_Han, palette.han_fallback(FONT))
 # sumi.css colours; the see-through ones mixed onto the page colour by hand, since Qt can't blend like CSS
 QSS = """
 QMainWindow, #centralwidget, QSplitter, QSplitter::handle { background: $page; }
