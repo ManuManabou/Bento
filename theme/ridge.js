@@ -104,10 +104,11 @@ function yearWeeks(days, a, b) {
   for (let k = a; k <= b; k++) year(new Date(days[k].d).getFullYear()).total += days[k].r;
   const d0 = new Date(days[a].d), back = (d0.getDay() + 6) % 7, end = new Date(days[b].d).getFullYear(), now = b === days.length - 1;
   for (let w = 0; ; w++) {
-    const m = a - back + 7 * w, md = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - back + 7 * w, 12), y = md.getFullYear();
+    const m = a - back + 7 * w, md = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - back + 7 * w, 12), early = md.getFullYear() < d0.getFullYear();
+    const y = early ? d0.getFullYear() : md.getFullYear();  // a first week that starts in late December sits at the start of the first year
     if (m > b && (!now || y > end)) break;
     let r = 0; for (let k = Math.max(a, m); k <= Math.min(b, m + 6); k++) r += days[k].r;
-    year(y).weeks.push({ w: Math.min(52, Math.floor((md - new Date(y, 0, 1, 12)) / 6048e5)), d: md, r, i: Math.min(b, m + 6), fut: m > b });
+    year(y).weeks.push({ w: early ? 0 : Math.min(52, Math.round((md - new Date(y, 0, 1, 12)) / 6048e5)), d: md, r, i: Math.min(b, m + 6), fut: m > b });
   }
   return [...ys.values()].sort((p, q) => p.y - q.y);
 }
@@ -347,6 +348,7 @@ window.sumiRidge = (root, data, mini) => {
   const rowBack = () => { clearTimeout(backT); backT = setTimeout(() => shown !== N - 1 && paintRow(N - 1), 600); };  // off the chart: back to today
   function paintRow(i, now) {
     clearTimeout(backT); shown = i;
+    if (!q(".frow")) return;  // stats hidden since this was drawn: a new goal from Settings has no row to paint
     const R = rowData(DAYS, MOM, i, { avg: AVG, waiting: data.due_today, goal: data.goal, longest: data.longest, current: data.current,
       first: FIRST, done: DAYS[N - 1].r > 0, momNow: MOM[pNow], ifToday }), row = q(".frow"), $ = k => row.querySelector(`[data-k="${k}"]`);
     const set = (k, n, unit, sub, g) => { const c = $(k); count(c.querySelector("[data-n]"), n, now); c.querySelector("small").textContent = unit;
@@ -459,8 +461,8 @@ window.sumiRidge = (root, data, mini) => {
     }
     svg.onpointermove = e => { const b = svg.getBoundingClientRect(), k = W / b.width;
       show(v.at((e.clientX - b.left) * k, (e.clientY - b.top) * k)); };
-    svg.onpointerleave = () => open !== null ? show(open) : (show(start, 0, true), rowBack());
-    svg.onblur = () => { open = null; show(start, 0, true); rowBack(); };
+    svg.onpointerleave = () => open !== null ? show(open) : (show(start, 0, true), mini || rowBack());  // the deck page (mini) has no row
+    svg.onblur = () => { open = null; show(start, 0, true); mini || rowBack(); };
     svg.onclick = () => show(sel, "toggle");
     svg.onkeydown = e => { const d = v.keys[e.key], k = d !== undefined ? sel + d : { Home: 0, End: start }[e.key];
       if (k !== undefined) { e.preventDefault(); show(k, open !== null); }
@@ -470,7 +472,7 @@ window.sumiRidge = (root, data, mini) => {
     box.len = v.pts.length; box.band = v.band;
     box.at = e => { const b = svg.getBoundingClientRect(), k = W / b.width;
       return Math.max(0, Math.min(v.pts.length - 1, v.at((e.clientX - b.left) * k, (e.clientY - b.top) * k))); };
-    box.close = () => { if (open !== null) { open = null; show(start, 0, true); rowBack(); } };
+    box.close = () => { if (open !== null) { open = null; show(start, 0, true); mini || rowBack(); } };
     show(start, 0, true);
   }
 
