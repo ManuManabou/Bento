@@ -45,10 +45,11 @@ def genders(lang, path=None):
 
 def save(path=None):
     path = path or PATH
-    with _lock:
+    with _lock:  # a copy: the background fill may add a word while the file is written
+        snap = {lang: dict(words) for lang, words in (_cache or {}).items()}
         os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path + ".tmp", "w", encoding="utf-8") as f:
-            json.dump(_cache or {}, f, ensure_ascii=False)
+            json.dump(snap, f, ensure_ascii=False)
         os.replace(path + ".tmp", path)
 
 
@@ -61,8 +62,10 @@ def learn(word, lang):
         wt = wiktionary._wikitext(word.replace("́", ""))  # page titles have no stress marks
     except (OSError, ValueError):
         return None
-    g[k] = code(wt, lang, word)
-    return g[k]
+    got = code(wt, lang, word)
+    with _lock:
+        g[k] = got
+    return got
 
 
 def fill(words, lang, pause=1.0, cap=150, waits=(30, 120)):
@@ -89,11 +92,22 @@ def fill(words, lang, pause=1.0, cap=150, waits=(30, 120)):
         save()
 
 
+def claim(top, lang):
+    """True only the first time per deck per session, so a card shown while the deck's scan still runs doesn't start another."""
+    if (lang, top) in _started:
+        return False
+    _started.add((lang, top))
+    return True
+
+
+def start(words, lang):
+    threading.Thread(target=fill, args=(list(words), lang), daemon=True).start()
+
+
 def fill_once(top, lang, words):
     """One background fill per deck per session."""
-    if (lang, top) not in _started:
-        _started.add((lang, top))
-        threading.Thread(target=fill, args=(list(words), lang), daemon=True).start()
+    if claim(top, lang):
+        start(words, lang)
 
 
 def after_lookup(word, lang, hits):

@@ -3,7 +3,7 @@
   --muted: #4a4a46;
   --soft: #6b6b66;
   --line: #dcdcd7;
-  --accent: #1f6feb;
+  --accent: var(--acc, #845d00);  /* Bento's accent when the theme is on */
   margin: 0;
   font-family: "Noto Sans JP", "Yu Gothic UI", "Yu Gothic", "Hiragino Sans", Meiryo, Murecho, sans-serif;
   background: #fafaf9;
@@ -15,7 +15,7 @@
   --muted: #b9b9b3;
   --soft: #96968f;
   --line: #34342f;
-  --accent: #7cc4ff;
+  --accent: var(--acc, #dcb86e);
   background: #121212;
 }
 

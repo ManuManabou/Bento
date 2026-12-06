@@ -6,5 +6,6 @@
     "furigana": "smart",
     "lookup": "on",
     "jlpt": "on",
+    "nextbest": "on",
     "leeches": "on"
 }

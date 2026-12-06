@@ -36,7 +36,7 @@ The review screen gets the same look:
 - Grammar points you haven't met yet get a dotted underline. Tap one for its meaning.
 - Pitch graphs, and pinyin over Chinese characters you don't know yet.
 - Add a word to the current note, make a card for it, or mark it as known.
-- The deck page shows words you know, sentence coverage and JLPT progress.
+- The deck page shows words you know, grammar points and JLPT progress.
 
 ![Tapping a word on the answer side](images/word-popup.png)
 

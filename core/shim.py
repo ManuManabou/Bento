@@ -80,6 +80,15 @@ def restore(root):
         shutil.rmtree(os.path.join(kept, key))
 
 
+def bundle_config(conf):
+    """The bundle's config with safe types: a hand-edited null, list or "false" can't break the load.
+    Switches count as on only when they are true (missing means on)."""
+    conf = conf if isinstance(conf, dict) else {}
+    mods = conf.get("mods")
+    return {**conf, "mods": mods if isinstance(mods, dict) else {},
+            "theme": conf.get("theme", True) is True, "again_good": conf.get("again_good", True) is True}
+
+
 KIND = ((bool, "true or false"), ((int, float), "a number"), (str, "text"), (list, "a list"), (dict, "a { ... } block"))
 
 
