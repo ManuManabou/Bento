@@ -468,14 +468,11 @@ html[data-sumi="decks"] #sumi-ridge.no-all > .ctrl { display: none; opacity: 0; 
 #sumi-ridge .fc .acc { color: var(--acc); }
 #sumi-ridge .fg { height: 28px; display: flex; align-items: center; }
 #sumi-ridge .fg svg { width: 90px; max-width: 100%; height: auto; overflow: visible; }
-#sumi-ridge :is(.fc.act, .fc[data-stats]) { cursor: pointer; }
-#sumi-ridge :is(.fc.act, .fc[data-stats]):hover .cap { color: var(--ink); }
-#sumi-ridge .fc:focus-visible { outline: 1px solid var(--acc); }
 #sumi-ridge .frow.past .fc[data-k="usual"] .fg { opacity: .45; }  /* the usual day doesn't move with the day you point at */
 #sumi-ridge .help { cursor: help; text-decoration: underline dotted var(--rule); text-underline-offset: 4px; outline-offset: 3px; }
 #sumi-ridge .hcard { position: absolute; z-index: 3; bottom: calc(100% - 14px); left: -12px; width: 240px; padding: 10px 12px; box-sizing: border-box;
   font: 12px/1.5 var(--ui); color: var(--soft); background: var(--page); border: 1px solid var(--hair); border-radius: 6px;
-  box-shadow: 0 6px 20px rgb(0 0 0 / .18); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .15s, visibility 0s .15s; }
+  pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .15s, visibility 0s .15s; }
 #sumi-ridge .fc:nth-child(n + 5) .hcard { left: auto; right: -12px; }
 #sumi-ridge .help:is(:hover, :focus-visible) + .hcard { opacity: 1; visibility: visible; transition: opacity .15s; }
 #sumi-ridge .g-base { fill: var(--hair); }
@@ -488,7 +485,9 @@ html[data-sumi="decks"] #sumi-ridge.no-all > .ctrl { display: none; opacity: 0; 
 #sumi-ridge .g-dash { stroke: var(--hair); stroke-dasharray: 2 2; }
 #sumi-ridge .g-line { fill: none; stroke: var(--acc); stroke-width: 1.4; stroke-linejoin: round; }
 #sumi-ridge .g-spark { fill: none; stroke: var(--soft); stroke-width: 1.2; stroke-linejoin: round; }
-#sumi-ridge .f-ease { transition: width .26s cubic-bezier(.2, .7, .3, 1), transform .26s cubic-bezier(.2, .7, .3, 1); }
+#sumi-ridge .f-ease { transition: transform .26s cubic-bezier(.2, .7, .3, 1); }
+#sumi-ridge .fg .bar { transform-box: fill-box; transform-origin: left; }
+#sumi-ridge .fhead.past > :last-child { visibility: hidden; }  /* a past day: the head names it, the hint goes */
 @media (prefers-reduced-motion: reduce) { #sumi-ridge :is(.f-ease, .hcard) { transition: none; } }
 html[data-still] #sumi-ridge :is(.f-ease, .hcard) { transition: none; }
 /* a narrow window: two rows of three */
@@ -534,7 +533,6 @@ html.sumi-nostats #ah-stats details { margin-top: 0; }
 #sumi-ridge .h-today { stroke: var(--acc); stroke-width: 1.5; stroke-dasharray: none; }
 #sumi-ridge .hsq { fill: none; stroke: var(--ink); stroke-width: 1.2; pointer-events: none; }
 #sumi-ridge svg .acc { fill: var(--acc); font-size: 1.15em; }
-#sumi-ridge .hring { fill: none; stroke: var(--ink); stroke-width: 1.2; }
 #sumi-ridge .hdot { fill: var(--page); stroke: var(--ink); stroke-width: 1.5; }
 #sumi-ridge svg text.big { font-size: 13px; fill: var(--ink); }
 #sumi-ridge .chart.heat svg text.big:not(.now) { fill: var(--soft); }  /* year strips: past years step back, this year stays in ink */
