@@ -5,7 +5,7 @@ import os
 import time
 import traceback
 
-from aqt import mw
+from aqt import gui_hooks, mw
 from aqt.qt import (QAction, QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QLineEdit, QMenu,
                      QScrollArea, Qt, QVBoxLayout, QWidget)
 from aqt.utils import showInfo, showWarning
@@ -15,16 +15,26 @@ from .core import modlist, shim
 BUNDLE = __name__
 mgr = mw.addonManager
 HERE = os.path.dirname(__file__)
+# Bento installed twice (a file install in "bento" and the AnkiWeb one in its number folder): both would add every
+# menu, hook and script. The first one loaded stays; this one turns itself off from the next start.
+# (Not "conflicts" in manifest.json: the file install's own folder is "bento", so it would switch itself off.)
+_twin = getattr(mw, "bento_bundle", None)
+if _twin and _twin != BUNDLE:
+    mgr.toggleEnabled(BUNDLE, enable=False)
+    raise ImportError(f"Bento is installed twice. This copy (add-on folder {BUNDLE}) is now off; "
+                      f"the one in {_twin} carries on. Restart Anki, then delete the extra copy in Tools > Add-ons.")
+mw.bento_bundle = BUNDLE
 shim.install(mgr, BUNDLE)
 try:
     shim.restore(HERE)  # after an update: each mod's settings and files come back
 except Exception:
     traceback.print_exc()
 
-on = (mgr.getConfig(BUNDLE) or {}).get("mods", {})
+conf = shim.bundle_config(mgr.getConfig(BUNDLE))  # a hand-edited config with the wrong types can't stop the load
+on = conf["mods"]
 status = {}  # key -> "loaded" or why not
 for key, orig, name in modlist.MODS:
-    if not on.get(key, True):
+    if on.get(key, True) is not True:
         status[key] = "off in the bundle's config"
     elif os.path.isdir(mgr.addonsFolder(orig)) and mgr.isEnabled(orig):
         status[key] = f"skipped: the original ({orig}) is still on"  # two copies would clash
@@ -41,7 +51,6 @@ for key, orig, name in modlist.MODS:
 # even with its per-answer feature turned off. Only let it run with FSRS on.
 if status.get("fsrs_helper") == "loaded":
     try:
-        from aqt import gui_hooks
         from .mods.fsrs_helper.schedule.disperse_siblings import disperse_siblings_when_review as disperse
         gui_hooks.reviewer_did_answer_card.remove(disperse)
         gui_hooks.reviewer_did_answer_card.append(lambda r, c, e: mw.col.get_config("fsrs") and disperse(r, c, e))
@@ -63,9 +72,11 @@ if status.get("study_stats") == "loaded":
     except Exception:
         traceback.print_exc()
 
-# Again and Good only, always: here, not in the theme, so turning the theme off doesn't bring Hard and Easy back
+# Again and Good only: here, not in the theme, so turning the theme off doesn't bring Hard and Easy back.
+# "again_good": false in the config brings them back
 try:
-    from aqt import gui_hooks
+    if not conf["again_good"]:
+        raise LookupError("off in the bundle's config")
     from .core import answers
     gui_hooks.reviewer_will_init_answer_buttons.append(lambda btns, rev, card: answers.buttons(btns, rev._defaultEase()))
     gui_hooks.state_shortcuts_will_change.append(lambda state, keys: state == "review" and answers.drop_keys(keys))
@@ -78,10 +89,12 @@ try:
         rev.bottom.web.eval(f"document.getElementById('defease')?.setAttribute('title', {json.dumps(tr.actions_shortcut_key(val=key))})")
     Reviewer._showEaseButtons = wrap(Reviewer._showEaseButtons, _good_title, "after")
     status["again_good"] = "loaded"
+except LookupError as e:
+    status["again_good"] = str(e)
 except Exception:
     status["again_good"] = "FAILED:\n" + traceback.format_exc()
 
-if (mgr.getConfig(BUNDLE) or {}).get("theme", True):
+if conf["theme"]:
     try:
         importlib.import_module(f"{BUNDLE}.theme")
         status["theme"] = "loaded"

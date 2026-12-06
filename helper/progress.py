@@ -43,8 +43,8 @@ def coverage(known, rank_fn, top=20000):
 CSS = """<style>
 #ah-stats { max-width: 560px; margin: 24px auto 0; text-align: left; }
 .ah-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
-.ah-tile { padding: 12px 14px; border-radius: 8px; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
-.ah-num { font-size: 24px; font-weight: 600; line-height: 1.2; }
+.ah-tile { padding: 4px 0; }
+.ah-num { font-size: 24px; font-weight: 400; line-height: 1.2; }
 .ah-lbl, .ah-week { font-size: 12px; opacity: .6; }
 .ah-bar { display: flex; align-items: center; gap: 6px; font-size: 11px; margin-top: 4px; }
 .ah-bar i { flex: 1; height: 4px; border-radius: 2px; background: color-mix(in srgb, currentColor 12%, transparent); overflow: hidden; }
@@ -61,10 +61,10 @@ CSS = """<style>
 .ah-path { margin-left: auto; opacity: .7; }
 .ah-subs input[type=text] { font: inherit; width: 9em; padding: 1px 4px; border-radius: 4px; color: inherit; background: transparent;
   border: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
-#ah-stats .ah-btn { margin: 0 0 0 auto; padding: 8px 14px; border-radius: 6px; box-shadow: none; cursor: pointer; white-space: nowrap;
+#ah-stats .ah-btn { margin: 0 0 0 auto; height: 28px; padding: 0 12px; border-radius: 6px; box-shadow: none; cursor: pointer; white-space: nowrap;
   font: inherit; font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; line-height: 1;
-  border: 1px solid var(--accent, currentColor); background: transparent; color: var(--accent, currentColor); }
-#ah-stats .ah-btn:hover { background: color-mix(in srgb, var(--accent, currentColor) 14%, transparent); }
+  border: 1px solid var(--ink, currentColor); background: transparent; color: var(--ink, currentColor); }
+#ah-stats .ah-btn:hover { background: color-mix(in srgb, var(--ink, currentColor) 8%, transparent); }
 #ah-stats .ah-btn:focus-visible { outline: 1px solid var(--accent, currentColor) !important; outline-offset: 2px; }  /* !important: Anki sets button { outline: none !important } */
 .ah-line { display: flex; align-items: center; gap: 14px; margin-top: 12px; font-size: 13px; }
 .ah-lt { flex: 1; min-width: 0; }
@@ -72,9 +72,9 @@ CSS = """<style>
 html:not(.ah-jlpt-off) .ah-what-nojlpt { display: none; }
 /* sheets: a modal <dialog> over the deck page, the Kanji Grid's look */
 .ah-sheet { width: min(760px, calc(100vw - 48px)); max-height: calc(100vh - 2 * clamp(24px, 8vh, 96px)); margin: clamp(24px, 8vh, 96px) auto auto;
-  padding: 0; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 10px; color: inherit;
-  background: var(--page, Canvas); box-shadow: 0 18px 48px rgb(0 0 0 / .28); text-align: left; }
-.ah-sheet::backdrop { background: rgb(0 0 0 / .12); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  padding: 0; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 8px; color: inherit;
+  background: var(--page, Canvas); text-align: left; }
+.ah-sheet::backdrop { background: rgb(0 0 0 / .18); }
 .ah-sheet-in { padding: 22px 24px 24px; }
 .ah-sheet-top { display: flex; align-items: baseline; gap: 10px; padding-bottom: 10px; }
 .ah-sheet-top b { font-size: 12px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; }
@@ -86,7 +86,7 @@ html:not(.ah-jlpt-off) .ah-what-nojlpt { display: none; }
 .ah-leech .ah-more-row { display: none; }
 .ah-leech.ah-open .ah-more-row { display: block; }
 .ah-wl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
-.ah-word .w { font-size: 22px; font-weight: 600; }
+.ah-word .w { font-size: 22px; font-weight: 400; }
 .ah-word .r { opacity: .75; }
 .ah-word .m { opacity: .6; font-size: 13px; }
 .ah-word .miss { margin-left: auto; font-size: 12px; opacity: .6; white-space: nowrap; }
@@ -136,9 +136,10 @@ def panel_html(s) -> str:
     detail = ""
     if "grammar" in s:  # Japanese: coverage from the frequency list, and grammar points
         gram = s["grammar"]
-        cov = "–" if s["cov"] is None else f"{round(s['cov'] * 100)}%"
         gk, gt = sum(g[1] for g in gram), sum(g[2] for g in gram)
-        tiles = [tiles[0], (cov, "of the words in everyday text"), (f"{gk}<small> / {gt}</small>", "grammar points")]
+        # no frequency list (the public build ships none): no coverage number, rather than one that always reads "–"
+        cov = [] if s["cov"] is None else [(f"{round(s['cov'] * 100)}%", "of the words in everyday text")]
+        tiles = [tiles[0], *cov, (f"{gk}<small> / {gt}</small>", "grammar points")]
         bars = "".join(
             f'<div class="ah-bar"><span>{e(lv)}</span><i><b style="width:{round(100 * k / t) if t else 0}%"></b></i><span>{k}/{t}</span></div>'
             for lv, k, t in gram)

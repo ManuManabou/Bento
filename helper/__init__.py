@@ -298,7 +298,7 @@ def make_new(d, kind=None):
     note.tags = ["bento"]
     did, conf = card.odid or card.did, cfg()  # odid is set while the card sits in a filtered deck
     CollectionOp(parent=mw, op=lambda col: add_new(col, note, did, kind, conf)).success(
-        lambda _: (remember(), new_done(key, deck=mw.col.decks.name(note.cards()[0].did)))).failure(lambda e: new_done(key, str(e))).run_in_background()
+        lambda _: mw.col and (remember(), new_done(key, deck=mw.col.decks.name(note.cards()[0].did)))).failure(lambda e: new_done(key, str(e))).run_in_background()
 
 
 SUB_KEYS = {"particle_sub", "particle_name", "grammar_sub", "grammar_name"}  # progress.subs_html, on the deck page
@@ -437,7 +437,9 @@ def bento_look(text, card, kind):
         if notes.keeps_look(nt["name"]) or nt["type"] == 1 or not lang:
             return text
         back = kind.endswith("Answer")
-        html = notes.draw(card.note(), back, "".join(PLAY.findall(text)), lang)
+        tmpl = nt["tmpls"][card.ord]  # ord is 0 here
+        how = notes.field_filters(tmpl["qfmt"] + tmpl["afmt"])
+        html = notes.draw(card.note(), back, "".join(PLAY.findall(text)), lang, how)
         if html is None:
             return text
         html = mw.col.media.escape_media_filenames(html)
@@ -460,9 +462,9 @@ def readings(text, card, kind):
         known_units = lang_words(mw.col, top)[1] if lang_fresh(mw.col, top) else set()
         if lang in gender.LANGS:  # first, so Russian romanisation sits inside the tint
             text = gender.colour(text, lang, known_units, gender.genders(lang))
-            if (lang, top) not in gender._started:  # the deck's bold words, found off the main thread, then a slow fill
+            if gender.claim(top, lang):  # the deck's bold words, found off the main thread, then a slow fill
                 QueryOp(parent=mw, op=lambda col: [notes._text(m.group(2)) for _, f, _ in sentence_notes(col, top, "") for m in known.BOLD.finditer(f)],
-                        success=lambda ws: gender.fill_once(top, lang, ws)).failure(lambda e: None).run_in_background()
+                        success=lambda ws: gender.start(ws, lang)).failure(lambda e: None).run_in_background()
         return reading.annotate(text, lang, known_units) + f'<link rel="stylesheet" href="{WEB}reading.css">'
     except Exception:
         return text
@@ -675,6 +677,9 @@ def next_best():
     order = {nid: i for i, nid in enumerate(_easy)}
 
     def done(out):
+        if not mw.col:  # the profile closed while the deck was built
+            return
+        build = col.undo_status().last_step  # the reorder joins the build's undo step: one Undo takes both back
         # No filtered-deck order is "most common word first", so hand the build's own slots out in _easy's order.
         # Only the filtered deck's slots move: Empty puts each card back at its home position.
         cards = [col.get_card(cid) for cid in col.decks.cids(out.id)]
@@ -683,6 +688,7 @@ def next_best():
         for c, due in zip(cards, slots):
             c.due = due
         col.update_cards(cards)
+        col.merge_undo_entries(build)
         col.decks.select(out.id)
         mw.moveToState("overview")
 
@@ -752,6 +758,8 @@ def on_overview(overview, content):
     top = deck.split("::")[0]
 
     def done(res):
+        if not mw.col:  # the profile closed while the numbers were counted
+            return
         if "leeches" in res and not mw.col.decks.is_filtered(mw.col.decks.current()["id"]):
             save_pairs(deck, res["leeches"])
         page = progress.panel_html(dict(res, cfg=cfg() if ja else None, gram_deck=where, top=top, deck=deck))
@@ -865,8 +873,16 @@ def on_op(changes, handler):
     mw.progress.single_shot(0, lambda: mw.moveToState("overview"))  # after Anki's own refresh for this op
 
 
+def forget_profile(*_):
+    """A profile is closing: an import watched, a deck just made or a Next best home belong to it, not the next one."""
+    global _armed, _made, _open, _home
+    _armed = _made = _home = None
+    _open = False
+
+
 gui_hooks.deck_browser_will_render_content.append(on_browser)
 gui_hooks.operation_did_execute.append(on_op)
+gui_hooks.profile_will_close.append(forget_profile)
 _solo = False
 
 

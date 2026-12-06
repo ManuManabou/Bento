@@ -77,7 +77,7 @@ const SECTIONS = [
 const zone = v => v >= 70 ? "Strong" : v >= 40 ? "Steady" : "Slipping";
 // a week's cards against the week before, as a count (a percentage blows up after a quiet week). past: a day you point at
 const weekSay = (wr, pr, past) => { const d = wr - pr, w = past ? "the week before" : "last week";
-  return d > 0 ? `${num(d)} more than ${w}` : d < 0 ? `${num(-d)} fewer than ${w}` : `Same as ${w}`; };
+  return d > 0 ? `${num(d)} above ${w}` : d < 0 ? `${num(-d)} below ${w}` : `Same as ${w}`; };
 // one day against your usual day, as a count
 const daySay = (r, avg) => { const a = Math.round(avg);
   return !r ? "Day off" : r === a ? "Your usual day" : r > a ? `${num(r - a)} over your usual day` : `${num(a - r)} under your usual day`; };

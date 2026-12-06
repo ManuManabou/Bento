@@ -1,5 +1,6 @@
 {
   "theme": true,
+  "again_good": true,
   "mods": {
     "study_stats": true,
     "fsrs_helper": true,
@@ -8,5 +9,10 @@
   },
   "motion": "on",
   "look": {"palette": "sumi", "accent": "amber"},
-  "icons": {}
+  "icons": {},
+  "font": "system",
+  "card_size": 100,
+  "goal": 0,
+  "timer": "on",
+  "browse": "trim"
 }

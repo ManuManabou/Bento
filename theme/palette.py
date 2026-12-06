@@ -1,6 +1,6 @@
 """Bento's colour themes and accents. Pure Python, no Anki imports, so tests can load it alone.
 
-Every hex comes from the approved mockup (anki-mockup/themes/palette.json). Each accent reaches 4.5:1 on
+Every hex comes from the approved mockup. Each accent reaches 4.5:1 on
 every theme's page in both modes; a custom accent is shifted in OKLab lightness until it does too. In dark mode every
 accent is toned a little towards the palette's ink (tone), so it reads warm on warm paper and cool on cool.
 """

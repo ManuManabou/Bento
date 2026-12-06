@@ -14,7 +14,7 @@
   position: absolute; z-index: 50; width: min(390px, 92vw); box-sizing: border-box;
   padding: 6px 16px; border-radius: 8px; border: 1px solid var(--ah-edge);
   background: var(--ah-bg); color: var(--ink); text-align: left; font-size: 16px; line-height: 1.45;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, .22);
+  max-height: min(70vh, 520px); overflow-y: auto;  /* many readings scroll inside, never off the window */
   /* the same rise as Shoji's dialogs, and it fades back down on close */
   transition: opacity .2s ease, transform .24s cubic-bezier(.22, 1, .36, 1), display .24s allow-discrete;
 }
@@ -25,7 +25,7 @@
 .ah-head { display: flex; align-items: flex-start; gap: 10px; }
 /* the reading sits above the word, the word big */
 .ah-stack { display: flex; flex-direction: column; align-items: flex-start; }
-.ah-word { font-size: 30px; font-weight: 600; line-height: 1.2; }
+.ah-word { font-size: 30px; font-weight: 400; line-height: 1.2; }
 .ah-gitem .ah-word { font-size: 20px; }
 .ah-read { font-size: 13px; color: var(--muted); letter-spacing: .06em; line-height: 1.3; }
 .ah-mean { margin: 4px 0 10px; color: var(--muted); }
@@ -49,7 +49,7 @@
 /* only New card can run long (it names the subdeck), so only it trims */
 .ah-pop .ah-new { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* frequency tag */
-.ah-freq { margin-left: auto; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.ah-freq { margin-left: auto; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .ah-pop { transition: none; } }
 
 /* grammar not met yet: dotted amber line, at the same height as the word underlines */

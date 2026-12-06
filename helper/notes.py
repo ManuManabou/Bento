@@ -128,22 +128,45 @@ def keeps_look(name):
     get the add-on's current look, so every card's word rows look the same."""
     return name == "Bento"
 
+# Anki's own furigana filters: "日本[にほん]" as a reading over the word, only the reading, or only the word
+FURI = re.compile(r" ?([^ >]+?)\[(.+?)\]")
+SHOWN = {"furigana": r"<ruby><rb>\1</rb><rt>\2</rt></ruby>", "kana": r"\2", "kanji": r"\1"}
+TAG_RE = re.compile(r"\{\{([^{}]*)\}\}")
+
+
+def field_filters(template):
+    """{field: "furigana" | "kana" | "kanji"} from a card template's {{furigana:Front}} tags (filters can chain)."""
+    out = {}
+    for m in TAG_RE.finditer(template or ""):
+        *filters, name = m.group(1).split(":")
+        for f in filters:
+            if f.strip() in SHOWN:
+                out[name.strip()] = f.strip()
+    return out
+
+
+def shown(text, how):
+    """Field text as the user's template shows it: bracket readings become ruby, or just the reading or the word."""
+    return FURI.sub(SHOWN[how], text) if how in SHOWN else text
+
+
 LANG_TAG = {"Japanese": "ja", "Chinese": "zh", "Korean": "ko"}
 
 
-def draw(note, back, buttons="", lang=""):
+def draw(note, back, buttons="", lang="", how=None):
     """The Bento card (same classes as the Bento note type) from any note type: the sentence field, then on the back
     the meaning field and pictures from other fields. buttons: Anki's rendered play buttons. None: no sentence field.
-    lang: the deck's language; marked on the sentence so Japanese wraps at phrases and gets Japanese glyphs."""
-    f = fields(note)
+    lang: the deck's language; marked on the sentence so Japanese wraps at phrases and gets Japanese glyphs.
+    how: field_filters() of the card's template, so 日本[にほん] reads as the user's own template shows it."""
+    f, how = fields(note), how or {}
     if not f:
         return None
-    sent = SOUND.sub("", note[f[0]] or "")
+    sent = shown(SOUND.sub("", note[f[0]] or ""), how.get(f[0]))
     tag = LANG_TAG.get(lang)
     jp = f'<div class="japanese" lang="{tag}">' if tag else '<div class="japanese">'
     if not back:
         return f'<div class="e4 front">{jp}<span class="sent">{sent}</span>{buttons}</div></div>'
-    extra = [SOUND.sub("", note[f[1]] or "")] if f[1] else []
+    extra = [shown(SOUND.sub("", note[f[1]] or ""), how.get(f[1]))] if f[1] else []
     extra += [note[k] for k in note.keys() if k not in f and PIC.search(note[k] or "")]
     extra = "<br>".join(e for e in extra if _text(e) or PIC.search(e))
     return (f'<div class="e4 back">{jp}<span class="sent">{sent}</span></div>'

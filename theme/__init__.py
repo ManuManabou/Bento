@@ -227,6 +227,7 @@ def on_overview(_overview, content):
         print("sumi kanji grid:", e)
         has_kanji = '""'
     content.table = content.table.replace(":</td>", "</td>")  # "New" not "New:" in the ledger rows
+    content.deck = content.deck.replace("::", " › ")  # a subdeck's title reads as a path, not Anki's own "::"
     # nothing due: Study Now drops to an outline. The contour lines fill the empty right side (deck page only)
     nodue = "document.documentElement.dataset.nodue='';" if not sum(mw.col.sched.counts()) else ""
     content.table += (f'<div id="sumi-ridge" class="mini"></div>'
@@ -311,8 +312,9 @@ def _gear(screen):
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     loaded = getattr(sys.modules.get(ADDON), "status", {})
     # the fourth value says the row gets a Settings button: the add-on is on, loaded, and has settings to open
-    mods = [] if screen == "review" else [[k, name, c.get("mods", {}).get(k, True),
-                                           c.get("mods", {}).get(k, True) and loaded.get(k) == "loaded" and modlist.has_config(k, root)]
+    on = c.get("mods") if isinstance(c.get("mods"), dict) else {}  # a hand-edited null or list counts as all on
+    mods = [] if screen == "review" else [[k, name, on.get(k, True) is True,
+                                           on.get(k, True) is True and loaded.get(k) == "loaded" and modlist.has_config(k, root)]
                                           for k, _orig, name in modlist.MODS if k != "bento_helper"]
     palettes = [[k, p["label"], {m: {n: p[m][n] for n in ("page", "ink", "soft")} for m in ("dark", "light")}, p["hue"]]
                 for k, p in palette.PALETTES.items()]
@@ -332,9 +334,11 @@ def _set(d):
     if isinstance(d.get("motion"), str) and d["motion"] in ("on", "reduced"):
         c["motion"] = d["motion"]
     mods = d.get("mods")
+    if not isinstance(c.get("mods"), dict):
+        c["mods"] = {}
     for k, v in (mods if isinstance(mods, dict) else {}).items():
         if k in {m[0] for m in modlist.MODS} and isinstance(v, bool):
-            c.setdefault("mods", {})[k] = v
+            c["mods"][k] = v
     font, goal = c.get("font"), c.get("goal")
     c.update(palette.options(d))
     if (c.get("goal") or 0) != (goal or 0) and mw.state == "deckBrowser":  # (no goal saved yet and Off are the same)
@@ -363,7 +367,7 @@ def _restyle():
 
 def _flip_theme(to):
     """Switch light/dark behind a snapshot of the window, then fade the snapshot away: a cross-fade, not a flash."""
-    from aqt.qt import QEasingCurve, QGraphicsOpacityEffect, QLabel, QPropertyAnimation
+    from aqt.qt import QEasingCurve, QGraphicsOpacityEffect, QLabel
     shot = QLabel(mw)
     shot.setPixmap(mw.grab())
     shot.setGeometry(mw.rect())
@@ -381,6 +385,11 @@ def _flip_theme(to):
     fade.finished.connect(shot.deleteLater)
     # ponytail: fixed wait for the pages to restyle (a theme switch sends no load signal); raise it if a slow machine flashes mid-fade
     mw.progress.single_shot(250, fade.start)
+    # on the card screen the top bar wears a copy of the page's background, taken when the review started: copy it again
+    # once the page has its new colours, or the bar stays dark on a light page (or light on a dark one)
+    bar = getattr(mw.toolbarWeb, "update_background_image", None)
+    if bar and mw.state == "review":
+        mw.progress.single_shot(400, bar)
 
 
 _open = []  # set when Settings is clicked away from the deck list
@@ -511,14 +520,14 @@ def _later(fn):
             return box.table
 
         def show(html):
-            if html:
-                cache[did] = html
-                if mw.state != "overview" or mw.col.decks.current()["id"] != did:  # you've moved on: don't draw it on another deck's page
-                    return
-                # first visit fills the slot; a repeat visit swaps just the table (the block's wrapper is already there)
-                overview.web.eval(f"""(h=>{{const s=document.getElementById('sts-slot');if(s){{s.outerHTML=h;return}}
-                    const t=document.createElement('template');t.innerHTML=h;const n=t.content.getElementById('sts-table');
-                    n&&document.getElementById('sts-table')?.replaceWith(n)}})({_json(html)})""")
+            # the profile closed, or you've moved on: a table built off this page may be for no deck, so don't keep it
+            if not html or not mw.col or mw.state != "overview" or mw.col.decks.current()["id"] != did:
+                return
+            cache[did] = html
+            # first visit fills the slot; a repeat visit swaps just the table (the block's wrapper is already there)
+            overview.web.eval(f"""(h=>{{const s=document.getElementById('sts-slot');if(s){{s.outerHTML=h;return}}
+                const t=document.createElement('template');t.innerHTML=h;const n=t.content.getElementById('sts-table');
+                n&&document.getElementById('sts-table')?.replaceWith(n)}})({_json(html)})""")
         # start once the page is drawn: its query holds the collection lock, so starting now just stalls the next hook
         mw.progress.single_shot(0, lambda: QueryOp(parent=mw, op=build, success=show)
                                 .failure(lambda e: print("sumi study stats:", e)).run_in_background())
@@ -707,7 +716,7 @@ def on_tree(handled, root, stage, _browser):
     if stage != SidebarStage.TODAY:
         return handled
     group = SidebarItem("Shortcuts", "icons:heart-outline.svg", expanded=True)
-    for kind, name in _subs():
+    for _kind, name in _subs():
         group.add_child(SidebarItem(name.split("::")[-1], "icons:book-outline.svg", search_node=SearchNode(parsable_text=f'"deck:*::{_esc(name)}"')))  # the leading * stays a wildcard
     group.add_child(SidebarItem("Added this week", "icons:clock-outline.svg", search_node=SearchNode(added_in_days=7)))
     root.add_child(group)
@@ -747,8 +756,6 @@ gui_hooks.overview_will_render_content.append(on_overview)
 gui_hooks.state_did_change.append(on_state)
 gui_hooks.webview_did_receive_js_message.append(on_js)
 gui_hooks.top_toolbar_did_init_links.append(on_links)
-
-# ---- Again and Good only: Hard and Easy never show, and keys 2 and 4 do nothing ----
 
 # ---- extras Dan doesn't use ----
 # deck screen bottom bar: no Get Shared or Import File (File > Import still works)

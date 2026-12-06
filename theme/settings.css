@@ -6,12 +6,12 @@
 body.in-settings { overflow: hidden; }
 #bento-settings { --ahp-acc: var(--acc); --ahp-line: var(--hair); --ahp-ink: var(--ink); --ahp-soft: var(--soft);
   position: fixed; inset: 0; z-index: 70; display: grid; place-items: start center; padding: clamp(24px, 10vh, 120px) 24px 24px; box-sizing: border-box;
-  background: rgb(0 0 0 / .12); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  background: rgb(0 0 0 / .18);
   color: var(--ink); font: 14px/1.45 var(--ui, inherit); transition: opacity .2s ease, display .2s allow-discrete; }
 #bento-settings[hidden] { display: none; opacity: 0; }
 @starting-style { #bento-settings { opacity: 0; } #bento-settings .bs-wrap { transform: translateY(6px); } }
 #bento-settings .bs-wrap { width: 100%; max-width: 860px; max-height: 100%; overflow: auto; padding: 22px 24px 24px; box-sizing: border-box;
-  background: var(--page); border: 1px solid var(--hair); border-radius: 10px; box-shadow: 0 18px 48px rgb(0 0 0 / .28);
+  background: var(--page); border: 1px solid var(--hair); border-radius: 8px;
   transition: transform .24s cubic-bezier(.22, 1, .36, 1); }
 html[data-still] #bento-settings, html[data-still] #bento-settings .bs-wrap { transition: none; }
 #bento-settings h1 { margin: 0; font: 300 22px/1.2 var(--ui, inherit); letter-spacing: .02em; color: var(--ink); }
@@ -98,7 +98,7 @@ html[data-still] #bento-settings, html[data-still] #bento-settings .bs-wrap { tr
 
 /* your own colour: a small card in the page's own colours, hung right under its swatch */
 #bento-settings .bs-pop { position: absolute; top: calc(100% + 12px); left: 50%; z-index: 5; width: 248px; margin-left: -124px; padding: 12px; box-sizing: border-box;
-  background: var(--page); border: 1px solid var(--rule); border-radius: 6px; box-shadow: 0 10px 28px rgb(0 0 0 / .18);
+  background: var(--page); border: 1px solid var(--rule); border-radius: 8px;
   animation: bs-in .18s cubic-bezier(.22,1,.36,1); }
 #bento-settings .bs-pop::before { content: ""; position: absolute; top: -6px; left: 50%; width: 10px; height: 10px; margin-left: -5px; background: var(--page);
   border: 1px solid var(--rule); border-width: 1px 0 0 1px; transform: rotate(45deg); }
@@ -122,7 +122,7 @@ html[data-still] #bento-settings, html[data-still] #bento-settings .bs-wrap { tr
 #bento-settings .bs-pair b { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--hair); }
 #bento-settings .bs-note { margin: 8px 0 0; font-size: 11.5px; line-height: 1.4; color: var(--soft); }
 #bento-settings .bs-done { display: flex; justify-content: flex-end; margin-top: 10px; }
-#bento-settings .bs-done button { height: 28px; padding: 0 14px; margin: 0; background: none; border: 1px solid var(--acc); border-radius: 6px; color: var(--acc); cursor: pointer;
+#bento-settings .bs-done button { height: 28px; padding: 0 12px; margin: 0; background: none; border: 1px solid var(--ink); border-radius: 6px; color: var(--ink); cursor: pointer;
   font: 500 11px/1 var(--ui, inherit); letter-spacing: .12em; text-transform: uppercase; }
 
 
