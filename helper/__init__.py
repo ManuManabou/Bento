@@ -219,9 +219,9 @@ def lookup(surface, tail="", bases=()):
         try:
             hits = fut.result()
         except Exception:
-            return show({"surface": surface, "error": "Couldn't reach the dictionary"})
+            return show({"surface": surface, "error": "Couldn't look that up. Tap the word again in a moment."})
         if not hits:
-            return show({"surface": surface, "error": "No match"})
+            return show({"surface": surface, "error": "Not in the dictionary. Try tapping a shorter part of the word."})
         back = (notes.texts(note) or ("", ""))[1]
         show({"surface": surface, "items": [dict(h, exists=notes.has_row(back, h["word"]), **tag(h["word"])) for h in hits]})
 
@@ -232,7 +232,7 @@ def lookup(surface, tail="", bases=()):
         # ponytail: a fixed gap, a per-minute budget if a script ever hammers it anyway
         global _net_at
         if len(surface) > 40:
-            return show({"surface": surface, "error": "No match"})
+            return show({"surface": surface, "error": "Not in the dictionary. Try tapping a shorter part of the word."})
         if time.monotonic() - _net_at < 0.5:
             return show({"surface": surface, "error": "One moment, then tap again"})
         _net_at = time.monotonic()
@@ -344,7 +344,7 @@ def on_message(handled, message, context):
         try:
             reviewer_message(message)
         except (ValueError, KeyError, TypeError, AttributeError):  # a bad message from the card: say so, don't pop an Anki error
-            show({"surface": None, "error": "Couldn't do that"})
+            show({"surface": None, "error": "Something went wrong there. Try again, or restart Anki if it keeps happening."})
     return (True, None)
 
 
@@ -364,8 +364,8 @@ def reviewer_message(message):
     d = gate.parse(message, prefix)
     if not gate.GATE.allow():  # a note write needs a real click; card scripts can call pycmd too
         if prefix in ("ah:new:", "ah:newgram:"):
-            return new_done(d.get("label") if prefix == "ah:newgram:" else d.get("word"), "Click the button to do that")
-        return show({"surface": None, "error": "Click the button to do that"})
+            return new_done(d.get("label") if prefix == "ah:newgram:" else d.get("word"), "That needs a real click on the button.")
+        return show({"surface": None, "error": "That needs a real click on the button."})
     if prefix == "ah:add:":
         add(d)
     elif prefix == "ah:new:":

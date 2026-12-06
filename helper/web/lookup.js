@@ -492,7 +492,7 @@ function ahJoin(word, run) {
   window.ahNewDone = function (r) {
     pop.querySelectorAll('.ah-new').forEach(function (b) {
       if (b.dataset.word !== r.word) return;
-      b.textContent = r.ok ? 'Card made' : r.error || 'Failed';
+      b.textContent = r.ok ? 'Card made' : r.error || 'Couldn’t make the card. Try again.';
       b.title = r.ok ? '' : b.textContent;
       b.disabled = r.ok;  // on error the button stays clickable to retry
     });
