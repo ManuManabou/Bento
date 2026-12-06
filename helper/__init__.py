@@ -322,7 +322,7 @@ def on_message(handled, message, context):
         return (True, None)
     if message.startswith("ah:leech:") and isinstance(context, Overview):  # the Leeches section's buttons
         what, _, nid = message[len("ah:leech:"):].partition(":")
-        nid = int(nid) if nid.isdigit() else 0
+        nid = int(nid) if re.fullmatch(r"[0-9]{1,19}", nid) else 0
         if nid not in _leeches:  # only a leech on screen; the deck description can't name any other note
             return (True, None)
         if what == "edit":
@@ -503,46 +503,56 @@ def stats(col):  # read-only, runs in a QueryOp
     }
 
 
-_leeches = {}  # leech nid -> its look-alikes' nids, for the deck on screen (last stats() run)
+_leeches = {}  # leech nid -> (look-alikes' nids, its leech card ids), for the deck on screen. Cleared on every deck page.
+_leech_page = [0]  # counts deck pages, so a slow run for a page already left doesn't fill _leeches
 
 
 def leech_items(col, name):
     """Leeches in this deck, worst first: still under 21 days, not reset to new. Anki's tag stays as it is."""
-    deck = SearchNode(deck=name)
+    page, deck = _leech_page[0], SearchNode(deck=name)
     cids = col.find_cards(col.build_search_string(deck, "tag:leech -is:new prop:ivl<21"))
-    _leeches.clear()
-    if not cids:
+    if not cids or cfg().get("leeches") == "off":
         return []
     lapses = dict(col.db.all(f"select nid, max(lapses) from cards where id in {ids2str(cids)} group by nid"))
+    by_nid = {}
+    for cid, nid in col.db.all(f"select id, nid from cards where id in {ids2str(cids)}"):
+        by_nid.setdefault(nid, []).append(cid)
+    names = {}  # note type id -> field names
     rows = []  # (nid, word, reading, meaning) for every note in the deck
-    # ponytail: reads every note in the deck while there are leeches; cache per note if a big deck drags
-    for nid in col.find_notes(col.build_search_string(deck)):
-        t = notes.texts(col.get_note(nid))
+    # ponytail: one query for the deck's fields, parsed each deck-page open; cache per note if a big deck drags
+    dids = ids2str(col.decks.deck_and_child_ids(col.decks.id_for_name(name)))
+    for nid, mid, flds in col.db.all(
+            f"select id, mid, flds from notes where id in (select nid from cards where did in {dids} or odid in {dids})"):
+        if mid not in names:
+            names[mid] = col.models.field_names(col.models.get(mid))
+        t = notes.texts(dict(zip(names[mid], flds.split("\x1f"))))
         if t:
             rows += [(nid,) + r for r in progress.back_rows(t[1])]
-    index, owner = progress.alike_index(rows), {w: n for n, w, _, _ in rows}
+    index = progress.alike_index(rows)
     mine = {}
     for n, w, r, m in rows:
         if n in lapses:
             mine.setdefault(n, []).append((w, r, m))
-    out = []
+    out, found = [], {}
     for nid, n in sorted(lapses.items(), key=lambda x: -x[1]):
         words = []
         bold = known.words_from_fields((notes.texts(col.get_note(nid)) or ("",))[0], "") if nid not in mine else ()
-        for w, r, m in mine.get(nid) or [(w, "", "") for w in sorted(bold)]:
+        for w, r, m in mine.get(nid) or [(w, "", "") for w in sorted(bold)]:  # no back rows: its bold words
             if not r and progress.KANJI.search(w):  # "成し遂げる = …": the dictionary has the reading. Kana needs none
-                hit = (jmdict.lookup(w) or [{}])[0]
-                r, m = hit.get("reading", "") if hit.get("reading") != w else "", m or hit.get("meaning", "")
+                hit = next((h for h in jmdict.lookup(w) if h["word"] == w), {})  # lookup falls back to a shorter word
+                r, m = hit.get("reading", ""), m or hit.get("meaning", "")
             words.append((w, r, m))
-        like = {}
-        for w, r, _ in words:
-            for a in progress.alike(nid, w, r, index):
-                like.setdefault(a[0], a)
         if not words:  # no word on the card to break down
             continue
+        own, like = {w for w, _, _ in words}, {}
+        for w, r, _ in words:
+            for a in progress.alike(nid, w, r, index, skip=own):
+                like.setdefault(a[1], a)
         like = list(like.values())[:4]
-        _leeches[nid] = [owner[a[0]] for a in like]
-        out.append({"nid": nid, "words": words, "lapses": n, "alike": like})
+        found[nid] = ([a[0] for a in like], by_nid[nid])
+        out.append({"nid": nid, "words": words, "lapses": n, "alike": [a[1:] for a in like]})
+    if page == _leech_page[0]:  # whole, at the end, and only if this deck page is still the one on screen
+        _leeches.update(found)
     return out
 
 
@@ -592,13 +602,16 @@ def filtered(name, search, limit, then=None):
 def leech_study(nid):
     """Study together: the leech and its look-alikes, back to back. A suspended leech comes back first."""
     col = mw.col
-    nids = [nid] + _leeches[nid]
-    col.sched.unsuspend_cards(col.find_cards(f"nid:{nid} is:suspended"))
-    filtered(LEECH, f"nid:{','.join(map(str, nids))}", 100)
+    alike, cids = _leeches.get(nid, ([], []))
+    did = col.decks.id_for_name(LEECH)
+    if did and not col.decks.is_filtered(did):  # filtered() says so; check first so nothing is unsuspended for nothing
+        return filtered(LEECH, "", 0)
+    col.sched.unsuspend_cards(cids)  # only the leech cards: a sibling suspended on purpose stays so
+    filtered(LEECH, f"nid:{','.join(map(str, [nid] + alike))}", 100)
 
 
 def leech_reset(nid):
-    cids = mw.col.find_cards(f"nid:{nid}")
+    cids = _leeches.get(nid, ([], []))[1]  # only the leech cards: a healthy sibling keeps its schedule
     CollectionOp(parent=mw, op=lambda col: col.sched.schedule_cards_as_new(cids, restore_position=True, reset_counts=True)) \
         .success(lambda _: tooltip("Reset. It starts over as a new card.")).run_in_background()
 
@@ -663,6 +676,8 @@ def gram_deck_id(col):
 
 def on_overview(overview, content):
     col = mw.col
+    _leeches.clear()  # a new deck page: only the leeches it lists (if any) can be acted on
+    _leech_page[0] += 1
     lang = lang_of(col)
     ja = lang == "Japanese"
     content.table += prefs_html(decks.gear_keys(ja))

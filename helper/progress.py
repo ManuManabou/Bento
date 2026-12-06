@@ -139,14 +139,15 @@ def alike_index(rows) -> dict:
     return by
 
 
-def alike(nid: int, word: str, reading: str, index, cap=4) -> list:
-    """Deck words you might mix this one up with: same reading first, then a shared kanji. Never its own note."""
+def alike(nid: int, word: str, reading: str, index, cap=4, skip=()) -> list:
+    """[(nid, word, reading, meaning), …] you might mix this one up with: same reading first, then a shared kanji.
+    Never its own note, nor a word in skip (the leech's other words)."""
     keys = (["r" + reading] if reading else []) + ["k" + k for k in dict.fromkeys(KANJI.findall(word))]
     out = {}
     for key in keys:
         for n, w, r, m in index.get(key, ()):
-            if n != nid and w != word and w not in out:
-                out[w] = (w, r, m)
+            if n != nid and w != word and w not in skip and w not in out:
+                out[w] = (n, w, r, m)
     return list(out.values())[:cap]
 
 
