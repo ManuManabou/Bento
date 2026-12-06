@@ -385,8 +385,12 @@ def _flip_theme(to):
     fade.finished.connect(shot.deleteLater)
     # ponytail: fixed wait for the pages to restyle (a theme switch sends no load signal); raise it if a slow machine flashes mid-fade
     mw.progress.single_shot(250, fade.start)
-    # on the card screen the top bar wears a copy of the page's background, taken when the review started: copy it again
-    # once the page has its new colours, or the bar stays dark on a light page (or light on a dark one)
+
+
+def on_theme():
+    """Any theme change (Bento's Settings, Anki's Preferences, Windows when following the system). On the card screen
+    the top bar wears a copy of the page's background, taken when the review started: copy it again once the page has
+    its new colours, or the bar stays dark on a light page (or light on a dark one)."""
     bar = getattr(mw.toolbarWeb, "update_background_image", None)
     if bar and mw.state == "review":
         mw.progress.single_shot(400, bar)
@@ -756,6 +760,8 @@ gui_hooks.overview_will_render_content.append(on_overview)
 gui_hooks.state_did_change.append(on_state)
 gui_hooks.webview_did_receive_js_message.append(on_js)
 gui_hooks.top_toolbar_did_init_links.append(on_links)
+if hasattr(gui_hooks, "theme_did_change"):
+    gui_hooks.theme_did_change.append(on_theme)
 
 # ---- extras Dan doesn't use ----
 # deck screen bottom bar: no Get Shared or Import File (File > Import still works)
