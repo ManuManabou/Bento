@@ -557,7 +557,9 @@ def leech_items(col, name):
                 like.setdefault(a[1], a)
         like = list(like.values())[:4]
         found[nid] = ([a[0] for a in like], by_nid[nid])
-        out.append({"nid": nid, "words": words, "lapses": n, "alike": [a[1:] for a in like], "hint": hints.get(str(nid), "")})
+        near = progress.closest(words[0][0], like, words[0][1])
+        out.append({"nid": nid, "words": words, "lapses": n, "alike": [a[1:] for a in like], "hint": hints.get(str(nid), ""),
+                    "near": list(near) if near else None})
     if page == _leech_page[0]:  # whole, at the end, and only if this deck page is still the one on screen
         _leeches.update(found)
     return out
@@ -628,16 +630,31 @@ def save_hint(nid, text):
     else:
         hints.pop(str(nid), None)
     mw.col.set_config(HINTS, hints)
-    tooltip("Saved. It shows under the answer." if text else "Removed.")
+    tooltip("Saved. It shows under the Don’t mix up pair." if text else "Removed.")
     mw.overview.refresh()  # the sheet comes back open, with the line saved
 
 
+PAIRS = "bentoPairs"  # {deck name: progress.pairs()}, saved when its deck page loads, so a card can find its pair fast
+
+
+def save_pairs(deck, items):
+    """Keep this deck's Don't mix up pairs; write only when they changed, so opening a deck doesn't dirty the collection.
+    ponytail: a deck's pairs refresh only when its page opens; a stale pair lingers until then."""
+    new = json.loads(json.dumps(progress.pairs(items)))
+    old = mw.col.get_config(PAIRS, {})
+    if old.get(deck, {}) != new:
+        mw.col.set_config(PAIRS, {**{k: v for k, v in old.items() if k != deck}, **({deck: new} if new else {})})
+
+
 def hint(text, card, kind):
-    """The leech's Tell apart line, under the answer."""
+    """Don't mix up: the leech or its look-alike next to the other, plus the leech's own hook, under the answer."""
     if kind not in ("reviewAnswer", "previewAnswer") or cfg().get("leeches") == "off":
         return text
-    line = mw.col.get_config(HINTS, {}).get(str(card.nid))
-    return text + progress.hint_html(line) if line else text
+    nid = str(card.nid)
+    p = next((d[nid] for d in mw.col.get_config(PAIRS, {}).values() if nid in d), None)
+    if not p:
+        return text
+    return text + progress.pair_html(p["a"], p["b"], mw.col.get_config(HINTS, {}).get(p["hook"], ""))
 
 
 gui_hooks.card_will_show.append(hint)  # after inject: plain text under everything else
@@ -724,6 +741,8 @@ def on_overview(overview, content):
     top = deck.split("::")[0]
 
     def done(res):
+        if "leeches" in res and not mw.col.decks.is_filtered(mw.col.decks.current()["id"]):
+            save_pairs(deck, res["leeches"])
         page = progress.panel_html(dict(res, cfg=cfg() if ja else None, gram_deck=where, top=top, deck=deck))
         # a sheet open before the page redrew (Reset, Study together's way back) opens again, on the same deck only
         overview.web.eval(f"""(d => {{ if (!d) return; d.innerHTML = {json.dumps(page)};
