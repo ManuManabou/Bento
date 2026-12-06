@@ -95,6 +95,7 @@ html:not(.ah-jlpt-off) .ah-what-nojlpt { display: none; }
 .ah-alike .p small { opacity: .6; margin-left: 4px; }
 .ah-alike mark { background: none; color: var(--accent, currentColor); }
 .ah-acts { display: flex; gap: 8px; margin-top: 10px; }
+.ah-rare:not([hidden]) { display: contents; }
 .ah-told { margin-top: 8px; font-size: 13px; }
 .ah-told::before { content: "Hook: "; opacity: .6; }
 .ah-tell { margin-top: 12px; }
@@ -304,8 +305,11 @@ def leech_html(items, shown=LEECH_SHOWN) -> str:
                    f'encodeURIComponent(this.closest(\'.ah-tell\').querySelector(\'textarea\').value))">Save</button>'
                    f'<button class="ah-btn ah-quiet" onclick="this.closest(\'.ah-tell\').hidden = true">Cancel</button></div>'
                    f'<small>A hook to tell them apart. It shows under the Don’t mix up pair on both cards.</small></div>')
-        acts = (btn("study", "Study together") if it["alike"] else "") + tell + btn("edit", "Edit card", " ah-quiet") + \
-            btn("reset", "Reset", " ah-quiet")
+        rare = btn("edit", "Edit card", " ah-quiet") + btn("reset", "Reset", " ah-quiet")
+        if it["alike"] or tell:
+            rare = ('<button class="ah-btn ah-quiet" onclick="this.hidden = true; this.nextElementSibling.hidden = false">More</button>'
+                    f'<span class="ah-rare" hidden>{rare}</span>')
+        acts = (btn("study", "Study together") if it["alike"] else "") + tell + rare  # the two you need most, the rest behind More
         more = " ah-more-row" if i >= shown else ""
         rows.append(f'<div class="ah-row{more}"><div class="ah-word">{head}</div>'
                     f'<div class="ah-alike">{like}</div>{told}<div class="ah-acts">{acts}</div>{box}</div>')
