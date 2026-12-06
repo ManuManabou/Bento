@@ -143,11 +143,11 @@ def _congrats():
     due = dict(col.db.all(f"select due - {today}, count() from cards where did in {dl}"
                           f" and queue in (2, 3) and due between ? and ?", today + 1, today + 6))
     ahead = [due.get(k, 0) for k in range(1, 7)]
-    try:  # a Kanji Grid button, for Japanese decks only
-        has_kanji = _japanese(col, col.decks.deck_and_child_ids(deck["id"]))
+    try:  # a Kanji (or Hanzi) Grid button, for Japanese and Chinese decks only
+        has_kanji = _grid(col, col.decks.deck_and_child_ids(deck["id"]))
     except Exception as e:
         print("sumi kanji grid:", e)
-        has_kanji = False
+        has_kanji = ""
     return {"kanji": has_kanji,
         "name": deck["name"].split("::")[-1], "lang": anki.lang.current_lang.replace("_", "-"),
         "t0": col.sched.day_cutoff - 86400, "n": n, "secs": secs, "pct": round(100 * right / n) if n else 0, "ahead": ahead,
@@ -197,11 +197,12 @@ def on_decks(_browser, content):
     except Exception as e:  # a bad query must never take the deck list down with it
         print("sumi ridge:", e)
         return
-    try:  # a Kanji Grid button, when any deck on this profile holds Japanese
-        has_kanji = "true" if any(_japanese(mw.col, ids) for _, ids in _groups()) else "false"
+    try:  # a grid button when any deck on this profile holds Japanese or Chinese: Kanji Grid if any is Japanese
+        names = {_grid(mw.col, ids) for _, ids in _groups()}
+        has_kanji = json.dumps("Kanji Grid" if "Kanji Grid" in names else "Hanzi Grid" if "Hanzi Grid" in names else "")
     except Exception as e:
         print("sumi kanji grid:", e)
-        has_kanji = "false"
+        has_kanji = '""'
     content.stats += (f'<div id="sumi-ridge"></div>'
                       f'<script>window.sumiKanji={has_kanji};sumiRidge(document.getElementById("sumi-ridge"), {data});sumiContours();sumiFold()</script>')
 
@@ -215,11 +216,11 @@ def on_overview(_overview, content):
     except Exception as e:
         print("sumi overview:", e)
         return
-    try:  # a Kanji Grid button, for Japanese decks only
-        has_kanji = "true" if _japanese(mw.col, dids) else "false"
+    try:  # a Kanji (or Hanzi) Grid button, for Japanese and Chinese decks only
+        has_kanji = json.dumps(_grid(mw.col, dids))
     except Exception as e:
         print("sumi kanji grid:", e)
-        has_kanji = "false"
+        has_kanji = '""'
     content.table = content.table.replace(":</td>", "</td>")  # "New" not "New:" in the ledger rows
     # nothing due: Study Now drops to an outline. The contour lines fill the empty right side (deck page only)
     nodue = "document.documentElement.dataset.nodue='';" if not sum(mw.col.sched.counts()) else ""
@@ -232,14 +233,14 @@ def on_overview(_overview, content):
 _jcache = {"key": None, "v": {}}
 
 
-def _japanese(col, dids):
-    """kanji.japanese for these decks, remembered until the collection changes (a new profile or any edit)."""
+def _grid(col, dids):
+    """kanji.grid_name for these decks, remembered until the collection changes (a new profile or any edit)."""
     key = (id(col), col.mod)
     if _jcache["key"] != key:
         _jcache.update(key=key, v={})
     ids = tuple(sorted(dids))
     if ids not in _jcache["v"]:
-        _jcache["v"][ids] = kanji.japanese(col.db, ids)
+        _jcache["v"][ids] = kanji.grid_name(col.db, ids)
     return _jcache["v"][ids]
 
 
