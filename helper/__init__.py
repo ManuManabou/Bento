@@ -332,7 +332,11 @@ def on_message(handled, message, context):
         mw.deckBrowser.refresh()
         return (True, None)
     if message.startswith("ah:setup:") and isinstance(context, DeckBrowser):  # the welcome
-        setup(json.loads(message[len("ah:setup:"):]))
+        try:
+            d = gate.parse(message, "ah:setup:")
+        except ValueError:  # a bad message: ignore it, don't pop an Anki error
+            return (True, None)
+        setup(d)
         return (True, None)
     if not message.startswith("ah:") or not isinstance(context, Reviewer):
         return handled
@@ -539,6 +543,12 @@ def back_home(new, old):
     cur = col.decks.current()
     if cur["name"] != NEXT or not cur["dyn"] or any(col.sched.counts()):
         return
+    # nothing shows, but a daily limit can hide new or due cards that are still left: keep the deck for tomorrow.
+    # Learning cards waiting on a step aren't counted: they go home with the rest and carry on there
+    left = col.db.scalar("select count() from cards where did = ? and (queue = 0 or (queue = 2 and due <= ?))",
+                         cur["id"], col.sched.today)
+    if left:
+        return tooltip(f"Daily limit reached. {left} Next best card{'s' if left != 1 else ''} left for tomorrow.")
     home = _home if _home and col.decks.get(_home, default=False) else None
 
     def gone(_):

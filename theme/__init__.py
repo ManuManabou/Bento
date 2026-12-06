@@ -509,6 +509,8 @@ def _later(fn):
         def show(html):
             if html:
                 cache[did] = html
+                if mw.state != "overview" or mw.col.decks.current()["id"] != did:  # you've moved on: don't draw it on another deck's page
+                    return
                 # first visit fills the slot; a repeat visit swaps just the table (the block's wrapper is already there)
                 overview.web.eval(f"""(h=>{{const s=document.getElementById('sts-slot');if(s){{s.outerHTML=h;return}}
                     const t=document.createElement('template');t.innerHTML=h;const n=t.content.getElementById('sts-table');
@@ -605,6 +607,11 @@ TINTS = {"grammar": {"light": "#f2ead6", "dark": "#221e14"}, "particle": {"light
 _tints = {}  # deck id -> row colour, for Grammar and Particles subdecks (and theirs)
 
 
+def _esc(name):
+    """A deck name for an Anki search: its own quotes, backslashes, * _ and : match as themselves (like kanji.search_for)."""
+    return "".join("\\" + c if c in '\\"*_:' else c for c in name)
+
+
 def _subs():
     """(kind, subdeck name) from the helper's settings, e.g. ("grammar", "Grammar")."""
     helper = sys.modules.get(__name__.rsplit(".", 1)[0] + ".mods.bento_helper")
@@ -697,7 +704,7 @@ def on_tree(handled, root, stage, _browser):
         return handled
     group = SidebarItem("Shortcuts", "icons:heart-outline.svg", expanded=True)
     for kind, name in _subs():
-        group.add_child(SidebarItem(name.split("::")[-1], "icons:book-outline.svg", search_node=SearchNode(parsable_text=f'"deck:*::{name}"')))  # deck= escapes the *
+        group.add_child(SidebarItem(name.split("::")[-1], "icons:book-outline.svg", search_node=SearchNode(parsable_text=f'"deck:*::{_esc(name)}"')))  # the leading * stays a wildcard
     group.add_child(SidebarItem("Added this week", "icons:clock-outline.svg", search_node=SearchNode(added_in_days=7)))
     root.add_child(group)
     return handled
