@@ -217,6 +217,11 @@ def closest(word, alike, reading=""):
     return min(alike, key=score) if alike else None
 
 
+def tidy(m) -> str:
+    """A card's meaning as the sheet shows it: "results,grades." reads "results, grades"."""
+    return re.sub(r",(?=\S)", ", ", m).rstrip(" .")
+
+
 def first_sense(m) -> str:
     return re.split("[;,、]", m)[0].strip(" .")
 
@@ -274,7 +279,7 @@ def leech_html(items, shown=LEECH_SHOWN) -> str:
         miss = f'<span class="miss">missed {it["lapses"]} time{"s" if it["lapses"] != 1 else ""}</span>'
         rd = lambda r: f'<span class="r">{e(r)}</span>' if r else ""  # a kana word has no reading to show
         head = "".join(  # one line per word on the card; the miss count on the first
-            f'<div class="ah-wl"><span class="w">{e(w)}</span>{rd(r)}<span class="m">{e(m)}</span>{"" if j else miss}</div>'
+            f'<div class="ah-wl"><span class="w">{e(w)}</span>{rd(r)}<span class="m">{e(tidy(m))}</span>{"" if j else miss}</div>'
             for j, (w, r, m) in enumerate(words))
         if it["alike"]:
             pairs = "".join(
