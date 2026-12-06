@@ -99,8 +99,8 @@ Anki finds an add-on's folder from the first part of its module name. Inside the
 
 `tools/sync.py` makes the package from the add-ons installed in your own Anki (`%APPDATA%\Anki2\addons21`). It only reads them, so Anki can stay open. Bento Helper comes from `helper/` in this repo instead, so build its offline dictionary first (below).
 
-- `python tools/sync.py --clean` builds the public version, with each add-on's default settings.
-- `python tools/sync.py` keeps your own settings in the package.
+- `python tools/sync.py` builds the public version, with each add-on's default settings.
+- `python tools/sync.py --private` keeps your own settings, in `dist/bento-private.ankiaddon`. It also writes them into `mods/*/config.json`, so don't commit those.
 
 The package lands in `dist/bento.ankiaddon`. AnkiWeb updates don't reach the bundle by themselves, so run it again when an add-on updates.
 

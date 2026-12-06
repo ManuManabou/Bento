@@ -97,8 +97,8 @@ except OSError:
 
 # --- Tools > Bento ---
 def show_status():
-    lines = [f"{'✅' if s == 'loaded' else '⚠️'} {name}: {s.splitlines()[0]}" for key, _, name in modlist.MODS
-             for s in [status[key]]]
+    names = {"theme": "Theme", "again_good": "Again and Good only", **{k: n for k, _, n in modlist.MODS}}
+    lines = [f"{'✅' if s == 'loaded' else '⚠️'} {names.get(key, key)}: {s.splitlines()[0]}" for key, s in status.items()]
     showInfo("\n".join(lines) + "\n\nFull errors: load_log.txt in the bundle folder.")
 
 

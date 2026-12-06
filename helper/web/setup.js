@@ -9,7 +9,7 @@
   const gets = (l) => {  // [label, what it does, setting it can be switched off with]
     const k = l.kind, has = (h) => l.help.includes(h);
     return [
-      ['Hover a word', k === 'ja' ? 'Meaning and reading from JMdict' : k === 'zh' ? 'Meaning from Wiktionary, Chinese entries only' : 'Meaning from Wiktionary', 'lookup'],
+      ['Tap a word', k === 'ja' ? 'Meaning and reading from JMdict' : k === 'zh' ? 'Meaning from Wiktionary, Chinese entries only' : 'Meaning from Wiktionary', 'lookup'],
       ['Furigana', k === 'ja' ? 'Readings over kanji you don’t know yet' : null, 'furigana'],
       ['JLPT levels', k === 'ja' ? 'N5 to N1, from what you know' : null, 'jlpt'],
       ['Words you know', 'x'],
@@ -127,13 +127,13 @@
   const list = own.querySelector('.mine');
   list.innerHTML = decks.map(([id, n, l, cards, bold]) => `<li data-id="${id}">
       <label class="tk"><input type="checkbox"${l ? ' checked' : ''}><span class="dn">${esc(n)}<small>${cards.toLocaleString()} card${cards === 1 ? '' : 's'}</small>
-      ${bold ? '' : '<span class="warn">No bold words on most cards, so Words you know and Study these can’t count them. Hover a word still works.</span>'}</span></label>
+      ${bold ? '' : '<span class="warn">No bold words on most cards, so Words you know and Study these can’t count them. Tap a word still works.</span>'}</span></label>
       <select aria-label="Language of ${esc(n)}">${opts(l || '')}</select></li>`).join('');
   const decksOn = () => [...list.children].filter((r) => r.querySelector('input').checked);
   const drawOwn = () => {  // furigana and JLPT only when a ticked deck is Japanese; none ticked means carry on without
     const on = decksOn(), ja = on.some((r) => r.querySelector('select').value === 'Japanese');
     own.querySelector('.gets').hidden = !on.length;
-    own.querySelector('.list').innerHTML = rows([['Hover a word', 'Meaning in a pop-up, on any card', 'lookup'],
+    own.querySelector('.list').innerHTML = rows([['Tap a word', 'Meaning in a pop-up, on any card', 'lookup'],
       ...(ja ? [['Furigana', 'Readings over kanji you don’t know yet', 'furigana'], ['JLPT levels', 'N5 to N1, from what you know', 'jlpt']] : []),
       ['Stats and history']]);
     own.querySelector('[data-do=use]').textContent = on.length ? `Use ${on.length} deck${on.length === 1 ? '' : 's'}` : 'None of them';
@@ -146,10 +146,12 @@
     if (flip(e)) return;
     const b = e.target.closest('[data-do]'); if (!b) return;
     const on = decksOn();
-    if (b.dataset.do === 'later' || !on.length) return send({ do: 'later' });  // no language decks: Bento just carries on
+    if (b.dataset.do === 'later') return send({ do: 'later' });  // not now: Bento just carries on
     const gap = on.find((r) => !r.querySelector('select').value);
     if (gap) { gap.querySelector('select').focus(); return; }  // each ticked deck needs a language
-    send({ do: 'use', decks: on.map((r) => [+r.dataset.id, r.querySelector('select').value]), feats: feats(own) });
+    // every row, none ticked too: an unticked deck goes as "", so it stays plain instead of being guessed from its notes
+    const rows = [...list.querySelectorAll('li[data-id]')];
+    send({ do: 'use', decks: rows.map((r) => [+r.dataset.id, r.querySelector('input').checked ? r.querySelector('select').value : '']), feats: feats(own) });
   };
 
   choose(0);

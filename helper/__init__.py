@@ -204,6 +204,9 @@ def show(res):
     mw.reviewer.web.eval(f"window.ahShow && ahShow({json.dumps(res)})")
 
 
+_net_at = 0.0  # when the last Wiktionary look-up went out
+
+
 def lookup(surface, tail="", bases=()):
     card = mw.reviewer.card
     note = card.note()
@@ -225,6 +228,14 @@ def lookup(surface, tail="", bases=()):
     if kind == "ja":
         run = lambda: jmdict.lookup(surface, tail, bases)
     else:
+        # a card's script can call this too: at most two Wiktionary look-ups a second, of a word-sized bit of text
+        # ponytail: a fixed gap, a per-minute budget if a script ever hammers it anyway
+        global _net_at
+        if len(surface) > 40:
+            return show({"surface": surface, "error": "No match"})
+        if time.monotonic() - _net_at < 0.5:
+            return show({"surface": surface, "error": "One moment, then tap again"})
+        _net_at = time.monotonic()
         # the deck's language goes first; others stay, in case the name typed in isn't Wiktionary's
         run = lambda: gender.after_lookup(surface, lang, wiktionary.lookup(surface, lang="Chinese" if kind == "zh" else "", hint=lang))
     mw.taskman.run_in_background(run, done)
@@ -289,12 +300,17 @@ def make_new(d, kind=None):
         lambda _: (remember(), new_done(key, deck=mw.col.decks.name(note.cards()[0].did)))).failure(lambda e: new_done(key, str(e))).run_in_background()
 
 
+SUB_KEYS = {"particle_sub", "particle_name", "grammar_sub", "grammar_name"}  # progress.subs_html, on the deck page
+
+
 def on_message(handled, message, context):
     if message.startswith("ah:cfg:"):  # from Bento's Settings and the deck page; never a card's script
         try:
             d = json.loads(message[len("ah:cfg:"):])
         except ValueError:
             d = None
+        if isinstance(d, dict) and isinstance(context, Overview):  # the deck page shows its description, HTML from whoever made the deck:
+            d = {k: v for k, v in d.items() if k in SUB_KEYS}       # only its own subdeck boxes go through
         if isinstance(d, dict) and isinstance(context, (DeckBrowser, Overview)):
             set_cfg(d)
         return (True, None)
@@ -304,8 +320,11 @@ def on_message(handled, message, context):
             mw.col.decks.select(did)
             mw.moveToState("overview")
         return (True, None)
-    if message == "ah:nextbest" and isinstance(context, Overview):  # Study these
-        next_best()
+    if message == "ah:nextbest" and isinstance(context, Overview):  # Study these: moves cards, so it needs a real click
+        if gate.GATE.allow():
+            next_best()
+        else:
+            tooltip("Click Study these to start")
         return (True, None)
     if message == "create" and isinstance(context, DeckBrowserBottomBar):  # Anki's Create Deck opens Bento's setup
         global _open
@@ -356,11 +375,11 @@ def reviewer_message(message):
 
 
 class ClickWatch(QObject):
-    """Notes real clicks and Enter in the review screen, for gate.GATE."""
+    """Notes real clicks, Enter and Space on the main window's page, for gate.GATE."""
     def eventFilter(self, obj, ev):
         t = ev.type()
         if t == QEvent.Type.MouseButtonRelease or (
-                t == QEvent.Type.KeyPress and ev.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)):
+                t == QEvent.Type.KeyPress and ev.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter, Qt.Key.Key_Space)):
             gate.GATE.clicked()
         return False
 
@@ -369,7 +388,8 @@ _watch = ClickWatch()
 
 
 def watch_clicks(*_):
-    w = mw.reviewer.web
+    gate.GATE.reset()  # the click or Enter that showed this page was on the last one
+    w = mw.reviewer.web  # the main window's page: deck list, deck page and review screen
     for target in (w, w.focusProxy()):  # the page's clicks land on its focus proxy
         if target:
             target.installEventFilter(_watch)  # installing twice just moves it to the front
@@ -381,12 +401,12 @@ PLAY = re.compile(r"<a\b[^>]*replay-button.*?</a>", re.S)
 
 
 def bento_look(text, card, kind):
-    # the Bento note type draws itself; reversed (card 2+) and cloze cards keep their own look
-    if not kind.startswith(("review", "preview")) or card.ord:
+    # the Bento note type draws itself; reversed (card 2+), cloze and type-the-answer cards keep their own look
+    if not kind.startswith(("review", "preview")) or card.ord or "typeans" in text:
         return text
     try:
         nt = card.note_type()
-        lang = lang_of(mw.col, card.odid or card.did)
+        lang = deck_lang(mw.col, card.odid or card.did)  # picked in setup only: a guess never redraws someone's cards
         if notes.keeps_look(nt["name"]) or nt["type"] == 1 or not lang:
             return text
         back = kind.endswith("Answer")
@@ -427,6 +447,7 @@ gui_hooks.card_will_show.append(inject)
 gui_hooks.webview_did_receive_js_message.append(on_message)
 gui_hooks.reviewer_did_show_question.append(watch_clicks)
 gui_hooks.reviewer_did_show_answer.append(watch_clicks)
+gui_hooks.overview_did_refresh.append(watch_clicks)  # Study these needs a real click too
 gui_hooks.profile_did_open.append(warm)
 
 
@@ -588,7 +609,7 @@ def on_browser(browser, content):
         tops = []
         for d in names:
             s = sample(mw.col, d.id)
-            tops.append([d.id, d.name, deck_lang(mw.col, d.id) or decks.guess(s), n.get(d.id, 0), decks.has_targets(s)])
+            tops.append([d.id, d.name, lang_of(mw.col, d.id), n.get(d.id, 0), decks.has_targets(s)])
         feats = {k: cfg().get(k, decks.DEFAULTS[k]) for k in decks.CHOICES}
         html += _js("ahSetup", {"decks": [t for t in tops if t[3]], "made": _made, "open": _open, "feats": feats})
         html += f'<link rel="stylesheet" href="{WEB}setup.css"><script src="{WEB}langs.js"></script><script src="{WEB}setup.js"></script>'
@@ -603,24 +624,26 @@ def setup(d):
     col, do = mw.col, d.get("do")
     clean = lambda s: (s or "").strip()[:60].replace("::", " ")
     lang = clean(d.get("lang"))
-    if isinstance(d.get("feats"), dict):  # the ticks: hover look-up, furigana, JLPT
+    if isinstance(d.get("feats"), dict):  # the ticks: word lookup, furigana, JLPT
         set_cfg(d["feats"])
     if do == "make" and lang:
         did = col.decks.id(lang)  # the existing deck if there's one by that name
         set_lang(did, lang, new=True)
         _made = {"did": did, "lang": lang}
     elif do == "use":  # their own decks: only the language is remembered, cards and note types stay as they are
-        picked = [(x[0], clean(x[1])) for x in d.get("decks") or [] if col.decks.have(x[0] or 0)]
-        for did, l in picked:
-            set_lang(did, l)
-        if not picked:
-            return
+        rows = [(x[0], clean(x[1])) for x in d.get("decks") or [] if col.decks.have(x[0] or 0)]
+        save(deck_langs=dict(cfg().get("deck_langs", {}), **{str(did): l for did, l in rows}))  # "": a plain deck
         starter.welcome(col)
-        col.decks.select(picked[0][0])
+        picked = [r for r in rows if r[1]]
+        if picked:
+            col.decks.select(picked[0][0])
     elif do == "import" and lang:
-        from aqt.import_export.importing import prompt_for_file_then_import
+        from aqt.import_export.importing import get_file_path, import_file
+        path = get_file_path(mw)
+        if not path:  # cancelled: nothing to watch, or the next card added anywhere would set its deck's language
+            return
         _armed = (time.time(), _counts(col), lang)
-        return prompt_for_file_then_import(mw)
+        return import_file(mw, path)
     elif do == "later":
         starter.welcome(col)
     elif do == "add" and _made:
@@ -642,6 +665,8 @@ def setup(d):
 def on_op(changes, handler):
     global _armed
     if not _armed or not changes.card or not mw.col:
+        return
+    if type(handler).__name__ == "AddCards":  # a card typed in by hand isn't the import (its dialog may have been closed unused)
         return
     t, before, lang = _armed
     if time.time() - t > 900:  # import never happened (cancelled); stop watching

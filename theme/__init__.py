@@ -448,7 +448,7 @@ def on_js(handled, msg, ctx):
             mw.addonManager.writeConfig(BUNDLE, c)
         return True, None
     if msg.startswith("bento:set:"):
-        if type(ctx).__name__ not in ("DeckBrowser", "Overview"):  # the gear lives there; a card's script can't change settings
+        if type(ctx).__name__ != "DeckBrowser":  # Settings lives there. A card, or a deck page's description (HTML from whoever made the deck), can't change settings
             return True, None
         try:
             d = json.loads(msg[10:])
@@ -458,7 +458,7 @@ def on_js(handled, msg, ctx):
             return True, None
         _set(d, type(ctx).__name__ in ("DeckBrowser", "Overview"))
         return True, palette.shown(*_look(), theme_manager.night_mode)  # the Settings picker shows the real fitted colour
-    if msg.startswith("bento:modcfg:") and type(ctx).__name__ in ("DeckBrowser", "Overview"):  # an add-on's own settings window
+    if msg.startswith("bento:modcfg:") and type(ctx).__name__ == "DeckBrowser":  # an add-on's own settings window
         name = dict((k, n) for k, _o, n in modlist.MODS).get(msg[13:])
         if name and msg[13:] != "bento_helper":
             # after the callback returns: the settings window is modal and would freeze the page that asked for it

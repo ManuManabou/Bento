@@ -1,5 +1,5 @@
 """Look words up on English Wiktionary (any language except Japanese, which goes to JMdict). Runs off the main thread; raises OSError when offline."""
-import functools, json, re, urllib.error, urllib.parse, urllib.request
+import functools, html, json, re, urllib.error, urllib.parse, urllib.request
 
 API = "https://en.wiktionary.org/api/rest_v1/page/definition/"
 KANA = re.compile("[\u3040-\u30ff]")
@@ -16,8 +16,11 @@ def pick(text: str, ja_deck: bool = True) -> str:
     return "other"
 
 
-def _clean(html: str) -> str:
-    return " ".join(re.sub(r"<[^>]+>", "", html).replace("&nbsp;", " ").split())
+def _clean(text: str) -> str:
+    """Plain text from a Wiktionary definition: tags gone (an unclosed one too), entities read, and no < or > left,
+    since Add to card puts it into the note's HTML."""
+    text = html.unescape(re.sub(r"<[^>]*(>|$)", "", text))
+    return " ".join(text.replace("<", "").replace(">", "").split())
 
 
 def parse(data: dict, hint: str = "", limit: int = 3, only: bool = False) -> list:
