@@ -302,7 +302,7 @@ def _gear(screen):
     look = {"theme": next((k for k, t in THEMES.items() if t == mw.pm.theme()), "system"),
             "motion": "reduced" if still else "on", "palette": pal, "accent": acc if acc in palette.ACCENTS else "custom",
             "custom": palette.saved_custom(c.get("look"))}
-    look.update({"font": palette.DEFAULT_FONT, "card_size": 100, "timer": "on", "goal": 0}, **palette.options(c))
+    look.update({"font": palette.DEFAULT_FONT, "card_size": 100, "timer": "on", "goal": 0, "browse": "trim"}, **palette.options(c))
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     loaded = getattr(sys.modules.get(ADDON), "status", {})
     # the fourth value says the row gets a Settings button: the add-on is on, loaded, and has settings to open
@@ -696,8 +696,8 @@ def on_row(item, is_note, row, _columns):
 
 
 def on_tree(handled, root, stage, _browser):
-    if stage in (SidebarStage.FLAGS, SidebarStage.CARD_STATE, SidebarStage.NOTETYPES):
-        return True  # "handled": Anki skips building these groups
+    if stage in (SidebarStage.FLAGS, SidebarStage.CARD_STATE, SidebarStage.NOTETYPES) and _bento().get("browse") != "full":
+        return True  # "handled": Anki skips building these groups (Settings > Look > Browse sidebar: Full keeps them)
     # a Shortcuts group just above Today
     if stage != SidebarStage.TODAY:
         return handled

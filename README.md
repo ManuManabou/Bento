@@ -20,7 +20,7 @@ The review screen gets the same look:
 
 ![The same card, answer side](images/review-answer.png)
 
-**Settings.** One sheet, opened from the gear at the top right. It holds the look, motion, what shows on the page, reading options and an on/off switch for each bundled add-on.
+**Settings.** One sheet, opened from **Settings** in the top toolbar. It holds the look, motion, what shows on the page, reading options, the Browse sidebar and an on/off switch for each bundled add-on.
 
 ![The Settings sheet](images/settings.png)
 
@@ -79,9 +79,9 @@ Nervous? Back up first with **File > Export**. Bento doesn't touch your cards, b
 
 ## Settings
 
-- Everything in one place: the gear at the top right of the deck list.
-- Each add-on's own settings: **Tools > Bento > Settings**. Add-ons with their own settings window open that. The rest get a small JSON editor.
-- Turn a bundled add-on on or off: the gear's Add-ons section, or the **Config** button for Bento in **Tools > Add-ons**.
+- Everything in one place: **Settings** in the top toolbar.
+- Each add-on's own settings: **Tools > Bento > Add-on settings**. Add-ons with their own settings window open that. The rest get a small JSON editor.
+- Turn a bundled add-on on or off: the Add-ons section of Settings, or the **Config** button for Bento in **Tools > Add-ons**.
 
 ## How it works
 

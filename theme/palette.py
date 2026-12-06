@@ -227,9 +227,10 @@ def _whole(v, lo, hi):
 
 
 def options(d):
-    """The good Round 2 keys of a bento:set message: font, card text size (%), answer timer, daily goal (0 = off)."""
+    """The good Round 2 keys of a bento:set message: font, card text size (%), answer timer, daily goal (0 = off),
+    and the Browse sidebar (trim hides Flags, Card State and Note Types; full keeps all of Anki's groups)."""
     ok = {"font": lambda v: isinstance(v, str) and v in FONTS, "card_size": lambda v: _whole(v, 80, 130),
-          "timer": lambda v: v in ("on", "off"), "goal": lambda v: _whole(v, 0, 999)}
+          "timer": lambda v: v in ("on", "off"), "goal": lambda v: _whole(v, 0, 999), "browse": lambda v: v in ("trim", "full")}
     return {k: d[k] for k, good in ok.items() if k in d and good(d[k])}
 
 
