@@ -4,7 +4,10 @@ import html
 import os
 import re
 
-import notes
+try:
+    from . import notes
+except ImportError:  # tests import this folder as top-level modules
+    import notes
 
 CJK = re.compile("[぀-鿿]")
 KANJI = re.compile("[㐀-鿿]")
