@@ -76,7 +76,7 @@ CSS = """<style>
 .ah-leech .ah-row { padding: 14px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
 .ah-leech .ah-more-row { display: none; }
 .ah-leech.ah-open .ah-more-row { display: block; }
-.ah-word { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.ah-wl { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .ah-word .w { font-size: 22px; font-weight: 600; }
 .ah-word .r { opacity: .75; }
 .ah-word .m { opacity: .6; font-size: 13px; }
@@ -161,9 +161,11 @@ def leech_html(items, shown=LEECH_SHOWN) -> str:
         nid, words = int(it["nid"]), it["words"]
         kanji = {k for w, _, _ in words for k in KANJI.findall(w)}
         readings = {r for _, r, _ in words if r}
-        head = "".join(f'<span class="w">{e(w)}</span><span class="r">{e(r)}</span><span class="m">{e(m)}</span>'
-                       for w, r, m in words)
-        miss = f'missed {it["lapses"]} time{"s" if it["lapses"] != 1 else ""}'
+        miss = f'<span class="miss">missed {it["lapses"]} time{"s" if it["lapses"] != 1 else ""}</span>'
+        rd = lambda r: f'<span class="r">{e(r)}</span>' if r else ""  # a kana word has no reading to show
+        head = "".join(  # one line per word on the card; the miss count on the first
+            f'<div class="ah-wl"><span class="w">{e(w)}</span>{rd(r)}<span class="m">{e(m)}</span>{"" if j else miss}</div>'
+            for j, (w, r, m) in enumerate(words))
         if it["alike"]:
             pairs = "".join(
                 f'<span class="p">{"".join(f"<mark>{e(c)}</mark>" if c in kanji else e(c) for c in w)}'
@@ -177,7 +179,7 @@ def leech_html(items, shown=LEECH_SHOWN) -> str:
         acts = (btn("study", "Study together") if it["alike"] else "") + btn("edit", "Edit", " ah-quiet") + \
             btn("reset", "Reset", " ah-quiet")
         more = " ah-more-row" if i >= shown else ""
-        rows.append(f'<div class="ah-row{more}"><div class="ah-word">{head}<span class="miss">{miss}</span></div>'
+        rows.append(f'<div class="ah-row{more}"><div class="ah-word">{head}</div>'
                     f'<div class="ah-alike">{like}</div><div class="ah-acts">{acts}</div></div>')
     n = len(items)
     show = ("<div class=\"ah-showall\"><button class=\"ah-btn ah-quiet\" onclick=\"this.closest('.ah-leech')"
