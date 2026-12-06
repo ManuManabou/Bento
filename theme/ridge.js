@@ -432,8 +432,12 @@ window.sumiRidge = (root, data, mini) => {
       <p class="mnudge">${nudge}</p>`;
   }
   root.innerHTML = `<div class="ctrl"><nav class="range views" aria-label="Chart">${[["heat", "Heatmap"], ["mom", "Momentum"]].map(([v, t]) =>
-      `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav><span class="grow"></span>
-      ${rangeNav(true)}<span class="dates"><input type="date" class="from" aria-label="From"> – <input type="date" class="to" aria-label="To"></span><button class="btn ico" data-stats aria-label="All stats" title="All stats">${CHEVRON}</button></div>
+      `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav>
+      ${rangeNav(true)}<button class="btn" data-custom aria-expanded="false" aria-controls="sumi-custom">Custom</button><span class="grow"></span>
+      ${window.sumiKanji ? `<button class="btn" data-kanji>${window.sumiKanji}</button>` : ""}<button class="btn ico" data-stats aria-label="All stats" title="All stats">${CHEVRON}</button></div>
+    <div class="custom" id="sumi-custom" hidden><label>From <input class="from" spellcheck="false" placeholder="1 Sept 2025"></label>
+      <label>To <input class="to" spellcheck="false" placeholder="7 Dec 2026"></label><button class="btn" data-go>Show</button>
+      <span class="note">Or drag across the chart.</span></div>
     <div class="chart heat"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Cards studied each day, one ink drop per day. Use the arrow keys to move between days."></svg></div>
     <div class="chart mom"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
@@ -570,6 +574,8 @@ window.sumiRidge = (root, data, mini) => {
     const b = t.closest("button"), d = b ? b.dataset : {};
     if (d.r && (+d.r !== range || span)) { span = null; range = +d.r; store.set("range", range); draw(); paint(); return; }
     if ("clear" in d) return setSpan(null);
+    if ("custom" in d) return openCustom(cust.hidden);
+    if ("go" in d) return go();
     if (d.v) return setView(d.v);
     if ("kanji" in d) return window.bentoKanji && window.bentoKanji();
     if (t.closest(".dial")) { if (!secs.chart) setSec("chart", true); setView("mom"); showView(); return; }
@@ -579,17 +585,23 @@ window.sumiRidge = (root, data, mini) => {
     const br = t.closest("[data-browse]");
     if (br) return pycmd("sumi:browse:" + br.dataset.browse);
   }
-  // a picked span: the From and To boxes, a drag across either chart, and a card that sums it up
-  const sm = q(".sum"), fromBox = q(".dates .from"), toBox = q(".dates .to");
+  // a picked span: Custom's From and To boxes (typed as "1 Sept 2025"), a drag across either chart, and a card that sums it up
+  const sm = q(".sum"), cust = q(".custom"), fromBox = cust.querySelector(".from"), toBox = cust.querySelector(".to");
   const iso = i => DAYS[i].d.toLocaleDateString("en-CA"), say = (a, b) => spanLabel(iso(a), iso(b));
+  const long = i => DAYS[i].d.toLocaleDateString("en-NZ", { day: "numeric", month: "short", year: "numeric" });
   const dayOf = v => DAYS.findIndex((_, i) => iso(i) === v);
-  fromBox.min = toBox.min = iso(0); fromBox.max = toBox.max = iso(N - 1);
-  q(".dates").onchange = () => { const f = pickDay(fromBox.value, iso(0), iso(N - 1)), t = pickDay(toBox.value, iso(0), iso(N - 1));
-    if (f && t) setSpan(dayOf(f), dayOf(t)); else paint(); };  // blank box: put back what's shown
+  const openCustom = v => { cust.hidden = !v; q("[data-custom]").setAttribute("aria-expanded", v); if (v) fromBox.select(); };
+  // a box that isn't a real day is marked and nothing moves; a day before the first review or after today snaps to that edge
+  function go() {
+    const [f, t] = [fromBox, toBox].map(b => { const v = parseDay(b.value); b.setAttribute("aria-invalid", !v); return v && pickDay(v, iso(0), iso(N - 1)); });
+    if (f && t) { setSpan(dayOf(f), dayOf(t)); openCustom(false); }
+  }
+  cust.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); go(); } else if (e.key === "Escape") { openCustom(false); q("[data-custom]").focus(); } };
   function setSpan(a, b) { span = a == null ? null : [Math.min(a, b), Math.max(a, b)]; draw(); paint(); }
   function paint() {
     const [a, b] = span || [range === ALL ? 0 : Math.max(0, N - range), N - 1];  // no pick yet: what's on screen
-    fromBox.value = iso(a); toBox.value = iso(b);
+    fromBox.value = long(a); toBox.value = long(b); [fromBox, toBox].forEach(b => b.removeAttribute("aria-invalid"));
+    q("[data-custom]").setAttribute("aria-pressed", !!span);
     sm.hidden = !span;
     if (!span) return;
     const s = spanSum(DAYS.slice(a, b + 1));
@@ -612,6 +624,7 @@ window.sumiRidge = (root, data, mini) => {
   }
   // each draw replaces the last one's listeners: a redraw (stats hidden then shown) would stack another set
   root._drag?.abort(); const drag = { capture: true, signal: (root._drag = new AbortController()).signal };
+  addEventListener("pointerdown", e => { if (!cust.hidden && !cust.contains(e.target) && !e.target.closest("[data-custom]")) openCustom(false); }, drag);
   root.addEventListener("pointerdown", e => { dragBox = !e.button && e.target.closest(".chart:not([hidden])");
     if (dragBox?.at) { from = to = dragBox.at(e); moved = false; } }, drag);
   root.addEventListener("pointermove", e => { if (from == null || !e.buttons) return; const k = dragBox.at(e);

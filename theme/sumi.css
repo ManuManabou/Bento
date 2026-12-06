@@ -434,12 +434,17 @@ html:is([data-sumi="decks"], [data-sumi="overview"]) #sumi-back { zoom: calc(var
 #sumi-ridge .glance .g-avg { stroke: var(--soft); stroke-width: 1; stroke-dasharray: 3 3; }
 /* one controls row under the chart */
 #sumi-ridge .ctrl { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
-/* range picker: From and To date boxes next to All, a drag across either chart, and a card that sums the span up */
+/* range picker: Custom opens From and To boxes typed as "1 Sept 2025"; a drag across either chart works too; a card sums the span up */
 #sumi-ridge .ctrl { flex-wrap: wrap; }
-#sumi-ridge .dates { display: inline-flex; align-items: center; gap: 4px; font: 12px var(--ui); color: var(--soft); }
-#sumi-ridge .dates input { height: 28px; box-sizing: border-box; padding: 0 6px; font: 12px var(--ui); color: var(--ink); background: transparent;
+#sumi-ridge .ctrl > [data-custom] { margin-left: 0; }
+#sumi-ridge .custom { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 10px; padding: 10px 14px;
+  border: 1px solid var(--hair); border-radius: 6px; font: 12px var(--ui); color: var(--soft); }
+#sumi-ridge .custom[hidden] { display: none; }
+#sumi-ridge .custom label { display: inline-flex; align-items: center; gap: 8px; }
+#sumi-ridge .custom input { width: 120px; height: 28px; box-sizing: border-box; padding: 0 8px; font: 13px var(--ui); color: var(--ink); background: transparent;
   border: 1px solid var(--rule); border-radius: 6px; }
-#sumi-ridge .dates input:focus-visible { outline: 1px solid var(--acc); outline-offset: -1px; }
+#sumi-ridge .custom input:focus-visible { outline: 1px solid var(--acc); outline-offset: -1px; }
+#sumi-ridge .custom input[aria-invalid="true"] { border-color: var(--acc); border-style: dashed; }
 #sumi-ridge .chart svg { touch-action: none; }
 #sumi-ridge .chart.heat svg .out { opacity: .16; }
 #sumi-ridge .chart.mom svg rect.band { fill: var(--acc); fill-opacity: .08; stroke: var(--acc); stroke-opacity: .5; stroke-width: 1; pointer-events: none; }
