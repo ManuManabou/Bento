@@ -52,9 +52,10 @@ html[data-sumi] .card { --accent: var(--acc); --muted: var(--soft); }
 }
 .e4 .japanese {
   display: flex;
+  flex-direction: column;  /* the play button sits under the sentence, never beside it */
   align-items: center;
   justify-content: center;
-  gap: 20px;
+  gap: 14px;
   max-width: min(1500px, 94vw);
   font-size: 60px;
   line-height: 1.4;
