@@ -213,7 +213,7 @@ html[data-sumi="congrats"] .congrats a:hover { color: var(--acc); }
 #sumi-done { display: contents; }
 #sumi-done .name { order: -2; position: relative; align-self: flex-start; margin: 0 0 24px -.06em; color: var(--ink);
   font: 300 var(--fs, 96px)/1.05 var(--ui); letter-spacing: -.035em; overflow-wrap: anywhere; }
-#sumi-done .name::after { content: ""; position: absolute; left: -12px; right: -12px; top: 56%; height: 3px; background: var(--acc);
+#sumi-done .name::after { content: ""; position: absolute; left: -12px; right: -12px; top: 56%; height: 3px; background: var(--sun);
   animation: sumi-draw .9s cubic-bezier(.6, 0, .2, 1) .5s both; }
 #sumi-done .lede { order: -1; margin: 0 0 20px; font-size: 16px; line-height: 1.6; color: var(--soft); }
 #sumi-done .lede b { color: var(--ink); font-weight: 500; }
@@ -233,15 +233,16 @@ html[data-sumi="congrats"] .congrats a:hover { color: var(--acc); }
 #sumi-done .d { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
 #sumi-done .d b { font-weight: 400; font-size: 13px; color: var(--ink); margin-bottom: 8px; animation: sumi-fade .6s calc(.8s + var(--i) * .08s) both; }
 #sumi-done .d i { display: block; width: 1px; background: var(--ink); opacity: .45; transform-origin: bottom; animation: sumi-rise .9s cubic-bezier(.2, .7, .2, 1) calc(.5s + var(--i) * .08s) both; }
-#sumi-done .today b { color: var(--acc); margin-bottom: 26px; }
+#sumi-done .today b { color: var(--warn); margin-bottom: 26px; }  /* the sun's gold, dark enough to read */
 #sumi-done .lab { position: absolute; top: 154px; font-size: 13px; line-height: 1.5; color: var(--soft); white-space: nowrap; text-align: center; }
 #sumi-done .lab em { font-style: normal; color: var(--ink); opacity: .7; }
 #sumi-done .today .lab { color: var(--ink); }
-/* the sun is a picture, not text: light mode gets a brighter gold than --warn, which is dark enough to read */
-html[data-sumi]:not(.night-mode) #sumi-done .sun { --warn: #d9a21b; }
+/* the sun and the strike are pictures, not text: light mode gets a brighter gold than --warn, which is dark enough to read */
+#sumi-done { --sun: var(--warn); }
+html[data-sumi]:not(.night-mode) #sumi-done { --sun: #d9a21b; }
 #sumi-done .sun { position: absolute; left: calc(100% / 14 - 70px); bottom: 0; width: 140px; height: 70px; overflow: hidden; pointer-events: none; }
-#sumi-done .sun::before { content: ""; position: absolute; inset: 0 0 -70px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--warn) 22%, transparent), transparent 62%); animation: sumi-fade 1.2s .4s both; }
-#sumi-done .sun::after { content: ""; position: absolute; left: 57px; top: 57px; width: 26px; height: 26px; border-radius: 50%; background: var(--warn);
+#sumi-done .sun::before { content: ""; position: absolute; inset: 0 0 -70px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--sun) 22%, transparent), transparent 62%); animation: sumi-fade 1.2s .4s both; }
+#sumi-done .sun::after { content: ""; position: absolute; left: 57px; top: 57px; width: 26px; height: 26px; border-radius: 50%; background: var(--sun);
   animation: sumi-set 1.4s cubic-bezier(.2, .7, .2, 1) .3s both; }
 @keyframes sumi-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes sumi-rise { from { transform: scaleY(0); } }
