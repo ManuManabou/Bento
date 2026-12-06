@@ -96,7 +96,8 @@ CSS = """<style>
 .ah-acts { display: flex; gap: 8px; margin-top: 10px; }
 #ah-stats .ah-acts .ah-btn { margin: 0; }
 #ah-stats .ah-btn.ah-quiet { border-color: color-mix(in srgb, currentColor 30%, transparent); color: inherit; }
-.ah-showall { display: flex; justify-content: center; margin-top: 14px; }
+.ah-showall { display: flex; align-items: center; gap: 14px; margin-top: 18px; font-size: 13px; }
+.ah-showall span { opacity: .6; }
 #ah-stats .ah-showall .ah-btn { margin: 0; }
 </style>"""
 
@@ -151,10 +152,9 @@ def panel_html(s) -> str:
     leeches = s.get("leeches") or []
     if leeches:
         worst = " · ".join(e(w) for it in leeches[:3] for w, _, _ in it["words"][:1])
-        n = len(leeches)
-        lines += line_html(f"{n} leech{'es' if n != 1 else ''}", f'Worst: <span class="ah-jp">{worst}</span>', "leech", "Fix leeches")
-        lines += sheet_html("leech", "Leeches", f"{n} card{'s' if n != 1 else ''} you keep missing · worst first",
-                            leech_html(leeches), deck)
+        k = min(len(leeches), LEECH_SHOWN)  # lead with a handful you can finish, not the whole backlog
+        lines += line_html(f"{k} leech{'es' if k != 1 else ''} to work on", f'Worst: <span class="ah-jp">{worst}</span>', "leech", "Fix leeches")
+        lines += sheet_html("leech", "Leeches", "Cards you keep missing · worst first", leech_html(leeches), deck)
     if detail:
         what = ", ".join(x for x, on in (("JLPT levels", s.get("jlpt")), ("grammar", "grammar" in s),
                                          ("words new this week", week)) if on) or "Subdecks"
@@ -226,7 +226,7 @@ def leech_html(items, shown=LEECH_SHOWN) -> str:
                     f'<div class="ah-alike">{like}</div><div class="ah-acts">{acts}</div></div>')
     n = len(items)
     show = ("<div class=\"ah-showall\"><button class=\"ah-btn ah-quiet\" onclick=\"this.closest('.ah-leech')"
-            f".classList.add('ah-open');this.parentNode.remove()\">Show all {n}</button></div>") if n > shown else ""
+            f".classList.add('ah-open');this.parentNode.remove()\">Show all</button><span>{n:,} in this deck</span></div>") if n > shown else ""
     return f'<section class="ah-leech">{"".join(rows)}{show}</section>'
 
 
