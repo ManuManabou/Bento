@@ -98,7 +98,7 @@ except OSError:
 # --- Tools > Bento ---
 def show_status():
     names = {"theme": "Theme", "again_good": "Again and Good only", **{k: n for k, _, n in modlist.MODS}}
-    lines = [f"{'✅' if s == 'loaded' else '⚠️'} {names.get(key, key)}: {s.splitlines()[0]}" for key, s in status.items()]
+    lines = [f"{names.get(key, key)}: {s.splitlines()[0]}" for key, s in status.items()]
     showInfo("\n".join(lines) + "\n\nFull errors: load_log.txt in the bundle folder.")
 
 
@@ -148,7 +148,7 @@ menu = QMenu("Bento", mw)
 act = QAction("Status", mw)
 act.triggered.connect(show_status)
 menu.addAction(act)
-sub = menu.addMenu("Settings")
+sub = menu.addMenu("Add-on settings")
 for key, _, name in modlist.MODS:
     if status[key] == "loaded":
         a = QAction(name, mw)

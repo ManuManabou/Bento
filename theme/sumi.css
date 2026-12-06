@@ -212,8 +212,8 @@ html[data-sumi="congrats"] .congrats a:hover { color: var(--acc); }
 #sumi-done .lab em { font-style: normal; color: var(--ink); opacity: .7; }
 #sumi-done .today .lab { color: var(--ink); }
 #sumi-done .sun { position: absolute; left: calc(100% / 14 - 70px); bottom: 0; width: 140px; height: 70px; overflow: hidden; pointer-events: none; }
-#sumi-done .sun::before { content: ""; position: absolute; inset: 0 0 -70px; border-radius: 50%; background: radial-gradient(circle, rgb(233 180 60 / .22), transparent 62%); animation: sumi-fade 1.2s .4s both; }
-#sumi-done .sun::after { content: ""; position: absolute; left: 57px; top: 57px; width: 26px; height: 26px; border-radius: 50%; background: var(--acc);
+#sumi-done .sun::before { content: ""; position: absolute; inset: 0 0 -70px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--warn) 22%, transparent), transparent 62%); animation: sumi-fade 1.2s .4s both; }
+#sumi-done .sun::after { content: ""; position: absolute; left: 57px; top: 57px; width: 26px; height: 26px; border-radius: 50%; background: var(--warn);
   animation: sumi-set 1.4s cubic-bezier(.2, .7, .2, 1) .3s both; }
 @keyframes sumi-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
 @keyframes sumi-rise { from { transform: scaleY(0); } }
