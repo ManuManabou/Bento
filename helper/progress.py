@@ -284,7 +284,7 @@ def leech_html(items, shown=LEECH_SHOWN) -> str:
         if it["alike"]:
             pairs = "".join(
                 f'<span class="p">{"".join(f"<mark>{e(c)}</mark>" if c in kanji else e(c) for c in w)}'
-                f'<small>{f"<mark>{e(r)}</mark>" if r in readings else e(r)}{" · " if r else ""}{e(m)}</small></span>'
+                f'<small>{f"<mark>{e(r)}</mark>" if r in readings else e(r)}{" · " if r else ""}{e(tidy(m))}</small></span>'
                 for w, r, m in it["alike"])
             like = f'<span class="k">You might mix it up with</span>{pairs}'
         else:
