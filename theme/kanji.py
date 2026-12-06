@@ -123,14 +123,19 @@ def payload(db, dids, name, now):
     }
 
 
-def japanese(db, dids):
-    """True when these decks hold Japanese: CJK text with kana in it. Chinese and everything else say no."""
-    return ridge.cjk_deck(db, dids) and lang_of(db, dids) == "ja"
+def has_grid(db, dids):
+    """True when these decks hold Japanese or Chinese, so they get the Kanji (or Hanzi) Grid."""
+    return ridge.cjk_deck(db, dids)
+
+
+def grid_name(db, dids):
+    """The grid's button label for these decks: "Kanji Grid", "Hanzi Grid", or "" when they hold neither language."""
+    return ({"ja": "Kanji Grid", "zh": "Hanzi Grid"}[lang_of(db, dids)]) if has_grid(db, dids) else ""
 
 
 def decks(db, tops):
-    """[{"did", "name", "lang"}] for the (did, name, all dids under it) tuples that hold Japanese."""
-    return [{"did": did, "name": name, "lang": "ja"} for did, name, dids in tops if japanese(db, dids)]
+    """[{"did", "name", "lang"}] for the (did, name, all dids under it) tuples that hold Japanese or Chinese."""
+    return [{"did": did, "name": name, "lang": lang_of(db, dids)} for did, name, dids in tops if has_grid(db, dids)]
 
 
 class Cache:

@@ -215,7 +215,7 @@ window.sumiRidge = (root, data, mini) => {
   if (mini) {  // the deck overview: just this deck's Days chart, 6 months, no controls
     root.innerHTML = `<span class="cap">Last 6 months</span><div class="chart heat"><div class="tip" aria-live="polite"></div>
       <svg tabindex="0" role="img" aria-label="Cards studied in this deck each day. Use the arrow keys to move between days."></svg></div>
-      <div class="ctrl"><span class="grow"></span>${window.sumiKanji ? `<button class="btn" data-kanji>Kanji Grid</button>` : ""}<button class="btn" data-hide>Hide stats</button></div>`;
+      <div class="ctrl"><span class="grow"></span>${window.sumiKanji ? `<button class="btn" data-kanji>${window.sumiKanji}</button>` : ""}<button class="btn" data-hide>Hide stats</button></div>`;
     root.querySelector("[data-hide]").onclick = () => redraw(false);
     const kg = root.querySelector("[data-kanji]"); if (kg) kg.onclick = () => window.bentoKanji && window.bentoKanji();
     const box = root.querySelector(".chart"), days = DAYS.slice(-182), list = days.concat(DUE.slice(0, 14));
@@ -395,7 +395,7 @@ window.sumiRidge = (root, data, mini) => {
       : waiting ? `<b>${plural(waiting, "review is", "reviews are")} waiting today.</b> Skip today and they roll into tomorrow`
           + (streak ? `, and your ${streak}-day streak ends.` : ".")
       : `<b>Nothing's due today.</b>` + (streak ? ` A few new cards keep your ${streak}-day streak going.` : "");
-    return `<div class="mhead"><span class="cap">Momentum</span>${window.sumiKanji ? `<button class="btn" data-kanji>Kanji Grid</button>` : ""}</div>
+    return `<div class="mhead"><span class="cap">Momentum</span>${window.sumiKanji ? `<button class="btn" data-kanji>${window.sumiKanji}</button>` : ""}</div>
       ${momSay(now, next, miss, streak, done, top > now ? `<b>${top}</b><span>your best, ${best.getDate()} ${mon(best)}</span>` : "", daysToStrong(now))}
       <p class="mnudge">${nudge}</p>`;
   }
@@ -874,7 +874,7 @@ window.sumiCongrats = (D, tries = 0) => {
   box.id = "sumi-done";
   box.innerHTML = `<h1 class="name" style="--fs:${Math.round(Math.min(96, Math.max(40, W / (.56 * D.name.length))))}px">${esc(D.name)}</h1>
     <p class="lede">${lede}</p>
-    <div class="acts">${D.kanji ? `<button type="button" data-kanji>Kanji Grid</button>` : ""}<button type="button" data-cmd="customStudy">${en ? "Custom study" : esc(T.custom)}</button><button type="button" data-cmd="decks">${en ? "Back to decks" : esc(T.decks)}</button></div>
+    <div class="acts">${D.kanji ? `<button type="button" data-kanji>${D.kanji}</button>` : ""}<button type="button" data-cmd="customStudy">${en ? "Custom study" : esc(T.custom)}</button><button type="button" data-cmd="decks">${en ? "Back to decks" : esc(T.decks)}</button></div>
     <section class="week"><div class="hd"><span>${head[0]}</span><span>${head[1]}</span></div>
       <div class="plot"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
         <defs><linearGradient id="sumi-hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".11"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient>
