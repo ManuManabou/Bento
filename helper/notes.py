@@ -201,10 +201,14 @@ def stock_css(css):
     return re.sub(r"\s+", "", css or "") in STOCK_CSS
 
 
+ANSWER_HR = re.compile(r"""<hr\s+id=["']?answer["']?\s*/?>""", re.I)
+
+
 def skin(text, lang=""):
     """A card Bento can't redraw, its layout and every field kept: the question big, then a hairline and the answer
     lines quieter. Only for stock CSS (stock_css), so a deck's own styling always wins."""
-    q, sep, a = text.partition("<hr id=answer>")
+    m = ANSWER_HR.search(text)  # <hr id=answer>, <hr id="answer">, <HR id=answer />
+    q, sep, a = (text[:m.start()], m.group(), text[m.end():]) if m else (text, "", "")
     tag = LANG_TAG.get(lang)
     attr = f' lang="{tag}"' if tag else ""
     out = f'<div class="bento-own"{attr}><div class="q">{q}</div>'
