@@ -29,6 +29,7 @@ ADDON = mw.addonManager.addonFromModule(__name__)
 CSS = f"/_addons/{ADDON}/theme/sumi.css"
 JS = f"/_addons/{ADDON}/theme/ridge.js"
 EDITOR_CSS = f"/_addons/{ADDON}/theme/editor.css"
+EDITOR_JS = f"/_addons/{ADDON}/theme/editor.js"
 SETTINGS_CSS = f"/_addons/{ADDON}/theme/settings.css"
 SETTINGS_JS = f"/_addons/{ADDON}/theme/settings.js"
 ICONS_JS = f"/_addons/{ADDON}/theme/icons.js"
@@ -86,6 +87,7 @@ def on_content(web, ctx):
     if type(ctx).__name__ == "Editor":
         web.css.append(EDITOR_CSS)  # only hides a few buttons; the editor keeps Anki's own look
         web.head += _look_style(palette.editor_css(*_look()))
+        web.js.append(EDITOR_JS)  # field text in Bento's ink (editor.js); a script in head doesn't run here
     screen = SCREENS.get(type(ctx).__name__)
     if not screen:
         return  # editor, dialogs, card previews: left alone
@@ -727,12 +729,20 @@ def on_add(addcards):
 
 
 def on_row(item, is_note, row, _columns):
-    # flags, marked, suspended and buried keep their own colour
-    if row.color or not _tints:
-        return
-    did = mw.col.db.scalar("select coalesce(nullif(odid, 0), did) from cards where "
-                           + ("nid" if is_note else "id") + " = ? limit 1", item)
-    row.color = _tints.get(did)
+    # flags, marked, suspended and buried keep their own colour, toned into the page so the pale ink still reads:
+    # Browse is dark in both modes, but Anki would pick the light half when Anki is light
+    if isinstance(row.color, dict) and "dark" in row.color:
+        c = row.color["dark"]
+        try:
+            c = palette.mix(c, palette.qt_colours(*_look())["page"], .35)
+        except (ValueError, TypeError):
+            pass  # not #rrggbb: the dark half as Anki gives it
+        row.color = {"light": c, "dark": c}
+    elif not row.color and _tints:
+        did = mw.col.db.scalar("select coalesce(nullif(odid, 0), did) from cards where "
+                               + ("nid" if is_note else "id") + " = ? limit 1", item)
+        t = _tints.get(did)
+        row.color = t and {"light": t["dark"], "dark": t["dark"]}
 
 
 def on_tree(handled, root, stage, _browser):
