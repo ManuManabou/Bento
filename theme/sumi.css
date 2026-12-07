@@ -263,7 +263,8 @@ html[data-sumi="review"] .japanese a.lookup { text-decoration: underline 2px var
 html[data-sumi="review"] .japanese a.lookup b { color: var(--ink); }
 /* the card is 90vh tall, so the page's grain stopped short and left a darker strip above the buttons */
 /* padding, not Anki's 20px margin: 100vh plus margins scrolled a card with <hr id=answer> and cut its top off */
-html[data-sumi="review"] body { min-height: 100vh; box-sizing: border-box; margin-top: 0; margin-bottom: 0; padding-top: 20px; padding-bottom: 20px; }
+/* :where keeps it weaker than a note type's own .card padding */
+:where(html[data-sumi="review"]) body { min-height: 100vh; box-sizing: border-box; margin-top: 0; margin-bottom: 0; padding-top: 20px; padding-bottom: 20px; }
 html[data-sumi="review"] body.card.nightMode { background: var(--page); }
 /* the word row: one centred dictionary line under the sentence, big enough to read at a glance (傘 かさ · umbrella) */
 html[data-sumi="review"] .e4 table.rows { display: block; width: auto; margin: 36px auto 0; border: 0; text-align: center; }
