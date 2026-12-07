@@ -821,6 +821,11 @@ def setup(d):
     global _made, _armed, _open
     _open = False
     col, do = mw.col, d.get("do")
+    if not starter.welcomed(col):  # first setup in this profile: a backup first, so Open Backup undoes all of Bento
+        try:
+            col.create_backup(backup_folder=mw.pm.backupFolder(), force=True, wait_for_completion=True)
+        except Exception:
+            pass  # ponytail: no backup is no reason to block setup; Anki's own timed backups still run
     clean = lambda s: (s or "").strip()[:60].replace("::", " ")
     lang = clean(d.get("lang"))
     if isinstance(d.get("feats"), dict):  # the ticks: word lookup, furigana, JLPT
