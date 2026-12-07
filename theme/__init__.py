@@ -351,7 +351,6 @@ def _set(d):
     mw.addonManager.writeConfig(ADDON, c)
     if changed:
         _restyle()
-        _phone_timer.start()
 
 
 def phone_accent():
@@ -360,8 +359,9 @@ def phone_accent():
     return palette.shown("sumi", acc, False)["acc"], palette.shown("sumi", acc, True)["acc"]
 
 
-def _phone_restyle():
-    """The accent into the Bento note type, once the picking has stopped (a dragged colour sends many picks)."""
+def _phone_restyle(*_):
+    """The accent into the Bento note type, for phones. On profile open, before a sync and on close, not on each pick:
+    a notetype write is an undo step, and mid-review it would sit on top of the last answer. Writes only on a change."""
     starter = sys.modules.get(__name__.rsplit(".", 1)[0] + ".mods.bento_helper.starter")
     if starter and mw.col:
         try:
@@ -370,10 +370,9 @@ def _phone_restyle():
             print("sumi phone accent:", e)
 
 
-_phone_timer = QTimer()
-_phone_timer.setSingleShot(True)
-_phone_timer.setInterval(1200)
-_phone_timer.timeout.connect(_phone_restyle)
+for _hook in ("profile_did_open", "sync_will_start", "profile_will_close"):
+    if hasattr(gui_hooks, _hook):
+        getattr(gui_hooks, _hook).append(_phone_restyle)
 
 
 def _restyle():
