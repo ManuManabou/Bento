@@ -1,5 +1,5 @@
 /* First-run setup, a screen of its own: one question at a time. Theme vars come from the Bento theme; fallbacks keep it usable without it. */
-.bh { --i: var(--ink, currentColor); --s: var(--soft, #8a8a8a); --r: var(--rule, #8885); --h: var(--hair, #8883); --a: var(--acc, #e9b43c);
+.bh { --i: var(--ink, currentColor); --s: var(--soft, #8a8a8a); --r: var(--rule, #8885); --h: var(--hair, #8883); --a: var(--acc, #c6b28c);
   width: min(560px, 92vw); margin: 16px auto 24px; text-align: left; font: 400 15px/1.5 var(--ui, inherit); color: var(--i); }
 .bh [hidden] { display: none !important; }
 .bh .step { margin: 0; text-align: center; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--s); }

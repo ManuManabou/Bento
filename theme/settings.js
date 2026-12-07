@@ -221,7 +221,7 @@ addEventListener('DOMContentLoaded', () => {
     if (fit && G.look.accent === 'custom') own.style.setProperty('--own', fit.acc);
     own.onclick = () => { if (pop) return closePicker(true);
       const now = getComputedStyle(root).getPropertyValue('--acc').trim();
-      hsv = hex2hsv(G.look.custom || (/^#[0-9a-f]{6}$/i.test(now) ? now.toLowerCase() : '#e9b43c')); pop = true;
+      hsv = hex2hsv(G.look.custom || (/^#[0-9a-f]{6}$/i.test(now) ? now.toLowerCase() : '#cdb07a')); pop = true;
       if (G.look.custom) { G.look.accent = 'custom'; send({ accent: 'custom' }); }
       draw(); sheet.querySelector('.bs-sv').focus(); };
     if (pop) wrap.appendChild(picker());
