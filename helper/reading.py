@@ -26,7 +26,15 @@ RU = dict(zip("абвгдеёжзийклмнопрстуфхцчшщъыьэю�
 
 @functools.lru_cache(maxsize=4)
 def _db(path):
-    return sqlite3.connect(pathlib.Path(path).as_uri() + "?mode=ro", uri=True, check_same_thread=False)
+    """The dictionary copied into memory (about 5 MB) and the file closed again: an open file would stop Windows
+    from deleting the add-on folder, so installing an update with Anki open would fail."""
+    mem = sqlite3.connect(":memory:", check_same_thread=False)
+    src = sqlite3.connect(pathlib.Path(path).as_uri() + "?mode=ro", uri=True)
+    try:
+        src.backup(mem)
+    finally:
+        src.close()
+    return mem
 
 
 def mark(syl):

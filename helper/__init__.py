@@ -438,6 +438,8 @@ def bento_look(text, card, kind):
             return text
         back = kind.endswith("Answer")
         tmpl = nt["tmpls"][card.ord]  # ord is 0 here
+        if not notes.safe_to_redraw(card.note(), tmpl["qfmt"], tmpl["afmt"]):  # a field would go missing: their look stays
+            return text
         # each side as its own template shows it: the front's {{kanji:Front}} must not get the back's readings.
         # The back also shows the front's fields through {{FrontSide}}, so its own filters win over the front's
         how = notes.field_filters(tmpl["qfmt"])
@@ -454,8 +456,9 @@ def bento_look(text, card, kind):
 
 def readings(text, card, kind):
     """Pinyin over Chinese characters, romanisation over Korean and Russian words, gender tints on nouns, not known yet.
-    Until the known-words scan is fresh every reading shows, like smart furigana."""
-    if not kind.startswith(("review", "preview")):
+    Until the known-words scan is fresh every reading shows, like smart furigana.
+    Answer side only, like furigana: on the question a reading or a gender tint would give the answer away."""
+    if not kind.startswith(("review", "preview")) or not kind.endswith("Answer"):
         return text
     try:
         did = card.odid or card.did
@@ -466,7 +469,7 @@ def readings(text, card, kind):
         known_units = lang_words(mw.col, top)[1] if lang_fresh(mw.col, top) else set()
         if lang in gender.LANGS:  # first, so Russian romanisation sits inside the tint
             text = gender.colour(text, lang, known_units, gender.genders(lang))
-            if gender.claim(top, lang):  # the deck's bold words, found off the main thread, then a slow fill
+            if cfg()["lookup"] != "off" and gender.claim(top, lang):  # lookup off: no Wiktionary calls at all  # the deck's bold words, found off the main thread, then a slow fill
                 QueryOp(parent=mw, op=lambda col: [notes._text(m.group(2)) for _, f, _ in sentence_notes(col, top, "") for m in known.BOLD.finditer(f)],
                         success=lambda ws: gender.start(ws, lang)).failure(lambda e: None).run_in_background()
         return reading.annotate(text, lang, known_units) + f'<link rel="stylesheet" href="{WEB}reading.css">'

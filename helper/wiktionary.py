@@ -134,15 +134,20 @@ def _expand(template, title):
     return m.group(1).strip() if m else ""
 
 
-@functools.lru_cache(maxsize=256)
 def extra(word: str, language: str) -> dict:
-    """Gender (with its article) and IPA for the pop-up, or {} when Wiktionary can't be reached."""
+    """Gender (with its article) and IPA for the pop-up, or {} when Wiktionary can't be reached.
+    Only answers are kept: a failed try (offline) isn't, so the word works again once back online."""
     try:
-        info = head_info(_wikitext(word), language, word)
-        if "pron" in info:
-            info["ipa"] = _expand(info.pop("pron"), word)
+        return _extra(word, language)
     except (OSError, ValueError):
         return {}
+
+
+@functools.lru_cache(maxsize=256)
+def _extra(word: str, language: str) -> dict:
+    info = head_info(_wikitext(word), language, word)
+    if "pron" in info:
+        info["ipa"] = _expand(info.pop("pron"), word)
     if info.get("gender"):
         info["article"] = article(language, info["gender"], word)
         info["gender"] = GENDERS[info["gender"]]

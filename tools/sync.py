@@ -74,7 +74,15 @@ def sync(src_root, clean=True):
         print(f"ok   {name}")
 
 
+# built from downloads, not in git (README: Build the offline dictionary). Without them every Japanese tap finds
+# nothing and Chinese gets no pinyin, so a package without them is no package
+NEEDED = ("mods/bento_helper/data/jmdict.db", "mods/bento_helper/data/cedict.db")
+
+
 def build(clean=True):
+    missing = [p for p in NEEDED if not os.path.isfile(os.path.join(ROOT, p))]
+    if missing:
+        sys.exit("Not built: missing " + ", ".join(missing) + ". Build the dictionaries first (README: Build the offline dictionary).")
     os.makedirs(os.path.join(ROOT, "dist"), exist_ok=True)
     out = os.path.join(ROOT, "dist", "bento.ankiaddon" if clean else "bento-private.ankiaddon")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:

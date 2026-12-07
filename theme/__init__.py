@@ -50,7 +50,11 @@ ZOOM = ("<script>(function(){var h=document.documentElement,s=sessionStorage,d=h
         "if(b){c=getComputedStyle(b);n=Math.max(n,b.offsetHeight+parseFloat(c.marginTop)+parseFloat(c.marginBottom))}"
         # rounded down, with 2px to spare
         "var v=Math.floor(1e3*Math.max(.8,Math.min(d?2:1.5,innerWidth/(d?1280:1700),(innerHeight-2)/n)))/1e3,o=parseFloat(h.style.getPropertyValue('--z'))||+s[k]||9;"
-        "if(v<o||e&&e.type!='head'){h.style.setProperty('--z',v.toFixed(3));s[k]=v}else if(!h.style.getPropertyValue('--z'))h.style.setProperty('--z',o.toFixed(3))}"
+        # a new chart range ('range', ridge.js) may grow back, but never past the size the page opened at (z0):
+        # 3M then 6M comes back to full size, and a short ALL doesn't blow the page up
+        "if(e&&e.type=='range')v=Math.min(v,+h.dataset.z0||v);"
+        "if(v<o||e&&e.type!='head'){h.style.setProperty('--z',v.toFixed(3));s[k]=v;if(e&&e.type!='range')h.dataset.z0=v}"
+        "else if(!h.style.getPropertyValue('--z'))h.style.setProperty('--z',o.toFixed(3))}"
         "window.sumiZoom=z;z({type:'head'});addEventListener('resize',z);addEventListener('DOMContentLoaded',function(e){z(e);new ResizeObserver(function(){z()}).observe(document.body)})})()</script>")
 # The Back button and gear scale with the window's width only (--cz), the same on every screen: the page zoom also
 # follows the height, which differs a little per screen (each bottom bar is its own height), so they would jump
@@ -87,7 +91,7 @@ def on_content(web, ctx):
     if type(ctx).__name__ == "Editor":
         web.css.append(EDITOR_CSS)  # only hides a few buttons; the editor keeps Anki's own look
         web.head += _look_style(palette.editor_css(*_look()))
-        web.js.append(EDITOR_JS)  # field text in Bento's ink (editor.js); a script in head doesn't run here
+        web.js.append(f"{EDITOR_JS}?han={_han()}")  # field text in Bento's ink (editor.js); a script in head doesn't run here
     screen = SCREENS.get(type(ctx).__name__)
     if not screen:
         return  # editor, dialogs, card previews: left alone
@@ -602,11 +606,40 @@ def _font():
 
 
 FONT = _font()
+
+
+def _han():
+    """"ja" or "zh", from the languages picked in Bento Helper's setup."""
+    helper = sys.modules.get(__name__.rsplit(".", 1)[0] + ".mods.bento_helper")
+    try:
+        return palette.han_lang(helper.cfg().get("deck_langs", {}).values() if helper else ())
+    except Exception:
+        return "ja"
+
+
 # Qt windows (Browse, Add) draw kanji with Windows' regional pick, Chinese forms on an English Windows without
-# Yu Gothic. Japanese fonts first instead; older Qt (before 6.8) has no such setting and keeps its own pick
-if hasattr(QFontDatabase, "setApplicationFallbackFontFamilies"):
-    from aqt.qt import QChar
-    QFontDatabase.setApplicationFallbackFontFamilies(QChar.Script.Script_Han, palette.han_fallback(FONT))
+# Yu Gothic. Japanese fonts first instead, unless the user learns Chinese only; older Qt (before 6.8) has no such
+# setting and keeps its own pick. ponytail: set when a profile opens, so a language picked in setup counts from the next one
+def _han_fonts(*_):
+    if hasattr(QFontDatabase, "setApplicationFallbackFontFamilies"):
+        from aqt.qt import QChar
+        QFontDatabase.setApplicationFallbackFontFamilies(QChar.Script.Script_Han, palette.han_fallback(FONT, _han()))
+
+
+gui_hooks.profile_did_open.append(_han_fonts)
+
+
+def _picked(dids):
+    """The Kanji Grid's language from Bento Helper's setup (the top deck's), or None to guess from the notes."""
+    helper = sys.modules.get(__name__.rsplit(".", 1)[0] + ".mods.bento_helper")
+    try:
+        top = min(dids, key=lambda d: len(mw.col.decks.name(d)))  # the deck itself, not its lowest id: a moved deck keeps its old id
+        return {"Japanese": "ja", "Chinese": "zh"}.get(helper.deck_lang(mw.col, top)) if helper and dids else None
+    except Exception:
+        return None
+
+
+kanji.picked = _picked
 # sumi.css colours; the see-through ones mixed onto the page colour by hand, since Qt can't blend like CSS
 QSS = """
 QMainWindow, #centralwidget, QSplitter, QSplitter::handle { background: $page; }
@@ -630,7 +663,17 @@ QScrollBar:horizontal { background: transparent; height: 10px; margin: 0; }
 QScrollBar::handle { background: $hair; border-radius: 4px; min-height: 30px; min-width: 30px; }
 QScrollBar::handle:hover { background: $hover; }
 QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page { background: none; height: 0; width: 0; }
+QDialog { background: $page; }
+QDialog QListView, QDialog QListWidget, QDialog QTreeView, QDialog QTextEdit, QDialog QPlainTextEdit, QDialog QSpinBox {
+  background: $bg; color: $ink; border: 1px solid $hair; selection-background-color: $sel; selection-color: $ink; }
+QDialog QPushButton { background: $bg; color: $ink; border: 1px solid $hair; border-radius: 6px; padding: 5px 10px; }
+QDialog QPushButton:hover { border-color: $soft; }
+QDialog QPushButton:focus, QDialog QPushButton:default { border-color: $acc; outline: 0; }
+QDialog QPushButton:disabled { color: $soft; }
+QDialog QLabel, QDialog QCheckBox, QDialog QRadioButton, QDialog QGroupBox { color: $ink; background: transparent; }
 """
+# Browse is dark in both modes, and Qt hands a window's sheet down to its dialogs (Change Deck, Find and Replace):
+# the QDialog rules give them the same dark page, or the light ink sits on Qt's white
 
 
 def _qss(sheet):
