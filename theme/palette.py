@@ -28,16 +28,19 @@ PALETTES = {
 }
 
 ACCENTS = {
-    "amber": {"label": "Amber", "dark": "#e9b43c", "light": "#845d00"},
-    "vermilion": {"label": "Vermilion", "dark": "#f25a66", "light": "#a8283a"},
-    "plum": {"label": "Plum", "dark": "#b980e8", "light": "#6a3fb0"},
-    "indigo": {"label": "Indigo", "dark": "#8f9ff5", "light": "#3a52b4"},
-    "teal": {"label": "Teal", "dark": "#3fb8ea", "light": "#00699e"},
-    "moss": {"label": "Moss", "dark": "#a3c84a", "light": "#4a5c10"},
+    "brass": {"label": "Brass", "dark": "#cdb07a", "light": "#7a653e"},
+    "ash": {"label": "Ash", "dark": "#bcb09c", "light": "#6f6656"},
+    "clay": {"label": "Clay", "dark": "#bd8984", "light": "#8e4f42"},
+    "wisteria": {"label": "Wisteria", "dark": "#8d84b3", "light": "#5f5285"},
+    "indigo": {"label": "Indigo", "dark": "#9aa8d2", "light": "#46557f"},
+    "sage": {"label": "Sage", "dark": "#a3a985", "light": "#51553c"},
 }
+DEFAULT = "brass"
+# the first, brighter set: a saved pick from it gets its calm partner
+OLD = {"amber": "brass", "vermilion": "clay", "plum": "wisteria", "teal": "indigo", "moss": "sage"}
 
-# wrong answers and the streak's "today" square keep amber whatever the accent
-WARN = {"dark": "#e9b43c", "light": "#845d00"}
+# wrong answers and the streak's "today" square keep brass whatever the accent
+WARN = {"dark": "#cdb07a", "light": "#7a653e"}
 
 _HEX = re.compile(r"#[0-9a-fA-F]{6}")
 # the overview's checkbox tick: a data URL can't read a CSS variable, so the colour goes in here
@@ -54,7 +57,8 @@ def pick(look):
     c = look.get("custom")
     if a == "custom" and isinstance(c, str) and _HEX.fullmatch(c):
         return p, c.lower()
-    return p, a if isinstance(a, str) and a in ACCENTS else "amber"
+    a = OLD.get(a, a) if isinstance(a, str) else a
+    return p, a if isinstance(a, str) and a in ACCENTS else DEFAULT
 
 
 def saved_custom(look):
@@ -148,7 +152,7 @@ def _acc(accent, mode, c):
     elif isinstance(accent, str) and _HEX.fullmatch(accent):
         h = accent.lower()
     else:
-        h = ACCENTS["amber"][mode]
+        h = ACCENTS[OLD.get(accent, DEFAULT) if isinstance(accent, str) else DEFAULT][mode]
     return fit(tone(h, c["ink"]) if mode == "dark" else h, c["page"])
 
 
@@ -201,6 +205,7 @@ def merge(look, d):
     p, a, c = d.get("palette"), d.get("accent"), d.get("custom")
     if isinstance(p, str) and p in PALETTES:
         out["palette"] = p
+    a = OLD.get(a, a) if isinstance(a, str) else a
     if isinstance(a, str) and (a in ACCENTS or a == "custom"):
         out["accent"] = a
     if isinstance(c, str) and _HEX.fullmatch(c):

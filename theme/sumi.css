@@ -1,12 +1,12 @@
-/* Sumi: a dark ink look for Anki. Graphite with off-white ink, one yamabuki gold accent, hairline ledger rules,
+/* Sumi: a dark ink look for Anki. Graphite with off-white ink, one quiet brass accent (any accent can be picked), hairline ledger rules,
    outlined buttons with line icons, faint paper grain. */
 /* bundled fonts (SIL Open Font Licence, see fonts/OFL-*.txt) */
 @font-face { font-family: "Murecho"; src: url("fonts/Murecho.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 html[data-sumi] {
   color-scheme: dark;
   --bg: #0e0f10; --page: #151617; --ink: #ecebe8; --soft: #a2a3a1;
-  --hair: rgb(236 235 232 / .14); --rule: rgb(236 235 232 / .32); --acc: #dcb86e;
-  --warn: #e9b43c; --paper-ink: #ecebe8; --paper-soft: #a2a3a1;
+  --hair: rgb(236 235 232 / .14); --rule: rgb(236 235 232 / .32); --acc: #c6b28c;
+  --warn: #cdb07a; --paper-ink: #ecebe8; --paper-soft: #a2a3a1;
   --ui: "Murecho", "Yu Gothic UI", "Segoe UI", sans-serif; --jp: var(--ui);
   /* Anki's own tokens, so anything built on them follows along */
   --canvas: var(--page); --canvas-elevated: var(--page); --canvas-inset: var(--bg);
@@ -16,8 +16,8 @@ html[data-sumi] {
 /* light sumi: paper and ink. Anki drops .night-mode in light mode */
 html[data-sumi]:not(.night-mode) { color-scheme: light;
   --bg: #e6e6e3; --page: #f2f2f0; --ink: #1a1b1c; --soft: #64666a;
-  --hair: rgb(26 27 28 / .13); --rule: rgb(26 27 28 / .30); --acc: #845d00;
-  --warn: #845d00; --paper-ink: #1a1b1c; --paper-soft: #64666a; }
+  --hair: rgb(26 27 28 / .13); --rule: rgb(26 27 28 / .30); --acc: #7a653e;
+  --warn: #7a653e; --paper-ink: #1a1b1c; --paper-soft: #64666a; }
 /* the body margin showed a darker frame round every page */
 html[data-sumi] { background: var(--page); scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
 html[data-sumi] ::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }

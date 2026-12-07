@@ -351,6 +351,29 @@ def _set(d):
     mw.addonManager.writeConfig(ADDON, c)
     if changed:
         _restyle()
+        _phone_timer.start()
+
+
+def phone_accent():
+    """The picked accent as (light, dark) on Sumi's pages, for the Bento note type that phones draw (helper starter)."""
+    acc = _look()[1]
+    return palette.shown("sumi", acc, False)["acc"], palette.shown("sumi", acc, True)["acc"]
+
+
+def _phone_restyle():
+    """The accent into the Bento note type, once the picking has stopped (a dragged colour sends many picks)."""
+    starter = sys.modules.get(__name__.rsplit(".", 1)[0] + ".mods.bento_helper.starter")
+    if starter and mw.col:
+        try:
+            starter.restyle(mw.col)
+        except Exception as e:  # the pick is saved either way; the phone keeps its last colour
+            print("sumi phone accent:", e)
+
+
+_phone_timer = QTimer()
+_phone_timer.setSingleShot(True)
+_phone_timer.setInterval(1200)
+_phone_timer.timeout.connect(_phone_restyle)
 
 
 def _restyle():

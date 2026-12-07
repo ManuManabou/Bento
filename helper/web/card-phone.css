@@ -1,10 +1,11 @@
 /* Bento card look for AnkiMobile and AnkiDroid: card.css plus the Sumi review rules, with every colour inlined,
    so it works with no add-on. Light by default, dark under .nightMode (desktop) / .night_mode (AnkiDroid);
    AnkiMobile's class is not in its docs, so both are listed (UNVERIFIED there).
-   Colours are Sumi with the monochrome accent (#ffffff dark, #6c6c6c light, as palette.py fits it).
+   Colours are Sumi with the picked accent as palette.py fits it (Brass until one is picked: #c6b28c dark, #7a653e light);
+   the add-on rewrites the two --accent values below when the pick changes (starter.look).
 
    What couldn't move (needs the add-on running on the computer):
-   - Theme and accent picks from Settings. These colours are fixed; a new pick means rewriting this file.
+   - Theme picks from Settings: the phone page stays Sumi. (The accent pick does reach the phone, see above.)
    - Font pick. Murecho loads from the collection's media as _Murecho.woff2 if that file is there, else system fonts.
    - Card text size (Settings > Text). It zooms #qa from the add-on; phones use their own zoom instead.
    - The word lookup popup and the dotted lines under unknown words (lookup.js needs pycmd and the dictionary).
@@ -18,13 +19,13 @@
    on html[data-sumi], and the card borrows it. */
 html:not([data-sumi]) .card {  /* outranks the app's own body.nightMode colours */
   --page: #f2f2f0; --ink: #1a1b1c; --soft: #64666a; --muted: #64666a;
-  --rule: rgb(26 27 28 / .30); --accent: #6c6c6c;
+  --rule: rgb(26 27 28 / .30); --accent: #7a653e;
   background: var(--page);
   color: var(--ink);
 }
 html:not([data-sumi]) .card.night_mode, html:not([data-sumi]) .card.nightMode {
   --page: #151617; --ink: #ecebe8; --soft: #a2a3a1; --muted: #a2a3a1;
-  --rule: rgb(236 235 232 / .32); --accent: #ffffff;
+  --rule: rgb(236 235 232 / .32); --accent: #c6b28c;
 }
 html[data-sumi] .card { --accent: var(--acc); --muted: var(--soft); }
 .card {

@@ -1,6 +1,8 @@
 """Two-minute setup: the Bento note type, a language deck's subdecks, and the welcome seen once per profile.
 No Anki imports: col is duck-typed, so it's testable."""
 import pathlib
+import re
+import sys
 
 try:
     from . import decks
@@ -25,11 +27,46 @@ def ours(t) -> bool:
     return (t["qfmt"], t["afmt"]) == OLD or (t["qfmt"] == FRONT and t["afmt"].startswith(BACK + "\n<script>"))
 
 
-def look():
-    """(front, back, styling) for the Bento note type, from web/card-phone.*."""
+_ACC = re.compile(r"--accent: #[0-9a-fA-F]{6};")
+_HEX = re.compile(r"#[0-9a-f]{6}")
+
+
+def _accent():
+    """The picked accent as (light, dark) for the phone's Sumi pages, from Bento's theme when it runs, else None."""
+    theme = sys.modules.get(__name__.split(".mods.")[0] + ".theme") if ".mods." in __name__ else None
+    try:
+        pair = theme.phone_accent()
+    except Exception:  # theme off or not loaded: the file's own Brass stays
+        return None
+    ok = isinstance(pair, tuple) and len(pair) == 2 and all(isinstance(h, str) and _HEX.fullmatch(h) for h in pair)
+    return pair if ok else None
+
+
+def look(accent=None):
+    """(front, back, styling) for the Bento note type, from web/card-phone.*, with the picked accent written in.
+    Phones have no add-on, so the colour has to live in the note type's own styling (light block first, then dark)."""
     web = HERE / "web"
     js = (web / "card-phone.js").read_text(encoding="utf-8")
-    return FRONT, f"{BACK}\n<script>\n{js}</script>", (web / "card-phone.css").read_text(encoding="utf-8")
+    css = (web / "card-phone.css").read_text(encoding="utf-8")
+    pair = accent or _accent()
+    if pair:
+        it = iter(pair)
+        css = _ACC.sub(lambda m: "--accent: %s;" % next(it), css, count=2)
+    return FRONT, f"{BACK}\n<script>\n{js}</script>", css
+
+
+def restyle(col, accent=None) -> bool:
+    """A new accent pick, written into the Bento note type's styling so phones show it after a sync.
+    Only when the note type is there and still Bento's own; never makes one. True if it changed."""
+    m = col.models.by_name(NAME)
+    if not m or not m["tmpls"] or not ours(m["tmpls"][0]):
+        return False
+    css = look(accent)[2]
+    if m.get("css") == css:
+        return False
+    m["css"] = css
+    col.models.update_dict(m)
+    return True
 
 
 def note_type(col) -> int:

@@ -8,7 +8,7 @@
    Mostly Anki's own tokens, so its Svelte parts follow along. The card text keeps the note type's font and size. */
 @font-face { font-family: "Murecho"; src: url("fonts/Murecho.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 html:root {  /* today's Sumi; the bento-look style overrides these from the picked theme */
-  --b-page: #151617; --b-bg: #0e0f10; --b-ink: #ecebe8; --b-soft: #a2a3a1; --b-hair: #313234; --b-line: #1e1e1f; --b-acc: #e9b43c;
+  --b-page: #151617; --b-bg: #0e0f10; --b-ink: #ecebe8; --b-soft: #a2a3a1; --b-hair: #313234; --b-line: #1e1e1f; --b-acc: #c6b28c;
 }
 html:root[class], html:root {  /* Anki sets these on :root[class*=night-mode], so this needs to outrank it */
   --canvas: var(--b-page); --canvas-elevated: var(--b-bg); --canvas-inset: var(--b-bg);
