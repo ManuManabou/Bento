@@ -129,3 +129,14 @@ a.lookup:focus-visible, .e4 .replay-button:focus-visible {
   .e4 .rows .w, .e4 .rows .m { font-size: 26px; }
   .e4 .rows .r { font-size: 22px; }
 }
+
+/* a card Bento can't redraw, in Anki's stock look only (notes.skin): their layout and fields, Bento's type */
+.bento-own { box-sizing: border-box; min-height: 90vh; padding: 40px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.bento-own .q { max-width: min(1500px, 94vw); font-size: 48px; line-height: 1.4; color: var(--ink); }
+.bento-own hr#answer { width: min(560px, 80vw); margin: 32px auto; border: 0; border-top: 1px solid var(--line); }
+.bento-own .a { max-width: 820px; font-size: 24px; line-height: 1.7; color: var(--muted); }
+.bento-own img { max-width: 100%; max-height: 42vh; }
+@media (max-width: 600px) {
+  .bento-own .q { font-size: 32px; }
+  .bento-own .a { font-size: 19px; }
+}

@@ -428,18 +428,20 @@ PLAY = re.compile(r"<a\b[^>]*replay-button.*?</a>", re.S)
 
 
 def bento_look(text, card, kind):
-    # the Bento note type draws itself; reversed (card 2+), cloze and type-the-answer cards keep their own look
-    if not kind.startswith(("review", "preview")) or card.ord or "typeans" in text:
+    # the Bento note type draws itself; reversed (card 2+), cloze and type-the-answer cards keep their own layout
+    if not kind.startswith(("review", "preview")):
         return text
     try:
         nt = card.note_type()
         lang = deck_lang(mw.col, card.odid or card.did)  # picked in setup only: a guess never redraws someone's cards
-        if notes.keeps_look(nt["name"]) or nt["type"] == 1 or not lang:
+        if notes.keeps_look(nt["name"]) or not lang:
             return text
         back = kind.endswith("Answer")
-        tmpl = nt["tmpls"][card.ord]  # ord is 0 here
-        if not notes.safe_to_redraw(card.note(), tmpl["qfmt"], tmpl["afmt"]):  # a field would go missing: their look stays
-            return text
+        tmpl = nt["tmpls"][card.ord]
+        if (card.ord or "typeans" in text or nt["type"] == 1
+                or not notes.safe_to_redraw(card.note(), tmpl["qfmt"], tmpl["afmt"])):  # a field would go missing
+            # their layout stays; Anki's stock look gets Bento's type and colours, a deck's own CSS is left alone
+            return f"{notes.skin(text, lang)}<style>{CARD_CSS}</style>" if notes.stock_css(nt.get("css")) else text
         # each side as its own template shows it: the front's {{kanji:Front}} must not get the back's readings.
         # The back also shows the front's fields through {{FrontSide}}, so its own filters win over the front's
         how = notes.field_filters(tmpl["qfmt"])

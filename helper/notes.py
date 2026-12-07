@@ -192,6 +192,24 @@ def safe_to_redraw(note, qfmt, afmt):
 
 LANG_TAG = {"Japanese": "ja", "Chinese": "zh", "Korean": "ko"}
 
+# Anki's stock note type CSS (with and without the newer line-height): nobody chose that look, so Bento may skin it
+STOCK_CSS = {".card{font-family:arial;font-size:20px;text-align:center;color:black;background-color:white;}",
+             ".card{font-family:arial;font-size:20px;line-height:1.5;text-align:center;color:black;background-color:white;}"}
+
+
+def stock_css(css):
+    return re.sub(r"\s+", "", css or "") in STOCK_CSS
+
+
+def skin(text, lang=""):
+    """A card Bento can't redraw, its layout and every field kept: the question big, then a hairline and the answer
+    lines quieter. Only for stock CSS (stock_css), so a deck's own styling always wins."""
+    q, sep, a = text.partition("<hr id=answer>")
+    tag = LANG_TAG.get(lang)
+    attr = f' lang="{tag}"' if tag else ""
+    out = f'<div class="bento-own"{attr}><div class="q">{q}</div>'
+    return out + (f'<hr id=answer><div class="a">{a}</div></div>' if sep else "</div>")
+
 
 def draw(note, back, buttons="", lang="", how=None):
     """The Bento card (same classes as the Bento note type) from any note type: the sentence field, then on the back
