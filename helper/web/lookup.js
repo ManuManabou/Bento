@@ -205,6 +205,31 @@ function ahJoin(word, run) {
     r.append.apply(r, arguments);
     return r;
   }
+  // One entry's buttons at a time (three entries made nine): the first shows them, a click or Enter on another moves them
+  function pickable(items) {
+    if (items.length < 2) return;
+    function pick(it) {
+      items.forEach(function (x) { x.classList.toggle('ah-sel', x === it); });
+      place();
+      var b = it.querySelector('.ah-btns button:not(:disabled)');
+      if (b) b.focus();
+    }
+    items.forEach(function (it, i) {
+      it.classList.add('ah-alt');
+      it.classList.toggle('ah-sel', !i);
+      it.tabIndex = 0;
+      it.onclick = function (e) {
+        e.stopPropagation();
+        if (!it.classList.contains('ah-sel') && !e.target.closest('button, a')) pick(it);
+      };
+      it.onkeydown = function (e) {
+        if (e.target !== it || (e.key !== 'Enter' && e.key !== ' ')) return;
+        e.preventDefault();
+        e.stopPropagation();
+        pick(it);
+      };
+    });
+  }
   // text without ruby readings
   function bare(n) {
     var c = n.cloneNode(true);
@@ -483,6 +508,7 @@ function ahJoin(word, run) {
         item.append(el('div', 'ah-mean', it.meaning), btns(b, nb, kb));
         pop.append(item);
       });
+      pickable(pop.querySelectorAll('.ah-item'));
     }
     finish();
     place();

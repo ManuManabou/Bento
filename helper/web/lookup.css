@@ -22,6 +22,11 @@
 @starting-style { .ah-pop { opacity: 0; transform: translateY(6px); } }
 .ah-item { padding: 10px 0; }
 .ah-item + .ah-item { border-top: 1px solid var(--line); }
+/* several entries: only the picked one shows its buttons; the others are a click away */
+.ah-alt:not(.ah-sel) .ah-btns { display: none; }
+.ah-alt:not(.ah-sel) { cursor: pointer; }
+.ah-alt:not(.ah-sel):hover .ah-mean { color: var(--ink); }
+.ah-alt:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
 .ah-head { display: flex; align-items: flex-start; gap: 10px; }
 /* the reading sits above the word, the word big */
 .ah-stack { display: flex; flex-direction: column; align-items: flex-start; }
