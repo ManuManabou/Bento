@@ -310,7 +310,7 @@ html[data-sumi="reviewbar"] button[data-ease]:not([data-ease="1"]) { --icon: url
 html[data-sumi="overview"]:not([data-nodue]) #study, html[data-sumi="reviewbar"] #defease { background: var(--ink); color: var(--page); border-color: var(--ink); font-weight: 500; }
 html[data-sumi="overview"]:not([data-nodue]) #study:hover, html[data-sumi="reviewbar"] #defease:hover { background: color-mix(in srgb, var(--ink) 86%, var(--page)); border-color: transparent; }
 html[data-sumi] :is(#study, button[data-ease]):active { transform: translateY(1px); }
-html[data-sumi="reviewbar"] button[data-ease] { min-width: 150px; margin: 0 5px; }
+html[data-sumi="reviewbar"] button[data-ease] { min-width: 150px; margin: 0 5px 4px; }
 /* Fail is Pass's partner, not a ghost: a full ink outline and the same weight */
 html[data-sumi="reviewbar"] button[data-ease="1"] { border-color: var(--ink); font-weight: 500; }
 /* the next-due time sits inside the button after the label; Anki floats it above, where it lands on the bar's top line */
@@ -329,8 +329,11 @@ html[data-sumi="reviewbar"] #ansbut .stattxt { position: static; transform: none
 html[data-sumi="reviewbar"] :is(.new-count, .learn-count, .review-count) { color: inherit; }
 html[data-sumi="reviewbar"] .stattxt u { text-decoration: none; color: var(--page); font-weight: 500; }
 html[data-sumi="reviewbar"] .zero-count { opacity: .6; }
-/* Edit and More: off the window edge, level with the middle buttons */
-html[data-sumi="reviewbar"] td.stat { padding: 8px 16px 0; vertical-align: middle; }
+/* Edit and More: off the window edge, level with the middle buttons. Anki pads only the answer side's inner cells
+   (10px), so both sides get the same top gap here and nothing moves when the answer shows */
+html[data-sumi="reviewbar"] td.stat { padding: 6px 16px 4px; vertical-align: middle; }
+html[data-sumi="reviewbar"] #middle { padding-top: 6px; vertical-align: middle; }
+html[data-sumi="reviewbar"] #middle td[align=center] { padding-top: 0; }
 html[data-sumi="reviewbar"] #defease .nobold { color: color-mix(in srgb, var(--page) 70%, var(--ink)); }
 
 /* ---------- bottom bars: the same outlined buttons as the chart ---------- */

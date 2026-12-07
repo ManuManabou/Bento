@@ -587,7 +587,7 @@ if hasattr(QFontDatabase, "setApplicationFallbackFontFamilies"):
 QSS = """
 QMainWindow, #centralwidget, QSplitter, QSplitter::handle { background: $page; }
 QWidget { font-family: "$font"; color: $ink; }
-QTableView { background: $page; color: $ink; border: none; gridline-color: $line; outline: 0;
+QTableView { background: $page; alternate-background-color: $line; color: $ink; border: none; gridline-color: $line; outline: 0;
   selection-background-color: $sel; selection-color: $ink; }
 QHeaderView, QHeaderView::section { background: $bg; color: $soft; border: none; }
 QHeaderView::section { border-bottom: 1px solid $hair; border-right: 1px solid $line; padding: 6px 8px; }
