@@ -8,7 +8,7 @@
     "bento_helper": true
   },
   "motion": "on",
-  "look": {"palette": "sumi", "accent": "amber"},
+  "look": {"palette": "sumi", "accent": "brass"},
   "icons": {},
   "font": "system",
   "card_size": 100,
