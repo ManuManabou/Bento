@@ -69,13 +69,23 @@ To check it's all working, open **Tools > Bento > Status**. Each line should say
 
 ![The Status window](images/status.png)
 
+If part of Bento doesn't load, Anki tells you once when it starts. The rest keeps working.
+
 Nervous? Back up first with **File > Export**. Bento doesn't touch your cards, but a backup never hurt anyone.
+
+## Updating
+
+Got a newer `bento.ankiaddon`? Open it the same way. Anki swaps the old one out and keeps your settings. Restart Anki when it asks.
+
+Bento needs Anki 23.10 or newer. Check your version in Help > About before you install.
 
 ## Go back
 
 1. Turn off **Bento** in **Tools > Add-ons**.
 2. Turn your own copies of the add-ons back on, if you had any.
 3. Restart Anki.
+
+A few things stay behind, so your cards keep working: the **Bento** note type and any decks the setup made for you. Delete them yourself if you don't want them.
 
 ## Settings
 

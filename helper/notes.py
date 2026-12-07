@@ -151,6 +151,45 @@ def shown(text, how):
     return FURI.sub(SHOWN[how], text.replace("&nbsp;", " ")) if how in SHOWN else text
 
 
+SPECIAL = {"FrontSide", "Tags", "Type", "Deck", "Subdeck", "Card", "CardFlag", "CardID"}
+
+
+def shown_fields(template):
+    """Field names a card template shows ({{Front}}, {{furigana:Front}}, {{#Front}} sections not counted)."""
+    out = set()
+    for m in TAG_RE.finditer(template or ""):
+        tag = m.group(1).strip()
+        if tag[:1] in "#^/!":
+            continue
+        name = tag.split(":")[-1].strip()
+        if name and name not in SPECIAL:
+            out.add(name)
+    return out
+
+
+def safe_to_redraw(note, qfmt, afmt):
+    """draw() only shows the sentence field, the meaning field and pictures. True when the user's own templates
+    show nothing more than that: the front shows the sentence field, and every other field they show with text
+    in it is the meaning field or only pictures and sounds. Anything else keeps the user's own look."""
+    f = fields(note)
+    if not f:
+        return False
+    names = set(note.keys())
+    front = shown_fields(qfmt)
+    if f[0] not in front:
+        return False
+    for k in front & names - {f[0]}:  # draw()'s question is the sentence and play buttons only
+        rest = SOUND.sub("", note[k] or "")
+        if _text(rest) or PIC.search(rest):
+            return False
+    for k in (shown_fields(qfmt) | shown_fields(afmt)) & names:
+        if k in f:
+            continue
+        if _text(re.sub(r"<img\b[^>]*>", "", SOUND.sub("", note[k] or ""))):
+            return False
+    return True
+
+
 LANG_TAG = {"Japanese": "ja", "Chinese": "zh", "Korean": "ko"}
 
 

@@ -59,8 +59,14 @@ def scan(db, dids, now, recent_days=FAIL_DAYS):
     return out
 
 
+picked = lambda dids: None  # theme sets it: the language picked in Bento Helper's setup, "ja", "zh" or None
+
+
 def lang_of(db, dids):
-    """'ja' when the deck's notes hold kana, else 'zh'."""
+    """The language picked in setup; else 'ja' when the deck's notes hold kana, else 'zh'."""
+    p = picked(dids)
+    if p in ("ja", "zh"):
+        return p
     rows = db.all(f"select flds from notes where id in (select nid from cards where 1{ridge._in(dids, 'card')}) limit 300")
     return "ja" if any(_KANA.search(f) for (f,) in rows) else "zh"
 

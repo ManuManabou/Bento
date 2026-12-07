@@ -125,8 +125,9 @@ function rowData(days, mom, i, c) {
   return { live,
     day: { n: x.r, mark, top: Math.max(2 * mark, x.r), sub: !live ? daySay(x.r, avg) : c.waiting ? `of ${num(c.waiting)} waiting` : "Nothing waiting" },
     week: { n: ws, wk, prev, cap: live ? "This week" : "That week", sub: weekSay(ws, ps, !live) },
-    mom: { n: m, zone: zone(m), ifToday: live && c.ifToday > m ? c.ifToday : 0, when: c.done ? "tomorrow" : "today", seg },
-    usual: { n: avg, pct: pct(on, year.length - year.findIndex(d => d.r)) },
+    mom: { n: m, zone: c.first < 0 ? "Starts with your first review" : zone(m), ifToday: live && c.ifToday > m ? c.ifToday : 0, when: c.done ? "tomorrow" : "today", seg },
+    // no reviews yet: 0, not the 1 the maths falls back on
+    usual: { n: c.first < 0 ? 0 : avg, pct: pct(on, year.length - year.findIndex(d => d.r)), none: c.first < 0 },
     streak: { n: live ? c.current : streakAt(days, i, false), sub: `longest ${num(c.longest)}`,
       last: span(i - 13, i).map((r, k) => ({ r, today: i - 13 + k === days.length - 1 })) },
     all: { n: upto, frac: all ? upto / all : 0, sub: c.first < 0 ? "No reviews yet"
@@ -200,7 +201,8 @@ window.sumiRidge = (root, data, mini) => {
     root.querySelector("[data-hide]").onclick = () => redraw(false);
     const kg = root.querySelector("[data-kanji]"); if (kg) kg.onclick = () => window.bentoKanji && window.bentoKanji();
     const box = root.querySelector(".chart"), days = DAYS.slice(-182), list = days.concat(DUE.slice(0, 14));
-    const t = days.length - 1, p = days[t].r ? t : t - 1;
+    // the day pinned at first: the last one with reviews in this deck (yesterday was often a day off here), else today
+    const t = days.length - 1, k = days.findLastIndex(x => x.r), p = k < 0 ? t : k;
     return mount(box, heatView({ svg: box.querySelector("svg"), days, list, t, p, off: N - days.length }), p);
   }
 
@@ -371,7 +373,7 @@ window.sumiRidge = (root, data, mini) => {
       g.querySelector(".line").setAttribute("points", R.mom.seg.map((v, j) => `${(n > 1 ? j * 90 / (n - 1) : 90).toFixed(1)},${y(v).toFixed(1)}`).join(" "));
       g.querySelector(".dot").style.transform = `translateY(${y(R.mom.n)}px)`; });
     // Usual day: fixed, a 30-day spark
-    set("usual", R.usual.n, "a day", `studied on ${R.usual.pct}% of days`);
+    set("usual", R.usual.n, "a day", R.usual.none ? "No reviews yet" : `studied on ${R.usual.pct}% of days`);
     // Streak: the last 14 days as squares, today a gold outline until studied
     set("streak", R.streak.n, R.streak.n === 1 ? "day" : "days", R.streak.sub, g => {
       g.innerHTML = `<svg viewBox="0 0 90 10">${R.streak.last.map((x, j) => `<rect x="${j * 6.5}" y="1" width="5" height="8" rx="1" class="${x.today ? (x.r ? "g-acc" : "g-accw") : x.r ? "g-ink" : "g-miss"}"/>`).join("")}</svg>`; });
@@ -399,7 +401,7 @@ window.sumiRidge = (root, data, mini) => {
       aria-label="Cards studied each day, one ink drop per day. Use the arrow keys to move between days."></svg></div>
     <div class="chart mom"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Your study momentum each day. Use the left and right arrow keys to read each day."></svg>
-      <p class="mcap">Your last couple of weeks against your usual ${num(Math.round(AVG))} a day. 70 and up is Strong, under 40 is Slipping.</p></div>
+      <p class="mcap">${FIRST < 0 ? "Momentum starts with your first review." : `Your last couple of weeks against your usual ${num(Math.round(AVG))} a day.`} 70 and up is Strong, under 40 is Slipping.</p></div>
     <div class="sum" hidden></div>
     <section class="fsec" aria-label="Your numbers">${rowHTML()}</section>`;
   const q = s => root.querySelector(s);
@@ -513,10 +515,13 @@ window.sumiRidge = (root, data, mini) => {
   // a new goal from Settings: the Cards cell redraws at once, behind the open sheet (theme/__init__.py _set)
   window.sumiGoal = g => { data.goal = g; paintRow(shown, true); };
 
-  const setView = v => { if (v !== view) { view = v; store.set("view", view); showView(true); } };
+  // a new range or view is a new page height: refit the zoom both ways (inside a page it otherwise only shrinks,
+  // so after a tall 3M the deck list stayed small on 6M)
+  const refit = () => window.sumiZoom && sumiZoom({ type: "range" });
+  const setView = v => { if (v !== view) { view = v; store.set("view", view); showView(true); refit(); } };
   function act(t) {
     const b = t.closest("button"), d = b ? b.dataset : {};
-    if (d.r && (+d.r !== range || span)) { span = null; range = +d.r; store.set("range", range); draw(); paint(); return; }
+    if (d.r && (+d.r !== range || span)) { span = null; range = +d.r; store.set("range", range); draw(); paint(); refit(); return; }
     if ("clear" in d) return setSpan(null);
     if ("custom" in d) return openCustom(cust.hidden);
     if ("go" in d) return go();
@@ -798,7 +803,7 @@ window.sumiFold = () => {
   const set = (open, glide) => {
     const h0 = box.offsetHeight;
     hid.forEach(g => g.rows.forEach(r => r.classList.toggle("sumi-hid", !open)));
-    btn.textContent = open ? "Show fewer" : `Show ${plural(hid.length, "more deck", "more decks")}${due ? ` · ${due} cards to do` : ""}`;
+    btn.textContent = open ? "Show fewer" : `Show ${plural(hid.length, "more deck", "more decks")}${due ? ` · ${plural(due, "card", "cards")} to do` : ""}`;
     // the page glides to its new height instead of jumping (the rows themselves still switch at once)
     if (glide && !document.documentElement.hasAttribute("data-still")) {
       const h1 = box.offsetHeight; box.style.overflow = "hidden";

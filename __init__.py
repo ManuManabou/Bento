@@ -23,7 +23,7 @@ if _twin and _twin != BUNDLE:
     mgr.toggleEnabled(BUNDLE, enable=False)
     _say = (f"Bento is installed twice. This copy (add-on folder {BUNDLE}) is now off, and the one in folder {_twin} "
             f"carries on.\n\nRestart Anki, then delete this copy (folder {BUNDLE}) in Tools > Add-ons.")
-    mw.progress.single_shot(1000, lambda: showWarning(_say))  # once the window is up
+    mw.progress.single_shot(1000, lambda: showWarning(_say), requires_collection=False)  # once the window is up, even at the profile chooser
     try:  # stops this copy's import quietly, without Anki's "failed to load" error
         from aqt.addons import AbortAddonImport
     except ImportError:
@@ -113,6 +113,13 @@ try:
         f.write(json.dumps(status, indent=1, ensure_ascii=False) + "\n")
 except OSError:
     pass
+
+# a part that failed used to show only in Tools > Bento > Status: say so once, when the window is up
+_failed = [k for k, s in status.items() if s.startswith("FAILED")]
+if _failed:
+    mw.progress.single_shot(1500, requires_collection=False, func=lambda: showWarning(
+        "Part of Bento didn't load. The rest is working fine.\n\n"
+        "Tools > Bento > Status shows which part, and load_log.txt in the Bento folder has the details."))
 
 
 # --- Tools > Bento ---

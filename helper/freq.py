@@ -1,7 +1,9 @@
 """Word frequency rank from addon/data/freq_ja.txt (one dictionary-form word per line, line number = rank)."""
 import os
+import pathlib
 
 PATH = os.path.join(os.path.dirname(__file__), "data", "freq_ja.txt")
+JMDICT = os.path.join(os.path.dirname(__file__), "data", "jmdict.db")
 _ranks = None
 
 
@@ -26,12 +28,38 @@ def rank(word, path=None):
     return _ranks.get(word)
 
 
+_coarse = None
+
+
+def _jmdict_tiers(path=None):
+    """{word: 1, 2 or 3}: JMdict's common words (news1, ichi1, spec, gai1) first, then its other tagged ones, then the rest.
+    The public package has no frequency list (no licence to share it), and this keeps Next best and the
+    one-new-word count working there. ponytail: three tiers, not a real order; a licensed list would rank properly."""
+    import sqlite3
+    out = {}
+    try:
+        db = sqlite3.connect(pathlib.Path(path or JMDICT).as_uri() + "?mode=ro", uri=True)
+        try:
+            for key, r, word in db.execute("select key, rank, word from k"):
+                for w in {key, word} - {None, ""}:
+                    out[w] = min(out.get(w, 9), r + 1)
+        finally:
+            db.close()
+    except sqlite3.Error:
+        pass
+    return out
+
+
 def table():
-    """{word: rank} for the whole list (empty when missing)."""
-    global _ranks
+    """{word: rank} for the whole list. Without the list: JMdict's two tiers (see _jmdict_tiers), empty without both."""
+    global _ranks, _coarse
     if _ranks is None:
         _ranks = _load()
-    return _ranks
+    if _ranks:
+        return _ranks
+    if _coarse is None:
+        _coarse = _jmdict_tiers()
+    return _coarse
 
 
 def band(r):

@@ -222,9 +222,17 @@ FONTS = {"murecho": None,
          "system": ('"Segoe UI", "Yu Gothic UI", Meiryo, "Hiragino Sans", system-ui, Murecho, sans-serif', "Segoe UI")}
 
 
-def han_fallback(murecho):
-    """Fonts Qt windows try for kanji before Windows' own regional pick (QFontDatabase, Qt 6.8+)."""
-    return ["Yu Gothic UI", "Meiryo UI", "Meiryo", murecho]
+def han_fallback(murecho, han="ja"):
+    """Fonts Qt windows try for kanji before Windows' own regional pick (QFontDatabase, Qt 6.8+). Chinese: none, so
+    Windows' own Chinese fonts draw it."""
+    return ["Yu Gothic UI", "Meiryo UI", "Meiryo", murecho] if han == "ja" else []
+
+
+def han_lang(langs):
+    """Which shapes Han characters get in Browse and Add: "zh" when the decks picked in setup are Chinese and none
+    Japanese, else "ja" (also with nothing picked yet, as before)."""
+    langs = set(langs or ())
+    return "zh" if "Chinese" in langs and "Japanese" not in langs else "ja"
 
 
 def _whole(v, lo, hi):
