@@ -487,8 +487,8 @@ window.sumiRidge = (root, data, mini) => {
     const byDay = k => Math.min(N - 1, off + k);  // a point's first (or last) day, for drag-to-pick
     let heat = () => heatView({ svg: hs, days, list, t, p, off }), mom = () => momentumView({ svg: q(".chart.mom > svg"), list, p, m, off }), byMon = byDay;
     if (long) heat = () => stripView({ svg: hs, a: off, b: off + t });
-    hs.setAttribute("aria-label", long ? "Reviews each week, one gold square per week and a row per year. Use the arrow keys to move between weeks."
-      : "Cards studied each day, one gold square per day. Use the arrow keys to move between days.");
+    hs.setAttribute("aria-label", long ? "Reviews each week, one square per week and a row per year. Use the arrow keys to move between weeks."
+      : "Cards studied each day, one square per day. Use the arrow keys to move between days.");
     if (all) {
       const ms = [];
       days.forEach((x, j) => { const i = off + j, d = x.d, k = d.getFullYear() * 12 + d.getMonth(), c = ms.at(-1);
