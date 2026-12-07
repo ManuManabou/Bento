@@ -56,13 +56,16 @@ def look(accent=None):
 
 
 def restyle(col, accent=None) -> bool:
-    """A new accent pick, written into the Bento note type's styling so phones show it after a sync.
-    Only when the note type is there and still Bento's own; never makes one. True if it changed."""
+    """The accent pick, written into the Bento note type's styling so phones show it after a sync.
+    Only the two --accent values change: a rule the user added stays. Only when the note type is there and still
+    Bento's own; never makes one. True if it changed."""
     m = col.models.by_name(NAME)
-    if not m or not m["tmpls"] or not ours(m["tmpls"][0]):
+    pair = accent or _accent()
+    if not pair or not m or not m["tmpls"] or not ours(m["tmpls"][0]) or not isinstance(m.get("css"), str):
         return False
-    css = look(accent)[2]
-    if m.get("css") == css:
+    it = iter(pair)
+    css = _ACC.sub(lambda _: "--accent: %s;" % next(it), m["css"], count=2)
+    if m["css"] == css:
         return False
     m["css"] = css
     col.models.update_dict(m)

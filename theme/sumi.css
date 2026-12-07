@@ -183,9 +183,9 @@ html[data-sumi="overview"] #ah-stats .ah-subs input[type=checkbox] { appearance:
   background: transparent center / 10px no-repeat; cursor: pointer; transition: border-color .15s; }
 html[data-sumi="overview"] #ah-stats .ah-subs input[type=checkbox]:hover { border-color: var(--soft); }
 html[data-sumi="overview"] #ah-stats .ah-subs input[type=checkbox]:checked { border-color: var(--acc);
-  background-image: var(--tick, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23dcb86e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")); }
+  background-image: var(--tick, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23c6b28c' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")); }
 html[data-sumi="overview"]:not(.night-mode) #ah-stats .ah-subs input[type=checkbox]:checked {
-  background-image: var(--tick, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23845d00' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")); }
+  background-image: var(--tick, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a653e' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")); }
 html[data-sumi="overview"] #ah-stats .ah-subs input:focus-visible { outline: 1px solid var(--acc); outline-offset: 2px; }
 /* chart: the readout sits on the caption line as plain text */
 html[data-sumi="overview"] #sumi-ridge.mini { grid-column: 1 / -1; width: 100%; margin-top: 40px; }
