@@ -10,7 +10,7 @@ const mon = d => d.toLocaleDateString("en-NZ", { month: "short" });
 const monthName = d => d.toLocaleDateString("en-NZ", { month: "long", year: "numeric" });
 const nice = v => { v = Math.max(1, v); const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 2.5, 5, 10].map(m => m * p).find(m => m >= v); };
 const mean = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0;
-const sum = (a, k) => a.reduce((s, x) => s + x[k], 0);
+const sum = (a, k) => a.reduce((s, x) => s + (x[k] || 0), 0);
 const pct = (part, all) => all ? Math.round(100 * part / all) : 0;
 const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const time = s => s < 3600 ? `${Math.round(s / 60)} min` : `${num(+(s / 3600).toFixed(s < 36000 ? 1 : 0))} h`;
@@ -29,19 +29,22 @@ function unpack(h) {
   const end = new Date(h.end + "T12:00"), n = h.days.length;
   const at = k => { const d = new Date(end); d.setDate(d.getDate() + k); return d; };
   return {
-    days: h.days.map(([r, fresh, secs, again], i) => ({ d: at(i - n + 1), r, fresh, secs, again, today: i === n - 1 })),
+    // ext: how many of the day's reviews were imported (user_files/history_*.json). They have no answers or times,
+    // so % right and minutes come from the rest
+    days: h.days.map(([r, fresh, secs, again, ext = 0], i) => ({ d: at(i - n + 1), r, fresh, secs, again, ext, today: i === n - 1 })),
     due: h.due.map((r, k) => ({ d: at(k + 1), r, due: true })),
   };
 }
 
 // what the readout says for one day
 function dayText(x) {
-  const head = `<b>${fmt(x.d)}${x.today ? " (today)" : ""}</b>`;
+  const head = `<b>${fmt(x.d)}${x.today ? " (today)" : ""}</b>`, own = x.r - (x.ext || 0);
   if (x.due) return head + `<span>${plural(x.r, "card", "cards")} due</span>`;
   if (!x.r) return head + `<span>No reviews</span>`;
+  if (!own) return head + `<span>${plural(x.r, "review", "reviews")}</span>`;
   const m = x.secs < 60 ? "under a minute" : `${Math.round(x.secs / 60)} min`;
   return head + `<span>${plural(x.r, "review", "reviews")} · ${plural(x.fresh, "new card", "new cards")}</span>
-    <span>${m} · ${pct(x.r - x.again, x.r)}% right</span>`;
+    <span>${m} · ${pct(own - x.again, own)}% right</span>`;
 }
 
 // the deck list's click card: a heading with a small tag, a few figures, and a thin bar for % right
@@ -51,8 +54,9 @@ function card(head, tag, rows, right, off) {
     + (right == null ? "" : `<div class="acc"><i style="width:${right}%"></i></div><div class="accl"><span>Right</span><span>${right}%</span></div>`);
 }
 const dayHead = x => fmt(x.d) + (x.today ? " (today)" : "");
-const dayRows = x => x.due ? [["Due", num(x.r)]] : x.r ? [["Reviews", num(x.r)], ["New cards", num(x.fresh)], ["Time", dur(x.secs)]] : [["No reviews", ""]];
-const dayRight = x => x.due || !x.r ? null : pct(x.r - x.again, x.r);
+const dayRows = x => x.due ? [["Due", num(x.r)]] : !x.r ? [["No reviews", ""]] : x.ext === x.r ? [["Reviews", num(x.r)]]
+  : [["Reviews", num(x.r)], ["New cards", num(x.fresh)], ["Time", dur(x.secs)]];
+const dayRight = x => { const own = x.r - (x.ext || 0); return x.due || !own ? null : pct(own - x.again, own); };
 
 // slide a readout so it sits over px (in the box's own pixels), kept inside the box
 function place(tip, box, px) {
@@ -153,8 +157,8 @@ function spanLabel(a, b) {
   return say(x) + " – " + say(y);
 }
 // the summary card's numbers for those days. right is null with no reviews, so it never says 0%
-const spanSum = days => { const r = sum(days, "r"), again = sum(days, "again");
-  return { n: days.length, on: days.filter(x => x.r).length, r, right: r ? Math.round(100 * (r - again) / r) : null, secs: sum(days, "secs") }; };
+const spanSum = days => { const r = sum(days, "r"), own = r - sum(days, "ext"), again = sum(days, "again");
+  return { n: days.length, on: days.filter(x => x.r).length, r, right: own ? Math.round(100 * (own - again) / own) : null, secs: sum(days, "secs") }; };
 // a short span has few or no 1sts of the month, so the momentum line gets a date every few days. 0: month names
 const dayStep = len => len < 62 ? Math.ceil(len / 6) : 0;
 // up to a year the heatmap is one row of days; a longer span is the month grid
@@ -175,6 +179,8 @@ const curve = P => P.reduce((d, c, i) => {
 
 window.sumiRidge = (root, data, mini) => {
   const { days: DAYS, due: DUE } = unpack(data), N = DAYS.length;
+  // all study time, imported history included (the deck list only: a deck's page has none)
+  const HOURS = data.time || 0, hrs = s => num(Math.round(s / 3600)) + " h";
   const YEAR = DAYS.slice(-365), AVG = mean(YEAR.filter(x => x.r).map(x => x.r)) || 1;  // one average everywhere: the last year's
   const step1 = (m, r) => momStep(m, r, AVG);  // the maths is at the top of the file
   const MOM = [], STREAK = [];
@@ -333,7 +339,8 @@ window.sumiRidge = (root, data, mini) => {
     mom: () => `Your last couple of weeks against your usual ${num(USUAL)} a day. Recent days count most. A usual day nudges it up and a big day pushes it more. A day off lets it slide. 70 and up is Strong, under 40 is Slipping.`,
     usual: () => "The average on days you study, over the last year. Momentum measures you against it.",
     streak: () => "Days in a row with at least one review. Today doesn't break it until it's over.",
-    all: () => FIRST < 0 ? "Every review, from your first one." : `Every review since your first one, ${DAYS[FIRST].d.toLocaleDateString("en-NZ", { day: "numeric", month: "long", year: "numeric" })}.`,
+    all: () => (FIRST < 0 ? "Every review, from your first one." : `Every review since your first one, ${DAYS[FIRST].d.toLocaleDateString("en-NZ", { day: "numeric", month: "long", year: "numeric" })}.`)
+      + (HOURS ? ` ${hrs(HOURS)} of study in all.` : ""),
   };
   const CELLS = [["day", "Cards"], ["week", "This week"], ["mom", "Momentum"], ["usual", "Usual day"], ["streak", "Streak"], ["all", "All time"]];
   const rowHTML = () => `<div class="fhead"><span class="fwhen">Today</span><span class="grow"></span><span>Point at a day on the chart to see it here</span></div>
@@ -378,7 +385,7 @@ window.sumiRidge = (root, data, mini) => {
     set("streak", R.streak.n, R.streak.n === 1 ? "day" : "days", R.streak.sub, g => {
       g.innerHTML = `<svg viewBox="0 0 90 10">${R.streak.last.map((x, j) => `<rect x="${j * 6.5}" y="1" width="5" height="8" rx="1" class="${x.today ? (x.r ? "g-acc" : "g-accw") : x.r ? "g-ink" : "g-miss"}"/>`).join("")}</svg>`; });
     // All time: the running total against the whole
-    set("all", R.all.n, "", R.all.sub, g => { g.querySelector(".bar").style.transform = `scaleX(${R.all.frac})`; });
+    set("all", R.all.n, "", R.all.sub + (R.live && HOURS ? ` · ${hrs(HOURS)}` : ""), g => { g.querySelector(".bar").style.transform = `scaleX(${R.all.frac})`; });
   }
   // the graphics that move rather than redraw: a bar, a tick, the momentum dot
   const SKEL = {
@@ -652,7 +659,7 @@ window.sumiStats = (root, data) => {
       ["Time spent", time(sum(days, "secs")).replace(/ (min|h)$/, " <span>$1</span>")],
       ["Days studied", `${studied} <span>of ${days.length}</span>`],
       ["Average on a study day", num(studied ? Math.round(r / studied) : 0)],
-      ["Answered right", r ? `${pct(r - sum(days, "again"), r)}%` : "–"],
+      ["Answered right", r - sum(days, "ext") ? `${pct(r - sum(days, "ext") - sum(days, "again"), r - sum(days, "ext"))}%` : "–"],
       ["Longest streak", `${longest} <span>${longest === 1 ? "day" : "days"}</span>`],
       ["Current streak", `${H.current} <span>${H.current === 1 ? "day" : "days"}</span>`],
     ];
@@ -663,7 +670,7 @@ window.sumiStats = (root, data) => {
     const root = q('[data-c="month"]'), by = [];
     D.days.slice(-range).forEach(x => { const k = x.d.getFullYear() * 12 + x.d.getMonth();
       if (!by.length || by.at(-1).k !== k) by.push({ k, d: x.d, r: 0, again: 0 });
-      by.at(-1).r += x.r; by.at(-1).again += x.again; });
+      by.at(-1).r += x.r - x.ext; by.at(-1).again += x.again; });  // right is Anki's own reviews
     const got = by.filter(m => m.r);
     if (!got.length) { root.innerHTML = `<p class="note">No reviews in this range yet.</p>`; root.reshow = null; return; }
     const svg = frame(root, 150, "Share of reviews answered right each month. Use the arrow keys to read each month.");
