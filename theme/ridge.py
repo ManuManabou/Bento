@@ -105,7 +105,7 @@ def _secs(s):
 def _day(k):
     """True for a real date as YYYY-MM-DD."""
     try:
-        return bool(re.fullmatch(r"\d{4}-\d\d-\d\d", k)) and bool(datetime.date.fromisoformat(k))
+        return bool(re.fullmatch(r"\d{4}-\d\d-\d\d", k)) and datetime.date.fromisoformat(k).year >= 2000  # 1970: a zero time, not a day
     except (TypeError, ValueError):
         return False
 
@@ -123,7 +123,7 @@ def external():
         days, secs = {}, 0
         for p in paths:
             try:
-                with open(p, encoding="utf-8") as f:
+                with open(p, encoding="utf-8-sig") as f:  # -sig: Notepad and PowerShell save with a BOM
                     d = json.load(f)
                 for k, n in d.get("heatmap", {}).items():
                     if _day(k) and type(n) is int and n > 0:
@@ -150,7 +150,8 @@ def history(db, cutoff, today, dids=None):
     # imported reviews count in the all-decks numbers only (they belong to no deck). A day with both adds the two:
     # they were separate reviews. Such a day gets a 5th number, how many of its reviews were imported
     ext_days, ext_secs = external() if dids is None else ({}, 0)
-    e0 = datetime.date.fromisoformat(end)
+    t = time.localtime(cutoff)  # today's date as _ago counts it, so a 23 hour day can't shift the imported days
+    e0 = (datetime.datetime.fromtimestamp(cutoff - 1) - datetime.timedelta(hours=t.tm_hour, minutes=t.tm_min, seconds=t.tm_sec)).date()
     ext = {(e0 - datetime.date.fromisoformat(k)).days: n for k, n in ext_days.items()}
     ext = {a: n for a, n in ext.items() if a >= 0}  # nothing after today
     span = max(DAYS, max(old, default=-1) + 1, max(ext, default=-1) + 1)  # back to the first study day, for All time
@@ -186,8 +187,7 @@ def history(db, cutoff, today, dids=None):
         "current": current,
         "goal": goal_of(config().get("goal")) if dids is None else 0,  # the deck list only: a deck page has no goal
         # all study time in seconds, all decks only: every review's time plus the imported history's
-        "time": None if dids is not None else
-            (db.all("select sum(time) from revlog where ease > 0 and id < ?", cutoff * 1000)[0][0] or 0) // 1000 + ext_secs,
+        "time": None if dids is not None else sum(v[2] for v in by.values()) + ext_secs,  # by reaches the first review
     }
 
 
