@@ -51,3 +51,6 @@ helper/user_files/
 helper/data/freq_ja.txt
 helper/data/jmdict.db
 helper/data/cedict.db
+
+# personal files Bento reads (other apps' study history): never in git
+/user_files/

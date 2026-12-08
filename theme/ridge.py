@@ -1,5 +1,9 @@
 """Numbers for the deck list chart and the All stats page. Reads the review log and cards only, changes nothing.
 No Anki imports, so tests can pass a fake db."""
+import datetime
+import glob
+import json
+import os
 import re
 import time
 
@@ -87,6 +91,51 @@ def _past_days(db, cutoff, dids, start, today):
     return _past[key]
 
 
+USER_FILES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "user_files")
+_ext = {}  # the history files as last read, by their names and change times
+
+
+def _secs(s):
+    """'40d12h44m' (any of d, h, m, s) -> seconds. A plain number is seconds already."""
+    if isinstance(s, (int, float)):
+        return int(s)
+    return sum(int(n) * {"d": 86400, "h": 3600, "m": 60, "s": 1}[u] for n, u in re.findall(r"(\d+)\s*([dhms])", str(s)))
+
+
+def _day(k):
+    """True for a real date as YYYY-MM-DD."""
+    try:
+        return bool(re.fullmatch(r"\d{4}-\d\d-\d\d", k)) and bool(datetime.date.fromisoformat(k))
+    except (TypeError, ValueError):
+        return False
+
+
+def external():
+    """Imported study history: user_files/history_*.json, one file per source. Each is
+    {"heatmap": {"2024-01-31": reviews, ...}, "stats": {"timeSpent": "40d12h44m"}}; stats is optional. It counts as
+    plain reviews on Bento's pages only: read only, never written into the collection. Returns ({date: reviews}, secs)."""
+    try:
+        paths = sorted(glob.glob(os.path.join(USER_FILES, "history_*.json")))
+        key = tuple((p, os.path.getmtime(p)) for p in paths)
+    except OSError:
+        return {}, 0
+    if key not in _ext:
+        days, secs = {}, 0
+        for p in paths:
+            try:
+                with open(p, encoding="utf-8") as f:
+                    d = json.load(f)
+                for k, n in d.get("heatmap", {}).items():
+                    if _day(k) and type(n) is int and n > 0:
+                        days[k] = days.get(k, 0) + n
+                secs += _secs(d.get("stats", {}).get("timeSpent", 0))
+            except Exception:
+                continue  # a broken file is skipped, not the deck page
+        _ext.clear()
+        _ext[key] = days, secs
+    return _ext[key]
+
+
 def capped(tree):
     """Cards waiting now as the deck list counts them: each top-level deck's reviews and learning, its limits applied."""
     return sum(c.review_count + c.learn_count for c in tree.children)
@@ -97,9 +146,19 @@ def history(db, cutoff, today, dids=None):
     start = (cutoff - DAYS * 86400) * 1000
     day0 = (cutoff - 86400) * 1000  # when today started
     old = _old_days(db, cutoff, dids, start)
-    span = max(DAYS, max(old, default=-1) + 1)  # back to the first study day, for All time
+    end = time.strftime("%Y-%m-%d", time.localtime(cutoff - 86400))
+    # imported reviews count in the all-decks numbers only (they belong to no deck). A day with both adds the two:
+    # they were separate reviews. Such a day gets a 5th number, how many of its reviews were imported
+    ext_days, ext_secs = external() if dids is None else ({}, 0)
+    e0 = datetime.date.fromisoformat(end)
+    ext = {(e0 - datetime.date.fromisoformat(k)).days: n for k, n in ext_days.items()}
+    ext = {a: n for a, n in ext.items() if a >= 0}  # nothing after today
+    span = max(DAYS, max(old, default=-1) + 1, max(ext, default=-1) + 1)  # back to the first study day, for All time
     # a day extra at the far end: an hour lost or gained to daylight saving can't drop the oldest square
     by = {**_past_days(db, cutoff, dids, (cutoff - (span + 1) * 86400) * 1000, day0), **_days(db, cutoff, dids, day0, cutoff * 1000)}
+    for a, n in ext.items():
+        r = by.get(a, [0, 0, 0, 0])
+        by[a] = [r[0] + n, *r[1:], n]  # a new list: the cached past days stay Anki's own
     days = [by.get(a, [0, 0, 0, 0]) for a in range(span - 1, -1, -1)]
 
     studied = set(by) | old
@@ -119,13 +178,16 @@ def history(db, cutoff, today, dids=None):
     waiting = db.all("select count() from cards where ((queue in (2, 3) and due <= ?) or (queue = 1 and due < ?))" + deck,
                      today, cutoff)[0][0]
     return {
-        "end": time.strftime("%Y-%m-%d", time.localtime(cutoff - 86400)),
+        "end": end,
         "days": days,
         "due": [due.get(k, 0) for k in range(1, AHEAD + 1)],
         "due_today": waiting,
         "longest": longest,
         "current": current,
         "goal": goal_of(config().get("goal")) if dids is None else 0,  # the deck list only: a deck page has no goal
+        # all study time in seconds, all decks only: every review's time plus the imported history's
+        "time": None if dids is not None else
+            (db.all("select sum(time) from revlog where ease > 0 and id < ?", cutoff * 1000)[0][0] or 0) // 1000 + ext_secs,
     }
 
 
