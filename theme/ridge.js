@@ -180,7 +180,7 @@ const curve = P => P.reduce((d, c, i) => {
 window.sumiRidge = (root, data, mini) => {
   const { days: DAYS, due: DUE } = unpack(data), N = DAYS.length;
   // all study time, imported history included (the deck list only: a deck's page has none)
-  const HOURS = data.time || 0, hrs = s => num(Math.round(s / 3600)) + " h";
+  const HOURS = data.time || 0, hrs = time;  // 12 min, 3.5 h, 1,063 h
   const YEAR = DAYS.slice(-365), AVG = mean(YEAR.filter(x => x.r).map(x => x.r)) || 1;  // one average everywhere: the last year's
   const step1 = (m, r) => momStep(m, r, AVG);  // the maths is at the top of the file
   const MOM = [], STREAK = [];
