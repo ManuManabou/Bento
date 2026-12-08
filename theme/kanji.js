@@ -9,12 +9,12 @@
   const chars = s => [...String(s || '')];
   const stateOf = (c, by) => (by.get(c) || [])[1];
 
-  // Pure helpers, no page needed: tests/test_kanji.js loads this file on its own. A kanji is [char, state, lapses, notes].
+  // Pure helpers, no page needed: tests/test_kanji.js loads this file on its own. A kanji is [char, state, leech cards, notes].
   const P = {
     // the look of one tile (a class) and its state in words (the hover text)
     tile(k) {
       const s = CLS[k[1]] ? k[1] : 'a';
-      return { cls: CLS[s], title: s === 'f' ? `Keeps failing: ${k[2]} lapse${k[2] === 1 ? '' : 's'}` : NAMES[s] };
+      return { cls: CLS[s], title: s === 'f' ? `Keeps failing: ${k[2]} leech card${k[2] === 1 ? '' : 's'}` : NAMES[s] };
     },
     // "96 of 370": learned kanji out of the row's own, or out of the row plus the list's missing ones with the lens on
     label(have, missing, lens, by) {
@@ -33,7 +33,7 @@
       const h = chars(have);
       return h.length > 0 && h.every(c => stateOf(c, by) === 'a');
     },
-    // the failing kanji, most lapses first
+    // the failing kanji, most leech cards first
     worst(kanji) { return kanji.filter(k => k[1] === 'f').sort((a, b) => b[2] - a[2]); },
     // the lens folds a row's missing kanji behind one button; null when the row has none
     lens(missing, open) {
