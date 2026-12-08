@@ -66,6 +66,9 @@ CSS = """<style>
   border: 1px solid var(--ink, currentColor); background: transparent; color: var(--ink, currentColor); }
 #ah-stats .ah-btn:hover { background: color-mix(in srgb, var(--ink, currentColor) 8%, transparent); }
 #ah-stats .ah-btn:focus-visible { outline: 1px solid var(--accent, currentColor) !important; outline-offset: 2px; }  /* !important: Anki sets button { outline: none !important } */
+#ah-stats .ah-n { width: 4.5em; height: 28px; box-sizing: border-box; padding: 0 6px; border-radius: 6px; font: inherit; font-size: 12px;
+  color: inherit; background: transparent; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); }
+#ah-stats .ah-line-next .ah-btn { margin-left: 0; }
 .ah-line { display: flex; align-items: center; gap: 14px; margin-top: 12px; font-size: 13px; }
 .ah-lt { flex: 1; min-width: 0; }
 .ah-lt div + div { opacity: .65; font-size: 12px; }
@@ -157,7 +160,7 @@ def panel_html(s) -> str:
     if week:
         detail += f'<div class="ah-week">New this week ({len(week):,}): {shown}</div>'
     detail += subs_html(s.get("cfg"), s.get("top"))
-    lines = next_html(s.get("easy"))
+    lines = next_html(s.get("easy"), s.get("pick") or 20)
     leeches = s.get("leeches") or []
     if leeches:
         worst = " · ".join(e(w) for it in leeches[:3] for w, _, _ in it["words"][:1])
@@ -320,12 +323,16 @@ def leech_html(items, shown=LEECH_SHOWN) -> str:
     return f'<section class="ah-leech">{"".join(rows)}{show}</section>'
 
 
-def next_html(n) -> str:
-    """'12 easy new cards / Each has just one new word' + Study these, which builds the Next best filtered deck."""
+def next_html(n, pick=20) -> str:
+    """'12 easy new cards / Each has just one new word', a how-many box and Study, which builds the Next best
+    filtered deck with that many: on top of the deck's own new cards, so you choose the extra, not the whole pile."""
     if not n:
         return ""
-    return line_html(f"{n:,} easy new card{'s' if n != 1 else ''}", "Each has just one new word", "next", "Study these",
-                     "pycmd('ah:nextbest')")
+    go = "pycmd('ah:nextbest:'+(parseInt(this.previousElementSibling.value)||0))"
+    return (f'<div class="ah-line ah-line-next"><div class="ah-lt"><div>{n:,} easy new card{"s" if n != 1 else ""}</div>'
+            f'<div>Each has just one new word</div></div>'
+            f'<input class="ah-n" type="number" min="1" max="{n}" value="{max(1, min(pick, n))}" aria-label="How many to study">'
+            f'<button class="ah-btn ah-quiet" onclick="{html.escape(go)}">Study</button></div>')
 
 
 # Saves on change: pycmd('ah:cfg:{"grammar_sub": true}'). Inline handlers, since innerHTML doesn't run <script>.

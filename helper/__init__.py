@@ -343,11 +343,15 @@ def on_message(handled, message, context):
             else:
                 leech_reset(nid)
         return (True, None)
-    if message == "ah:nextbest" and isinstance(context, Overview):  # Study these: moves cards, so it needs a real click
-        if gate.GATE.allow():
-            next_best()
+    if message.startswith("ah:nextbest:") and isinstance(context, Overview):  # Study: moves cards, so it needs a real click
+        n = message[len("ah:nextbest:"):]
+        if not n.isdigit() or int(n) < 1:
+            tooltip("Pick how many cards to study")
+        elif gate.GATE.allow():
+            save(next_pick=int(n))
+            next_best(int(n))
         else:
-            tooltip("Click Study these to start")
+            tooltip("Click Study to start")
         return (True, None)
     if message == "create" and isinstance(context, DeckBrowserBottomBar):  # Anki's Create Deck opens Bento's setup
         global _open
@@ -678,12 +682,13 @@ def leech_reset(nid):
         .success(lambda _: tooltip("Reset. It starts over as a new card.")).run_in_background()
 
 
-def next_best():
-    """Gather the i+1 cards into the Next best filtered deck, most common word first."""
+def next_best(n):
+    """Gather the n best i+1 cards into the Next best filtered deck, most common word first."""
     col = mw.col
-    if not _easy:
+    pick = _easy[:n]
+    if not pick:
         return tooltip("No cards to study.")
-    order = {nid: i for i, nid in enumerate(_easy)}
+    order = {nid: i for i, nid in enumerate(pick)}
 
     def done(out):
         if not mw.col:  # the profile closed while the deck was built
@@ -701,7 +706,7 @@ def next_best():
         col.decks.select(out.id)
         mw.moveToState("overview")
 
-    filtered(NEXT, f"nid:{','.join(map(str, _easy))} is:new", len(_easy), done)
+    filtered(NEXT, f"nid:{','.join(map(str, pick))} is:new", n, done)
 
 
 def back_home(new, old):
@@ -771,7 +776,7 @@ def on_overview(overview, content):
             return
         if "leeches" in res and not mw.col.decks.is_filtered(mw.col.decks.current()["id"]):
             save_pairs(deck, res["leeches"])
-        page = progress.panel_html(dict(res, cfg=cfg() if ja else None, gram_deck=where, top=top, deck=deck))
+        page = progress.panel_html(dict(res, pick=cfg().get("next_pick"), cfg=cfg() if ja else None, gram_deck=where, top=top, deck=deck))
         # a sheet open before the page redrew (Reset, Study together's way back) opens again, on the same deck only
         overview.web.eval(f"""(d => {{ if (!d) return; d.innerHTML = {json.dumps(page)};
             const [id, at] = (sessionStorage.getItem('ah-sheet') || '').split('|'), s = id && document.getElementById(id);
