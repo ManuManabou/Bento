@@ -12,50 +12,42 @@ except ImportError:  # the tests import this file on its own
 _HAN = re.compile("[㐀-䶿一-鿿]")  # CJK Unified + Extension A. Not 々, kana or punctuation.
 _KANA = re.compile("[぀-ヿ]")
 _TAG = re.compile(r"<[^>]*>")
-MATURE = 21  # days
-FAIL_LAPSES = 3
-FAIL_DAYS = 60
+MATURE = 21  # days: Anki's own line between young and mature
+LEECH = 8  # Anki's default leech threshold; the deck's own setting is passed in
 
 
-def scan(db, dids, now, recent_days=FAIL_DAYS):
-    """{kanji: {"s": a|f|m|y, "lapses": int, "notes": int}}, in note order of first appearance.
-    a = every card new (ahead), f = keeps failing, m = best card 21+ days, y = studied but shorter."""
-    since = (now - recent_days * 86400) * 1000
-    seen = {}  # cid -> (revlog rows, recent fails)
-    for cid, n, recent in db.all(
-        "select cid, count(*), sum(case when id >= ? and type = 1 and ease = 1 then 1 else 0 end) "
-        f"from revlog where 1{ridge._in(dids)} group by cid", since
-    ):
-        seen[cid] = (n, recent or 0)
-    per = {}  # kanji -> [notes, lapses, best ivl, any studied, recent fail]
+def scan(db, dids, leech=LEECH):
+    """{kanji: {"s": a|f|m|y, "leeches": int, "notes": int}}, in note order of first appearance.
+    a = every card new (ahead), f = keeps failing: more than half its studied cards are leeches (lapses at the
+    leech threshold, or the note tagged leech), m = best card 21+ days, y = studied but shorter.
+    A kanji's cards are judged together: a sentence card failed for its grammar shouldn't sink every kanji in it."""
+    per = {}  # kanji -> [notes, studied cards, leech cards, best ivl]
     nid, chars = None, ()
-    for nid_, flds, cid, typ, ivl, lapses in db.all(
-        "select n.id, n.flds, c.id, c.type, c.ivl, c.lapses from cards c join notes n on n.id = c.nid "
+    for nid_, flds, tags, typ, ivl, lapses in db.all(
+        "select n.id, n.flds, n.tags, c.type, c.ivl, c.lapses from cards c join notes n on n.id = c.nid "
         f"where 1{ridge._in(dids, 'card')} order by n.id, c.id"
     ):
         first = nid_ != nid
         if first:
             nid, chars = nid_, tuple(dict.fromkeys(_HAN.findall(_TAG.sub("", flds))))
+            tagged = "leech" in (tags or "").lower().split()
         for ch in chars:
-            k = per.setdefault(ch, [0, 0, 0, False, False])
+            k = per.setdefault(ch, [0, 0, 0, 0])
             if first:
                 k[0] += 1
-            k[1] += lapses
-            k[2] = max(k[2], ivl)
             if typ != 0:
-                k[3] = True
-            rows, recent = seen.get(cid, (0, 0))
-            if recent or (lapses and not rows):  # no revlog at all (an import): trust the lapse count
-                k[4] = True
+                k[1] += 1
+                k[2] += tagged or lapses >= leech
+                k[3] = max(k[3], ivl)
     out = {}
-    for ch, (notes, lapses, best, studied, recent) in per.items():
+    for ch, (notes, studied, leeches, best) in per.items():
         if not studied:
             s = "a"
-        elif lapses >= FAIL_LAPSES and recent:
+        elif leeches * 2 > studied:
             s = "f"
         else:
             s = "m" if best >= MATURE else "y"
-        out[ch] = {"s": s, "lapses": lapses, "notes": notes}
+        out[ch] = {"s": s, "leeches": leeches, "notes": notes}
     return out
 
 
@@ -112,9 +104,9 @@ def start_group(kanji, lang):
     return key if sum(c in listed for c in kanji) * 10 >= len(kanji) * 7 else "deck"
 
 
-def payload(db, dids, name, now):
-    """Everything the sheet needs for one deck, as plain data (see kanji.js)."""
-    found = scan(db, dids, now)
+def payload(db, dids, name, leech=LEECH):
+    """Everything the sheet needs for one deck, as plain data (see kanji.js). leech: the deck's leech threshold."""
+    found = scan(db, dids, leech)
     lang = lang_of(db, dids)
     counts = {"learned": 0, "failing": 0, "ahead": 0, "total": len(found)}
     for v in found.values():
@@ -123,7 +115,7 @@ def payload(db, dids, name, now):
         "deck": name,
         "lang": lang,
         "counts": counts,
-        "kanji": [[ch, v["s"], v["lapses"], v["notes"]] for ch, v in found.items()],
+        "kanji": [[ch, v["s"], v["leeches"], v["notes"]] for ch, v in found.items()],
         "lists": {k: {"label": label, "rows": group(found, k)} for k, (label, lg) in LISTS.items() if lg == lang},
         "start": start_group(found, lang),
     }

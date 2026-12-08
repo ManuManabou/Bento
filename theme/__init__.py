@@ -5,7 +5,6 @@ import json
 import os
 import string
 import sys
-import time
 
 import anki.lang
 import aqt
@@ -472,7 +471,8 @@ def _kanji(arg):
     did = int(arg)
     key = (mw.col.mod, mw.col.db.scalar("select max(id) from revlog") or 0)
     dids = list(mw.col.decks.deck_and_child_ids(did))
-    return _kcache.get(did, key, lambda: kanji.payload(mw.col.db, dids, mw.col.decks.name(did), int(time.time())))
+    leech = mw.col.decks.config_dict_for_deck_id(did).get("lapse", {}).get("leechFails", kanji.LEECH)  # none: a filtered deck
+    return _kcache.get(did, key, lambda: kanji.payload(mw.col.db, dids, mw.col.decks.name(did), leech))
 
 
 def on_js(handled, msg, ctx):
