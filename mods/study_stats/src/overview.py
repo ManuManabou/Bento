@@ -864,6 +864,10 @@ def parsed_string(string: str, addon_config: dict, cell_data: dict):
         filtered_logs = _logs_with_states(revlog, card_states) if card_states else revlog
 
         total_hrs = _total_hrs_in_revlog(filtered_logs)
+        # Bento: an all-time total also counts imported study history, as Bento's own stats do
+        if not card_states and (Macro.CMD_TOTAL_HOURS in repl or
+                                (Macro.CMD_RANGE_HOURS in repl and cell_data[Config.RANGE] == Range.TOTAL)):
+            total_hrs += _imported_hours()
         unit_key = _unit_key_for_time(total_hrs)
 
         _sub_text(
@@ -1233,6 +1237,25 @@ def _offset_hour():
             offset_hour = mw.col.conf.get('rollover', ANKI_DEFAULT_ROLLOVER)
 
     return offset_hour
+
+
+_ridge = []
+
+
+def _imported_hours():
+    """Bento: hours in imported study history (user_files/history_*.json), read by theme/ridge.py.
+    Loaded by path, not as a package, so this works with Bento's theme turned off."""
+    try:
+        if not _ridge:
+            import importlib.util, os
+            path = os.path.join(os.path.dirname(__file__), "..", "..", "..", "theme", "ridge.py")
+            spec = importlib.util.spec_from_file_location("bento_ridge_study_stats", os.path.normpath(path))
+            mod = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(mod)
+            _ridge.append(mod)
+        return _ridge[0].external()[1] / 3600
+    except Exception:
+        return 0
 
 
 def _total_hrs_in_revlog(revlog: [[int, int]]):
