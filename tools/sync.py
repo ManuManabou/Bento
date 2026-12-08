@@ -27,8 +27,9 @@ PRIVATE = {"apiKey", "webCorsOriginList"}
 # word-frequency list with no stated licence: fine on your PC, never in a public package
 NOT_PUBLIC = {"freq_ja.txt"}
 # add-ons kept at the version already in mods/: newer upstream releases need a read first
-# (FSRS Helper's newer "campaign" code uploads data to an outside server)
-PINNED = {"fsrs_helper"}
+# (FSRS Helper's newer "campaign" code uploads data to an outside server; Study Stats carries Bento's own edits,
+# like imported history in its Total, that a fresh copy would wipe)
+PINNED = {"fsrs_helper", "study_stats"}
 
 
 def keep_settings(src, dst):
