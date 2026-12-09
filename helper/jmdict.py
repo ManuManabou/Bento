@@ -1,5 +1,5 @@
 """Offline Japanese lookup in addon/data/jmdict.db (built by tools/build_jmdict.py). Results: [{word, reading, meaning, particle?, pitch?}]."""
-import os, pathlib, sqlite3
+import os, pathlib, re, sqlite3
 
 PATH = os.path.join(os.path.dirname(__file__), "data", "jmdict.db")
 SQL = ("select coalesce(k.word, k.key), coalesce(k.reading, k.key), e.meaning, e.prt from k join e on e.id = k.id"
@@ -42,6 +42,16 @@ def lookup(text: str, tail: str = "", bases=(), path=None) -> list:
         q = text + tail[:4]
         for n in range(len(q), max(len(text) - 3, 0), -1):
             hits = _get(db, q[:n])
+            if hits:
+                return hits
+        # last try, shorter still but keeping its kanji: 当たり前なんで is 当たり前, 邪魔なんだ is 邪魔
+        head = len(re.match("[㐀-鿿々]*", text).group())
+        # a lone kanji only before a particle: 男がいた is 男, but 見つかった is not 見
+        ok = head > 1 or (head and text[1:2] in "がをはにでともの")
+        for n in range(len(text) - 3, 0, -1) if ok else ():
+            if n < head:
+                break
+            hits = _get(db, text[:n])
             if hits:
                 return hits
         return []
