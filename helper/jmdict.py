@@ -47,9 +47,8 @@ def lookup(text: str, tail: str = "", bases=(), path=None) -> list:
         # last try, shorter still but keeping its kanji: 当たり前なんで is 当たり前, 邪魔なんだ is 邪魔
         head = len(re.match("[㐀-鿿々]*", text).group())
         # a lone kanji only before a particle: 男がいた is 男, but 見つかった is not 見
-        ok = head > 1 or (head and text[1:2] in "がをはにでともの")
-        for n in range(len(text) - 3, 0, -1) if ok else ():
-            if n < head:
+        for n in range(len(text) - 3, 0, -1) if head else ():
+            if n < head or (n == 1 and text[1:2] not in "がをはにでともの"):
                 break
             hits = _get(db, text[:n])
             if hits:
