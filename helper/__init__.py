@@ -492,6 +492,8 @@ gui_hooks.reviewer_did_show_answer.append(watch_clicks)
 gui_hooks.overview_did_refresh.append(watch_clicks)  # Study these needs a real click too
 gui_hooks.profile_did_open.append(warm)
 
+_last = {}  # (collection, deck) -> the panel last shown there, so the page isn't blank while it recounts
+
 
 # --- Progress panel on the deck screen (under Study Now) ---
 def stats(col):  # read-only, runs in a QueryOp
@@ -765,20 +767,24 @@ def on_overview(overview, content):
     targets = lang or decks.has_targets(sample(col))
     if lang == "" or not targets:  # a word count means nothing in a medicine deck
         return
-    content.table += '<div id="ah-stats"></div>'
+    deck = mw.col.decks.current()["name"]
+    key = (mw.col.path, deck)
+    old = _last.get(key, "")
+    # inert until recounted: the buttons act on lists from the count, which may still be another deck's
+    content.table += f'<div id="ah-stats"{" inert" if old else ""}>{old}</div>'
     name = ja and decks.target(mw.col.decks.current()["name"], "grammar", cfg())
     where = name and (name.split("::", 1)[1], bool(gram_deck_id(mw.col)))
-    deck = mw.col.decks.current()["name"]
     top = deck.split("::")[0]
 
     def done(res):
-        if not mw.col:  # the profile closed while the numbers were counted
+        if not mw.col or mw.col.decks.current()["name"] != deck:  # profile closed, or on another deck by now
             return
         if "leeches" in res and not mw.col.decks.is_filtered(mw.col.decks.current()["id"]):
             save_pairs(deck, res["leeches"])
         page = progress.panel_html(dict(res, pick=cfg().get("next_pick"), cfg=cfg() if ja else None, gram_deck=where, top=top, deck=deck))
+        _last[key] = page
         # a sheet open before the page redrew (Reset, Study together's way back) opens again, on the same deck only
-        overview.web.eval(f"""(d => {{ if (!d) return; d.innerHTML = {json.dumps(page)};
+        overview.web.eval(f"""(d => {{ if (!d) return; if ({json.dumps(page != old)}) d.innerHTML = {json.dumps(page)}; d.inert = false;
             const [id, at] = (sessionStorage.getItem('ah-sheet') || '').split('|'), s = id && document.getElementById(id);
             if (s && s.dataset.deck === at) s.showModal(); }})(document.getElementById('ah-stats'))""")
 
