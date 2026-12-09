@@ -33,6 +33,12 @@ def lookup(text: str, tail: str = "", bases=(), path=None) -> list:
             hits = _get(db, b)
             if hits:
                 return hits
+        # JMdict lists a する verb under its noun: 麻痺してる is 麻痺. Not when the text is itself a word (残す), nor onto one kanji (少しず).
+        if not _get(db, text):
+            for b in bases:
+                hits = b.endswith("する") and len(b) > 3 and _get(db, b[:-2])
+                if hits:
+                    return hits
         q = text + tail[:4]
         for n in range(len(q), max(len(text) - 3, 0), -1):
             hits = _get(db, q[:n])
