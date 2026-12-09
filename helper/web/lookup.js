@@ -7,7 +7,7 @@ function ahDeinflect(word) {
     R = ahDeinflect.rules = [];
     var r = function (i, o, it, ot, why) { R.push([i, o, it, ot, why]); };
     var U = 'うくぐすつぬぶむる', A = 'わかがさたなばまら', I = 'いきぎしちにびみり', E = 'えけげせてねべめれ', O = 'おこごそとのぼもろ';
-    var NEG = ['ない', 'なかった', 'なくて', 'なければ', 'ず'];
+    var NEG = ['ない', 'ないで', 'なかった', 'なくて', 'なければ', 'ず'];
     for (var x = 0; x < 9; x++) {
       r(I[x], U[x], STEM, V5, 'stem');
       NEG.forEach(function (s) { r(A[x] + s, U[x], FIN | TE, V5, 'negative'); });
@@ -39,6 +39,8 @@ function ahDeinflect(word) {
     r('ちゃう', 'て', V5, TE, 'てしまう'); r('じゃう', 'で', V5, TE, 'てしまう'); r('とく', 'て', V5, TE, 'ておく'); r('どく', 'で', V5, TE, 'ておく');
     ['ます', 'ました', 'ません', 'ませんでした', 'ましょう', 'まして'].forEach(function (s) { r(s, '', FIN | TE, STEM, 'polite'); });
     ['たい', 'たかった', 'たくない', 'たくて'].forEach(function (s) { r(s, '', FIN | TE, STEM, 'want to'); });
+    // -そう: 吐きそう (verb stem), 楽しそう (adjective)
+    ['そう', 'そうな', 'そうに'].forEach(function (s) { r(s, '', FIN | TE, STEM, 'looks like'); r(s, 'い', FIN | TE, ADJ, 'looks like'); });
     [['かった', 'past'], ['くない', 'negative'], ['くなかった', 'negative'], ['くて', 'て-form'], ['く', 'adverb'], ['ければ', 'if']].forEach(function (a) {
       r(a[0], 'い', FIN | TE, ADJ, a[1]);
     });
@@ -62,11 +64,13 @@ function ahDeinflect(word) {
 // Join a kanji word with the kana segments after it when the ending undoes to a dictionary form.
 // Cuts at any kana, not just segment edges: the segmenter gives 諦|め|たん|だ, and the word is 諦めた.
 // Returns {text, bases, rest} (rest: the kana left over, a lone ん kept with what follows), or null.
-var AH_NOJOIN = ['が', 'を', 'は', 'へ', 'と', 'も', 'の', 'や', 'か', 'から', 'まで', 'より', 'ね', 'よ', 'な', 'に'];
+var AH_NOJOIN = ['が', 'を', 'は', 'へ', 'と', 'も', 'の', 'や', 'か', 'から', 'まで', 'より', 'ね', 'よ', 'な', 'に', 'なん', 'として'];
 function ahJoin(word, run) {
   // a particle can't start the ending; で/だ only after ん/い (読んで, 泳いだ)
   var first = run[0] || '', tail = run.join('');
-  var max = (/^[でだ]/.test(first) ? !/[んい]$/.test(word) : AH_NOJOIN.indexOf(first) >= 0) ? 0 : tail.length;
+  // か is also a verb ending: 聞か|ない, 浮か|んで (not 何か|ある)
+  var kaVerb = first === 'か' && /^か(な[いかく]|ん[でだ])/.test(tail);
+  var max = (/^[でだ]/.test(first) ? !/[んい]$/.test(word) : !kaVerb && AH_NOJOIN.indexOf(first) >= 0) ? 0 : tail.length;
   var stem = word.replace(/[ぁ-ゖ]+$/, '');
   for (var n = max; n >= 0; n--) {
     var text = word + tail.slice(0, n);
