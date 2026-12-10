@@ -38,13 +38,13 @@
 /* the buttons under an entry: one row; a long label (New card → subdeck) trims, its full text on hover */
 .ah-btns { display: flex; gap: 6px; }
 /* .ah-pop in front: Anki's own .fancy button / .isWin button rules outrank a bare class */
-.ah-pop :is(.ah-add, .ah-new, .ah-know, .ah-jisho, .ah-undo) {
+.ah-pop :is(.ah-add, .ah-remove, .ah-new, .ah-know, .ah-jisho, .ah-undo) {
   font: inherit; box-shadow: none; margin: 0; font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; line-height: 1;
   padding: 9px 12px; border-radius: 6px; cursor: pointer; white-space: nowrap; flex: none;
   border: 1px solid var(--accent); background: transparent; color: var(--accent); text-decoration: none;
 }
-.ah-pop :is(.ah-add, .ah-new, .ah-know, .ah-jisho, .ah-undo):hover:not(:disabled) { background: var(--accent); color: var(--ah-bg); }
-.ah-pop :is(.ah-add, .ah-new, .ah-know, .ah-undo):disabled { cursor: default; border-color: var(--line); color: var(--soft); }
+.ah-pop :is(.ah-add, .ah-remove, .ah-new, .ah-know, .ah-jisho, .ah-undo):hover:not(:disabled) { background: var(--accent); color: var(--ah-bg); }
+.ah-pop :is(.ah-add, .ah-remove, .ah-new, .ah-know, .ah-undo):disabled { cursor: default; border-color: var(--line); color: var(--soft); }
 /* Jisho: the way out to the web, so quieter than the popup's own buttons */
 .ah-pop .ah-jisho { border-color: var(--line); color: var(--muted); }
 /* after Add to card / New card */

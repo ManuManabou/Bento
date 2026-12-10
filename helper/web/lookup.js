@@ -250,9 +250,31 @@ function ahJoin(word, run) {
       var last = pop.querySelector('.ah-item:last-child .ah-btns');
       if (last) last.append(j); else pop.append(btns(j));
     }
+    // the card's own word: take it off, then tap another word and Add to card to make that the focus
+    if (cur.link && !cur.done && !pop.querySelector('.ah-remove')) {
+      var words = cur.words || [], items = pop.querySelectorAll('.ah-item');
+      // touching bold words share one link, so each of the card's words gets its own button
+      if (words.length > 1) words.forEach(function (w, i) { items[i].querySelector('.ah-btns').prepend(removeButton(w, [w])); });
+      else {
+        var row = pop.querySelector('.ah-item:last-child .ah-btns'), x = removeButton(cur.text, words);
+        if (row) row.prepend(x); else pop.append(btns(x));
+      }
+    }
     if (cur.done && !pop.querySelector('.ah-done')) pop.append(doneNote(cur.done));
   }
-  // After Add to card or New card. Python undoes it only while it's still the last change.
+  function removeButton(surface, words) {
+    var x = el('button', 'ah-remove', 'Remove from card');
+    x.onclick = function (e) {
+      e.stopPropagation();
+      x.disabled = true;
+      x.textContent = 'Removing…';
+      window.ahAfter = { surface: surface, t: Date.now(), removed: true };
+      cur.text = surface;  // so an error from Python lands in this popup
+      pycmd('ah:remove:' + JSON.stringify({ surface: surface, words: words }));
+    };
+    return x;
+  }
+  // After Add to card, Remove from card or New card. Python undoes it only while it's still the last change.
   function doneNote(what) {
     var n = el('div', 'ah-done'), u = el('button', 'ah-undo', 'Undo');
     n.append(el('span', '', what), u);
@@ -281,7 +303,7 @@ function ahJoin(word, run) {
     if (!hits.length) hits = rows.filter(function (r) { return stem && r.word.indexOf(stem) === 0 && /^[ぁ-ゖ]*$/.test(r.word.slice(stem.length)); }).slice(0, 1);
     // touching bold words join into one link (もう諦め): show each of the card's words in it
     if (!hits.length && !want) hits = rows.filter(function (r) { return text.indexOf(r.word) >= 0; });
-    var c = { text: text, span: a, link: a.href, done: done, rect: function () { return a.getBoundingClientRect(); } };
+    var c = { text: text, span: a, link: a.href, done: done, words: hits.map(function (r) { return r.word; }), rect: function () { return a.getBoundingClientRect(); } };
     if (!hits.length) return open(c);
     close();
     cur = c;
@@ -542,10 +564,11 @@ function ahJoin(word, run) {
   window.ahAfter = null;
   if (after && Date.now() - after.t < 10000) {
     var all = Array.from(sent.querySelectorAll('a.lookup, .ah-w'));
+    var note = after.removed ? 'Removed from this card.' : 'Added to this card.';
     var hit = all.filter(function (x) { return bare(x) === after.surface; })[0] ||
       all.filter(function (x) { return x.matches('a') && bare(x).indexOf(after.surface) >= 0; })[0];
-    if (hit && hit.matches('a')) openTarget(hit, 'Added to this card.', after.surface);
-    else if (hit) { openWord(hit); cur.done = 'Added to this card.'; finish(); place(); }
+    if (hit && hit.matches('a')) openTarget(hit, note, after.surface);
+    else if (hit) { openWord(hit); cur.done = note; finish(); place(); }
     if (cur && cur.done) autoClose();
   }
 })();

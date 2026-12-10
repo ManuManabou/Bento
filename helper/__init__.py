@@ -255,7 +255,19 @@ def add(d):
     update_note(parent=mw, note=note).success(remember).run_in_background()
 
 
-# --- Undo in the popup, after Add to card or New card ---
+def remove(d):
+    note = mw.reviewer.card.note()
+    s, m = notes.fields(note) or (None, None)
+    if not m:
+        return show({"surface": d["surface"], "error": "Can't tell which field is the sentence and which the meaning"})
+    front, back = notes.remove_focus(note[s], note[m], d["surface"], d.get("words") or ())
+    if front == note[s]:
+        return show({"surface": d["surface"], "error": "Couldn't find that word in the sentence"})
+    note[s], note[m] = front, back
+    update_note(parent=mw, note=note).success(remember).run_in_background()
+
+
+# --- Undo in the popup, after Add to card, Remove from card or New card ---
 _undo = {}
 
 
@@ -383,7 +395,7 @@ def reviewer_message(message):
         if gate.GATE.allow():
             undo_last()
         return
-    for prefix in ("ah:add:", "ah:new:", "ah:newgram:", "ah:know:", "ah:knowgram:"):
+    for prefix in ("ah:add:", "ah:remove:", "ah:new:", "ah:newgram:", "ah:know:", "ah:knowgram:"):
         if message.startswith(prefix):
             break
     else:
@@ -395,6 +407,8 @@ def reviewer_message(message):
         return show({"surface": None, "error": "That needs a real click on the button."})
     if prefix == "ah:add:":
         add(d)
+    elif prefix == "ah:remove:":
+        remove(d)
     elif prefix == "ah:new:":
         make_new(d)
     elif prefix == "ah:newgram:":
