@@ -248,7 +248,18 @@ def pairs(items) -> dict:
     return out
 
 
-def pair_html(a, b, hook="") -> str:
+def pair_key(a, b) -> str:
+    """The same for both cards of a pair, so dismissing it on one dismisses it on the other."""
+    return "|".join(sorted((a[0], b[0])))
+
+
+# Dismiss folds the pair away and turns into Undo; Python remembers it (the page sends no names)
+DISMISS = ('<button type="button" class="x tappable" onclick="const p = this.closest(&quot;#bento-pair&quot;);'
+           ' const off = p.classList.toggle(&quot;gone&quot;); this.textContent = off ? &quot;Dismissed · Undo&quot; : &quot;Dismiss&quot;;'
+           ' pycmd(off ? &quot;ah:pair:off&quot; : &quot;ah:pair:on&quot;)">Dismiss</button>')
+
+
+def pair_html(a, b, hook="", dismiss=False) -> str:
     """Don't mix up: this card's word and its look-alike side by side under the answer. The kanji that differ in the
     accent, the shared ones grey. The Bento look fills the screen and centres itself, so the block moves inside it."""
     e, shared = html.escape, set(a[0]) & set(b[0])
@@ -264,9 +275,12 @@ def pair_html(a, b, hook="") -> str:
             ' #bento-pair .m, #bento-pair .vs, #bento-pair .hook { color: var(--soft, inherit); }'
             ' #bento-pair .m { font-size: 16px; margin-top: 4px; } #bento-pair .vs { font-size: 22px; }'
             ' #bento-pair .d { color: var(--acc, currentColor); } #bento-pair .s { color: var(--soft, inherit); }'
-            ' #bento-pair .hook { margin-top: 14px; font-size: 17px; }</style>'
+            ' #bento-pair .hook { margin-top: 14px; font-size: 17px; }'
+            ' #bento-pair .x { margin-top: 14px; font: inherit; font-size: 12px; letter-spacing: .08em; background: none; box-shadow: none;'
+            ' border: 1px solid var(--hair, color-mix(in srgb, currentColor 20%, transparent)); border-radius: 6px; padding: 5px 12px; color: var(--soft, inherit); cursor: pointer; }'
+            ' #bento-pair.gone .lbl, #bento-pair.gone .row, #bento-pair.gone .hook { display: none; }</style>'
             f'<div id="bento-pair"><div class="lbl">Don’t mix up</div><div class="row">{word(*a)}<div class="vs">≠</div>{word(*b)}</div>'
-            + (f'<div class="hook">{e(hook)}</div>' if hook else "") +
+            + (f'<div class="hook">{e(hook)}</div>' if hook else "") + (DISMISS if dismiss else "") +
             '</div><script>(p => { const b = document.querySelector("#qa > .back"); b && b.append(p) })'
             '(document.getElementById("bento-pair"))</script>')
 
