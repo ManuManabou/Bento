@@ -391,6 +391,10 @@ def reviewer_message(message):
     if message.startswith("ah:lookup:"):
         d = gate.parse(message, "ah:lookup:")
         return lookup(d["surface"], d.get("tail", ""), d.get("bases") or ())
+    if message in ("ah:pair:off", "ah:pair:on"):  # Dismiss / Undo under the answer: writes, so a real click
+        if gate.GATE.allow():
+            dismiss_pair(message.endswith("off"))
+        return
     if message == "ah:undo":  # Undo in the popup: deletes a note, so it needs a real click too
         if gate.GATE.allow():
             undo_last()
@@ -668,6 +672,22 @@ def save_hint(nid, text):
 PAIRS = "bentoPairs"  # {deck name: progress.pairs()}, saved when its deck page loads, so a card can find its pair fast
 
 
+OFF = "bentoPairsOff"  # pairs dismissed on a card; in the collection, so it syncs
+
+
+def card_pair(nid):
+    return next((d[str(nid)] for d in mw.col.get_config(PAIRS, {}).values() if str(nid) in d), None)
+
+
+def dismiss_pair(off):
+    p = card_pair(mw.reviewer.card.nid)
+    if not p:
+        return
+    key, keys = progress.pair_key(p["a"], p["b"]), set(mw.col.get_config(OFF, []))
+    keys.add(key) if off else keys.discard(key)
+    mw.col.set_config(OFF, sorted(keys))
+
+
 def save_pairs(deck, items):
     """Keep this deck's Don't mix up pairs; write only when they changed, so opening a deck doesn't dirty the collection.
     ponytail: a deck's pairs refresh only when its page opens; a stale pair lingers until then."""
@@ -682,11 +702,11 @@ def hint(text, card, kind):
     """Don't mix up: the leech or its look-alike next to the other, plus the leech's own hook, under the answer."""
     if kind not in ("reviewAnswer", "previewAnswer") or cfg().get("leeches") == "off":
         return text
-    nid = str(card.nid)
-    p = next((d[nid] for d in mw.col.get_config(PAIRS, {}).values() if nid in d), None)
-    if not p:
+    p = card_pair(card.nid)
+    if not p or progress.pair_key(p["a"], p["b"]) in mw.col.get_config(OFF, []):
         return text
-    return text + progress.pair_html(p["a"], p["b"], mw.col.get_config(HINTS, {}).get(p["hook"], ""))
+    return text + progress.pair_html(p["a"], p["b"], mw.col.get_config(HINTS, {}).get(p["hook"], ""),
+                                     dismiss=kind == "reviewAnswer")  # the previewer can't answer the button
 
 
 gui_hooks.card_will_show.append(hint)  # after inject: plain text under everything else
