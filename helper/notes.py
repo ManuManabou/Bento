@@ -99,6 +99,52 @@ def bold_word(front: str, surface: str) -> str:
     return front
 
 
+# --- Remove from card: the focus word goes back to plain text and its meaning leaves the back ---
+RUN = re.compile(r"(?:<(b|strong)\b[^>]*>.*?</\1>)+", re.I | re.S)  # touching bolds are one word
+ONE = re.compile(r"<(b|strong)\b[^>]*>.*?</\1>", re.I | re.S)
+# NativShark's own meaning block: a large "word (reading)" div, then a plain div with the meaning
+HEAD = re.compile(r'<div style="font-size:1\.25em">(.*?)</div>(?:\s*<div>.*?</div>)?', re.S)
+
+
+def _bare(html):
+    return _text(re.sub(r"<(rt|rp)\b.*?</\1>", "", html, flags=re.S))
+
+
+def remove_focus(front: str, back: str, surface: str, words=()):
+    """(front, back) without the bold word `surface`; words: its rows on the back, as the popup shows them."""
+    words = set(words) or {surface}
+    stems = {re.sub(r"[ぁ-ゖ]+$", "", w) for w in words} - {""}
+
+    def off(m):
+        return re.sub(r"</?(?:b|strong)\b[^>]*>", "", m[0], flags=re.I)
+
+    # the whole run first (<b>眺</b><b>め</b> is one word); else one bold inside it (いずれ beside 尽きる)
+    plain = RUN.sub(lambda m: off(m) if _bare(m[0]) == surface else m[0], front)
+    if plain == front:
+        def one(m):
+            t = _bare(m[0])
+            return off(m) if t == surface or re.sub(r"[ぁ-ゖ]+$", "", t) in stems else m[0]
+
+        plain = ONE.sub(one, front)
+    if plain == front:
+        return front, back
+
+    def head(m):
+        w = re.split(r"\s*[（(]", _bare(m[1]).lstrip("• "))[0]
+        return "" if w in words else m[0]
+
+    kept, meaning_next = [], False
+    for line in BR.split(HEAD.sub(head, back or "")):
+        hit = _row(line)
+        if hit and hit.group(1) in words:
+            meaning_next = not hit.group(3)  # meaning sits on the next line ("英語：…")
+        elif meaning_next and _text(line) and not hit and not MEDIA.search(line):
+            meaning_next = False
+        else:
+            kept.append(line)
+    return plain, "<br>".join(kept)
+
+
 # --- New card (feature 2) ---
 def new_note_fields(front: str, back: str, surface: str, word: str, reading: str, meaning: str):
     """Front/Back for a fresh note mined from this one: one bold word, one row, same media layout."""
