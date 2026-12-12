@@ -10,6 +10,7 @@ import json
 import os
 import shutil
 import sys
+import time
 import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -18,6 +19,7 @@ PARTS = ("__init__.py", "manifest.json", "config.json", "config.md", "core", "mo
 HELPER = os.path.join(ROOT, "helper")  # ours, so it builds from this repo
 sys.path.insert(0, os.path.join(ROOT, "core"))
 from modlist import MODS  # noqa: E402
+import update  # noqa: E402
 
 # meta.json and user_files are personal: settings, word lists, review logs. They never ship
 SKIP = shutil.ignore_patterns("__pycache__", "*.pyc", "meta.json", "user_files")
@@ -80,7 +82,7 @@ def sync(src_root, clean=True):
 NEEDED = ("mods/bento_helper/data/jmdict.db", "mods/bento_helper/data/cedict.db")
 
 
-def build(clean=True):
+def build(clean=True, stamp=None):
     missing = [p for p in NEEDED if not os.path.isfile(os.path.join(ROOT, p))]
     if missing:
         sys.exit("Not built: missing " + ", ".join(missing) + ". Build the dictionaries first (README: Build the offline dictionary).")
@@ -98,7 +100,23 @@ def build(clean=True):
                     full = os.path.join(here, f)
                     z.write(full, os.path.relpath(full, ROOT).replace(os.sep, "/"))
         z.write(os.path.join(ROOT, "LICENSE"), "LICENSE")
+        if stamp is not None:  # the build time: Bento on the other computer installs it when it's newer
+            z.writestr(update.STAMP, str(stamp))
     return out
+
+
+def publish(out, stamp, folders):
+    """Copy the private build to the first Google Drive folder: the zip first, the stamp last, so a stamp never
+    points at a zip that isn't there yet. Returns the folder, or None without one."""
+    if not folders:
+        return None
+    folder = folders[0]
+    dst = os.path.join(folder, update.NAME + ".ankiaddon")
+    shutil.copyfile(out, dst + ".part")
+    os.replace(dst + ".part", dst)
+    with open(os.path.join(folder, update.NAME + ".txt"), "w", encoding="utf-8") as f:
+        f.write(str(stamp))
+    return folder
 
 
 if __name__ == "__main__":
@@ -106,4 +124,11 @@ if __name__ == "__main__":
     clean = "--private" not in sys.argv
     src = args[0] if args else os.path.join(os.environ["APPDATA"], "Anki2", "addons21")
     sync(src, clean)
-    print("Built", build(clean))
+    if clean:
+        print("Built", build(clean))
+    else:
+        stamp = int(time.time())
+        out = build(clean, stamp)
+        print("Built", out)
+        folder = publish(out, stamp, update.drive_folders(create=True))
+        print(f"Copied to {folder}" if folder else "Google Drive not found: copy dist/bento-private.ankiaddon by hand")
