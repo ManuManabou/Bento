@@ -167,15 +167,16 @@ def capped(tree):
     return sum(c.review_count + c.learn_count for c in tree.children)
 
 
-def history(db, cutoff, today, dids=None):
-    """cutoff: when today ends (epoch secs). today: the scheduler's day number. dids: decks to count, None = all."""
+def history(db, cutoff, today, dids=None, ext=False):
+    """cutoff: when today ends (epoch secs). today: the scheduler's day number. dids: decks to count, None = all.
+    ext: count the imported history on these decks too (the deck it was studied for)."""
     start = (cutoff - DAYS * 86400) * 1000
     day0 = (cutoff - 86400) * 1000  # when today started
     old = _old_days(db, cutoff, dids, start)
     end = time.strftime("%Y-%m-%d", time.localtime(cutoff - 86400))
     # imported reviews count in the all-decks numbers only (they belong to no deck). A day with both adds the two:
     # they were separate reviews. Such a day gets a 5th number, how many of its reviews were imported
-    ext_days, ext_secs = external() if dids is None else ({}, 0)
+    ext_days, ext_secs = external() if dids is None or ext else ({}, 0)
     t = time.localtime(cutoff)  # today's date as _ago counts it, so a 23 hour day can't shift the imported days
     e0 = (datetime.datetime.fromtimestamp(cutoff - 1) - datetime.timedelta(hours=t.tm_hour, minutes=t.tm_min, seconds=t.tm_sec)).date()
     ext = {(e0 - datetime.date.fromisoformat(k)).days: n for k, n in ext_days.items()}
