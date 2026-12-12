@@ -190,9 +190,9 @@ def on_state(new, _old):
         pass
 
 
-def _history(dids=None):
+def _history(dids=None, ext=False):
     s = mw.col.sched
-    return ridge.history(mw.col.db, s.day_cutoff, s.today, dids)
+    return ridge.history(mw.col.db, s.day_cutoff, s.today, dids, ext)
 
 
 def on_decks(_browser, content):
@@ -222,7 +222,13 @@ def on_overview(_overview, content):
     try:
         did = mw.col.decks.current()["id"]
         dids = [did] + [c[1] for c in mw.col.decks.children(did)]
-        data = _json(_history(dids))
+        # the imported history (NativShark) is Japanese study: it shows on a top-level Japanese deck's page too.
+        # ponytail: every top-level Japanese deck gets it; tie it to one deck if someone ever keeps two
+        try:
+            ja = "::" not in mw.col.decks.current()["name"] and _grid(mw.col, dids) == "Kanji Grid"
+        except Exception:
+            ja = False
+        data = _json(_history(dids, ja))
     except Exception as e:
         print("sumi overview:", e)
         return
