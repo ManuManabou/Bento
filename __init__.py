@@ -8,9 +8,9 @@ import traceback
 from aqt import gui_hooks, mw
 from aqt.qt import (QAction, QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QLineEdit, QMenu,
                      QScrollArea, Qt, QVBoxLayout, QWidget)
-from aqt.utils import showInfo, showWarning
+from aqt.utils import askUser, showInfo, showWarning, tooltip
 
-from .core import modlist, shim
+from .core import modlist, shim, update
 
 BUNDLE = __name__
 mgr = mw.addonManager
@@ -30,6 +30,51 @@ if _twin and _twin != BUNDLE:
         AbortAddonImport = ImportError
     raise AbortAddonImport()
 mw.bento_bundle = BUNDLE
+
+# --- self-update from Google Drive (tools/sync.py --private puts builds in My Drive\Bento) ---
+# Only the file install in "bento" on the normal Anki2 folder: never Test Anki (-b), never an AnkiWeb copy.
+_LIVE = BUNDLE == "bento" and update.is_live_base(mgr.addonsFolder(), os.environ.get("APPDATA", ""))
+_STAGED = os.path.join(os.path.dirname(mgr.addonsFolder()), "bento-update.ankiaddon")
+if _LIVE:  # a build fetched last time goes in now, before any Bento file is open; the rest loads the new files
+    _was = update.read_stamp(os.path.join(HERE, update.STAMP))
+    _err = update.apply(mgr, _STAGED)
+    if _err:
+        mw.progress.single_shot(1500, lambda: showWarning("Bento couldn't update:\n" + _err), requires_collection=False)
+    elif update.read_stamp(os.path.join(HERE, update.STAMP)) != _was:
+        mw.progress.single_shot(1500, lambda: tooltip("Bento updated."), requires_collection=False)
+
+
+def _check_update():
+    """In the background: a newer build on Drive is copied next to addons21, to go in at the next start."""
+    if not _LIVE:
+        return
+    from aqt.operations import QueryOp
+
+    def find(_col):
+        have = update.read_stamp(os.path.join(HERE, update.STAMP))
+        return any(update.fetch(f, have, _STAGED) for f in update.drive_folders())
+    QueryOp(parent=mw, op=find, success=lambda got: got and tooltip(
+        "Bento update ready. Restart Anki to use it.", period=6000)).failure(print).without_collection().run_in_background()
+
+
+gui_hooks.profile_did_open.append(_check_update)
+
+
+def _offer_auto_sync():
+    """Once per computer: logged in to AnkiWeb but not syncing on open and close? Offer to turn it on."""
+    def ask():
+        try:
+            if not mw.pm.sync_auth() or mw.pm.auto_syncing_enabled() or mw.pm.profile.get("bentoSyncAsked"):
+                return
+            mw.pm.profile["bentoSyncAsked"] = True  # a No is remembered too
+            if askUser("Turn on sync when Anki opens and closes?"):
+                mw.pm.profile["autoSync"] = True
+        except Exception as e:
+            print("bento auto sync offer:", e)
+    mw.progress.single_shot(2000, ask)
+
+
+gui_hooks.profile_did_open.append(_offer_auto_sync)
 shim.install(mgr, BUNDLE)
 try:
     shim.restore(HERE)  # after an update: each mod's settings and files come back
