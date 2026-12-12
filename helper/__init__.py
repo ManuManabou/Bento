@@ -510,7 +510,22 @@ gui_hooks.reviewer_did_show_answer.append(watch_clicks)
 gui_hooks.overview_did_refresh.append(watch_clicks)  # Study these needs a real click too
 gui_hooks.profile_did_open.append(warm)
 
-_last = {}  # (collection, deck) -> the panel last shown there, so the page isn't blank while it recounts
+# "collection|deck" -> the panel last shown there, so the page isn't blank while it recounts. Kept on disk too:
+# the theme holds the stats back until this panel is in, and an empty cache after every restart meant a second's wait
+LAST_FILE = pathlib.Path(__file__).parent / "user_files" / "deck_pages.json"
+try:
+    _last = json.loads(LAST_FILE.read_text(encoding="utf-8"))
+    _last = _last if isinstance(_last, dict) else {}
+except (OSError, ValueError):
+    _last = {}
+
+
+def save_last():
+    try:
+        LAST_FILE.parent.mkdir(exist_ok=True)
+        LAST_FILE.write_text(json.dumps(_last, ensure_ascii=False), encoding="utf-8")
+    except OSError:
+        pass  # only a cache: the page still recounts
 
 
 # --- Progress panel on the deck screen (under Study Now) ---
@@ -802,8 +817,9 @@ def on_overview(overview, content):
     if lang == "" or not targets:  # a word count means nothing in a medicine deck
         return
     deck = mw.col.decks.current()["name"]
-    key = (mw.col.path, deck)
+    key = f"{mw.col.path}|{deck}"
     old = _last.get(key, "")
+    old = old if isinstance(old, str) else ""
     # inert until recounted: the buttons act on lists from the count, which may still be another deck's
     content.table += f'<div id="ah-stats"{" inert" if old else ""}>{old}</div>'
     name = ja and decks.target(mw.col.decks.current()["name"], "grammar", cfg())
@@ -816,7 +832,9 @@ def on_overview(overview, content):
         if "leeches" in res and not mw.col.decks.is_filtered(mw.col.decks.current()["id"]):
             save_pairs(deck, res["leeches"])
         page = progress.panel_html(dict(res, pick=cfg().get("next_pick"), cfg=cfg() if ja else None, gram_deck=where, top=top, deck=deck))
-        _last[key] = page
+        if page != old:
+            _last[key] = page
+            save_last()
         # a sheet open before the page redrew (Reset, Study together's way back) opens again, on the same deck only
         overview.web.eval(f"""(d => {{ if (!d) return; if ({json.dumps(page != old)}) d.innerHTML = {json.dumps(page)}; d.inert = false;
             const [id, at] = (sessionStorage.getItem('ah-sheet') || '').split('|'), s = id && document.getElementById(id);
