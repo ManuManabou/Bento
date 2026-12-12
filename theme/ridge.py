@@ -110,15 +110,36 @@ def _day(k):
         return False
 
 
+HIST = "bentoHistory"  # the files' sum, {"heatmap", "secs"}, kept in the collection so the laptop gets it by sync
+
+
+def _col():
+    try:
+        from aqt import mw
+        return mw.col
+    except Exception:
+        return None
+
+
 def external():
     """Imported study history: user_files/history_*.json, one file per source. Each is
     {"heatmap": {"2024-01-31": reviews, ...}, "stats": {"timeSpent": "40d12h44m"}}; stats is optional. It counts as
-    plain reviews on Bento's pages only: read only, never written into the collection. Returns ({date: reviews}, secs)."""
+    plain reviews on Bento's pages only, never as reviews in the collection. Returns ({date: reviews}, secs).
+    Add-on files don't sync, so their sum is also saved in the collection's config, and a computer without the
+    files (the laptop) reads it from there. ponytail: two computers with different files take turns overwriting it."""
+    col = _col()
     try:
         paths = sorted(glob.glob(os.path.join(USER_FILES, "history_*.json")))
         key = tuple((p, os.path.getmtime(p)) for p in paths)
     except OSError:
-        return {}, 0
+        paths = []
+    if not paths:
+        try:
+            h = col.get_config(HIST, None) if col else None
+            days = {k: n for k, n in h["heatmap"].items() if _day(k) and type(n) is int and n > 0}
+            return days, _secs(h.get("secs", 0))
+        except Exception:
+            return {}, 0
     if key not in _ext:
         days, secs = {}, 0
         for p in paths:
@@ -133,6 +154,11 @@ def external():
                 continue  # a broken file is skipped, not the deck page
         _ext.clear()
         _ext[key] = days, secs
+        try:  # once per change of the files: a write only when the saved copy differs, so a sync carries it
+            if col and col.get_config(HIST, None) != {"heatmap": days, "secs": secs}:
+                col.set_config(HIST, {"heatmap": days, "secs": secs})
+        except Exception:
+            pass  # no collection to save in: the files still count here
     return _ext[key]
 
 
