@@ -1,10 +1,12 @@
 """Sumi: the Shoji-flavoured look for Anki's own screens (deck list, overview, review, toolbars).
 CSS, a data-sumi key on <html> so the stylesheet knows which screen it is on, the deck list chart
 and its stats view (drawn in the deck list's own page). Everything here reads the collection; nothing writes to it."""
+import html
 import json
 import os
 import string
 import sys
+import time
 
 import anki.lang
 import aqt
@@ -22,7 +24,7 @@ from aqt.utils import tr
 from aqt.webview import AnkiWebView
 
 from . import icons, kanji, palette, ridge
-from ..core import modlist
+from ..core import modlist, syncguard
 
 ADDON = mw.addonManager.addonFromModule(__name__)
 CSS = f"/_addons/{ADDON}/theme/sumi.css"
@@ -241,6 +243,13 @@ def on_overview(_overview, content):
     content.deck = content.deck.replace("::", " › ")  # a subdeck's title reads as a path, not Anki's own "::"
     # nothing due: Study Now drops to an outline. The contour lines fill the empty right side (deck page only)
     nodue = "document.documentElement.dataset.nodue='';" if not sum(mw.col.sched.counts()) else ""
+    try:  # an old last sync: say so under Study Now, with a Sync button. Nothing when logged out or recent
+        old = mw.pm.sync_auth() and syncguard.note(mw.col.db.scalar("select ls from col") or 0, time.time())
+        if old:
+            content.table += (f'<div id="bento-sync"><span>{html.escape(old)}</span>'
+                              f'<button type="button" onclick="pycmd(\'bento:sync\')">Sync</button></div>')
+    except Exception as e:
+        print("bento sync line:", e)
     content.table += (f'<div id="sumi-ridge" class="mini"></div>'
                       f'<script>{nodue}window.sumiKanji={has_kanji};sumiRidge(document.getElementById("sumi-ridge"), {data}, true);sumiContours();sumiHold()</script>')
 
@@ -488,6 +497,9 @@ def on_js(handled, msg, ctx):
         except Exception as e:  # the sheet gets None and shows its empty state
             print("bento kanji:", e)
             return True, None
+    if msg == "bento:sync":  # the deck page's "Last synced 9 h ago" button: Anki's own sync
+        mw.on_sync_button_clicked()
+        return True, None
     if msg == "bento:back":  # a card goes back to its deck page, the deck page to the deck list
         mw.moveToState("overview" if mw.state == "review" else "deckBrowser")
         return True, None
