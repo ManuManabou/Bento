@@ -278,6 +278,8 @@ def pair_html(a, b, hook="", dismiss=False) -> str:
             ' #bento-pair .hook { margin-top: 14px; font-size: 17px; }'
             ' #bento-pair .x { margin-top: 14px; font: inherit; font-size: 12px; letter-spacing: .08em; background: none; box-shadow: none;'
             ' border: 1px solid var(--hair, color-mix(in srgb, currentColor 20%, transparent)); border-radius: 6px; padding: 5px 12px; color: var(--soft, inherit); cursor: pointer; }'
+            # the pair sits under the picture: shrink it so a laptop screen shows both without scrolling
+            ' #qa > .back:has(#bento-pair:not(.gone)) :is(.pics, .extra, .bento-own) img { max-height: 24vh; }'
             ' #bento-pair.gone .lbl, #bento-pair.gone .row, #bento-pair.gone .hook { display: none; }</style>'
             f'<div id="bento-pair"><div class="lbl">Don’t mix up</div><div class="row">{word(*a)}<div class="vs">≠</div>{word(*b)}</div>'
             + (f'<div class="hook">{e(hook)}</div>' if hook else "") + (DISMISS if dismiss else "") +
