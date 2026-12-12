@@ -42,6 +42,10 @@ def lookup(text: str, tail: str = "", bases=(), path=None) -> list:
         q = text + tail[:4]
         for n in range(len(q), max(len(text) - 3, 0), -1):
             hits = _get(db, q[:n])
+            # いたずらに is also a word, but before した/して/せよ the に is grammar (いたずらにしたって): plain word first
+            plain = hits and q[n - 1] == "に" and n > 2 and _get(db, q[:n - 1])
+            if plain:
+                return plain + hits if q[n:n + 1] in ("し", "せ", "す") else hits + plain
             if hits:
                 return hits
         # last try, shorter still but keeping its kanji: 当たり前なんで is 当たり前, 邪魔なんだ is 邪魔

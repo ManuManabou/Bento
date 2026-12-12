@@ -37,6 +37,8 @@ function ahDeinflect(word) {
       r('て' + a[0], 'て', a[1], TE, 'て' + a[0]); r('で' + a[0], 'で', a[1], TE, 'て' + a[0]);
     });
     r('ちゃう', 'て', V5, TE, 'てしまう'); r('じゃう', 'で', V5, TE, 'てしまう'); r('とく', 'て', V5, TE, 'ておく'); r('どく', 'で', V5, TE, 'ておく');
+    // -すぎる: 食べすぎ (verb stem), 図太すぎ (adjective)
+    r('すぎる', '', V1, STEM, 'too much'); r('すぎる', 'い', V1, ADJ, 'too much');
     ['ます', 'ました', 'ません', 'ませんでした', 'ましょう', 'まして'].forEach(function (s) { r(s, '', FIN | TE, STEM, 'polite'); });
     ['たい', 'たかった', 'たくない', 'たくて'].forEach(function (s) { r(s, '', FIN | TE, STEM, 'want to'); });
     // -そう: 吐きそう (verb stem), 楽しそう (adjective)
@@ -133,10 +135,15 @@ function ahJoin(word, run) {
     if (!w.isConnected || !/[㐀-鿿]/.test(w.textContent)) return;
     var run = [], n = w;
     while (run.length < 5 && (n = n.nextSibling) && n.nodeType === 1 && n.classList.contains('ah-w') && /^[ぁ-ゖ]+$/.test(n.textContent)) run.push(n);
-    var j = ahJoin(w.textContent, run.map(function (x) { return x.textContent; }));
+    var kana = run.map(function (x) { return x.textContent; }), j = ahJoin(w.textContent, kana);
     if (!j) return;
+    // The segmenter also splits kanji words (図|太|すぎ): offer the whole one (図太い) first on each kanji; the lookup skips it if it isn't a word
+    var pre = [w], p = w;
+    while (w.tagName !== 'A' && (p = p.previousSibling) && p.nodeType === 1 && p.classList.contains('ah-w') && /^[㐀-鿿]+$/.test(p.textContent)) pre.unshift(p);
+    var whole = pre.length > 1 && ahJoin(pre.map(function (x) { return x.textContent; }).join(''), kana);
+    if (whole) pre.forEach(function (x) { x.ahBases = whole.bases; });
     if (w.tagName === 'A') w.after(j.text.slice(w.textContent.length));
-    else { w.textContent = j.text; w.ahBases = j.bases; }
+    else { w.textContent = j.text; w.ahBases = (w.ahBases || []).concat(j.bases); }
     // the leftover kana reuse the old spans in order (they're never more than the spans they came from)
     run.forEach(function (x, i) { if (i < j.rest.length) x.textContent = j.rest[i]; else x.remove(); });
   });
