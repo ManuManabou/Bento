@@ -172,10 +172,13 @@ function ahJoin(word, run) {
   (function () {
     var pts = window.ahGrammar || [];
     if (!pts.length) return;
-    var text = '', map = [], tw = document.createTreeWalker(sent, NodeFilter.SHOW_TEXT, skip);
+    // the whole sentence, the card's bold word (a link) too: grammar can sit in it or run across it
+    var text = '', map = [], tw = document.createTreeWalker(sent, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
+      return n.parentElement.closest('rt, rp, .replay-button') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+    } });
     while (tw.nextNode()) {
       var n = tw.currentNode;
-      map.push({ a: text.length, b: text.length + n.data.length, w: n.parentElement.closest('.ah-w') });
+      map.push({ a: text.length, b: text.length + n.data.length, w: n.parentElement.closest('.ah-w, a.lookup') });
       text += n.data;
     }
     pts.forEach(function (g) {
@@ -259,12 +262,12 @@ function ahJoin(word, run) {
     }
     // the card's own word: take it off, then tap another word and Add to card to make that the focus
     if (cur.link && !cur.done && !pop.querySelector('.ah-remove')) {
-      var words = cur.words || [], items = pop.querySelectorAll('.ah-item');
+      var words = cur.words || [], items = pop.querySelectorAll('.ah-item:not(.ah-gitem)');
       // touching bold words share one link, so each of the card's words gets its own button
       if (words.length > 1) words.forEach(function (w, i) { items[i].querySelector('.ah-btns').prepend(removeButton(w, [w])); });
       else {
         // with several entries only the picked one shows its buttons, so it gets its own row above them
-        var x = removeButton(cur.text, words), only = items.length === 1 && items[0].querySelector('.ah-btns');
+        var x = removeButton(cur.text, words), only = items.length === 1 && !items[0].classList.contains('ah-alt') && items[0].querySelector('.ah-btns');
         if (only) only.prepend(x);
         else { var row = btns(x); row.classList.add('ah-top'); if (items[0]) items[0].before(row); else pop.append(row); }
       }
@@ -317,11 +320,11 @@ function ahJoin(word, run) {
     close();
     cur = c;
     a.classList.add('ah-on');
-    pop.replaceChildren.apply(pop, hits.map(function (row) {
+    pop.replaceChildren.apply(pop, gramNodes(c).concat(hits.map(function (row) {
       var item = el('div', 'ah-item');
       item.append(wordHead(row.word, row.reading), el('div', 'ah-mean', row.meaning), btns());
       return item;
-    }));
+    })));
     pop.hidden = false;
     finish();
     place();
@@ -377,7 +380,7 @@ function ahJoin(word, run) {
   }
   // Grammar items for the tapped word: shown first, straight from local data (no lookup)
   function gramNodes(c) {
-    return ((c && c.span && c.span.ahGram) || []).filter(function (g) { return !g.known; }).map(function (g) {
+    return ((c && (c.gram || (c.span && c.span.ahGram))) || []).filter(function (g) { return !g.known; }).map(function (g) {
       var head = el('div', 'ah-head');
       head.append(el('span', 'ah-word', g.label), el('span', 'ah-freq ah-gtag', 'grammar · ' + g.level));
       var kb = el('button', 'ah-know', 'I know this');
@@ -398,7 +401,7 @@ function ahJoin(word, run) {
         e.stopPropagation();
         nb.disabled = true;
         nb.textContent = 'Making…';
-        var match = (c.span.ahGramText || {})[g.label] || c.text;
+        var match = (c.gramText || (c.span && c.span.ahGramText) || {})[g.label] || c.text;
         pycmd('ah:newgram:' + JSON.stringify({ label: g.label, meaning: g.meaning, match: match }));
       };
       var item = el('div', 'ah-item ah-gitem');
@@ -422,7 +425,19 @@ function ahJoin(word, run) {
     var range = s.getRangeAt(0), frag = range.cloneContents();
     frag.querySelectorAll('rt, rp').forEach(function (r) { r.remove(); });
     var text = frag.textContent.trim();
-    return text && { text: text, rect: function () { return range.getBoundingClientRect(); } };
+    if (!text) return text;
+    var gram = [], gramText = {};
+    sent.querySelectorAll('.ah-gram').forEach(function (w) {
+      if (!range.intersectsNode(w)) return;
+      // some of the word's text is selected (intersectsNode is also true for a drag that only touches its edge)
+      var part = range.cloneRange(), whole = document.createRange();
+      whole.selectNodeContents(w);
+      if (part.compareBoundaryPoints(Range.START_TO_START, whole) < 0) part.setStart(whole.startContainer, whole.startOffset);
+      if (part.compareBoundaryPoints(Range.END_TO_END, whole) > 0) part.setEnd(whole.endContainer, whole.endOffset);
+      if (!part.toString()) return;
+      w.ahGram.forEach(function (g) { if (gram.indexOf(g) < 0) gram.push(g); gramText[g.label] = w.ahGramText[g.label]; });
+    });
+    return { text: text, gram: gram, gramText: gramText, rect: function () { return range.getBoundingClientRect(); } };
   }
 
   // Tap a word, or drag over any part of the sentence when the split is wrong
