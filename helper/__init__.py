@@ -110,7 +110,7 @@ def warm(*_):
     """Scan for known words and kanji off the main thread, so a card never waits on it."""
     if mw.col and not (known.fresh(mw.col) and kanji.fresh(mw.col)):
         QueryOp(parent=mw, op=lambda col: (known.known_words(col), kanji.known_kanji(col)),
-                success=lambda _: None).failure(lambda e: None).run_in_background()
+                success=lambda _: None).failure(lambda e: print("bento helper:", e)).run_in_background()
 
 
 def _js(name, value):
@@ -162,8 +162,8 @@ def prefs_html(keys):
     try:
         if "furigana" in keys and kanji.fresh(mw.col):
             ks += _js("ahKanji", "".join(sorted(kanji.known_kanji(mw.col))))
-    except Exception:
-        pass
+    except Exception as e:  # the card still shows, just without this
+        print("bento helper:", e)
     return ks + f'<link rel="stylesheet" href="{WEB}prefs.css"><script src="{WEB}prefs.js"></script>'
 
 
@@ -190,15 +190,15 @@ def inject(text, card, kind):
             if lang_fresh(mw.col, top):
                 ks += _js("ahKnown", sorted(lang_words(mw.col, top)[1]))
             else:
-                QueryOp(parent=mw, op=lambda col: lang_words(col, top), success=lambda _: None).failure(lambda e: None).run_in_background()
+                QueryOp(parent=mw, op=lambda col: lang_words(col, top), success=lambda _: None).failure(lambda e: print("bento helper:", e)).run_in_background()
         elif known.fresh(mw.col):
             have = known.known_grammar(mw.col)
             ks += _js("ahKnown", sorted(known.known_words(mw.col)))
             ks += _js("ahGrammar", [{k: p[k] for k in ("label", "level", "meaning", "rx")}
                                     for p in grammar.load() if p["label"] not in have])
         warm()  # no-op once both scans are fresh
-    except Exception:
-        pass
+    except Exception as e:  # the card still shows, just without this
+        print("bento helper:", e)
     return text + ks + f'<link rel="stylesheet" href="{WEB}lookup.css"><script src="{WEB}lookup.js"></script>'
 
 
@@ -498,7 +498,7 @@ def readings(text, card, kind):
             text = gender.colour(text, lang, known_units, gender.genders(lang))
             if cfg()["lookup"] != "off" and gender.claim(top, lang):  # lookup off: no Wiktionary calls at all  # the deck's bold words, found off the main thread, then a slow fill
                 QueryOp(parent=mw, op=lambda col: [notes._text(m.group(2)) for _, f, _ in sentence_notes(col, top, "") for m in known.BOLD.finditer(f)],
-                        success=lambda ws: gender.start(ws, lang)).failure(lambda e: None).run_in_background()
+                        success=lambda ws: gender.start(ws, lang)).failure(lambda e: print("bento helper:", e)).run_in_background()
         return reading.annotate(text, lang, known_units) + f'<link rel="stylesheet" href="{WEB}reading.css">'
     except Exception:
         return text
@@ -843,7 +843,7 @@ def on_overview(overview, content):
             const [id, at] = (sessionStorage.getItem('ah-sheet') || '').split('|'), s = id && document.getElementById(id);
             if (s && s.dataset.deck === at) s.showModal(); }})(document.getElementById('ah-stats'))""")
 
-    QueryOp(parent=mw, op=stats if ja else stats_other, success=done).failure(lambda e: None).run_in_background()
+    QueryOp(parent=mw, op=stats if ja else stats_other, success=done).failure(lambda e: print("bento helper:", e)).run_in_background()
 
 
 gui_hooks.overview_will_render_content.append(on_overview)

@@ -360,7 +360,7 @@ window.sumiRidge = (root, data, mini) => {
       c.querySelector("[data-s]").innerHTML = sub; if (g) g(c.querySelector(".fg")); };
     row.classList.toggle("past", !R.live); q(".fhead").classList.toggle("past", !R.live);
     q(".fwhen").innerHTML = R.live ? "Today" : `${DAYS[i].d.toLocaleDateString("en-NZ", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}<button class="btn" data-today>Back to today</button>`;
-    // Cards: a bar against twice the usual day (or goal), a tick at it. Today's opens Browse
+    // Cards: a bar against twice the usual day (or goal), a tick at it
     set("day", R.day.n, data.goal ? `/ ${num(data.goal)}` : "", R.day.sub, g => {
       g.querySelector(".bar").style.transform = `scaleX(${Math.min(1, R.day.n / R.day.top)})`;
       g.querySelector(".tick").style.transform = `translateX(${90 * R.day.mark / R.day.top}px)`; });
