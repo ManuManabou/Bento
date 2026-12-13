@@ -59,7 +59,9 @@ def sync(src_root, clean=True):
     open(os.path.join(mods, "__init__.py"), "w").close()
     for key, orig, name in MODS:
         src, dst = HELPER if key == "bento_helper" else os.path.join(src_root, orig), os.path.join(mods, key)
-        if key in PINNED:
+        # your settings live in the installed bundle (Tools > Bento writes them there), not in the old originals
+        mine = os.path.join(src_root, "bento", "mods", key)
+        if key in PINNED:  # no settings either: nothing resets a pinned copy, so the public build would ship them
             print(f"keep {name}: pinned, not copied from {orig}")
             continue
         if not os.path.isdir(src):
@@ -73,7 +75,7 @@ def sync(src_root, clean=True):
             with open(os.path.join(dst, f), "wb") as out:
                 out.write(data)
         if not clean:
-            keep_settings(src, dst)
+            keep_settings(mine, dst)
         print(f"ok   {name}")
 
 

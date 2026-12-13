@@ -30,6 +30,8 @@ if _twin and _twin != BUNDLE:
         AbortAddonImport = ImportError
     raise AbortAddonImport()
 mw.bento_bundle = BUNDLE
+# Before the update below: Anki's backup then also keeps each mod's settings and files (shim.keep)
+shim.install(mgr, BUNDLE)
 
 # --- self-update from Google Drive (tools/sync.py --private puts builds in My Drive\Bento) ---
 # Only the file install in "bento" on the normal Anki2 folder: never Test Anki (-b), never an AnkiWeb copy.
@@ -41,7 +43,9 @@ if _LIVE:  # a build fetched last time goes in now, before any Bento file is ope
     if _err:
         mw.progress.single_shot(1500, lambda: showWarning("Bento couldn't update:\n" + _err), requires_collection=False)
     elif update.read_stamp(os.path.join(HERE, update.STAMP)) != _was:
-        mw.progress.single_shot(1500, lambda: tooltip("Bento updated."), requires_collection=False)
+        # this start still runs the old core/ next to the new theme and mods: one more restart puts it all on the new build
+        mw.progress.single_shot(1500, lambda: tooltip("Bento updated. Restart Anki once more to finish.", period=8000),
+                                requires_collection=False)
 
 
 def _check_update():
@@ -75,7 +79,6 @@ def _offer_auto_sync():
 
 
 gui_hooks.profile_did_open.append(_offer_auto_sync)
-shim.install(mgr, BUNDLE)
 try:
     shim.restore(HERE)  # after an update: each mod's settings and files come back
 except Exception:
