@@ -684,7 +684,7 @@ QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::su
 QDialog { background: $page; }
 QDialog QListView, QDialog QListWidget, QDialog QTreeView, QDialog QTextEdit, QDialog QPlainTextEdit, QDialog QSpinBox {
   background: $bg; color: $ink; border: 1px solid $hair; selection-background-color: $sel; selection-color: $ink; }
-QDialog QPushButton { background: $bg; color: $ink; border: 1px solid $hair; border-radius: 6px; padding: 5px 10px; }
+QDialog QPushButton { background: $bg; color: $ink; border: 1px solid $hair; border-radius: 6px; padding: 5px 12px; }
 QDialog QPushButton:hover { border-color: $soft; }
 QDialog QPushButton:focus, QDialog QPushButton:default { border-color: $acc; outline: 0; }
 QDialog QPushButton:disabled { color: $soft; }
@@ -751,10 +751,10 @@ ADD_QSS = """
 QDialog, QMainWindow, #centralwidget { background: $page; }
 QWidget { font-family: "$font"; color: $ink; }
 QLabel { color: $soft; }
-QPushButton { background: $bg; color: $ink; border: 1px solid $hair; border-radius: 6px; padding: 5px 10px; }
+QPushButton { background: $bg; color: $ink; border: 1px solid $hair; border-radius: 6px; padding: 5px 12px; }
 QPushButton:hover { border-color: $soft; }
 QPushButton:focus { border-color: $acc; outline: 0; }
-QDialogButtonBox QPushButton { background: transparent; color: $soft; padding: 7px 12px; min-width: 56px; }
+QDialogButtonBox QPushButton { background: transparent; color: $soft; padding: 5px 12px; min-width: 56px; }
 QDialogButtonBox QPushButton:hover { color: $ink; border-color: $soft; }
 QDialogButtonBox QPushButton#sumiMain { color: $ink; border-color: $main; }
 """

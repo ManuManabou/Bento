@@ -109,8 +109,8 @@ html[data-sumi="overview"] #study:focus:not(:focus-visible) { outline: 0; box-sh
 /* "Last synced 9 h ago" under Study Now, only when the last sync is old */
 html[data-sumi="overview"] #bento-sync { grid-column: 1 / -1; grid-row: 3; display: flex; align-items: center; justify-content: flex-end; gap: 14px;
   margin: -24px 0 28px; font-size: 13px; color: var(--soft); }
-html[data-sumi="overview"] #bento-sync button { margin: 0; padding: 7px 14px; background: transparent; color: var(--ink); border: 1px solid var(--rule);
-  border-radius: 6px; box-shadow: none; font: 11px var(--ui); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
+html[data-sumi="overview"] #bento-sync button { margin: 0; box-sizing: border-box; height: 28px; padding: 0 12px; background: transparent; color: var(--ink); border: 1px solid var(--rule);
+  border-radius: 6px; box-shadow: none; font: 500 11px/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; cursor: pointer; }
 html[data-sumi="overview"] #bento-sync button:focus-visible { outline: 1px solid var(--acc) !important; outline-offset: 2px; }
 html[data-sumi="overview"] #bento-sync button:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); border-color: color-mix(in srgb, var(--ink) 55%, transparent); }
 /* study hours and Bento Helper numbers: their wrappers step aside so every row lands in the two columns */
@@ -287,8 +287,9 @@ html[data-sumi] .ah-word { font-weight: 400; }
 html[data-sumi] .ah-read { font-size: 15px; }
 html[data-sumi] .ah-mean { margin: 4px 0 12px; font-size: 15px; color: var(--ink); }
 html[data-sumi] .ah-freq { border: 0; padding: 0; font-size: 12px; letter-spacing: .02em; text-transform: none; color: var(--soft); }
-html[data-sumi] .ah-pop :is(.ah-add, .ah-new, .ah-know, .ah-jisho, .ah-undo) { margin: 0; border-color: var(--rule); color: var(--soft); transition: color .15s, border-color .15s, background-color .15s; }
-html[data-sumi] .ah-pop :is(.ah-add, .ah-new, .ah-know, .ah-jisho, .ah-undo):hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); border-color: var(--soft); }
+html[data-sumi] .ah-pop :is(.ah-add, .ah-remove, .ah-new, .ah-know, .ah-jisho, .ah-undo) { margin: 0; border-color: var(--rule); color: var(--soft); transition: color .15s, border-color .15s, background-color .15s; }
+html[data-sumi] .ah-pop :is(.ah-add, .ah-remove, .ah-new, .ah-know, .ah-jisho, .ah-undo):hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); border-color: var(--soft); }
+html[data-sumi] .ah-pop :is(.ah-add, .ah-remove, .ah-new, .ah-know, .ah-undo):disabled { border-color: var(--hair); }
 
 /* ---------- outlined buttons with line icons ---------- */
 html[data-sumi] #study, html[data-sumi="reviewbar"] button[data-ease] {

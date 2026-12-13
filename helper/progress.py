@@ -276,8 +276,8 @@ def pair_html(a, b, hook="", dismiss=False) -> str:
             ' #bento-pair .m { font-size: 16px; margin-top: 4px; } #bento-pair .vs { font-size: 22px; }'
             ' #bento-pair .d { color: var(--acc, currentColor); } #bento-pair .s { color: var(--soft, inherit); }'
             ' #bento-pair .hook { margin-top: 14px; font-size: 17px; }'
-            ' #bento-pair .x { margin-top: 14px; font: inherit; font-size: 12px; letter-spacing: .08em; background: none; box-shadow: none;'
-            ' border: 1px solid var(--hair, color-mix(in srgb, currentColor 20%, transparent)); border-radius: 6px; padding: 5px 12px; color: var(--soft, inherit); cursor: pointer; }'
+            ' #bento-pair .x { margin-top: 14px; font: inherit; font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; line-height: 1; background: none; box-shadow: none;'
+            ' border: 1px solid var(--rule, color-mix(in srgb, currentColor 30%, transparent)); border-radius: 6px; box-sizing: border-box; height: 28px; padding: 0 12px; color: var(--soft, inherit); cursor: pointer; }'
             # the pair sits under the picture: shrink it so a laptop screen shows both without scrolling
             ' #qa > .back:has(#bento-pair:not(.gone)) :is(.pics, .extra, .bento-own) img { max-height: 24vh; }'
             ' #bento-pair.gone .lbl, #bento-pair.gone .row, #bento-pair.gone .hook { display: none; }</style>'
