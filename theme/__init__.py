@@ -296,9 +296,6 @@ def _full():
     return data
 
 
-BROWSE = {"today": "rated:1", "again": "rated:1:1"}  # today's reviews, and the ones you got wrong
-
-
 THEMES = {"system": Theme.FOLLOW_SYSTEM, "light": Theme.LIGHT, "dark": Theme.DARK}
 
 
@@ -531,12 +528,8 @@ def on_js(handled, msg, ctx):
         _sheet(msg.endswith("on"))
         return True, None
     # sumi:stats:full opens the view; sumi:stats:<i> is its deck picker (-1 = all decks, else an index into _seen)
-    # sumi:browse:today / :again opens the Browse window on today's cards (read only)
     if type(ctx).__name__ != "DeckBrowser":
         return handled
-    if msg.startswith("sumi:browse:") and msg[12:] in BROWSE:
-        aqt.dialogs.open("Browser", mw).search_for(BROWSE[msg[12:]])
-        return True, None
     if not msg.startswith("sumi:stats:"):
         return handled
     try:

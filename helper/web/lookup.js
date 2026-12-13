@@ -258,7 +258,7 @@ function ahJoin(word, run) {
     if (cur.link && !pop.querySelector('.ah-jisho')) {
       var j = el('a', 'ah-jisho', 'Jisho');
       j.href = cur.link;
-      j.title = 'Open on jisho.org';
+      j.title = 'Look up on Jisho';
       var last = pop.querySelector('.ah-item:last-child .ah-btns');
       if (last) last.append(j); else pop.append(btns(j));
     }

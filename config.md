@@ -8,7 +8,7 @@ A bundled add-on also stays off while its original copy is still installed and o
 
 **motion**: `"on"` gives soft fades between screens, `"reduced"` turns every fade and glide off.
 
-**look**: the colours. `palette` is `"sumi"`, `"washi"`, `"slate"` or `"matcha"`. `accent` is `"brass"` (the default), `"ash"`, `"clay"`, `"wisteria"`, `"indigo"`, `"sage"` or `"custom"` (then `custom` holds the colour, for example `"#c0392b"`). Older names (`"amber"`, `"vermilion"`, `"plum"`, `"teal"`, `"moss"`) still work and become their calm partner.
+**look**: the colours. `palette` is `"sumi"`, `"washi"`, `"slate"`, `"matcha"`, `"sakura"` or `"fuji"`. `accent` is `"brass"` (the default), `"ash"`, `"clay"`, `"wisteria"`, `"indigo"`, `"sage"` or `"custom"` (then `custom` holds the colour, for example `"#c0392b"`). Older names (`"amber"`, `"vermilion"`, `"plum"`, `"teal"`, `"moss"`) still work and become their calm partner.
 
 **icons**: the icon picked for each deck, by deck id. Pick them on the deck list.
 
