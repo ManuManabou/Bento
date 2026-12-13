@@ -1,6 +1,7 @@
 """Self-update from Google Drive. tools/sync.py --private drops the build and a stamp file in My Drive\\Bento;
 Bento fetches a newer one on profile open and installs it at the next start, before any of its files are open
 (Windows locks the open dictionary, so an install while Anki runs fails). No Anki imports: sync.py uses this too."""
+import json
 import os
 import shutil
 import sys
@@ -60,6 +61,15 @@ def is_live_base(addons_folder, appdata):
     return norm(os.path.dirname(addons_folder)) == norm(os.path.join(appdata, "Anki2"))
 
 
+def sound(path):
+    """Every file in the zip reads back and it installs as "bento": a broken or wrong build never gets staged."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            return z.testzip() is None and json.loads(z.read("manifest.json")).get("package") == "bento"
+    except Exception:
+        return False
+
+
 def fetch(folder, installed, staged):
     """Copy a newer build from folder to staged. False when there's none, or the zip doesn't match its stamp yet
     (Drive still uploading it): the next start tries again."""
@@ -70,7 +80,7 @@ def fetch(folder, installed, staged):
     part = staged + ".part"
     try:
         shutil.copyfile(src, part)
-        if zip_stamp(part) != want:  # changed while copying
+        if zip_stamp(part) != want or not sound(part):  # changed while copying, or broken
             os.remove(part)
             return False
         os.replace(part, staged)
@@ -87,13 +97,28 @@ def apply(mgr, staged):
     way, so a bad one can't fail on every start. None when fine or nothing staged, else the error."""
     if not os.path.isfile(staged):
         return None
+    meta = os.path.join(mgr.addonsFolder("bento"), "meta.json")  # Bento's own settings: Anki writes it back only on success
+    try:
+        with open(meta, "rb") as f:
+            saved = f.read()
+    except OSError:
+        saved = None
+    err = None
     try:
         result = mgr.install(staged)
-        return None if type(result).__name__ == "InstallOk" else str(getattr(result, "errmsg", result))
+        if type(result).__name__ != "InstallOk":
+            err = str(getattr(result, "errmsg", result))
     except Exception as e:
-        return str(e) or type(e).__name__
-    finally:
+        err = str(e) or type(e).__name__
+    if err and saved and not os.path.exists(meta):  # a half-done install: keep the settings for the next try
         try:
-            os.remove(staged)
+            os.makedirs(os.path.dirname(meta), exist_ok=True)
+            with open(meta, "wb") as f:
+                f.write(saved)
         except OSError:
             pass
+    try:
+        os.remove(staged)
+    except OSError:
+        pass
+    return err
