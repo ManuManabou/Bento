@@ -12,7 +12,7 @@ except ImportError:
 NAME = "Bento"
 WELCOMED = "bentoWelcomed"  # in the collection's config: one per profile, and it syncs
 HERE = pathlib.Path(__file__).parent
-FONT = "_Murecho.woff2"  # the underscore keeps Check Media from deleting it
+FONT = "_murecho.woff2"  # lowercase: Anki stores media names lowercased, and phones match case; the underscore keeps Check Media from deleting it
 FONTS = (HERE.parents[1] / "theme" / "fonts" / "Murecho.woff2", HERE.parent / "theme" / "fonts" / "Murecho.woff2")  # bento/theme when installed, the repo root in dev
 # The card's own markup, so phones (no add-on) draw the Bento look. On the computer the add-on sees class="e4"
 # and leaves it be; the Styling borrows the picked theme there.
