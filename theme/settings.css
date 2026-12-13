@@ -33,7 +33,7 @@ html[data-still] #bento-settings, html[data-still] #bento-settings .bs-wrap { tr
   background: none; border: 1px solid transparent; border-radius: 6px; box-shadow: none; color: var(--soft); cursor: pointer;
   font: 500 11px/1 var(--ui, inherit); letter-spacing: .14em; text-transform: uppercase; transition: border-color .15s, color .15s; }
 #bento-settings .bs-nav button:hover { color: var(--ink); border-color: var(--hair); }
-#bento-settings .bs-nav button[aria-current] { border-color: var(--acc); color: var(--acc); }
+#bento-settings .bs-nav button[aria-current] { border-color: var(--acc); color: var(--ink); }
 #bento-settings .bs-nav small { display: block; font: 400 12px/1.3 var(--ui, inherit); letter-spacing: 0; text-transform: none; color: var(--soft); }
 @media (max-width: 720px) { #bento-settings .bs-body { grid-template-columns: 1fr; }
   #bento-settings .bs-nav { flex-direction: row; flex-wrap: wrap; padding: 8px 0; } }
@@ -71,7 +71,7 @@ html[data-still] #bento-settings, html[data-still] #bento-settings .bs-wrap { tr
 #bento-settings .bs-goal::-webkit-inner-spin-button { display: none; }
 #bento-settings .bs-goal.on, #bento-settings .bs-goal:focus { outline: none; border-color: var(--acc); }
 #bento-settings .ah-seg button:hover, #bento-settings .ah-flip > button:hover { color: var(--ink); }
-#bento-settings button[aria-pressed="true"] { border-color: var(--acc); color: var(--acc); }
+#bento-settings button[aria-pressed="true"] { border-color: var(--acc); color: var(--ink); }
 #bento-settings button:focus-visible { outline: 1px solid var(--acc) !important; outline-offset: 2px; }  /* !important: Anki sets button { outline: none !important } */
 
 /* colour theme: a tile each, a small square of its page and ink over the name */
@@ -80,7 +80,7 @@ html[data-still] #bento-settings, html[data-still] #bento-settings .bs-wrap { tr
   border: 1px solid var(--rule); border-radius: 6px; color: var(--soft); cursor: pointer;
   font: 500 11px/1 var(--ui, inherit); letter-spacing: .12em; text-transform: uppercase; transition: border-color .15s, color .15s; }
 #bento-settings .bs-themes button:hover { color: var(--ink); }
-#bento-settings .bs-themes button[aria-pressed="true"] { border-color: var(--acc); color: var(--acc); }
+#bento-settings .bs-themes button[aria-pressed="true"] { border-color: var(--acc); color: var(--ink); }
 #bento-settings .bs-themes .tp { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; height: 38px; border-radius: 3px;
   box-shadow: inset 0 0 0 1px var(--hair); font: 400 14px/1 var(--ui, inherit); letter-spacing: 0; text-transform: none; }
 #bento-settings .bs-themes .tp i { display: block; width: 24px; height: 4px; border-radius: 2px; }  /* each theme's own hue, so the six tell apart */

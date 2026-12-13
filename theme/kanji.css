@@ -18,7 +18,7 @@ html[data-still] #bento-kanji, html[data-still] #bento-kanji .kg-wrap { transiti
   height: 28px; padding: 0 12px; margin: 0; border-radius: 6px; border: 1px solid var(--rule); background: transparent; color: var(--soft); cursor: pointer; }
 #bento-kanji .kg-btn:hover { color: var(--ink); }
 #bento-kanji button:focus-visible { outline: 1px solid var(--acc) !important; outline-offset: 2px; }  /* !important: Anki sets button { outline: none !important } */
-#bento-kanji .kg-btn[aria-pressed="true"] { border-color: var(--acc); color: var(--acc); }
+#bento-kanji .kg-btn[aria-pressed="true"] { border-color: var(--acc); color: var(--ink); }
 #bento-kanji .kg-ctl .kg-btn[data-f="lens"][aria-pressed="true"] { background: color-mix(in srgb, var(--acc) 12%, transparent); }
 #bento-kanji .kg-fold, #bento-kanji .kg-worst > .kg-btn { margin-top: 10px; }
 
