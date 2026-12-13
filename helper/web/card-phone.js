@@ -30,6 +30,70 @@
     a.appendChild(b);
   });
 
+  // Grammar not met yet: a dotted line under it; a tap shows its meaning under the sentence.
+  // window.BENTO_GRAMMAR comes from tools/phone_cards.py (the PC's unmet list when it last ran).
+  (function () {
+    var pts = window.BENTO_GRAMMAR || [], sent = jp.querySelector('.sent');
+    if (!pts.length || !sent) return;
+    var text = '', nodes = [], tw = document.createTreeWalker(sent, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
+      return n.parentElement.closest('rt, rp') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+    } });
+    while (tw.nextNode()) { nodes.push({ n: tw.currentNode, a: text.length }); text += tw.currentNode.data; }
+    var hit = [];  // hit[i]: the points covering character i
+    pts.forEach(function (g, k) {
+      var rx, m;
+      try { rx = new RegExp(g.rx, 'g'); } catch (e) { return; }
+      while ((m = rx.exec(text))) {
+        if (!m[0]) { rx.lastIndex++; continue; }
+        for (var i = m.index; i < m.index + m[0].length; i++) (hit[i] = hit[i] || []).indexOf(k) < 0 && hit[i].push(k);
+      }
+    });
+    if (!hit.length) return;
+    // each text node splits into runs with the same points; runs with points get wrapped
+    nodes.forEach(function (t) {
+      var s = t.n.data, out = [], run = '', key = '';
+      for (var i = 0; i < s.length; i++) {
+        var k = (hit[t.a + i] || []).join(',');
+        if (i && k !== key) { out.push([run, key]); run = ''; }
+        run += s[i];
+        key = k;
+      }
+      out.push([run, key]);
+      if (out.length === 1 && !key) return;
+      t.n.replaceWith.apply(t.n, out.map(function (r) {
+        if (!r[1]) return document.createTextNode(r[0]);
+        var sp = document.createElement('span');
+        sp.className = 'gram';
+        sp.dataset.g = r[1];
+        sp.textContent = r[0];
+        return sp;
+      }));
+    });
+    var note = document.createElement('div');
+    note.className = 'gram-note';
+    note.hidden = true;
+    sent.after(note);
+    var open = null;
+    card.addEventListener('click', function (e) {
+      var sp = e.target.closest && e.target.closest('.gram');
+      if (!sp) return;
+      e.preventDefault();  // a grammar tap inside the Jisho link shows the grammar instead
+      e.stopPropagation();
+      if (open === sp.dataset.g && !note.hidden) { note.hidden = true; return; }
+      open = sp.dataset.g;
+      note.textContent = '';
+      open.split(',').forEach(function (k) {
+        var g = pts[k], row = document.createElement('div'), lab = document.createElement('b'), lv = document.createElement('span');
+        lab.textContent = g.label;
+        lv.className = 'gram-lv';
+        lv.textContent = g.level;
+        row.append(lab, ' · ' + g.meaning + ' ', lv);
+        note.appendChild(row);
+      });
+      note.hidden = false;
+    }, true);
+  })();
+
   // The first audio button sits beside the sentence
   var play = extra.querySelector('.replay-button');
   if (play && !jp.querySelector('.replay-button')) jp.appendChild(play);
