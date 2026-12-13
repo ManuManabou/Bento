@@ -116,15 +116,18 @@ a.lookup:focus-visible, .e4 .replay-button:focus-visible {
 /* Calm back (13/12/2026, Dan picked "Calm text"): the sentence leads; the word line and picture step back by size,
    so the whole card fits above Pass on a laptop without scrolling */
 .e4.back .japanese { font-size: 56px; max-width: min(1500px, 94vw); }
+.e4.back { padding-block: 24px; }
 .e4 table.rows { display: block; width: auto; margin: 26px auto 0; border: 0; text-align: center; }
 .e4 .rows tbody { display: block; }
 .e4 .rows tr { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 18px; padding: 4px 0; }
 .e4 .rows td { width: auto; padding: 0; border: 0; line-height: 1.3; white-space: normal; }
-.e4 .rows .w { font-size: 26px; color: var(--ink); }
+.e4 .rows .w { width: auto; font-size: 26px; color: var(--ink); }
 .e4 .rows .m { font-size: 24px; color: var(--muted); }
-.e4 .rows .r { font-size: 22px; color: var(--soft); }
+.e4 .rows .r { width: auto; font-size: 22px; color: var(--soft); }
 .e4 .rows .m::before { content: "·"; margin-right: 14px; color: var(--soft); }
 .e4 .rows .r:empty { display: none; }
+/* a long meaning wraps inside its own cell, so its dot never sits alone at a line start */
+@media (min-width: 601px) { .e4 .rows tr { flex-wrap: nowrap; } .e4 .rows :is(.w, .r) { flex: none; } .e4 .rows .m { min-width: 0; } }
 @media (max-width: 600px) {
   .e4.back .japanese { font-size: 34px; }
   .e4 .rows .w, .e4 .rows .m { font-size: 26px; }

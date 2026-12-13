@@ -116,7 +116,7 @@ function yearWeeks(days, a, b) {
   }
   return [...ys.values()].sort((p, q) => p.y - q.y);
 }
-// the six-cell row's numbers for day i. c: avg, waiting, goal, current, longest, ifToday, momNow (today's settled score), first, done
+// the row's numbers for day i. c: avg, waiting, goal, current, longest, ifToday, momNow (today's settled score), first, done
 function rowData(days, mom, i, c) {
   const live = i === days.length - 1, x = days[i], avg = Math.round(c.avg) || 1, rs = k => k >= 0 ? days[k].r : 0;
   const span = (a, b) => { const o = []; for (let k = a; k <= b; k++) o.push(rs(k)); return o; };
@@ -180,7 +180,6 @@ const curve = P => P.reduce((d, c, i) => {
 window.sumiRidge = (root, data, mini) => {
   const { days: DAYS, due: DUE } = unpack(data), N = DAYS.length;
   // all study time, imported history included (the deck list only: a deck's page has none)
-  const HOURS = data.time || 0, hrs = time;  // 12 min, 3.5 h, 1,063 h
   const YEAR = DAYS.slice(-365), AVG = mean(YEAR.filter(x => x.r).map(x => x.r)) || 1;  // one average everywhere: the last year's
   const step1 = (m, r) => momStep(m, r, AVG);  // the maths is at the top of the file
   const MOM = [], STREAK = [];
@@ -337,10 +336,7 @@ window.sumiRidge = (root, data, mini) => {
     day: () => `Reviews done that day. The tick is your ${data.goal ? `goal, ${num(data.goal)}` : `usual day, ${num(USUAL)}`}.`,
     week: () => "The 7 days up to the day you're looking at. Last week sits behind as faint bars.",
     mom: () => `Your last couple of weeks against your usual ${num(USUAL)} a day. Recent days count most. A usual day nudges it up and a big day pushes it more. A day off lets it slide. 70 and up is Strong, under 40 is Slipping.`,
-    usual: () => "The average on days you study, over the last year. Momentum measures you against it.",
     streak: () => "Days in a row with at least one review. Today doesn't break it until it's over.",
-    all: () => (FIRST < 0 ? "Every review, from your first one." : `Every review since your first one, ${DAYS[FIRST].d.toLocaleDateString("en-NZ", { day: "numeric", month: "long", year: "numeric" })}.`)
-      + (HOURS ? ` ${hrs(HOURS)} of study in all.` : ""),
   };
   const CELLS = [["day", "Cards"], ["week", "This week"], ["mom", "Momentum"], ["streak", "Streak"]];
   const rowHTML = () => `<div class="fhead"><span class="fwhen">Today</span><span class="grow"></span><span>Point at a day on the chart to see it here</span></div>
@@ -389,9 +385,6 @@ window.sumiRidge = (root, data, mini) => {
       <line x1="0" x2="0" y1="0" y2="10" class="g-tick tick f-ease"/></svg>`,
     mom: `<svg viewBox="0 0 90 26"><line x1="0" x2="90" y1="${24 - 22 * .7}" y2="${24 - 22 * .7}" class="g-dash"/><line x1="0" x2="90" y1="${24 - 22 * .4}" y2="${24 - 22 * .4}" class="g-dash"/>
       <polyline class="g-line line"/><circle cx="90" cy="0" r="2.8" class="g-acc dot f-ease"/></svg>`,
-    usual: (() => { const v = DAYS.slice(-30).map(x => x.r), top = Math.max(1, ...v);
-      return `<svg viewBox="0 0 90 22"><polyline class="g-spark" points="${v.map((r, j) => `${(j * 90 / 29).toFixed(1)},${(21 - 20 * r / top).toFixed(1)}`).join(" ")}"/></svg>`; })(),
-    all: `<svg viewBox="0 0 90 10"><rect width="90" height="4" y="3" rx="2" class="g-base"/><rect width="90" height="4" y="3" rx="2" class="g-acc bar f-ease"/></svg>`,
   };
   root.innerHTML = `<div class="ctrl"><nav class="range views" aria-label="Chart">${[["heat", "Heatmap"], ["mom", "Momentum"]].map(([v, t]) =>
       `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav>
