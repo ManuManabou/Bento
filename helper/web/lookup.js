@@ -263,8 +263,10 @@ function ahJoin(word, run) {
       // touching bold words share one link, so each of the card's words gets its own button
       if (words.length > 1) words.forEach(function (w, i) { items[i].querySelector('.ah-btns').prepend(removeButton(w, [w])); });
       else {
-        var row = pop.querySelector('.ah-item:last-child .ah-btns'), x = removeButton(cur.text, words);
-        if (row) row.prepend(x); else pop.append(btns(x));
+        // with several entries only the picked one shows its buttons, so it gets its own row above them
+        var x = removeButton(cur.text, words), only = items.length === 1 && items[0].querySelector('.ah-btns');
+        if (only) only.prepend(x);
+        else { var row = btns(x); row.classList.add('ah-top'); if (items[0]) items[0].before(row); else pop.append(row); }
       }
     }
     if (cur.done && !pop.querySelector('.ah-done')) pop.append(doneNote(cur.done));

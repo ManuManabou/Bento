@@ -37,6 +37,7 @@
 .ah-msg { padding: 10px 0; color: var(--muted); }
 /* the buttons under an entry: one row; a long label (New card → subdeck) trims, its full text on hover */
 .ah-btns { display: flex; gap: 6px; }
+.ah-btns.ah-top { margin: 0 0 10px; }
 /* .ah-pop in front: Anki's own .fancy button / .isWin button rules outrank a bare class */
 .ah-pop :is(.ah-add, .ah-remove, .ah-new, .ah-know, .ah-jisho, .ah-undo) {
   font: inherit; box-shadow: none; margin: 0; font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; line-height: 1;
