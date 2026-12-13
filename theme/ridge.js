@@ -76,7 +76,7 @@ const CHEVRON = ICON("M9 6l6 6-6 6"), BACK = ICON("M15 6l-6 6 6 6");
 // the deck list's sections, and what each one is, in plain words. Settings shows and hides them (window.sumiSecs)
 const SECTIONS = [
   ["chart", "Chart", "Heatmap or Momentum, over the range you pick."],
-  ["row", "Numbers", "Cards, this week, momentum, usual day, streak and all time, for today or the day you point at."],
+  ["row", "Numbers", "Cards, this week, momentum and streak, for today or the day you point at."],
 ];
 const zone = v => v >= 70 ? "Strong" : v >= 40 ? "Steady" : "Slipping";
 // a week's cards against the week before, as a count (a percentage blows up after a quiet week). past: a day you point at
@@ -330,7 +330,7 @@ window.sumiRidge = (root, data, mini) => {
       keys: { ArrowLeft: -1, ArrowRight: 1 } };
   }
 
-  // the row: six numbers for today, or for the day you point at on the chart. One waiting count, said once (Cards)
+  // the row: four numbers for today, or for the day you point at on the chart. One waiting count, said once (Cards)
   const FIRST = DAYS.findIndex(x => x.r), USUAL = Math.round(AVG), pNow = DAYS[N - 1].r ? N - 1 : Math.max(0, N - 2);
   const ifToday = Math.round(DAYS[N - 1].r ? step1(MOM[N - 1], DUE[0]?.r || USUAL) : step1(MOM[pNow], USUAL));
   const HELP = {
@@ -342,7 +342,7 @@ window.sumiRidge = (root, data, mini) => {
     all: () => (FIRST < 0 ? "Every review, from your first one." : `Every review since your first one, ${DAYS[FIRST].d.toLocaleDateString("en-NZ", { day: "numeric", month: "long", year: "numeric" })}.`)
       + (HOURS ? ` ${hrs(HOURS)} of study in all.` : ""),
   };
-  const CELLS = [["day", "Cards"], ["week", "This week"], ["mom", "Momentum"], ["usual", "Usual day"], ["streak", "Streak"], ["all", "All time"]];
+  const CELLS = [["day", "Cards"], ["week", "This week"], ["mom", "Momentum"], ["streak", "Streak"]];
   const rowHTML = () => `<div class="fhead"><span class="fwhen">Today</span><span class="grow"></span><span>Point at a day on the chart to see it here</span></div>
     <div class="frow">${CELLS.map(([k, cap]) => `<div class="fc" data-k="${k}">
       <span class="cap help" tabindex="0" aria-describedby="sumi-h-${k}">${cap}</span><span class="hcard" role="tooltip" id="sumi-h-${k}">${HELP[k]()}</span>
@@ -379,13 +379,9 @@ window.sumiRidge = (root, data, mini) => {
       const y = v => 24 - 22 * v / 100, n = R.mom.seg.length;
       g.querySelector(".line").setAttribute("points", R.mom.seg.map((v, j) => `${(n > 1 ? j * 90 / (n - 1) : 90).toFixed(1)},${y(v).toFixed(1)}`).join(" "));
       g.querySelector(".dot").style.transform = `translateY(${y(R.mom.n)}px)`; });
-    // Usual day: fixed, a 30-day spark
-    set("usual", R.usual.n, "a day", R.usual.none ? "No reviews yet" : `studied on ${R.usual.pct}% of days`);
     // Streak: the last 14 days as squares, today a gold outline until studied
     set("streak", R.streak.n, R.streak.n === 1 ? "day" : "days", R.streak.sub, g => {
       g.innerHTML = `<svg viewBox="0 0 90 10">${R.streak.last.map((x, j) => `<rect x="${j * 6.5}" y="1" width="5" height="8" rx="1" class="${x.today ? (x.r ? "g-acc" : "g-accw") : x.r ? "g-ink" : "g-miss"}"/>`).join("")}</svg>`; });
-    // All time: the running total against the whole
-    set("all", R.all.n, "", R.all.sub + (R.live && HOURS ? ` · ${hrs(HOURS)}` : ""), g => { g.querySelector(".bar").style.transform = `scaleX(${R.all.frac})`; });
   }
   // the graphics that move rather than redraw: a bar, a tick, the momentum dot
   const SKEL = {
