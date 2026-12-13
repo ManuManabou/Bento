@@ -137,6 +137,14 @@
     svg.querySelectorAll('text').forEach(function (t, i) { t.textContent = morae[i]; });
   });
 
+  // the word rows follow the sentence (状態 after 壊滅 in 壊滅状態); a word not in it stays at the end
+  var said = text(Array.from(jp.childNodes));
+  function at(tr) {
+    var w = tr.cells[0].textContent, i = said.indexOf(w), stem = w.replace(/[ぁ-ゖ]+$/, '');
+    if (i < 0 && stem) i = said.indexOf(stem);
+    return i < 0 ? said.length : i;
+  }
+  Array.from(rows.rows).sort(function (a, b) { return at(a) - at(b); }).forEach(function (tr) { tr.parentNode.appendChild(tr); });
   if (!rows.rows.length) rows.remove();
   if (blank.test(extra.textContent) && !extra.querySelector('img,svg,audio,video')) extra.remove();
 })();
