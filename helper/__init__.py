@@ -1,4 +1,5 @@
 """Bento Helper: tap a word on the answer side to look it up (JMdict, offline), + Add puts it on the note."""
+import html
 import json
 import pathlib
 import re
@@ -409,6 +410,8 @@ def reviewer_message(message):
         if prefix in ("ah:new:", "ah:newgram:"):
             return new_done(d.get("label") if prefix == "ah:newgram:" else d.get("word"), "That needs a real click on the button.")
         return show({"surface": None, "error": "That needs a real click on the button."})
+    if prefix in ("ah:add:", "ah:new:", "ah:newgram:"):  # this text goes into the note as HTML: a card script could send tags
+        d.update({k: html.escape(d[k], quote=False) for k in ("word", "reading", "meaning", "label") if isinstance(d.get(k), str)})
     if prefix == "ah:add:":
         add(d)
     elif prefix == "ah:remove:":
