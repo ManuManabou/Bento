@@ -37,31 +37,21 @@ shim.install(mgr, BUNDLE)
 # Only the file install in "bento" on the normal Anki2 folder: never Test Anki (-b), never an AnkiWeb copy.
 _LIVE = BUNDLE == "bento" and update.is_live_base(mgr.addonsFolder(), os.environ.get("APPDATA", ""))
 _STAGED = os.path.join(os.path.dirname(mgr.addonsFolder()), "bento-update.ankiaddon")
-if _LIVE:  # a build fetched last time goes in now, before any Bento file is open; the rest loads the new files
+if _LIVE:  # a newer build on Drive goes in at this start, before any Bento file is open: no restart needed
+    import threading
     _was = update.read_stamp(os.path.join(HERE, update.STAMP))
-    _err = update.apply(mgr, _STAGED)
+    # a slow or missing drive can't hold Anki up: past the limit the copy carries on, and goes in at the next start
+    _find = threading.Thread(target=lambda: any(update.fetch(f, _was, _STAGED) for f in update.drive_folders()), daemon=True)
+    _find.start()
+    _find.join(15)
+    _err = None if _find.is_alive() else update.apply(mgr, _STAGED)
     if _err:
         mw.progress.single_shot(1500, lambda: showWarning("Bento couldn't update:\n" + _err), requires_collection=False)
     elif update.read_stamp(os.path.join(HERE, update.STAMP)) != _was:
-        # this start still runs the old core/ next to the new theme and mods: one more restart puts it all on the new build
-        mw.progress.single_shot(1500, lambda: tooltip("Bento updated. Restart Anki once more to finish.", period=8000),
-                                requires_collection=False)
-
-
-def _check_update():
-    """In the background: a newer build on Drive is copied next to addons21, to go in at the next start."""
-    if not _LIVE:
-        return
-    from aqt.operations import QueryOp
-
-    def find(_col):
-        have = update.read_stamp(os.path.join(HERE, update.STAMP))
-        return any(update.fetch(f, have, _STAGED) for f in update.drive_folders())
-    QueryOp(parent=mw, op=find, success=lambda got: got and tooltip(
-        "Bento update ready. Restart Anki to use it.", period=6000)).failure(print).without_collection().run_in_background()
-
-
-gui_hooks.profile_did_open.append(_check_update)
+        # ponytail: this file and shim stay the old build's until the next start; a new mod list and updater load now
+        importlib.reload(modlist)
+        importlib.reload(update)
+        mw.progress.single_shot(1500, lambda: tooltip("Bento updated."), requires_collection=False)
 
 
 def _offer_auto_sync():

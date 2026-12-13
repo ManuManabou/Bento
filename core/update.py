@@ -1,5 +1,5 @@
 """Self-update from Google Drive. tools/sync.py --private drops the build and a stamp file in My Drive\\Bento;
-Bento fetches a newer one on profile open and installs it at the next start, before any of its files are open
+Bento fetches a newer one as Anki starts and installs it right then, before any of its files are open
 (Windows locks the open dictionary, so an install while Anki runs fails). No Anki imports: sync.py uses this too."""
 import json
 import os
