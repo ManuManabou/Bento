@@ -497,7 +497,7 @@ def on_js(handled, msg, ctx):
         except Exception as e:  # the sheet gets None and shows its empty state
             print("bento kanji:", e)
             return True, None
-    if msg == "bento:sync":  # the deck page's "Last synced 9 h ago" button: Anki's own sync
+    if msg == "bento:sync" and type(ctx).__name__ in ("Overview", "DeckBrowser"):  # the deck page's "Last synced 9 h ago" button: Anki's own sync; never from a card
         mw.on_sync_button_clicked()
         return True, None
     if msg == "bento:back":  # a card goes back to its deck page, the deck page to the deck list
