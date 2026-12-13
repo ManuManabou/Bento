@@ -66,7 +66,9 @@ function ahDeinflect(word) {
 // Join a kanji word with the kana segments after it when the ending undoes to a dictionary form.
 // Cuts at any kana, not just segment edges: the segmenter gives 諦|め|たん|だ, and the word is 諦めた.
 // Returns {text, bases, rest} (rest: the kana left over, a lone ん kept with what follows), or null.
-var AH_NOJOIN = ['が', 'を', 'は', 'へ', 'と', 'も', 'の', 'や', 'か', 'から', 'まで', 'より', 'ね', 'よ', 'な', 'に', 'なん', 'として'];
+// name endings too: 高木さん is 高木, not a verb stem 高木さ(る)
+var AH_NOJOIN = ['が', 'を', 'は', 'へ', 'と', 'も', 'の', 'や', 'か', 'から', 'まで', 'より', 'ね', 'よ', 'な', 'に', 'なん', 'として',
+  'さん', 'さま', 'ちゃん', 'くん', 'たち'];
 function ahJoin(word, run) {
   // a particle can't start the ending; で/だ only after ん/い (読んで, 泳いだ)
   var first = run[0] || '', tail = run.join('');
