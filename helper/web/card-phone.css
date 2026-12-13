@@ -95,6 +95,14 @@ a.lookup:focus-visible, .e4 .replay-button:focus-visible { outline: 1px solid va
 .e4 .tl { display: block; line-height: 1.6; color: var(--soft); text-wrap: balance; }
 .e4 .tl-k { display: block; font-size: 12px; letter-spacing: .1em; margin: 0 0 6px; }
 
+/* Grammar not met yet: dotted amber line, same as the PC; a tap shows its meaning under the sentence */
+.card { --gram: #c98a1b; }
+.card.night_mode, .card.nightMode { --gram: #e0a84a; }
+.e4 .gram { text-decoration: underline dotted 2px var(--gram); text-underline-offset: .25em; cursor: pointer; }
+.e4 .gram-note { max-width: 560px; font-size: 17px; line-height: 1.5; color: var(--muted); text-align: center; text-wrap: balance; }
+.e4 .gram-note b { color: var(--ink); font-weight: 600; }
+.e4 .gram-note .gram-lv { font-size: 12px; letter-spacing: .08em; color: var(--gram); }
+
 /* Everything else from Back: notes, pitch accent, screenshot */
 .e4 .extra { max-width: 820px; margin-top: 26px; font-size: 18px; line-height: 1.6; color: var(--muted); }
 .e4 .extra img { display: block; max-width: 100%; max-height: 34vh; width: auto; height: auto; object-fit: contain; margin: 18px auto 0; border-radius: 6px; }
