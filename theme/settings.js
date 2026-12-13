@@ -10,7 +10,7 @@ window.bentoGoal = s => { if (!String(s).trim()) return 0; const v = +s; return 
 window.bentoSummary = function (id, gear, secs, cfg) {
   gear = gear || {};
   const look = gear.look || {}, name = (list, k) => ((Array.isArray(list) ? list : []).find(x => x[0] === k) || [])[1];
-  if (id === 'look') return [name(gear.palettes, look.palette) || 'Sumi', look.accent === 'custom' ? 'Own colour' : name(gear.accents, look.accent) || 'Brass',
+  if (id === 'look') return [name(gear.palettes, look.palette) || 'Sumi', look.accent === 'custom' ? 'Your own colour' : name(gear.accents, look.accent) || 'Brass',
     { system: 'System', light: 'Light', dark: 'Dark' }[look.theme] || 'System'].join(' · ');
   if (id === 'text') return `${{ mincho: 'Mincho', system: 'System' }[look.font] || 'Murecho'} · ${look.card_size || 100}%`;
   if (id === 'decks') {

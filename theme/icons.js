@@ -17,7 +17,7 @@
   function show(slot, did, name) {
     const D = window.bentoIconData, cur = window.bentoIcons[did] || "";
     const box = document.createElement("div");
-    box.className = "sumi-pick"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Choose an icon");
+    box.className = "sumi-pick"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Pick an icon");
     const none = `<button type="button" class="none" data-k="" aria-pressed="${!cur}">None</button>`;
     box.innerHTML = none + D.groups.map(([g, keys]) => `<p class="gh">${g}</p>` + keys.map(k =>
       `<button type="button" data-k="${k}" title="${D.names[k]}" aria-label="${D.names[k]}" aria-pressed="${cur === k}">${svg(k, 20)}</button>`).join("")).join("");
