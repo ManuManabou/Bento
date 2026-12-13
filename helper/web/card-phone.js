@@ -11,6 +11,7 @@
   var LINE = /^(\S+?)\s*[=＝]?\s*[（(]\s*([ぁ-んァ-ヶー・ ]+?)\s*[）)]\s*[=＝:：]?\s*(.*)$/;
   // no reading (other languages): "pomme = apple", same as PLAIN in notes.py
   var PLAIN = /^([^\s=＝()（）]+)\s+[=＝]()\s+(.+)$/;
+  var BARE = /^(\S*?[ぁ-んァ-ヶ一-鿿]\S*?)\s*[=＝]\s*(\S.*)$/;
 
   // Bold words in the sentence open Jisho (ruby readings ignored).
   // Touching bolds (<b>眺</b><b>め</b>) count as one word.
@@ -32,6 +33,34 @@
   // The first audio button sits beside the sentence
   var play = extra.querySelector('.replay-button');
   if (play && !jp.querySelector('.replay-button')) jp.appendChild(play);
+
+  // NativShark backs: the headword and its meaning become a row like every other card, kana-only words too
+  extra.querySelectorAll(':scope > div[style*="1.25em"]').forEach(function (head) {
+    var mean = head.nextElementSibling, c = head.cloneNode(true);
+    if (!mean || mean.tagName !== 'DIV' || mean.getAttribute('style')) return;
+    c.querySelectorAll('rt, rp').forEach(function (r) { r.remove(); });
+    var t = c.textContent.replace(/^\s*•\s*/, '').trim();
+    var w = t.match(/^(.*?)\s*[（(]\s*([ぁ-んァ-ヶー・ ]+?)\s*[）)]$/);
+    var tr = rows.insertRow();
+    [w ? w[1] : t, w ? w[2] : '', mean.textContent.trim()].forEach(function (x, k) {
+      var td = tr.insertCell();
+      td.className = ['w', 'r', 'm'][k];
+      td.textContent = x;
+    });
+    head.remove();
+    mean.remove();
+  });
+
+  // The translation line gets a label, and stays one piece
+  extra.querySelectorAll(':scope > div[style*="opacity:.75"]').forEach(function (d) {
+    var s = document.createElement('span'), k = document.createElement('span');
+    s.className = 'tl';
+    k.className = 'tl-k';
+    k.textContent = '英語の翻訳';
+    s.append(k, ...d.childNodes);
+    d.replaceWith(document.createElement('br'), s, document.createElement('br'));
+  });
+  function isTl(l) { return l.some(function (n) { return n.nodeType === 1 && n.classList.contains('tl'); }); }
 
   // <div> lines become <br> lines
   var d;
@@ -68,14 +97,18 @@
 
   // "word （reading）= meaning" lines become rows
   for (var i = 0; i < lines.length; i++) {
-    if (!plain(lines[i])) continue;
+    if (!plain(lines[i]) || isTl(lines[i])) continue;
     var m = text(lines[i]).match(LINE) || text(lines[i]).match(PLAIN);
-    if (!m) continue;
+    if (!m) {  // "word=meaning" with no reading and no spaces: a row with the reading left empty
+      var b = text(lines[i]).match(BARE);
+      if (!b) continue;
+      m = [b[0], b[1], '', b[2]];
+    }
     var meaning = m[3];
     if (!meaning) {
       var j = i + 1;
       while (j < lines.length && plain(lines[j]) && !text(lines[j])) j++;
-      if (j < lines.length && plain(lines[j]) && !LINE.test(text(lines[j])) && !PLAIN.test(text(lines[j]))) {
+      if (j < lines.length && plain(lines[j]) && !isTl(lines[j]) && !LINE.test(text(lines[j])) && !PLAIN.test(text(lines[j]))) {
         meaning = text(lines[j]);
         drop(lines[j]);
       }
@@ -140,6 +173,14 @@
     svg.querySelectorAll('text').forEach(function (t, i) { t.textContent = morae[i]; });
   });
 
+  // the word rows follow the sentence (状態 after 壊滅 in 壊滅状態); a word not in it stays at the end
+  var said = text(Array.from(jp.childNodes));
+  function at(tr) {
+    var w = tr.cells[0].textContent, i = said.indexOf(w), stem = w.replace(/[ぁ-ゖ]+$/, '');
+    if (i < 0 && stem) i = said.indexOf(stem);
+    return i < 0 ? said.length : i;
+  }
+  Array.from(rows.rows).sort(function (a, b) { return at(a) - at(b); }).forEach(function (tr) { tr.parentNode.appendChild(tr); });
   if (!rows.rows.length) rows.remove();
   if (blank.test(extra.textContent) && !extra.querySelector('img,svg,audio,video')) extra.remove();
 })();
