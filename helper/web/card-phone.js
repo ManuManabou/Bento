@@ -62,7 +62,9 @@
       if (out.length === 1 && !key) return;
       t.n.replaceWith.apply(t.n, out.map(function (r) {
         if (!r[1]) return document.createTextNode(r[0]);
-        var sp = document.createElement('span');
+        // a link, not a span: AnkiDroid only keeps its tap gestures (show answer, rate) off real links
+        var sp = document.createElement('a');
+        sp.href = '#';
         sp.className = 'gram';
         sp.dataset.g = r[1];
         sp.textContent = r[0];

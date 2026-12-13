@@ -5,6 +5,7 @@ known.py). Template text and CSS only: a normal sync, never a full one. Anki mus
     python tools/phone_cards.py            # Basic and Basic Sentence Farming
     python tools/phone_cards.py --dry      # show what would change, write nothing
 """
+import base64
 import json
 import os
 import pathlib
@@ -19,6 +20,7 @@ import grammar, known, notes, palette  # noqa: E402  (pure modules, no Anki impo
 
 LIVE = pathlib.Path(os.environ["APPDATA"]) / "Anki2" / "addons21" / "bento"
 MODELS = ["Basic", "Basic Sentence Farming"]
+FONT = "_murecho.woff2"  # same name as starter.FONT; the underscore keeps Check Media from deleting it
 
 
 def ac(action, **params):
@@ -63,10 +65,20 @@ def build(points, pair):
     return js, css
 
 
+def font(dry):
+    """card-phone.css loads _murecho.woff2 from media; AnkiDroid shows an error on every card when it's missing."""
+    if ac("getMediaFilesNames", pattern=FONT):
+        return
+    print(f"{FONT} missing from media", "(dry: not added)" if dry else "-> adding")
+    if not dry:
+        ac("storeMediaFile", filename=FONT, data=base64.b64encode((ROOT / "theme" / "fonts" / "Murecho.woff2").read_bytes()).decode())
+
+
 def main(dry=False):
     points, pair = unmet(), accent()
     js, css = build(points, pair)
     print(f"accent {pair}, {len(points)} unmet grammar points, script {len(js) // 1024} KB")
+    font(dry)
     backup, todo = {}, []
     for m in MODELS:
         t = ac("modelTemplates", modelName=m)

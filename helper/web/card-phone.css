@@ -6,14 +6,14 @@
 
    What couldn't move (needs the add-on running on the computer):
    - Theme picks from Settings: the phone page stays Sumi. (The accent pick does reach the phone, see above.)
-   - Font pick. Murecho loads from the collection's media as _Murecho.woff2 if that file is there, else system fonts.
+   - Font pick. Murecho loads from the collection's media as _murecho.woff2 if that file is there, else system fonts.
    - Card text size (Settings > Text). It zooms #qa from the add-on; phones use their own zoom instead.
    - The word lookup popup and the dotted lines under unknown words (lookup.js needs pycmd and the dictionary).
    - Furigana Off/Smart (needs the known-words list), pinyin, romanisation and gender tints (reading.css + Python).
    - The Bento look on other note types: the add-on redraws them on the computer only. Phones see this look on the
      Bento note type alone.
 */
-@font-face { font-family: "Murecho"; src: url("_Murecho.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Murecho"; src: url("_murecho.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
 /* Fixed colours only where the add-on isn't running (phones). On the computer the add-on puts the picked theme
    on html[data-sumi], and the card borrows it. */
@@ -62,8 +62,9 @@ html[data-sumi] .card { --accent: var(--acc); --muted: var(--soft); }
   line-height: 1.4;
   word-break: auto-phrase;
   line-break: strict;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;  /* a phrase wider than the screen (AnkiDroid's auto-phrase) breaks instead of spilling off both edges */
 }
+html.android #content { margin: 0; }  /* AnkiDroid's 0.5em frame made every card scroll a little; the card has its own padding */
 .card b { font-weight: 700; color: var(--accent); }
 
 /* Front: short accent line under the sentence */
@@ -98,7 +99,8 @@ a.lookup:focus-visible, .e4 .replay-button:focus-visible { outline: 1px solid va
 /* Grammar not met yet: dotted amber line, same as the PC; a tap shows its meaning under the sentence */
 .card { --gram: #c98a1b; }
 .card.night_mode, .card.nightMode { --gram: #e0a84a; }
-.e4 .gram { text-decoration: underline dotted 2px var(--gram); text-underline-offset: .25em; cursor: pointer; }
+.e4 .gram { color: inherit; text-decoration: underline dotted 2px var(--gram); text-underline-offset: .25em; cursor: pointer; }
+a.lookup, .e4 .gram { -webkit-tap-highlight-color: transparent; }
 .e4 .gram-note { max-width: 560px; font-size: 17px; line-height: 1.5; color: var(--muted); text-align: center; text-wrap: balance; }
 .e4 .gram-note b { color: var(--ink); font-weight: 600; }
 .e4 .gram-note .gram-lv { font-size: 12px; letter-spacing: .08em; color: var(--gram); }
