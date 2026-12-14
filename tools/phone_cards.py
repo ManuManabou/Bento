@@ -5,7 +5,6 @@ known.py). Template text and CSS only: a normal sync, never a full one. Anki mus
     python tools/phone_cards.py            # Basic and Basic Sentence Farming
     python tools/phone_cards.py --dry      # show what would change, write nothing
 """
-import base64
 import json
 import os
 import pathlib
@@ -20,7 +19,7 @@ import grammar, known, notes, palette  # noqa: E402  (pure modules, no Anki impo
 
 LIVE = pathlib.Path(os.environ["APPDATA"]) / "Anki2" / "addons21" / "bento"
 MODELS = ["Basic", "Basic Sentence Farming"]
-FONT = "_murecho.woff2"  # same name as starter.FONT; the underscore keeps Check Media from deleting it
+FONT = "_Murecho.woff2"  # same name as starter.FONT; the underscore keeps Check Media from deleting it
 
 
 def ac(action, **params):
@@ -66,12 +65,21 @@ def build(points, pair):
 
 
 def font(dry):
-    """card-phone.css loads _murecho.woff2 from media; AnkiDroid shows an error on every card when it's missing."""
-    if ac("getMediaFilesNames", pattern=FONT):
+    """card-phone.css loads _Murecho.woff2 from media; AnkiDroid shows an error on every card when it's missing.
+    Phones match names by case, so the file must be named exactly FONT. Written straight into the media folder:
+    storeMediaFile can lowercase the name, and the PC's file system ignores case."""
+    d = pathlib.Path(ac("getMediaDirPath"))
+    names = os.listdir(d)
+    if FONT in names:
         return
-    print(f"{FONT} missing from media", "(dry: not added)" if dry else "-> adding")
-    if not dry:
-        ac("storeMediaFile", filename=FONT, data=base64.b64encode((ROOT / "theme" / "fonts" / "Murecho.woff2").read_bytes()).decode())
+    old = next((n for n in names if n.lower() == FONT.lower()), None)
+    print(f"{FONT} missing from media", "(dry: not changed)" if dry else f"-> {'renaming ' + old if old else 'adding'}")
+    if dry:
+        return
+    if old:
+        (d / old).rename(d / FONT)
+    else:
+        (d / FONT).write_bytes((ROOT / "theme" / "fonts" / "Murecho.woff2").read_bytes())
 
 
 def main(dry=False):

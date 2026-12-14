@@ -6,14 +6,14 @@
 
    What couldn't move (needs the add-on running on the computer):
    - Theme picks from Settings: the phone page stays Sumi. (The accent pick does reach the phone, see above.)
-   - Font pick. Murecho loads from the collection's media as _murecho.woff2 if that file is there, else system fonts.
+   - Font pick. Murecho loads from the collection's media as _Murecho.woff2 if that file is there, else system fonts.
    - Card text size (Settings > Text). It zooms #qa from the add-on; phones use their own zoom instead.
    - The word lookup popup and the dotted lines under unknown words (lookup.js needs pycmd and the dictionary).
    - Furigana Off/Smart (needs the known-words list), pinyin, romanisation and gender tints (reading.css + Python).
    - The Bento look on other note types: the add-on redraws them on the computer only. Phones see this look on the
      Bento note type alone.
 */
-@font-face { font-family: "Murecho"; src: url("_murecho.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+@font-face { font-family: "Murecho"; src: url("_Murecho.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
 
 /* Fixed colours only where the add-on isn't running (phones). On the computer the add-on puts the picked theme
    on html[data-sumi], and the card borrows it. */

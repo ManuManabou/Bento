@@ -74,6 +74,7 @@
     var note = document.createElement('div');
     note.className = 'gram-note';
     note.hidden = true;
+    note.setAttribute('aria-live', 'polite');  // screen readers read the meaning when a tap opens it
     sent.after(note);
     var open = null;
     card.addEventListener('click', function (e) {
@@ -170,8 +171,11 @@
       if (!b) continue;
       m = [b[0], b[1], '', b[2]];
     }
-    // a word already in the rows: NativShark's note box repeats its headword ("X = meaning"), so the line goes
-    if (Array.from(rows.rows).some(function (r) { return r.cells[0].textContent === m[1]; })) { drop(lines[i]); continue; }
+    // NativShark's note box repeats its headword row ("X = meaning"): a line whose word and meaning a row already
+    // holds goes. Same word, other meaning (辛い からい / つらい, a second sense) still gets its own row.
+    if (m[3] && Array.from(rows.rows).some(function (r) {
+      return r.cells[0].textContent === m[1] && r.cells[2].textContent.indexOf(m[3]) >= 0;
+    })) { drop(lines[i]); continue; }
     var meaning = m[3];
     if (!meaning) {
       var j = i + 1;
