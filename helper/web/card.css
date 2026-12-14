@@ -134,6 +134,26 @@ a.lookup:focus-visible, .e4 .replay-button:focus-visible {
   .e4 .rows .r { font-size: 22px; }
 }
 
+/* Lesson cards (card.js): the grammar tile under the sentence, the English last at reading size,
+   the grammar's English words in the accent in both */
+.e4 .lesson { box-sizing: border-box; width: min(1100px, 92vw); margin-top: 48px; padding: 30px 40px 32px; text-align: left;
+  border: 1px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.e4 .lesson .label { font-size: 14px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--soft); }
+.e4 .lesson .pat { margin-top: 10px; font-size: 48px; line-height: 1.2; color: var(--ink); }
+.e4 .lesson .mean { margin-top: 12px; font-size: 30px; line-height: 1.45; color: var(--ink); }
+.e4 .lesson .ex { margin-top: 14px; font-size: 25px; line-height: 1.6; color: var(--muted); }
+.e4 .lesson-en { max-width: min(1500px, 94vw); margin-top: 48px; font-size: 36px; line-height: 1.45; color: var(--ink); }
+.e4 :is(.lesson, .lesson-en) em { font-style: normal; color: var(--accent); border-bottom: 2px solid var(--accent); padding-bottom: 2px; }
+.e4.back .lesson, .e4.back .lesson-en { animation: e4-in .45s .12s cubic-bezier(.2, .7, .2, 1) both; }
+@media (max-width: 600px) {
+  .e4 .lesson { margin-top: 28px; padding: 18px 20px; }
+  .e4 .lesson .pat { font-size: 30px; }
+  .e4 .lesson .mean { font-size: 21px; }
+  .e4 .lesson .ex { font-size: 18px; }
+  .e4 .lesson-en { margin-top: 28px; font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .e4.back .lesson, .e4.back .lesson-en { animation: none; } }
+
 /* a card Bento can't redraw, in Anki's stock look only (notes.skin): their layout and fields, Bento's type */
 .bento-own { box-sizing: border-box; min-height: calc(90vh / var(--card-z, 1)); padding: 40px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .bento-own .q, .bento-own .a { width: 100%; }  /* the type-the-answer box keeps the card's width */

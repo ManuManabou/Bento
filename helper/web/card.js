@@ -30,6 +30,42 @@
   var play = extra.querySelector('.replay-button');
   if (play && !jp.querySelector('.replay-button')) jp.appendChild(play);
 
+  // Lesson cards (NativShark's grammar box, marked by its blue tint): the box becomes a tile under the
+  // sentence, the English goes last at reading size, and the grammar's English words share the accent in both
+  var box = Array.from(extra.querySelectorAll(':scope > div')).find(function (d) { return /36,\s*64,\s*122/.test(d.getAttribute('style') || ''); });
+  if (box) {
+    var esc = function (s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
+    var all = box.textContent.replace(/\s+/g, ' ').trim();
+    var hm = all.match(/^(.{1,60}?)\s*(?:[=＝]|[:：](?=\s))\s*(.*)$/);
+    var head = hm && /[ぁ-ゖァ-ヺ一-龯～〜]/.test(hm[1]) ? hm[1] : '';
+    var body = head ? hm[2] : all, mean = body, ex = '', sm;
+    if (head && (sm = body.match(/^"([^"]+)"\.?\s*(.*)$/) || body.match(/^(.+?)[.!?](?:\s+(.*)|$)/))) { mean = sm[1]; ex = sm[2] || ''; }
+    var en = Array.from(extra.querySelectorAll(':scope > div')).find(function (d) { return d !== box && /opacity/.test(d.getAttribute('style') || ''); });
+    var enText = en ? en.textContent.replace(/\s+/g, ' ').trim() : '';
+    // the meaning's words ("depending on N" → "depending on") found in the English, longest first
+    var hit = mean.replace(/\([^)]*\)/g, '').split(/\s*[\/,;]\s*|\s+or\s+/).map(function (g) {
+      return g.replace(/[~～〜"]/g, '').replace(/\b(N|V|A|S|X|Y|Adj)\b/g, '').replace(/\s+/g, ' ').trim();
+    }).filter(function (g) { return g.length >= 3 && /^[A-Za-z' ]+$/.test(g); })
+      .sort(function (a, b) { return b.length - a.length; })
+      .find(function (g) { return new RegExp('\\b' + g + '\\b', 'i').test(enText); });
+    var mark = function (s) { return hit ? esc(s).replace(new RegExp('\\b(' + hit + ')\\b', 'i'), '<em>$1</em>') : esc(s); };
+    var bold = box.querySelector('b'), bt = bold ? bold.textContent.trim() : '';
+    var tile = document.createElement('div');
+    tile.className = 'lesson';
+    tile.innerHTML = '<div class="label">' + (head && (/^"/.test(body) || /[=＝]/.test(all.slice(head.length, head.length + 3))) ? 'Grammar' : 'Note') + '</div>' +
+      (head ? '<div class="pat">' + (bt && head.indexOf(bt) >= 0 ? esc(head).replace(esc(bt), '<b>' + esc(bt) + '</b>') : esc(head)) + '</div>' : '') +
+      '<div class="mean">' + mark(mean) + '</div>' + (ex ? '<div class="ex">' + esc(ex) + '</div>' : '');
+    box.remove();
+    extra.before(tile);
+    if (en) {
+      var line = document.createElement('div');
+      line.className = 'lesson-en';
+      line.innerHTML = mark(enText);
+      en.remove();
+      extra.before(line);
+    }
+  }
+
   // <div> lines become <br> lines
   var d;
   while ((d = extra.querySelector(':scope > div'))) {
