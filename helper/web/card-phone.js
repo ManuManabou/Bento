@@ -170,6 +170,8 @@
       if (!b) continue;
       m = [b[0], b[1], '', b[2]];
     }
+    // a word already in the rows: NativShark's note box repeats its headword ("X = meaning"), so the line goes
+    if (Array.from(rows.rows).some(function (r) { return r.cells[0].textContent === m[1]; })) { drop(lines[i]); continue; }
     var meaning = m[3];
     if (!meaning) {
       var j = i + 1;
