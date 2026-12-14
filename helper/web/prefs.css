@@ -1,6 +1,6 @@
 /* Bento Helper on the page: furigana and the JLPT tile, as set in Bento's Settings (theme/settings.js). */
 /* furigana: off drops readings; smart hides them over known kanji (hidden, not removed, so the line doesn't jump) */
-html.ah-furi-off ruby rt, html.ah-furi-off ruby rp { display: none; }
+html.ah-furi-off ruby:not(.ah-answer) rt, html.ah-furi-off ruby:not(.ah-answer) rp { display: none; }
 ruby.ah-known rt, ruby.ah-known rp { visibility: hidden; }
 /* the JLPT tile on the deck page: off hides it (outranks Sumi's #ah-stats .ah-tile) */
 html.ah-jlpt-off #ah-stats .ah-tile.ah-wide { display: none; }

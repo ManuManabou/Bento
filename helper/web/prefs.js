@@ -23,6 +23,7 @@ function ahApply() {
     c.querySelectorAll('rt, rp').forEach(function (x) { x.remove(); });
     // Below the answer line of a card Bento can't redraw, a reading stays: on a vocab card it's the answer itself
     var answer = ans && !r.closest('.e4') && (ans.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING);
+    r.classList.toggle('ah-answer', !!answer);  // furigana off leaves these too
     r.classList.toggle('ah-known', mode === 'smart' && !answer && ahKnownBase(c.textContent, known));
   });
 }

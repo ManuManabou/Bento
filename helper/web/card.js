@@ -33,6 +33,10 @@
   // <div> lines become <br> lines
   var d;
   while ((d = extra.querySelector(':scope > div'))) {
+    // text right before the div is its own line too ("a = b<div>c</div>" is two lines, not "a = bc")
+    var p = d.previousSibling;
+    while (p && p.nodeType === 3 && !p.textContent.trim()) p = p.previousSibling;
+    if (p && p.nodeName !== 'BR') d.before(document.createElement('br'));
     d.after(document.createElement('br'));
     d.replaceWith(...d.childNodes);
   }
