@@ -33,8 +33,8 @@ _coarse = None
 
 def _jmdict_tiers(path=None):
     """{word: 1, 2 or 3}: JMdict's common words (news1, ichi1, spec, gai1) first, then its other tagged ones, then the rest.
-    The public package has no frequency list (no licence to share it), and this keeps Next best and the
-    one-new-word count working there. ponytail: three tiers, not a real order; a licensed list would rank properly."""
+    The fallback when freq_ja.txt wasn't built (see the README), so Next best and the one-new-word count still work.
+    ponytail: three tiers, not a real order."""
     import sqlite3
     out = {}
     try:
