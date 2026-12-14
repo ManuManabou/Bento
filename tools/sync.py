@@ -26,8 +26,6 @@ SKIP = shutil.ignore_patterns("__pycache__", "*.pyc", "meta.json", "user_files")
 NOT_IN_PACKAGE = {"__pycache__", "meta.json", "load_log.txt", "user_files"}
 # never shipped from your own setup: an AnkiConnect key, or the extra sites you let talk to it
 PRIVATE = {"apiKey", "webCorsOriginList"}
-# word-frequency list with no stated licence: fine on your PC, never in a public package
-NOT_PUBLIC = {"freq_ja.txt"}
 # add-ons kept at the version already in mods/: newer upstream releases need a read first
 # (FSRS Helper's newer "campaign" code uploads data to an outside server; Study Stats carries Bento's own edits,
 # like imported history in its Total, that a fresh copy would wipe)
@@ -97,7 +95,7 @@ def build(clean=True, stamp=None):
             for here, dirs, files in walk:
                 dirs[:] = [d for d in dirs if d not in NOT_IN_PACKAGE]
                 for f in files:
-                    if f in NOT_IN_PACKAGE or f.endswith(".pyc") or (clean and f in NOT_PUBLIC):
+                    if f in NOT_IN_PACKAGE or f.endswith(".pyc"):
                         continue
                     full = os.path.join(here, f)
                     z.write(full, os.path.relpath(full, ROOT).replace(os.sep, "/"))

@@ -2,7 +2,7 @@
 
 A calmer look for Anki, plus a handful of add-ons that play nicely together. One install, one settings sheet. Each add-on loads on its own, so if one breaks, the rest keep going.
 
-**Getting Bento:** it's a private pre-release for now. Ask Dan for `bento.ankiaddon` (about 15 MB), then open it with Anki.
+**Getting Bento:** download `bento.ankiaddon` (about 15 MB) from the [latest release](https://github.com/ManuManabou/Bento/releases/latest), then open it with Anki.
 
 ## What you get
 
@@ -152,8 +152,10 @@ The dictionary files are too big for the repo. Build them before you run `tools/
 4. Run `python -X utf8 -I tools/build_pitch.py <path to accents.txt> helper/data/jmdict.db`.
 5. For pinyin over Chinese, download `cedict_1_0_ts_utf-8_mdbg.txt.gz` from https://www.mdbg.net/chinese/dictionary?page=cc-cedict.
 6. Run `python -X utf8 -I tools/build_cedict.py <path to the .gz> helper/data/cedict.db`.
+7. For word frequency, download the Global CSV from https://jiten.moe/frequency-dictionaries.
+8. Run `python -X utf8 -I tools/build_freq.py <path to frequency_list_global.csv> helper/data/freq_ja.txt`.
 
-Without steps 1 and 2, Japanese lookups find nothing. Without steps 3 and 4, the pitch line is left out. Without steps 5 and 6, Chinese cards show no pinyin.
+Without steps 1 and 2, Japanese lookups find nothing. Without steps 3 and 4, the pitch line is left out. Without steps 5 and 6, Chinese cards show no pinyin. Without steps 7 and 8, words aren't ranked by how common they are.
 
 ## Privacy
 
@@ -174,3 +176,5 @@ Found a security problem? See [SECURITY.md](SECURITY.md).
 Bento's own code is under the GNU Affero General Public License v3.0 (AGPL-3.0), the same as Anki. See `LICENSE`.
 
 Bento Helper's code is in `helper/`. The other bundled add-ons are in `mods/`, copied from their AnkiWeb versions by `tools/sync.py`. Each one keeps its own licence: Study Stats and FSRS Helper are MIT, and PassFail is GPL-3.0 (`mods/passfail/LICENSE-GPL-3.0.txt`). All the original authors keep their copyright.
+
+The word lists and dictionaries in `helper/data/` each come with a `*_CREDIT.txt` that names the source and its licence.

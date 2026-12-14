@@ -1,24 +1,22 @@
-# Source: https://raw.githubusercontent.com/Kuuuube/yomitan-dictionaries/main/data/jpdb_v2.2_freq_list_2024-10-13.csv
-# Run: python -X utf8 -I tools/build_freq.py <jpdb.csv> helper/data/freq_ja.txt
-"""JPDB tsv (term, reading, frequency, kana_frequency) -> one word per line, most common first, top 50k."""
+# Source: Jiten's global frequency list (CSV), https://jiten.moe/frequency-dictionaries, CC BY-SA 4.0
+# Run: python -X utf8 -I tools/build_freq.py <frequency_list_global.csv> helper/data/freq_ja.txt
+"""Jiten csv (Word, Form, Rank) -> one word per line, most common first, top 50k.
+Form is how the word was written (言う -> いう), so both go in at the word's rank: a kana-written word is found either way."""
 import csv, os, sys
 
 src, dst = sys.argv[1], sys.argv[2]
 rows = []
-with open(src, encoding="utf-8", newline="") as f:
-    for r in csv.DictReader(f, delimiter="\t"):
-        # kana_frequency: rank when usually written in kana (呉れる -> くれる), so take the better of the two
-        n = [int(x) for x in (r["frequency"], r["kana_frequency"] or "") if x.strip().isdigit()]
-        if n and r["term"].strip():
-            rows.append((min(n), r["term"].strip()))
+with open(src, encoding="utf-8-sig", newline="") as f:
+    for r in csv.DictReader(f):
+        if r["Rank"].strip().isdigit():
+            rows.append((int(r["Rank"]), r["Word"].strip(), r["Form"].strip()))
 rows.sort()
 seen, out = set(), []
-for _, term in rows:
-    if term not in seen:
-        seen.add(term)
-        out.append(term)
-    if len(out) == 50000:
-        break
+for _, *terms in rows:
+    for t in terms:
+        if t and t not in seen and len(out) < 50000:
+            seen.add(t)
+            out.append(t)
 os.makedirs(os.path.dirname(dst), exist_ok=True)
 with open(dst, "w", encoding="utf-8", newline="\n") as f:
     f.write("\n".join(out) + "\n")

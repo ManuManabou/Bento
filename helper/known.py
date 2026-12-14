@@ -1,4 +1,4 @@
-"""Words Dan already knows: taught by mature notes. Pure parsing + one cached collection query."""
+"""Words you already know: taught by mature notes. Pure parsing + one cached collection query."""
 import os
 import re
 import threading

@@ -113,7 +113,7 @@ a.lookup:focus-visible, .e4 .replay-button:focus-visible {
   .e4 .japanese, .e4::after, .e4 .rows, .e4 .extra { animation: none; }
 }
 
-/* Calm back (13/12/2026, Dan picked "Calm text"): the sentence leads; the word line and picture step back by size,
+/* Calm back (13/12/2026, "Calm text"): the sentence leads; the word line and picture step back by size,
    so the whole card fits above Pass on a laptop without scrolling */
 .e4.back .japanese { font-size: 56px; max-width: min(1500px, 94vw); }
 .e4.back { padding-block: 24px; }

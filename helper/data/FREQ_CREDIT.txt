@@ -1,0 +1,9 @@
+freq_ja.txt is built from Jiten's global Japanese frequency list.
+
+Jiten: https://jiten.moe/frequency-dictionaries
+Source file: frequency_list_global.csv, downloaded 14 December 2026
+
+Jiten's frequency lists are licensed under Creative Commons Attribution-ShareAlike 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/). freq_ja.txt keeps only the 50,000
+most common words and their written forms, in rank order, and is shared under the same
+licence. Built by tools/build_freq.py.

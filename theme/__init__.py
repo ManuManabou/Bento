@@ -849,7 +849,7 @@ gui_hooks.top_toolbar_did_init_links.append(on_links)
 if hasattr(gui_hooks, "theme_did_change"):
     gui_hooks.theme_did_change.append(on_theme)
 
-# ---- extras Dan doesn't use ----
+# ---- extras few people use ----
 # deck screen bottom bar: no Get Shared or Import File (File > Import still works)
 DeckBrowser.drawLinks = [l for l in DeckBrowser.drawLinks if l[1] not in ("shared", "import")]
 _study_init = studydeck.StudyDeck.__init__

@@ -1,4 +1,4 @@
-"""Bento: all of Dan's add-ons in one. Each mod loads on its own, so one failure doesn't stop the rest."""
+"""Bento: a handful of add-ons in one. Each mod loads on its own, so one failure doesn't stop the rest."""
 import importlib
 import json
 import os

@@ -1,4 +1,4 @@
-"""Kanji Dan knows, for smart furigana. Read straight from the collection: a kanji is known once its cards average a mature interval."""
+"""Kanji you know, for smart furigana. Read straight from the collection: a kanji is known once its cards average a mature interval."""
 import re
 import threading
 import time
