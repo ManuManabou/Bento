@@ -17,10 +17,13 @@ function ahApply() {
   document.documentElement.classList.toggle('ah-jlpt-off', cfg.jlpt === 'off');
   document.documentElement.classList.toggle('ah-next-off', cfg.nextbest === 'off');
   document.documentElement.classList.toggle('ah-leech-off', cfg.leeches === 'off');
+  var ans = document.getElementById('answer');
   document.querySelectorAll('ruby').forEach(function (r) {
     var c = r.cloneNode(true);
     c.querySelectorAll('rt, rp').forEach(function (x) { x.remove(); });
-    r.classList.toggle('ah-known', mode === 'smart' && ahKnownBase(c.textContent, known));
+    // Below the answer line of a card Bento can't redraw, a reading stays: on a vocab card it's the answer itself
+    var answer = ans && !r.closest('.e4') && (ans.compareDocumentPosition(r) & Node.DOCUMENT_POSITION_FOLLOWING);
+    r.classList.toggle('ah-known', mode === 'smart' && !answer && ahKnownBase(c.textContent, known));
   });
 }
 ahApply();
