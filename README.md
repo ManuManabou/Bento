@@ -28,7 +28,8 @@ A calmer look for Anki, plus a handful of add-ons that play nicely together. One
 ### Reviews
 
 - Just Again and Good. Hard and Easy are gone (set `"again_good": false` in Bento's config to bring them back).
-- Language decks get a calm card back: the sentence up big, a line for each word under it, and the picture sized so Pass stays on screen.
+- Language decks get a calm card back: the sentence up big, each word the card teaches under it with its reading and meaning, and the picture sized so Pass stays on screen. Grammar lesson cards show their grammar point in a tile under the sentence.
+- Long sentences wrap in even lines, and the card's word never splits across two of them.
 
 ![A card, question side](images/review-question.png)
 
@@ -38,7 +39,7 @@ A calmer look for Anki, plus a handful of add-ons that play nicely together. One
 
 Built here, for language decks.
 
-- Tap a word on the answer side to look it up, or drag over a phrase. Japanese uses an offline dictionary. Other languages use Wiktionary.
+- Tap a word on the answer side to look it up, or drag over a phrase. Tap it again to close. The popup opens right under the word. Japanese uses an offline dictionary. Other languages use Wiktionary.
 - From the popup: Add to card puts the word on the note, Remove from card takes it off, New card makes a card just for that word, and I know this marks it as known. Undo takes back the last one.
 - Furigana only over kanji you don't know yet (or over all of them, or none).
 - Grammar points you haven't met yet get a dotted underline. Tap one for its meaning.
@@ -127,7 +128,7 @@ Anki finds an add-on's folder from the first part of its module name, so inside 
 | `theme/` | The look, the Settings sheet and the Kanji Grid |
 | `helper/` | Bento Helper |
 | `mods/` | The other bundled add-ons |
-| `tools/` | The build script and the dictionary builders |
+| `tools/` | The build script, the dictionary builders, the phone card templates and two one-off fixers for imported NativShark notes (`mark_lessons.py`, `mark_phrases.js`) |
 
 ## Build it yourself
 
