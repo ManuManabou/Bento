@@ -55,3 +55,7 @@ helper/data/cedict.db
 
 # personal files Bento reads (other apps' study history): never in git
 /user_files/
+
+# personal one-off note fixers: kept on the PC, never public
+tools/mark_lessons.py
+tools/mark_phrases.js
