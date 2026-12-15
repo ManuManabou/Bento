@@ -8,6 +8,11 @@
 /* known-words: not on a mature card yet */
 .e4 .sent .ah-w.ah-unk { text-decoration: underline solid color-mix(in srgb, var(--accent) 45%, transparent) 1px; text-underline-offset: .25em; }
 .e4 .sent .ah-w.ah-unk:hover { text-decoration: underline dotted var(--accent); }
+/* furigana on lesson sentences: small and soft, clear of the underlines and the gold grammar */
+.e4 .sent ruby.ah-furi { ruby-align: center; }
+.e4 .sent ruby.ah-furi rt { font-size: .38em; font-weight: 400; color: var(--soft); }
+/* room above each line from the start, so the readings don't push the card down when they land a moment later */
+html:not(.ah-furi-off) .e4.back:has(.lesson) .japanese { line-height: 1.9; }
 .e4 .sent :is(.ah-w, a.lookup).ah-on { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 
 .ah-pop {

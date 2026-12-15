@@ -113,3 +113,46 @@ def scan_lookup(scan, own, path=None, rank=None, past=0):
         return None
     finally:
         db.close()
+
+
+# <furigana> readings over a sentence's kanji (lesson cards: lookup.js asks, from the same match a tap shows)
+KANJI = re.compile("([㐀-鿿々〆ヶ]+)")
+
+
+def _hira(s):
+    return "".join(chr(ord(c) - 0x60) if "ァ" <= c <= "ヶ" else c for c in s)
+
+
+def align(text, word, reading):
+    """Readings over the kanji runs of text (as written, maybe conjugated), from its dictionary word and reading:
+    ("差し上げます", "差し上げる", "さしあげる") -> [(0, 1, "さ"), (2, 1, "あ")] as (start, length, reading).
+    [] when they don't line up (other kanji, or a reading the kana in the word can't split)."""
+    parts = KANJI.split(word)  # odd pieces are kanji runs
+    runs = parts[1::2]
+    if not runs or [m.group() for m in KANJI.finditer(text)] != runs:
+        return []
+    rx = "".join("(.+?)" if i % 2 else re.escape(_hira(p)) for i, p in enumerate(parts))
+    m = re.fullmatch(rx, _hira(reading))
+    if not m:
+        return []
+    return [(t.start(), len(t.group()), r) for t, r in zip(KANJI.finditer(text), m.groups())]
+
+
+def furigana(units, path=None, rank=None):
+    """units: [{a: where the scan starts in the sentence, scan: as for scan_lookup}] -> [[start, length, reading]],
+    the first dictionary hit that lines up with the text it matched. Overlaps are lookup.js's to sort out."""
+    out = []
+    for u in units[:40]:
+        if not isinstance(u, dict) or not isinstance(u.get("a"), int) or not isinstance(u.get("scan"), list):
+            continue
+        r = scan_lookup(u["scan"], 1, path=path, rank=rank)
+        if not r:
+            continue
+        text, hits = r
+        for h in hits:
+            al = align(text, h["word"], h["reading"])
+            if al:
+                out += [[u["a"] + s, n, rd] for s, n, rd in al]
+                break
+    return out
+# </furigana>

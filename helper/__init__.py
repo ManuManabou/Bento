@@ -401,6 +401,14 @@ def reviewer_message(message):
     if message.startswith("ah:lookup:"):
         d = gate.parse(message, "ah:lookup:")
         return lookup(d["surface"], d.get("tail", ""), d.get("bases") or (), d.get("scan") or (), d.get("scan0") or (), d.get("skip") or 0)
+    if message.startswith("ah:furi:"):  # readings over a lesson sentence's kanji: read-only, so no click needed
+        d = gate.parse(message, "ah:furi:")
+        units, rid = d.get("units"), d.get("id")
+        if isinstance(units, list) and isinstance(rid, (int, float)):
+            mw.taskman.run_in_background(lambda: jmdict.furigana(units, rank=freq.table()),
+                                         lambda fut: fut.exception() or mw.reviewer.web.eval(
+                                             f"window.ahFuriDone && ahFuriDone({json.dumps(rid)}, {json.dumps(fut.result())})"))
+        return
     if message in ("ah:pair:off", "ah:pair:on"):  # Dismiss / Undo under the answer: writes, so a real click
         if gate.GATE.allow():
             dismiss_pair(message.endswith("off"))
