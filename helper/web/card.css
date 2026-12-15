@@ -143,7 +143,7 @@ a.lookup:focus-visible, .e4 .replay-button:focus-visible {
 .e4 .lesson .mean { margin-top: 12px; font-size: 30px; line-height: 1.45; color: var(--ink); }
 .e4 .lesson .ex { margin-top: 14px; font-size: 25px; line-height: 1.6; color: var(--muted); }
 .e4 .lesson-en { max-width: min(1500px, 94vw); margin-top: 48px; font-size: 36px; line-height: 1.45; color: var(--ink); }
-.e4 :is(.lesson, .lesson-en) em { font-style: normal; color: var(--accent); border-bottom: 2px solid var(--accent); padding-bottom: 2px; }
+.e4 :is(.lesson, .lesson-en) em { font-style: normal; white-space: nowrap; color: var(--accent); border-bottom: 2px solid var(--accent); padding-bottom: 2px; }
 .e4.back .lesson, .e4.back .lesson-en { animation: e4-in .45s .12s cubic-bezier(.2, .7, .2, 1) both; }
 @media (max-width: 600px) {
   .e4 .lesson { margin-top: 28px; padding: 18px 20px; }

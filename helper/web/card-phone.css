@@ -112,7 +112,26 @@ a.lookup, .e4 .gram { -webkit-tap-highlight-color: transparent; }
 /* Pitch-accent graphs are drawn in black; flip them for night mode */
 .card.night_mode .e4 svg.pitch, .card.nightMode .e4 svg.pitch { filter: invert(.92); }
 
+/* Lesson cards (card-phone.js): the grammar tile under the sentence, the English last at reading size,
+   the grammar's English words in the accent in both */
+.e4 .lesson { box-sizing: border-box; width: min(820px, 100%); margin-top: 36px; padding: 22px 26px 24px; text-align: left;
+  border: 1px solid var(--rule); border-radius: 6px; background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.e4 .lesson .label { font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--soft); }
+.e4 .lesson .pat { margin-top: 8px; font-size: 36px; line-height: 1.2; color: var(--ink); }
+.e4 .lesson .mean { margin-top: 10px; font-size: 24px; line-height: 1.45; color: var(--ink); }
+.e4 .lesson .ex { margin-top: 12px; font-size: 20px; line-height: 1.6; color: var(--muted); }
+.e4 .lesson-en { max-width: 820px; margin-top: 36px; font-size: 28px; line-height: 1.45; color: var(--ink); text-wrap: balance; }
+.e4 :is(.lesson, .lesson-en) em { font-style: normal; white-space: nowrap; color: var(--accent); border-bottom: 2px solid var(--accent); padding-bottom: 1px; }
+.e4.back .lesson, .e4.back .lesson-en { animation: e4-in .45s .12s cubic-bezier(.2, .7, .2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .e4.back .lesson, .e4.back .lesson-en { animation: none; } }
+
 @media (max-width: 600px) {
+  .e4 .lesson { margin-top: 24px; padding: 16px 18px 18px; }
+  .e4 .lesson .label { font-size: 11px; }
+  .e4 .lesson .pat { font-size: 28px; }
+  .e4 .lesson .mean { font-size: 20px; }
+  .e4 .lesson .ex { font-size: 17px; }
+  .e4 .lesson-en { margin-top: 24px; font-size: 21px; }
   /* sized to the screen, so a phone line holds a whole phrase */
   .e4 { padding: 28px 16px; }
   .e4 .japanese { font-size: clamp(22px, 7vw, 30px); line-height: 1.45; gap: 12px; }
