@@ -484,6 +484,8 @@ html[data-sumi="decks"] #sumi-ridge.no-all > .ctrl { display: none; opacity: 0; 
 #sumi-ridge .g-acc { fill: var(--acc); }
 #sumi-ridge .g-accw { fill: none; stroke: var(--acc); }
 #sumi-ridge .g-ghost { fill: var(--hair); }
+#sumi-ridge .g-out { fill: none; stroke: var(--ink); stroke-width: 1; opacity: .7; }
+#sumi-ridge .fg svg.pt :is(.g-ink, .g-acc):not(.sel) { opacity: .3; }  /* a day pointed at: its bar stays, the rest fade */
 #sumi-ridge .g-miss { fill: var(--hair); }
 #sumi-ridge .g-tick { stroke: var(--soft); stroke-width: 1.2; }
 #sumi-ridge .g-dash { stroke: var(--hair); stroke-dasharray: 2 2; }
