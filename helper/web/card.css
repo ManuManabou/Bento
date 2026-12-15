@@ -42,8 +42,10 @@
   word-break: auto-phrase;
   line-break: strict;
   overflow-wrap: break-word;
+  text-wrap: balance;  /* even lines: no short tail like 抜き様に left alone on the last line */
 }
 .e4 .japanese .sent { min-width: 0; }
+.e4 .japanese b { white-space: nowrap; }  /* the card's word stays whole (the phrase breaker split 追い|抜き) */
 .card b { font-weight: 700; color: var(--accent); }
 
 /* Front: bigger sentence, short accent line below it */
