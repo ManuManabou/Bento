@@ -438,7 +438,7 @@ function ahJoin(word, run) {
     }, 1600);
   }
   pop.addEventListener('mouseleave', function () { if (cur && cur.done) autoClose(); });
-  // under the word, unless that runs off the screen or covers the card's meaning table (.rows): then above it
+  // under the word, unless that runs off the screen or covers the word tile / meaning table: then above it
   function place() {
     var r = cur.rect(), w = pop.offsetWidth, h = pop.offsetHeight;
     var left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8));
@@ -446,13 +446,14 @@ function ahJoin(word, run) {
     var rows = [].find.call(document.querySelectorAll('.tiles, .lesson, .rows'), function (e) { return e.offsetHeight; }),  // the word tile, or the meaning table (an empty one stays on tile cards)
         rr = rows && !(cur.span && rows.contains(cur.span)) && rows.getBoundingClientRect();
     var covers = rr && rr.top < top + h && rr.bottom > top && rr.left < left + w && rr.right > left;
-    if ((top + h > innerHeight - 8 || covers) && above >= 8) top = above;
+    // clear of the tile: above the word, the gap shrinking to 4px before it gives up (Dan: by the word, not beside it)
+    if ((top + h > innerHeight - 8 || covers) && (above >= 8 || covers && r.top - h - 4 >= 4)) top = Math.max(4, above);
     else if (covers) {  // too tall for above: beside the meaning lines instead, so both stay readable
       if (rr.right + 16 + w <= innerWidth - 8) left = rr.right + 16;
       else if (rr.left - 16 - w >= 8) left = rr.left - 16 - w;
     }
     pop.style.left = left + scrollX + 'px';
-    pop.style.top = Math.max(8, Math.min(top, innerHeight - h - 8)) + scrollY + 'px';
+    pop.style.top = Math.max(4, Math.min(top, innerHeight - h - 8)) + scrollY + 'px';
   }
   function open(c) {
     close();
