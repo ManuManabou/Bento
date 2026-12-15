@@ -417,7 +417,7 @@ N2	～に沿って	along, in line with	に沿[っい]|にそって
 N2	～に基づいて	based on	に基づ|にもとづ
 N2	～をもとに	using as a basis	をもとに|を元に|を基に
 N2	～にわたって	across, throughout	にわた[っりる]|(?<=[年月日間代紀度回])に渡[っりる]
-N2	～に加えて	in addition to	(?<!上)に(?:加|くわ)えて(?=[^。]{0,8}?も)|(?<!上)に(?:加|くわ)えて?、|それに(?:加|くわ)えて
+N2	～に加えて	in addition to	(?<!上)に加えて(?=[^。]{0,8}?も)|(?<!上)に加えて?、|それに(?:加|くわ)えて
 N2	～た上で	after doing (and then)	た上で|たうえで
 N2	～上に	on top of that	[いだた](?:上|うえ)に(?!は)
 N2	～かわりに	instead of, in exchange	(?<!れ)(?:かわりに|代わりに|替わりに)
@@ -628,7 +628,7 @@ N1	～はさておき	setting aside	はさて(?:おき|置き)
 N1	～だの～だの	and ... and (complaining)	だの[^。]{1,10}?だの
 N1	～なり～なり	either ... or	なり[^。]{1,8}?なり(?:[、 ]|し)
 N1	～といい～といい	both ... and (praise)	といい[^。]{1,10}?といい
-N1	～ごとく	like, as (formal)	(?<!か)(?:ごと[くき]|如[くき])
+N1	～ごとく	like, as (formal)	(?<!か)(?<!こと)(?:ごと[くき]|如[くき])
 N1	～までだ	simply, just	(?<=[るた])まで(?:だ|のこと)
 N1	～にかたくない	easy to (imagine)	に(?:難|かた)くな(?!っ)
 N1	～にあらず	is not (classical)	にあらず|に非ず

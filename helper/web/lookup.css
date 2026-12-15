@@ -56,7 +56,9 @@
 @media (prefers-reduced-motion: reduce) { .ah-pop { transition: none; } }
 
 /* grammar not met yet: dotted amber line, at the same height as the word underlines */
-.e4 .sent .ah-w.ah-gram { text-decoration: underline dotted 2px var(--ah-gram); text-underline-offset: .25em; }
+.e4 .sent .ah-gmark { text-decoration: underline dotted 2px var(--ah-gram); text-underline-offset: .25em; }
+/* a word with grammar in it drops its new-word line, as before, so the two lines don't sit on top of each other */
+.e4 .sent .ah-w.ah-gram.ah-unk:not(:hover) { text-decoration: none; }
 .ah-gtag { color: var(--ah-gram); border-color: var(--ah-gram); }
 
 /* the dictionary form the tapped word came from, and how: 持つ · て-form + ていく + stem */

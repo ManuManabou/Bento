@@ -130,6 +130,16 @@ function ahJoin(word, run) {
     t.replaceWith(f);
   });
 
+  // Small kana never start a word: the segmenter's 難|しか|っ|た and じ|ゃ become 難|しかっ|た and じゃ.
+  // っ only alone: って and っけ are words of their own.
+  sent.querySelectorAll('.ah-w').forEach(function (w) {
+    var p = w.previousSibling;
+    if (/^(?:[ぁぃぅぇぉゃゅょゎ]|っ$)/.test(w.textContent) && p && p.nodeType === 1 && p.classList.contains('ah-w')) {
+      p.textContent += w.textContent;
+      w.remove();
+    }
+  });
+
   // Whole words: the segmenter splits 持っていき into 持|って|いき. Join a kanji word with the kana after it
   // when ahJoin can undo the ending back to a dictionary form (持つ), and keep that form for the lookup.
   // The card's bold word sits in a Jisho link (<a><b>諦め</b></a>たんだ): its ending stays beside it as plain text.
@@ -143,7 +153,7 @@ function ahJoin(word, run) {
     var pre = [w], p = w;
     while (w.tagName !== 'A' && (p = p.previousSibling) && p.nodeType === 1 && p.classList.contains('ah-w') && /^[㐀-鿿]+$/.test(p.textContent)) pre.unshift(p);
     var whole = pre.length > 1 && ahJoin(pre.map(function (x) { return x.textContent; }).join(''), kana);
-    if (whole) pre.forEach(function (x) { x.ahBases = whole.bases; });
+    if (whole) pre.forEach(function (x) { x.ahBases = whole.bases; x.ahStart = pre[0]; });  // the read-ahead tries from pre[0] too
     if (w.tagName === 'A') w.after(j.text.slice(w.textContent.length));
     else { w.textContent = j.text; w.ahBases = (w.ahBases || []).concat(j.bases); }
     // the leftover kana reuse the old spans in order (they're never more than the spans they came from)
@@ -170,25 +180,27 @@ function ahJoin(word, run) {
     });
   })();
 
-  // grammar: dotted amber line under grammar not yet met on a mature card (needs window.ahGrammar from Python)
+  // grammar: dotted amber line under grammar not yet met on a mature card (needs window.ahGrammar from Python).
+  // The line goes under the grammar's own letters (知らない: only ない), as on the phone; a tap on the word shows it.
   (function () {
     var pts = window.ahGrammar || [];
     if (!pts.length) return;
     // the whole sentence, the card's bold word (a link) too: grammar can sit in it or run across it
-    var text = '', map = [], tw = document.createTreeWalker(sent, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
+    var text = '', map = [], hit = [], tw = document.createTreeWalker(sent, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
       return n.parentElement.closest('rt, rp, .replay-button') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
     } });
     while (tw.nextNode()) {
       var n = tw.currentNode;
-      map.push({ a: text.length, b: text.length + n.data.length, w: n.parentElement.closest('.ah-w, a.lookup') });
+      map.push({ n: n, a: text.length, b: text.length + n.data.length, w: n.parentElement.closest('.ah-w, a.lookup') });
       text += n.data;
     }
-    pts.forEach(function (g) {
+    pts.forEach(function (g, k) {
       var rx, m;
       try { rx = new RegExp(g.rx, 'g'); } catch (e) { return; }
       while ((m = rx.exec(text))) {
         if (!m[0]) { rx.lastIndex++; continue; }
         var a = m.index, b = a + m[0].length;
+        for (var i = a; i < b; i++) (hit[i] = hit[i] || []).indexOf(k) < 0 && hit[i].push(k);  // hit[i]: the points on letter i
         map.forEach(function (t) {
           if (!t.w || t.a >= b || t.b <= a) return;
           t.w.classList.add('ah-gram');
@@ -198,6 +210,25 @@ function ahJoin(word, run) {
           if (!t.w.ahGramText[g.label]) t.w.ahGramText[g.label] = m[0];  // text to bold on a grammar card
         });
       }
+    });
+    // each word's text splits into runs with the same points; runs with points get the line (not the card's bold word, as before)
+    map.forEach(function (t) {
+      if (!t.w || t.w.tagName === 'A') return;
+      var s = t.n.data, parts = [], run = '', key = '';
+      for (var i = 0; i < s.length; i++) {
+        var k = (hit[t.a + i] || []).join(',');
+        if (i && k !== key) { parts.push([run, key]); run = ''; }
+        run += s[i];
+        key = k;
+      }
+      parts.push([run, key]);
+      if (parts.length === 1 && !key) return;
+      var f = document.createDocumentFragment();
+      parts.forEach(function (p) {
+        if (!p[1]) return f.append(p[0]);
+        f.appendChild(el('span', 'ah-gmark', p[0])).ahGram = p[1].split(',').map(function (k) { return pts[k]; });
+      });
+      t.n.replaceWith(f);
     });
   })();
 
@@ -378,7 +409,19 @@ function ahJoin(word, run) {
     pop.hidden = false;
     finish();
     place();
-    pycmd('ah:lookup:' + JSON.stringify({ surface: c.text, tail: c.tail || '', bases: (c.bases || []).map(function (b) { return b.base; }).slice(0, 6) }));
+    pycmd('ah:lookup:' + JSON.stringify({ surface: c.text, tail: c.tail || '', bases: (c.bases || []).map(function (b) { return b.base; }).slice(0, 6),
+      scan: c.span ? scanFrom(c.span) : [], scan0: c.span && c.span.ahStart ? scanFrom(c.span.ahStart, c.span) : [],
+      skip: c.span && c.span.ahStart ? letters(c.span.ahStart).length - letters(c.span).length : 0 }));
+  }
+  // Read ahead from the tapped word, Yomitan style: every start of the next few letters, longest first, each with its
+  // dictionary forms (持ってる → 持つ). Python takes the longest that is a word, so a word the segmenter cut up
+  // (ちょ|ろか|った) or glued to the next one (婚約にあたって) still comes out whole.
+  // from: the start of a compound (心|細かった): read past the tapped word w by up to 12 letters
+  function scanFrom(from, w) {
+    var s = letters(from), out = [];
+    s = s.slice(0, Math.min(16, (w ? s.length - letters(w).length : 0) + 12));  // Python reads 16 at most
+    for (var n = s.length; n > 0; n--) out.push([s.slice(0, n), ahDeinflect(s.slice(0, n)).map(function (b) { return b.base; }).slice(0, 8)]);
+    return out;
   }
   // Grammar items for the tapped word: shown first, straight from local data (no lookup)
   function gramNodes(c) {
@@ -393,6 +436,9 @@ function ahJoin(word, run) {
         g.known = true;
         sent.querySelectorAll('.ah-gram').forEach(function (w) {
           if (w.ahGram.every(function (x) { return x.known; })) w.classList.remove('ah-gram');
+        });
+        sent.querySelectorAll('.ah-gmark').forEach(function (m) {
+          if (m.ahGram.every(function (x) { return x.known; })) m.classList.remove('ah-gmark');
         });
         pycmd('ah:knowgram:' + JSON.stringify({ label: g.label }));
       };
@@ -411,14 +457,22 @@ function ahJoin(word, run) {
       return item;
     });
   }
-  // Kana straight after a tapped word (見|ました), so the dictionary can find 見る
-  function tailAfter(w) {
+  // The sentence's text from a node on (before it, or after it), readings left out; a line break ends it
+  function textFrom(w, after) {
     var r = document.createRange();
-    r.setStartAfter(w);
+    if (after) r.setStartAfter(w); else r.setStartBefore(w);
     r.setEnd(sent, sent.childNodes.length);
     var f = r.cloneContents();
-    f.querySelectorAll('rt, rp').forEach(function (x) { x.remove(); });
-    return (f.textContent.match(/^[ぁ-ゖ]+/) || [''])[0].slice(0, 4);
+    f.querySelectorAll('rt, rp, .replay-button').forEach(function (x) { x.remove(); });
+    // a line ends at <br> and at the end of a <div>/<p> (the clone opens with the tapped word's own <div>: not before it)
+    f.querySelectorAll('br').forEach(function (x) { x.before('\n'); });
+    f.querySelectorAll('div, p').forEach(function (x) { x.after('\n'); });
+    return f.textContent;
+  }
+  function letters(w) { return (textFrom(w).match(/^[ぁ-ゖァ-ヺー㐀-鿿々〆ヶ]+/) || [''])[0]; }
+  // Kana straight after a tapped word (見|ました), so the dictionary can find 見る
+  function tailAfter(w) {
+    return (textFrom(w, true).match(/^[ぁ-ゖ]+/) || [''])[0].slice(0, 4);
   }
   // Selected text, without ruby readings
   function picked() {
@@ -502,6 +556,7 @@ function ahJoin(word, run) {
   // Python calls this with {surface, items:[{word, reading, meaning, exists}]} or {surface, error}; surface null = any open word
   window.ahShow = function (res) {
     if (!cur || (res.surface != null && res.surface !== cur.text)) return;
+    if (res.match) cur.text = res.match;  // the word the read-ahead found (ちょ → ちょろかった): what Add to card bolds
     if (res.error) {
       window.ahAfter = null;  // Add to card failed: nothing to undo after a redraw
       pop.replaceChildren.apply(pop, gramNodes(cur).concat(el('div', 'ah-msg', res.error)));
@@ -520,8 +575,8 @@ function ahJoin(word, run) {
           b.disabled = true;
           b.textContent = 'Adding…';
           // the card redraws with the new row: the next run opens this word again with the Added note
-          window.ahAfter = { surface: res.surface, t: Date.now() };
-          pycmd('ah:add:' + JSON.stringify({ surface: res.surface, word: it.word, reading: it.reading, meaning: it.meaning }));
+          window.ahAfter = { surface: cur.text, t: Date.now() };
+          pycmd('ah:add:' + JSON.stringify({ surface: cur.text, word: it.word, reading: it.reading, meaning: it.meaning }));
         };
         // or make a new card for the word
         var nb = el('button', 'ah-new', newLabel(it.particle && subs.particle));
@@ -531,7 +586,7 @@ function ahJoin(word, run) {
           nb.disabled = true;
           nb.textContent = 'Making…';
           nb.dataset.word = it.word;
-          pycmd('ah:new:' + JSON.stringify({ surface: res.surface, word: it.word, reading: it.reading, meaning: it.meaning, particle: !!it.particle }));
+          pycmd('ah:new:' + JSON.stringify({ surface: cur.text, word: it.word, reading: it.reading, meaning: it.meaning, particle: !!it.particle }));
         };
         // I know this: remembered in Python, underline goes at once
         var kb = el('button', 'ah-know', 'I know this');
