@@ -140,6 +140,8 @@ a.lookup:focus-visible, .e4 .replay-button:focus-visible {
   border: 1px solid var(--line); border-radius: 6px; background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .e4 .lesson .label { font-size: 14px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--soft); }
 .e4 .lesson .pat { margin-top: 10px; font-size: 48px; line-height: 1.2; color: var(--ink); }
+/* a vocab card's word: its reading beside it, small and soft */
+.e4 .lesson .pat .read { margin-left: .4em; font-size: .5em; font-weight: 400; color: var(--soft); }
 .e4 .lesson .mean { margin-top: 12px; font-size: 30px; line-height: 1.45; color: var(--ink); }
 .e4 .lesson .ex { margin-top: 14px; font-size: 25px; line-height: 1.6; color: var(--muted); }
 .e4 .lesson-en { max-width: min(1500px, 94vw); margin-top: 48px; font-size: 36px; line-height: 1.45; color: var(--ink); }
