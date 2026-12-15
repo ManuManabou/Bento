@@ -35,6 +35,13 @@
   var esc = function (s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); };
   var box = Array.from(extra.querySelectorAll(':scope > div')).find(function (d) { return /36,\s*64,\s*122/.test(d.getAttribute('style') || ''); });
   var en = Array.from(extra.querySelectorAll(':scope > div')).find(function (d) { return d !== box && /opacity/.test(d.getAttribute('style') || ''); });
+  function tileEl(label, pat, mean, ex) {  // mean: html
+    var tile = document.createElement('div');
+    tile.className = 'lesson';
+    tile.innerHTML = '<div class="label">' + label + '</div>' + (pat ? '<div class="pat">' + pat + '</div>' : '') +
+      (mean ? '<div class="mean">' + mean + '</div>' : '') + (ex ? '<div class="ex">' + esc(ex) + '</div>' : '');
+    return tile;
+  }
   function lessonTile(label, pat, mean, ex) {
     var enText = en ? en.textContent.replace(/\s+/g, ' ').trim() : '';
     // the meaning's words ("depending on N" → "depending on") found in the English, longest first
@@ -44,11 +51,7 @@
       .sort(function (a, b) { return b.length - a.length; })
       .find(function (g) { return new RegExp('\\b' + g + '\\b', 'i').test(enText); });
     var mark = function (s) { return hit ? esc(s).replace(new RegExp('\\b(' + hit + ')\\b', 'i'), '<em>$1</em>') : esc(s); };
-    var tile = document.createElement('div');
-    tile.className = 'lesson';
-    tile.innerHTML = '<div class="label">' + label + '</div>' + (pat ? '<div class="pat">' + pat + '</div>' : '') +
-      '<div class="mean">' + mark(mean) + '</div>' + (ex ? '<div class="ex">' + esc(ex) + '</div>' : '');
-    extra.before(tile);
+    extra.before(tileEl(label, pat, mark(mean), ex));
     if (en) {
       var line = document.createElement('div');
       line.className = 'lesson-en';
@@ -206,6 +209,20 @@
     return i < 0 ? said.length : i;
   }
   Array.from(rows.rows).sort(function (a, b) { return at(a) - at(b); }).forEach(function (tr) { tr.parentNode.appendChild(tr); });
+  // a mined card: each word row becomes a tile under the sentence, side by side (one word: full width). The rows stay,
+  // unseen, for the tap popup: it finds the card's own words in them
+  var shown = Array.from(rows.rows).filter(function (r) { return r.style.display !== 'none' && r.cells.length === 3; });
+  if (shown.length && !card.querySelector('.lesson')) {
+    var wrap = document.createElement('div');
+    wrap.className = 'tiles';
+    shown.forEach(function (r) {
+      var w = r.cells[0].textContent.trim(), rd = r.cells[1].textContent.trim();
+      wrap.appendChild(tileEl('Word', '<b>' + esc(w) + '</b>' + (rd ? '<span class="read">' + esc(rd) + '</span>' : ''),
+        esc(r.cells[2].textContent.trim().replace(/[;,]\s*$/, '')), ''));
+      r.style.display = 'none';
+    });
+    rows.after(wrap);
+  }
   if (!rows.rows.length) rows.remove();
   else if (Array.from(rows.rows).every(function (r) { return r.style.display === 'none'; })) rows.style.display = 'none';  // only the vocab word's unseen row
   if (blank.test(extra.textContent) && !extra.querySelector('img,svg,audio,video')) extra.remove();
