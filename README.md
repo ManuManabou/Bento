@@ -128,7 +128,7 @@ Anki finds an add-on's folder from the first part of its module name, so inside 
 | `theme/` | The look, the Settings sheet and the Kanji Grid |
 | `helper/` | Bento Helper |
 | `mods/` | The other bundled add-ons |
-| `tools/` | The build script, the dictionary builders, the phone card templates and two one-off fixers for imported NativShark notes (`mark_lessons.py`, `mark_phrases.js`) |
+| `tools/` | The build script, the dictionary builders and the phone card templates |
 
 ## Build it yourself
 
