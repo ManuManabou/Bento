@@ -446,12 +446,8 @@ function ahJoin(word, run) {
     var rows = [].find.call(document.querySelectorAll('.tiles, .lesson, .rows'), function (e) { return e.offsetHeight; }),  // the word tile, or the meaning table (an empty one stays on tile cards)
         rr = rows && !(cur.span && rows.contains(cur.span)) && rows.getBoundingClientRect();
     var covers = rr && rr.top < top + h && rr.bottom > top && rr.left < left + w && rr.right > left;
-    // clear of the tile: above the word, the gap shrinking to 4px before it gives up (Dan: by the word, not beside it)
+    // above the word when it fits (the gap shrinks to 4px first); else under it, over the tile for a moment. Never off beside it (Dan)
     if ((top + h > innerHeight - 8 || covers) && (above >= 8 || covers && r.top - h - 4 >= 4)) top = Math.max(4, above);
-    else if (covers) {  // too tall for above: beside the meaning lines instead, so both stay readable
-      if (rr.right + 16 + w <= innerWidth - 8) left = rr.right + 16;
-      else if (rr.left - 16 - w >= 8) left = rr.left - 16 - w;
-    }
     pop.style.left = left + scrollX + 'px';
     pop.style.top = Math.max(4, Math.min(top, innerHeight - h - 8)) + scrollY + 'px';
   }
