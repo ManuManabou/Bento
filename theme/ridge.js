@@ -95,7 +95,7 @@ function rangeCard(days, a, b, r) {
   const w = BEFORE[r] || `the ${num(len)} days before`;
   // nothing before the range to compare with (All time, or a range that starts at your first review): say when it began
   const sub = first < 0 ? "No reviews yet" : r === ALL || first >= a ? "since " + new Date(days[first].d).toLocaleDateString("en-NZ", { month: "short", year: "numeric" })
-    : d > 0 ? `<span class="acc">${num(d)}</span> above ${w}` : d < 0 ? `${num(-d)} below ${w}` : `Same as ${w}`;
+    : d > 0 ? `${num(d)} above ${w}` : d < 0 ? `${num(-d)} below ${w}` : `Same as ${w}`;
   return { cap: RANGE_CAP[r] || "Picked days", n, bars, ghosts: r !== ALL, sub };
 }
 // one day against your usual day, as a count
@@ -383,12 +383,12 @@ window.sumiRidge = (root, data, mini) => {
     const [ra, rb] = span || [range === ALL ? 0 : Math.max(0, N - range), N - 1], RC = rangeCard(DAYS, ra, rb, span ? 0 : range);
     const sel = R.live ? -1 : RC.bars.findIndex(x => i >= x.a && i <= x.b);
     $("range").querySelector(".cap").textContent = RC.cap;
-    set("range", RC.n, "", RC.sub, g => { const B = RC.bars, k = B.length, pitch = 90 / k, gw = pitch * .77, bw = RC.ghosts ? gw / 2 : Math.min(gw * .75, 12);
+    set("range", RC.n, "", RC.sub, g => { const B = RC.bars, k = B.length, pitch = 90 / k, gw = pitch * .86, bw = RC.ghosts ? gw * .4 : Math.min(gw * .75, 12);
       const top = Math.max(1, ...B.map(x => Math.max(x.r, x.g))), h = v => Math.max(v ? 2 : 0, 26 * v / top), f = v => +v.toFixed(2);
       g.innerHTML = `<svg viewBox="0 0 90 26"${sel < 0 ? "" : ' class="pt"'}>${B.map((x, j) => { const c = j * pitch + pitch / 2;
         return (RC.ghosts ? `<rect x="${f(c - gw / 2)}" y="${f(26 - h(x.g))}" width="${f(gw)}" height="${f(h(x.g))}" class="g-ghost"/>` : "")
           + `<rect x="${f(c - bw / 2)}" y="${f(26 - h(x.r))}" width="${f(bw)}" height="${f(h(x.r))}" class="${j === k - 1 ? "g-acc" : "g-ink"}${j === sel ? " sel" : ""}"/>`
-          + (j === sel ? `<rect x="${f(c - gw / 2 - 1)}" y="-1.5" width="${f(gw + 2)}" height="29" rx="1.5" class="g-out"/>` : ""); }).join("")}</svg>`; });
+          + (j === sel ? `<rect x="${f(c - gw / 2 - 1)}" y="0" width="${f(gw + 2)}" height="26.5" rx="1.5" class="g-out"/>` : ""); }).join("")}</svg>`; });
     // Momentum: the last 60 days with dashed 40 and 70, a gold dot that slides
     set("mom", R.mom.n, "", R.mom.ifToday ? `${R.mom.zone} · <span class="acc">${R.mom.ifToday}</span> if you study ${R.mom.when}` : R.mom.zone, g => {
       const y = v => 24 - 22 * v / 100, n = R.mom.seg.length;
