@@ -209,7 +209,7 @@ def show(res):
 _net_at = 0.0  # when the last Wiktionary look-up went out
 
 
-def lookup(surface, tail="", bases=()):
+def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0):
     card = mw.reviewer.card
     note = card.note()
     # Japanese: JMdict, offline. Chinese and anything else: Wiktionary. Han alone goes by the card's deck (see wiktionary.pick).
@@ -220,15 +220,24 @@ def lookup(surface, tail="", bases=()):
     def done(fut):
         try:
             hits = fut.result()
+            match, hits = hits if isinstance(hits, tuple) else (None, hits)  # the read-ahead gives (text, hits)
         except Exception:
             return show({"surface": surface, "error": "Couldn't look that up. Tap the word again in a moment."})
         if not hits:
             return show({"surface": surface, "error": "Not in the dictionary. Try tapping a shorter part of the word."})
         back = (notes.texts(note) or ("", ""))[1]
-        show({"surface": surface, "items": [dict(h, exists=notes.has_row(back, h["word"]), **tag(h["word"])) for h in hits]})
+        # match: the text the read-ahead found (ちょ|ろかった is ちょろかった), what Add to card bolds
+        show({"surface": surface, "match": match, "items": [dict(h, exists=notes.has_row(back, h["word"]), **tag(h["word"])) for h in hits]})
 
     if kind == "ja":
-        run = lambda: jmdict.lookup(surface, tail, bases)
+        # read ahead from the compound the tapped word ends (心|細かった is 心細い), then from the tapped word;
+        # the old tail-and-forms guess for a drag or when both find nothing
+        def run():
+            r = freq.table()
+            return (isinstance(scan0, list) and isinstance(skip, int) and 0 < skip < 16
+                    and jmdict.scan_lookup(scan0, skip + len(surface), rank=r, past=skip)) \
+                or (isinstance(scan, list) and jmdict.scan_lookup(scan, len(surface), rank=r)) \
+                or jmdict.lookup(surface, tail, bases)
     else:
         # a card's script can call this too: at most two Wiktionary look-ups a second, of a word-sized bit of text
         # ponytail: a fixed gap, a per-minute budget if a script ever hammers it anyway
@@ -391,7 +400,7 @@ def on_message(handled, message, context):
 def reviewer_message(message):
     if message.startswith("ah:lookup:"):
         d = gate.parse(message, "ah:lookup:")
-        return lookup(d["surface"], d.get("tail", ""), d.get("bases") or ())
+        return lookup(d["surface"], d.get("tail", ""), d.get("bases") or (), d.get("scan") or (), d.get("scan0") or (), d.get("skip") or 0)
     if message in ("ah:pair:off", "ah:pair:on"):  # Dismiss / Undo under the answer: writes, so a real click
         if gate.GATE.allow():
             dismiss_pair(message.endswith("off"))

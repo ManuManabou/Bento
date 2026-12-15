@@ -62,3 +62,54 @@ def lookup(text: str, tail: str = "", bases=(), path=None) -> list:
         return []
     finally:
         db.close()
+
+
+KANA = re.compile("[ぁ-ゖァ-ヺー]+")
+
+
+def scan_lookup(scan, own, path=None, rank=None, past=0):
+    """Read-ahead lookup, Yomitan style. scan: [[text, [dictionary forms]], ...] from lookup.js, every start of the
+    sentence from the tapped word on, longest first. Returns (text, hits) for the longest one that is a word, or None.
+    Per length: the word as written wins; else its dictionary forms (持ってる is 持つ) and matches on the reading,
+    particles first (の is the particle, not 乗る), then the most common (rank: {word: rank}, freq.table()).
+    A reading match never runs past the tapped kana word: in 堀さんが, さん is not 参賀 (さんが).
+    past: only texts longer than this count (a scan from the start of a compound: 心|細かった must reach past 心)."""
+    scan = [s for s in scan if isinstance(s, list) and len(s) == 2 and isinstance(s[0], str) and isinstance(s[1], list)]
+    rank = rank or {}
+    try:
+        db = sqlite3.connect(pathlib.Path(path or PATH).as_uri() + "?mode=ro", uri=True)
+    except sqlite3.Error:
+        return None
+    try:
+        full = scan[0][0] if scan else ""
+        # a tapped particle stays the particle: の in のこと doesn't read on into のこ(る)
+        stop = own if KANA.fullmatch(full[:own]) and any(h.get("particle") for h in _get(db, full[:own], 10)) else 99
+        for text, bases in scan[:16]:
+            text = text[:16]
+            if len(text) <= past:
+                break
+            hits = _get(db, text, 10)
+            if len(text) > stop and not any(h["word"] == text for h in hits):  # のに, のです: whole words still go
+                continue
+            if any(h["word"] == text for h in hits):
+                return text, sorted(hits, key=lambda h: h["word"] != text)[:4]
+            if len(text) > own and KANA.fullmatch(text):
+                hits = []
+            seen, cands = set(), []
+            # a dictionary form keeps its ending in the written word: ないんだ undone to ないぶ is not 内部
+            forms = [h for b in bases[:8] if isinstance(b, str) and b for h in _get(db, b[:20]) if h["word"][-1:] == b[-1:]]
+            for h in forms + hits:
+                if (h["word"], h["reading"]) not in seen:
+                    seen.add((h["word"], h["reading"]))
+                    cands.append(h)
+            if cands:
+                cands.sort(key=lambda h: (not h.get("particle"), rank.get(h["word"], 10 ** 9)))
+                # いたずらに is also a word, but before した/して/せよ the に is grammar: plain word first
+                plain = text[-1:] == "に" and len(text) > 2 and full[len(text):len(text) + 1] in ("し", "せ", "す") \
+                    and _get(db, text[:-1])
+                return text, ((plain or []) + cands)[:4]
+        return None
+    except sqlite3.Error:
+        return None
+    finally:
+        db.close()
