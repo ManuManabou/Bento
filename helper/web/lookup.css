@@ -11,7 +11,7 @@
 /* furigana on lesson sentences: small and soft, clear of the underlines and the gold grammar */
 /* no ruby-align: Anki's Chrome 140 lays out ruby-align: center like start, every reading at its kanji's left edge.
    The default (space-around) centres there, a long reading spread over its kanji */
-.e4 .sent ruby.ah-furi rt { font-size: .38em; font-weight: 400; color: var(--soft); }
+.e4 .sent ruby.ah-furi rt { font-size: .38em; font-weight: 400; color: var(--soft); position: relative; top: -.25em; }  /* a little air above the kanji */
 /* room above each line from the start, so the readings don't push the card down when they land a moment later */
 html:not(.ah-furi-off) .e4.back:has(.lesson) .japanese { line-height: 1.9; }
 .e4 .sent :is(.ah-w, a.lookup).ah-on { background: color-mix(in srgb, var(--accent) 18%, transparent); }
