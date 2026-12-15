@@ -555,20 +555,18 @@ def stats(col):  # read-only, runs in a QueryOp
         "select distinct c.nid from cards c join (select cid, min(id) f from revlog group by cid) r "
         "on r.cid = c.id where r.f >= ?", since)
     week = set()
-    for nid in nids:
-        t = notes.texts(col.get_note(nid))
-        if t and known.KANA.search(t[0]):
-            week |= known.words_from_fields(*t)
+    for e in known.note_words(col, nids).values():
+        if len(e) > 1 and e[1]:  # a Japanese sentence
+            week.update(e[2])
     words, have, points = known.known_words(col), known.known_grammar(col), grammar.load()
     levels = sorted({p["level"] for p in points}, reverse=True)  # N5, N4, N3
     cur, easy = col.decks.current(), []
     if not cur["dyn"]:  # new cards in this deck with just one word you don't know yet
         vocab = freq.table()
-        # ponytail: reads every new note each time the deck opens; fine for a few thousand, cache per note if it drags
-        for nid in col.find_notes(col.build_search_string(SearchNode(deck=cur["name"]), "is:new -is:suspended -is:buried")):
-            t = notes.texts(col.get_note(nid))
-            if t and len(known.unknown(*t, words, vocab)) <= 1:
-                easy.append((known.rank(*t, vocab), nid))
+        new = col.find_notes(col.build_search_string(SearchNode(deck=cur["name"]), "is:new -is:suspended -is:buried"))
+        for nid, e in known.note_words(col, new).items():  # each note's words are cached: only edited notes are read
+            if len(e) > 1 and len(known.unknown_of(e, words)) <= 1:
+                easy.append((known.rank_of(e, vocab), nid))
     _easy[:] = [nid for _, nid in sorted(easy)]  # most common word first
     return {
         "easy": len(easy),

@@ -130,18 +130,91 @@ def _scan(col):
         return (_cache[2], _cache[3]) if fresh(col) else _rescan(col)
 
 
+# Each note's words, kept per note and on disk, so a scan or a deck page only reads the notes that changed since.
+# Reading every sentence again took ~3 s at start and ~2 s on every deck page, and held the collection all that time.
+NOTE_CACHE = os.path.join(os.path.dirname(__file__), "user_files", "note_words.json")
+_VER = 1  # bump when what's stored per note changes
+_notes = {}  # nid -> [mod, kana?, targets, back words, sentence words, grammar labels]; [mod] when the note has no sentence
+_nver = [None]  # data the entries were made from: (_VER, frequency list time, grammar list time)
+_nlock = threading.Lock()
+
+
+def _data_version():
+    return [_VER, os.path.getmtime(freq.PATH), os.path.getmtime(grammar.DATA)]
+
+
+def note_words(col, nids, path=NOTE_CACHE) -> dict:
+    """{nid: entry} for these notes (see _notes), from the cache when the note's mod time is unchanged."""
+    with _nlock:
+        ver = _data_version()
+        if _nver[0] is None:  # first call: the copy on disk, if it was made from the same data
+            try:
+                import json
+                with open(path, encoding="utf-8") as f:
+                    d = json.load(f)
+                if d.get("ver") == ver:
+                    _notes.update({int(k): v for k, v in d["notes"].items()})
+            except (OSError, ValueError, KeyError, AttributeError):
+                pass
+            _nver[0] = ver
+        elif _nver[0] != ver:  # the add-on's word or grammar list changed: every entry is stale
+            _notes.clear()
+            _nver[0] = ver
+        if not nids:
+            return {}
+        ids = ",".join(str(int(n)) for n in nids)
+        mods = dict(col.db.all(f"select id, mod from notes where id in ({ids})"))
+        miss = [n for n, m in mods.items() if n not in _notes or _notes[n][0] != m]
+        if miss:
+            vocab, points, names = freq.table(), grammar.load(), {}
+            for nid, mid, mod, flds in col.db.all(
+                    f"select id, mid, mod, flds from notes where id in ({','.join(map(str, miss))})"):
+                if mid not in names:
+                    names[mid] = col.models.field_names(col.models.get(mid))
+                t = notes.texts(dict(zip(names[mid], flds.split("\x1f"))))
+                if not t:
+                    _notes[nid] = [mod]
+                    continue
+                front, back = t
+                _notes[nid] = [mod, bool(KANA.search(front)), sorted(words_from_fields(front, back)),
+                               sorted(words_from_fields("", back)), sorted(sentence_words(front, vocab)),
+                               sorted(grammar.found(plain(front), points))]
+            _save_notes(path, ver)
+        return {n: _notes[n] for n in mods}
+
+
+def _save_notes(path, ver):
+    import json
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        tmp = path + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump({"ver": ver, "notes": _notes}, f, ensure_ascii=False, separators=(",", ":"))
+        os.replace(tmp, path)
+    except OSError as e:  # the counts still work, just slower next start
+        print("bento helper: note cache:", e)
+
+
+def unknown_of(entry, known) -> set:
+    """unknown() from a note_words entry."""
+    return (set(entry[3]) | set(entry[4])) - known if len(entry) > 1 else set()
+
+
+def rank_of(entry, vocab, miss=10 ** 9) -> int:
+    """rank() from a note_words entry."""
+    return min((vocab.get(w) or miss for w in entry[2]), default=miss) if len(entry) > 1 else miss
+
+
 def _rescan(col):
     global _cache
-    vocab, points = freq.table(), grammar.load()
+    vocab = freq.table()
     targets, seen, gseen = set(), set(), set()
-    for nid in col.find_notes(QUERY):
-        n = col.get_note(nid)
-        front, back = notes.texts(n) or ("", "")
-        if not KANA.search(front):
+    for e in note_words(col, col.find_notes(QUERY)).values():
+        if len(e) == 1 or not e[1]:  # no sentence, or not Japanese
             continue
-        targets |= words_from_fields(front, back)
-        seen |= sentence_words(front, vocab)
-        gseen |= grammar.found(plain(front), points)
+        targets.update(e[2])
+        seen.update(e[4])
+        gseen.update(e[5])
     cut = frontier([vocab.get(w) for w in targets])
     words = targets | seen | {w for w, r in vocab.items() if r < cut and WORDY.search(w)}
     _cache = (time.time(), col, words, gseen)
