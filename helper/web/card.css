@@ -144,11 +144,15 @@ a.lookup:focus-visible, .e4 .replay-button:focus-visible {
 .e4 .lesson .pat .read { margin-left: .4em; font-size: .5em; font-weight: 400; color: var(--soft); }
 .e4 .lesson .mean { margin-top: 12px; font-size: 30px; line-height: 1.45; color: var(--ink); }
 .e4 .lesson .ex { margin-top: 14px; font-size: 25px; line-height: 1.6; color: var(--muted); }
+/* a mined card's words: a tile each, side by side, one word full width */
+.e4 .tiles { box-sizing: border-box; width: min(1100px, 92vw); margin-top: 48px; display: flex; flex-wrap: wrap; gap: 16px; }
+.e4 .tiles .lesson { width: auto; flex: 1 1 320px; margin-top: 0; }
 .e4 .lesson-en { max-width: min(1500px, 94vw); margin-top: 48px; font-size: 36px; line-height: 1.45; color: var(--ink); }
 .e4 :is(.lesson, .lesson-en) em { font-style: normal; white-space: nowrap; color: var(--accent); border-bottom: 2px solid var(--accent); padding-bottom: 2px; }
 .e4.back .lesson, .e4.back .lesson-en { animation: e4-in .45s .12s cubic-bezier(.2, .7, .2, 1) both; }
 @media (max-width: 600px) {
   .e4 .lesson { margin-top: 28px; padding: 18px 20px; }
+  .e4 .tiles { margin-top: 28px; gap: 12px; }
   .e4 .lesson .pat { font-size: 30px; }
   .e4 .lesson .mean { font-size: 21px; }
   .e4 .lesson .ex { font-size: 18px; }
