@@ -14,7 +14,7 @@
 .e4 .sent ruby.ah-furi rt { font-size: .38em; font-weight: 400; color: var(--soft); position: relative; top: -.25em; }  /* a little air above the kanji */
 /* room above each line from the start, so the readings don't push the card down when they land a moment later */
 html:not(.ah-furi-off) .e4.back:has(.lesson) .japanese { line-height: 1.9; }
-.e4 .sent :is(.ah-w, a.lookup).ah-on { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.e4 .sent .ah-w.ah-on { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 
 .ah-pop {
   position: absolute; z-index: 50; width: min(390px, 92vw); box-sizing: border-box;

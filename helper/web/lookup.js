@@ -443,7 +443,8 @@ function ahJoin(word, run) {
     var r = cur.rect(), w = pop.offsetWidth, h = pop.offsetHeight;
     var left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8));
     var top = r.bottom + 10, above = r.top - h - 10;
-    var rows = document.querySelector('.rows'), rr = rows && !(cur.span && rows.contains(cur.span)) && rows.getBoundingClientRect();
+    var rows = [].find.call(document.querySelectorAll('.tiles, .lesson, .rows'), function (e) { return e.offsetHeight; }),  // the word tile, or the meaning table (an empty one stays on tile cards)
+        rr = rows && !(cur.span && rows.contains(cur.span)) && rows.getBoundingClientRect();
     var covers = rr && rr.top < top + h && rr.bottom > top && rr.left < left + w && rr.right > left;
     if ((top + h > innerHeight - 8 || covers) && above >= 8) top = above;
     else if (covers) {  // too tall for above: beside the meaning lines instead, so both stay readable
@@ -567,7 +568,8 @@ function ahJoin(word, run) {
     if (fromDrag || !w) return;
     e.preventDefault();
     e.stopPropagation();
-    tap(w);
+    if (!pop.hidden && cur && cur.span === w) close();  // a second tap on the same word closes it
+    else tap(w);
   });
   // Hold Shift and point at a word, or press Shift while on one: the same popup, no tap
   var hovered = null;

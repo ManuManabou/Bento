@@ -55,9 +55,7 @@ a.lookup {
   color: inherit;
   text-decoration: underline 1px;
   text-underline-offset: .2em;
-  transition: text-decoration-thickness .15s;
 }
-a.lookup:hover { text-decoration-thickness: 3px; }
 a.lookup:focus-visible, .e4 .replay-button:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
@@ -97,9 +95,6 @@ a.lookup:focus-visible, .e4 .replay-button:focus-visible {
   .e4 .japanese { font-size: 28px; gap: 12px; }
   .e4.front .japanese { font-size: 34px; }
   .e4 .rows .w, .e4 .rows .r { width: auto; white-space: normal; }
-}
-@media (prefers-reduced-motion: reduce) {
-  a.lookup { transition: none; }
 }
 
 /* Entrances: Anki swaps sides instantly, so each side animates in */
