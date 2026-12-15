@@ -40,8 +40,9 @@ html:not(.ah-furi-off) .e4.back:has(.lesson) .japanese { line-height: 1.9; }
 .ah-read { font-size: 13px; color: var(--muted); letter-spacing: .06em; line-height: 1.3; }
 .ah-mean { margin: 4px 0 10px; color: var(--muted); }
 .ah-msg { padding: 10px 0; color: var(--muted); }
-/* the buttons under an entry: one row; a long label (New card → subdeck) trims, its full text on hover */
-.ah-btns { display: flex; gap: 6px; }
+/* the buttons under an entry wrap onto a second row when they don't fit (the card's own word has five);
+   a long label (New card → subdeck) alone on a row trims, its full text on hover */
+.ah-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 .ah-btns.ah-top { margin: 0 0 10px; }
 /* .ah-pop in front: Anki's own .fancy button / .isWin button rules outrank a bare class */
 .ah-pop :is(.ah-add, .ah-remove, .ah-new, .ah-know, .ah-jisho, .ah-undo) {
