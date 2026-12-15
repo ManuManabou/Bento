@@ -5,9 +5,11 @@ const RANGE = { 90: "3 months", 182: "6 months", 365: "1 year" };
 const el = (p, tag, a) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
 const num = v => v.toLocaleString("en-NZ");
 const plural = (v, one, many) => `${num(v)} ${v === 1 ? one : many}`;
-const fmt = d => d.toLocaleDateString("en-NZ", { weekday: "short", day: "numeric", month: "short" });
-const mon = d => d.toLocaleDateString("en-NZ", { month: "short" });
-const monthName = d => d.toLocaleDateString("en-NZ", { month: "long", year: "numeric" });
+// one formatter each: toLocaleDateString builds a new one per call, ~0.25 ms × every heatmap cell on each deck list open
+const dtf = o => { const f = new Intl.DateTimeFormat("en-NZ", o); return d => f.format(d); };
+const fmt = dtf({ weekday: "short", day: "numeric", month: "short" });
+const mon = dtf({ month: "short" });
+const monthName = dtf({ month: "long", year: "numeric" });
 const nice = v => { v = Math.max(1, v); const p = 10 ** Math.floor(Math.log10(v)); return [1, 2, 2.5, 5, 10].map(m => m * p).find(m => m >= v); };
 const mean = a => a.length ? a.reduce((s, v) => s + v, 0) / a.length : 0;
 const sum = (a, k) => a.reduce((s, x) => s + (x[k] || 0), 0);
@@ -247,8 +249,8 @@ window.sumiRidge = (root, data, mini) => {
     const pts = list.slice(0, n).map((x, i) => {
       const v = Math.round(m[i]), dv = i ? v - Math.round(m[i - 1]) : 0;
       return { x: P[i][0], y: P[i][1], c: [X(i), TOP, X(i), BASE], r: 3.5, hide: i === p,
-        card: mo ? card(monthName(x.d), "", [[i === p ? "Momentum now" : "Average momentum", v]])
-          : card(dayHead(x), zone(v), [...dayRows(x), ["Momentum", `${v} · ${dv > 0 ? "+" : dv < 0 ? "−" : "±"}${Math.abs(dv)}`]], dayRight(x)) };
+        get card() { return mo ? card(monthName(x.d), "", [[i === p ? "Momentum now" : "Average momentum", v]])
+          : card(dayHead(x), zone(v), [...dayRows(x), ["Momentum", `${v} · ${dv > 0 ? "+" : dv < 0 ? "−" : "±"}${Math.abs(dv)}`]], dayRight(x)); } };
     });
     return { h: H, pts, cursor, day: k => mo ? ms[k].e : off + k, at: fx => Math.floor((fx - L) / step), keys: { ArrowLeft: -1, ArrowRight: 1 },
       band: (lo, hi) => [L + step * lo, step * (hi - lo + 1)] };
@@ -270,13 +272,15 @@ window.sumiRidge = (root, data, mini) => {
 
     rows.forEach((_, k) => [["Mon", 0], ["Wed", 2], ["Fri", 4]].forEach(([d, r]) =>
       el(svg, "text", { x: 0, y: gy + k * band + cell * (r + .5) + 4 }).textContent = d));
-    let named = false, end = [];  // the first month and each January carry the year; a name that would overlap the last one is skipped
+    let named = false, end = [], measure = null;  // the first month and each January carry the year; a name that would overlap the last one is skipped
     list.forEach((x, i) => {
       const [cx, cy] = at(i), d = x.d, k = rowOf(i), lx = cx - cell / 2 + 2;
       if ((d.getDate() === 1 || i === rows[k].s && (d.getDate() < 20 || span)) && lx > (end[k] || 0)) {  // each month's name sits under its first day
         const tx = el(svg, "text", { x: lx, y: gy + k * band + 7 * cell + 16 });
         tx.textContent = mon(d) + (long && (!named || !d.getMonth()) ? " " + d.getFullYear() : "");
-        end[k] = lx + (tx.getComputedTextLength?.() || tx.textContent.length * 6) + 6;
+        // a canvas measure: getComputedTextLength lays out the whole page again for every month name
+        if (!measure) { measure = document.createElement("canvas").getContext("2d"); const cs = getComputedStyle(tx); measure.font = cs.font; measure.letterSpacing = cs.letterSpacing; }
+        end[k] = lx + (measure.measureText(tx.textContent).width || tx.textContent.length * 6) + 6;
         named = true;
       }
       const cls = i > t ? "h-fut" : x.r ? "h-l" + lvl(x.r) : "h-off";
@@ -298,7 +302,7 @@ window.sumiRidge = (root, data, mini) => {
       const [cx, cy] = at(i), s = STREAK[off + i], say = mini || i > p ? "" : s ? `Day ${s}` : "Streak broken";
       return { x: cx, y: cy, sq, fut: i > t,
         html: dayText(x) + (!say ? "" : s ? `<span>Day ${s} of a streak</span>` : `<span>${say}</span>`),
-        card: card(dayHead(x), say, dayRows(x), dayRight(x), !!say && !s) };
+        get card() { return card(dayHead(x), say, dayRows(x), dayRight(x), !!say && !s); } };  // built on hover, not per day on every open
     });
     const clamp = (v, hi) => Math.max(0, Math.min(hi, Math.floor(v)));
     return { h, pts, day: k => off + k, at: (fx, fy) => { const k = clamp((fy - gy) / band, rows.length - 1), r = rows[k];
