@@ -442,12 +442,13 @@ function ahJoin(word, run) {
   function place() {
     var r = cur.rect(), w = pop.offsetWidth, h = pop.offsetHeight;
     var left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8));
-    var top = r.bottom + 10, above = r.top - h - 10;
+    var line = (cur.span && cur.span.closest('.sent')) || document.querySelector('.e4 .sent'), st = line ? Math.min(r.top, line.getBoundingClientRect().top) : r.top;
+    var top = r.bottom + 10, above = st - h - 10;  // above the whole sentence, never over its first line
     var rows = [].find.call(document.querySelectorAll('.tiles, .lesson, .rows'), function (e) { return e.offsetHeight; }),  // the word tile, or the meaning table (an empty one stays on tile cards)
         rr = rows && !(cur.span && rows.contains(cur.span)) && rows.getBoundingClientRect();
     var covers = rr && rr.top < top + h && rr.bottom > top && rr.left < left + w && rr.right > left;
     // above the word when it fits (the gap shrinks to 4px first); else under it, over the tile for a moment. Never off beside it (Dan)
-    if ((top + h > innerHeight - 8 || covers) && (above >= 8 || covers && r.top - h - 4 >= 4)) top = Math.max(4, above);
+    if ((top + h > innerHeight - 8 || covers) && (above >= 8 || covers && st - h - 4 >= 4)) top = Math.max(4, above);
     pop.style.left = left + scrollX + 'px';
     pop.style.top = Math.max(4, Math.min(top, innerHeight - h - 8)) + scrollY + 'px';
   }
