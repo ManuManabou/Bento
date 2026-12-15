@@ -549,13 +549,26 @@ class _Box:  # stands in for the page content while Study Stats builds its table
     table = stats = ""
 
 
+# the add-on's own user_files: Anki keeps that folder through updates
+_STS_FILE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "user_files", "study_stats.json")
+
+
 def _later(fn):
     """Study Stats' deck page table, built in the background and dropped into a slot (it read every review on the main thread)."""
-    cache = {}  # deck id -> last table, so a repeat visit draws at once and only the numbers refresh
+    # "collection|deck id" -> last table, so a visit draws it at once and only the numbers refresh. Kept on disk: with
+    # only memory, the first deck page after every start drew an empty slot that filled a moment later and pushed
+    # everything under it down a row
+    try:
+        with open(_STS_FILE, encoding="utf-8") as f:
+            cache = json.load(f)
+        cache = cache if isinstance(cache, dict) else {}
+    except (OSError, ValueError):
+        cache = {}
 
     def run(overview, content):
         did = mw.col.decks.current()["id"]
-        content.table += cache.get(did) or '<div id="sts-slot"></div>'
+        key = f"{mw.col.path}|{did}"
+        content.table += cache.get(key) or '<div id="sts-slot"></div>'
 
         def build(_col):
             box = _Box()
@@ -566,7 +579,14 @@ def _later(fn):
             # the profile closed, or you've moved on: a table built off this page may be for no deck, so don't keep it
             if not html or not mw.col or mw.state != "overview" or mw.col.decks.current()["id"] != did:
                 return
-            cache[did] = html
+            if cache.get(key) != html:
+                cache[key] = html
+                try:
+                    os.makedirs(os.path.dirname(_STS_FILE), exist_ok=True)
+                    with open(_STS_FILE, "w", encoding="utf-8") as f:
+                        json.dump(cache, f, ensure_ascii=False)
+                except OSError as e:  # only a cache: the table still fills in
+                    print("sumi study stats cache:", e)
             # first visit fills the slot; a repeat visit swaps just the table (the block's wrapper is already there)
             overview.web.eval(f"""(h=>{{const s=document.getElementById('sts-slot');if(s){{s.outerHTML=h;return}}
                 const t=document.createElement('template');t.innerHTML=h;const n=t.content.getElementById('sts-table');

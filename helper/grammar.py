@@ -7,7 +7,19 @@ DATA = os.path.join(HERE, "data", "grammar.tsv")
 USER = os.path.join(HERE, "user_files", "grammar.txt")
 
 
+_loaded = {}  # path -> (file time, points): 710 regexes take ~0.1 s to build, and every Show Answer asked for them
+
+
 def load(path=DATA) -> list:
+    """The grammar points, read once per file version. Shared: callers read it, never change it."""
+    at = os.path.getmtime(path)
+    hit = _loaded.get(path)
+    if not hit or hit[0] != at:
+        hit = _loaded[path] = (at, _read(path))
+    return hit[1]
+
+
+def _read(path) -> list:
     out = []
     with open(path, encoding="utf-8") as f:
         for line in f:
