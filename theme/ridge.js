@@ -79,9 +79,25 @@ const SECTIONS = [
   ["row", "Numbers", "Cards, this week, momentum and streak, for today or the day you point at."],
 ];
 const zone = v => v >= 70 ? "Strong" : v >= 40 ? "Steady" : "Slipping";
-// a week's cards against the week before, as a count (a percentage blows up after a quiet week). past: a day you point at
-const weekSay = (wr, pr, past) => { const d = wr - pr, w = past ? "the week before" : "last week";
-  return d > 0 ? `${num(d)} above ${w}` : d < 0 ? `${num(-d)} below ${w}` : `Same as ${w}`; };
+// the range card: cards in what the chart shows (days a to b) against the same length of time just before, as a count
+// (a percentage blows up after a quiet stretch). r: the range, 0 for a picked span. Bars split the range evenly, each with
+// the same stretch one range earlier as a faint ghost (g). All time: a bar a year, no ghosts
+const RANGE_CAP = { 90: "Last 3 months", 182: "Last 6 months", 365: "Past year", [ALL]: "All time" };
+const BEFORE = { 90: "the 3 months before", 182: "the 6 months before", 365: "the year before" };
+function rangeCard(days, a, b, r) {
+  const len = b - a + 1, sum = (p, q) => { let s = 0; for (let k = Math.max(0, p); k <= q; k++) s += days[k].r; return s; };
+  const n = sum(a, b), d = n - sum(a - len, a - 1), first = days.findIndex(x => x.r), bars = [];
+  if (r === ALL) for (let k = a; k <= b; k++) { const y = new Date(days[k].d).getFullYear(), c = bars.at(-1);
+    if (c && c.y === y) { c.b = k; c.r += days[k].r; } else bars.push({ y, a: k, b: k, r: days[k].r, g: 0 }); }
+  else { const nb = Math.min(len, { 90: 13, 182: 6, 365: 12 }[r] || Math.max(1, Math.min(13, Math.round(len / (len < 98 ? 7 : 30.4)))));
+    for (let j = 0; j < nb; j++) { const s = a + Math.floor(j * len / nb), e = a + Math.floor((j + 1) * len / nb) - 1;
+      bars.push({ a: s, b: e, r: sum(s, e), g: sum(s - len, e - len) }); } }
+  const w = BEFORE[r] || `the ${num(len)} days before`;
+  // nothing before the range to compare with (All time, or a range that starts at your first review): say when it began
+  const sub = first < 0 ? "No reviews yet" : r === ALL || first >= a ? "since " + new Date(days[first].d).toLocaleDateString("en-NZ", { month: "short", year: "numeric" })
+    : d > 0 ? `<span class="acc">${num(d)}</span> above ${w}` : d < 0 ? `${num(-d)} below ${w}` : `Same as ${w}`;
+  return { cap: RANGE_CAP[r] || "Picked days", n, bars, ghosts: r !== ALL, sub };
+}
 // one day against your usual day, as a count
 const daySay = (r, avg) => { const a = Math.round(avg);
   return !r ? "Day off" : r === a ? "Your usual day" : r > a ? `${num(r - a)} over your usual day` : `${num(a - r)} under your usual day`; };
@@ -120,7 +136,6 @@ function yearWeeks(days, a, b) {
 function rowData(days, mom, i, c) {
   const live = i === days.length - 1, x = days[i], avg = Math.round(c.avg) || 1, rs = k => k >= 0 ? days[k].r : 0;
   const span = (a, b) => { const o = []; for (let k = a; k <= b; k++) o.push(rs(k)); return o; };
-  const add = (s, v) => s + v, wk = span(i - 6, i), prev = span(i - 13, i - 7), ws = wk.reduce(add, 0), ps = prev.reduce(add, 0);
   const mark = c.goal || avg, year = days.slice(-365), on = year.filter(d => d.r).length;
   let upto = 0, all = 0; days.forEach((d, k) => { all += d.r; if (k <= i) upto += d.r; });
   const m = live ? Math.round(c.momNow) : Math.round(mom[i]), seg = mom.slice(Math.max(0, i - 59), i + 1).map(Math.round);
@@ -128,7 +143,6 @@ function rowData(days, mom, i, c) {
   const long = d => new Date(d).toLocaleDateString("en-NZ", { day: "numeric", month: "short", year: "numeric" });
   return { live,
     day: { n: x.r, mark, top: Math.max(2 * mark, x.r), sub: !live ? daySay(x.r, avg) : c.waiting ? `of ${num(c.waiting)} waiting` : "Nothing waiting" },
-    week: { n: ws, wk, prev, cap: live ? "This week" : "That week", sub: weekSay(ws, ps, !live) },
     mom: { n: m, zone: c.first < 0 ? "Starts with your first review" : zone(m), ifToday: live && c.ifToday > m ? c.ifToday : 0, when: c.done ? "tomorrow" : "today", seg },
     // no reviews yet: 0, not the 1 the maths falls back on
     usual: { n: c.first < 0 ? 0 : avg, pct: pct(on, year.length - year.findIndex(d => d.r)), none: c.first < 0 },
@@ -164,7 +178,7 @@ const dayStep = len => len < 62 ? Math.ceil(len / 6) : 0;
 // up to a year the heatmap is one row of days; a longer span is the month grid
 const byMonth = len => len > 400;
 window.sumiByMonth = byMonth;
-window.sumiWeek = weekSay;  // the tests call them straight
+window.sumiRangeCard = rangeCard;  // the tests call them straight
 window.sumiSpanSum = spanSum; window.sumiDayStep = dayStep; window.sumiSpanLabel = spanLabel;
 // a typed date before the first review or after today snaps to that edge (ISO strings sort as dates). Blank: none
 const pickDay = (v, first, last) => !v ? null : v < first ? first : v > last ? last : v;
@@ -334,19 +348,19 @@ window.sumiRidge = (root, data, mini) => {
   const ifToday = Math.round(DAYS[N - 1].r ? step1(MOM[N - 1], DUE[0]?.r || USUAL) : step1(MOM[pNow], USUAL));
   const HELP = {
     day: () => `Reviews done that day. The tick is your ${data.goal ? `goal, ${num(data.goal)}` : `usual day, ${num(USUAL)}`}.`,
-    week: () => "The 7 days up to the day you're looking at. Last week sits behind as faint bars.",
+    range: () => "Cards in the range the chart shows. The faint bars are the same stretch of time just before, and the line underneath says how the two compare. Gold is the newest bar.",
     mom: () => `Your last couple of weeks against your usual ${num(USUAL)} a day. Recent days count most. A usual day nudges it up and a big day pushes it more. A day off lets it slide. 70 and up is Strong, under 40 is Slipping.`,
     streak: () => "Days in a row with at least one review. Today doesn't break it until it's over.",
   };
-  const CELLS = [["day", "Cards"], ["week", "This week"], ["mom", "Momentum"], ["streak", "Streak"]];
-  const rowHTML = () => `<div class="fhead"><span class="fwhen">Today</span><span class="grow"></span><span>Point at a day on the chart to see it here</span></div>
+  const CELLS = [["day", "Cards"], ["range", ""], ["mom", "Momentum"], ["streak", "Streak"]];
+  const rowHTML = () => `<div class="fhead"><span class="fwhen"></span><span class="grow"></span><span>Point at a day on the chart to see it here</span></div>
     <div class="frow">${CELLS.map(([k, cap]) => `<div class="fc" data-k="${k}">
       <span class="cap help" tabindex="0" aria-describedby="sumi-h-${k}">${cap}</span><span class="hcard" role="tooltip" id="sumi-h-${k}">${HELP[k]()}</span>
       <b><span data-n>0</span><small></small></b><div class="fg" aria-hidden="true">${SKEL[k] || ""}</div><p data-s></p></div>`).join("")}</div>`;
   // numbers count to the new value (260 ms, ease-out); reduced motion sets them at once
   const count = (e, to, now) => { const from = +e.dataset.v || 0; e.dataset.v = to; cancelAnimationFrame(e._raf);
     if (now || from === to || !motion || "still" in document.documentElement.dataset) { e.textContent = num(to); return; }
-    const t0 = performance.now(), step = t => { const p = Math.min(1, (t - t0) / 260), k = 1 - (1 - p) ** 3;
+    const t0 = performance.now(), step = t => { const p = Math.max(0, Math.min(1, (t - t0) / 260))  /* a slow redraw (All time) hands a frame time from before t0 */, k = 1 - (1 - p) ** 3;
       e.textContent = num(Math.round(from + (to - from) * k)); if (p < 1) e._raf = requestAnimationFrame(step); };
     e._raf = requestAnimationFrame(step); };
   let shown = N - 1, backT;
@@ -359,17 +373,22 @@ window.sumiRidge = (root, data, mini) => {
     const set = (k, n, unit, sub, g) => { const c = $(k); count(c.querySelector("[data-n]"), n, now); c.querySelector("small").textContent = unit;
       c.querySelector("[data-s]").innerHTML = sub; if (g) g(c.querySelector(".fg")); };
     row.classList.toggle("past", !R.live); q(".fhead").classList.toggle("past", !R.live);
-    q(".fwhen").innerHTML = R.live ? "Today" : `${DAYS[i].d.toLocaleDateString("en-NZ", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}<button class="btn" data-today>Back to today</button>`;
+    q(".fwhen").innerHTML = R.live ? "" :`${DAYS[i].d.toLocaleDateString("en-NZ", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}<button class="btn" data-today>Back to today</button>`;
     // Cards: a bar against twice the usual day (or goal), a tick at it
     set("day", R.day.n, data.goal ? `/ ${num(data.goal)}` : "", R.day.sub, g => {
       g.querySelector(".bar").style.transform = `scaleX(${Math.min(1, R.day.n / R.day.top)})`;
       g.querySelector(".tick").style.transform = `translateX(${90 * R.day.mark / R.day.top}px)`; });
     $("day").querySelector(".hcard").textContent = HELP.day();
-    // This week: seven bars, the week before as faint ghosts, the last bar gold
-    q('[data-k="week"] .cap').textContent = R.week.cap;
-    set("week", R.week.n, "", R.week.sub, g => { const top = Math.max(1, ...R.week.wk, ...R.week.prev), h = v => Math.max(v ? 2 : 0, 26 * v / top);
-      g.innerHTML = `<svg viewBox="0 0 90 26">${R.week.wk.map((v, j) => `<rect x="${j * 13}" y="${26 - h(R.week.prev[j])}" width="10" height="${h(R.week.prev[j])}" class="g-ghost"/>
-        <rect x="${j * 13 + 2.5}" y="${26 - h(v)}" width="5" height="${h(v)}" class="${j === 6 ? "g-acc" : "g-ink"}"/>`).join("")}</svg>`; });
+    // the range card: what the chart shows, the stretch before it as faint ghosts, the newest bar gold. A day you point at lights its bar
+    const [ra, rb] = span || [range === ALL ? 0 : Math.max(0, N - range), N - 1], RC = rangeCard(DAYS, ra, rb, span ? 0 : range);
+    const sel = R.live ? -1 : RC.bars.findIndex(x => i >= x.a && i <= x.b);
+    $("range").querySelector(".cap").textContent = RC.cap;
+    set("range", RC.n, "", RC.sub, g => { const B = RC.bars, k = B.length, pitch = 90 / k, gw = pitch * .77, bw = RC.ghosts ? gw / 2 : Math.min(gw * .75, 12);
+      const top = Math.max(1, ...B.map(x => Math.max(x.r, x.g))), h = v => Math.max(v ? 2 : 0, 26 * v / top), f = v => +v.toFixed(2);
+      g.innerHTML = `<svg viewBox="0 0 90 26"${sel < 0 ? "" : ' class="pt"'}>${B.map((x, j) => { const c = j * pitch + pitch / 2;
+        return (RC.ghosts ? `<rect x="${f(c - gw / 2)}" y="${f(26 - h(x.g))}" width="${f(gw)}" height="${f(h(x.g))}" class="g-ghost"/>` : "")
+          + `<rect x="${f(c - bw / 2)}" y="${f(26 - h(x.r))}" width="${f(bw)}" height="${f(h(x.r))}" class="${j === k - 1 ? "g-acc" : "g-ink"}${j === sel ? " sel" : ""}"/>`
+          + (j === sel ? `<rect x="${f(c - gw / 2 - 1)}" y="-1.5" width="${f(gw + 2)}" height="29" rx="1.5" class="g-out"/>` : ""); }).join("")}</svg>`; });
     // Momentum: the last 60 days with dashed 40 and 70, a gold dot that slides
     set("mom", R.mom.n, "", R.mom.ifToday ? `${R.mom.zone} · <span class="acc">${R.mom.ifToday}</span> if you study ${R.mom.when}` : R.mom.zone, g => {
       const y = v => 24 - 22 * v / 100, n = R.mom.seg.length;
@@ -517,7 +536,7 @@ window.sumiRidge = (root, data, mini) => {
   const setView = v => { if (v !== view) { view = v; store.set("view", view); showView(true); refit(); } };
   function act(t) {
     const b = t.closest("button"), d = b ? b.dataset : {};
-    if (d.r && (+d.r !== range || span)) { span = null; range = +d.r; store.set("range", range); draw(); paint(); refit(); return; }
+    if (d.r && (+d.r !== range || span)) { span = null; range = +d.r; store.set("range", range); draw(); paint(); paintRow(shown); refit(); return; }
     if ("clear" in d) return setSpan(null);
     if ("custom" in d) return openCustom(cust.hidden);
     if ("go" in d) return go();
@@ -538,7 +557,7 @@ window.sumiRidge = (root, data, mini) => {
     if (f && t) { setSpan(dayOf(f), dayOf(t)); openCustom(false); }
   }
   cust.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); go(); } else if (e.key === "Escape") { openCustom(false); q("[data-custom]").focus(); } };
-  function setSpan(a, b) { span = a == null ? null : [Math.min(a, b), Math.max(a, b)]; draw(); paint(); }
+  function setSpan(a, b) { span = a == null ? null : [Math.min(a, b), Math.max(a, b)]; draw(); paint(); paintRow(shown); }
   function paint() {
     const [a, b] = span || [range === ALL ? 0 : Math.max(0, N - range), N - 1];  // no pick yet: what's on screen
     fromBox.value = long(a); toBox.value = long(b); [fromBox, toBox].forEach(b => b.removeAttribute("aria-invalid"));
