@@ -232,6 +232,58 @@ function ahJoin(word, run) {
     });
   })();
 
+  // furigana: readings over the kanji of a lesson sentence (NativShark's come without), from the same dictionary match a
+  // tap shows. Added last, inside the finished words, so the word split, underlines and grammar marks stay as they are.
+  // Each word reads only its own letters (a compound the segmenter cut up: the whole compound): 今日|は is きょう, not こんにちは.
+  (function () {
+    if (window.ahJa === false || !document.querySelector('.e4.back .lesson') || sent.querySelector('ruby')) return;
+    var text = '', map = [], tw = document.createTreeWalker(sent, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
+      return n.parentElement.closest('rt, rp, .replay-button') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+    } });
+    while (tw.nextNode()) { map.push({ n: tw.currentNode, a: text.length }); text += tw.currentNode.data; }
+    function span(w) {  // [start, end] of a word in text
+      var ts = map.filter(function (t) { return w.contains(t.n); });
+      return ts.length ? [ts[0].a, ts[ts.length - 1].a + ts[ts.length - 1].n.data.length] : null;
+    }
+    function unit(a, b) {  // what scan_lookup reads: every start of text[a:b], longest first, with its dictionary forms
+      var s = text.slice(a, Math.min(b, a + 16)), scan = [];
+      for (var n = s.length; n > 0; n--) scan.push([s.slice(0, n), ahDeinflect(s.slice(0, n)).map(function (x) { return x.base; }).slice(0, 8)]);
+      return { a: a, scan: scan };
+    }
+    var units = [];
+    sent.querySelectorAll('.ah-w, a.lookup').forEach(function (w) {
+      var r = span(w), k;
+      if (!r || (k = text.slice(r[0], r[1]).search(/[㐀-鿿々]/)) < 0) return;
+      if (w.ahStart === w) {  // the whole compound first: it runs to the last word that shares its start
+        var end = r[1];
+        sent.querySelectorAll('.ah-w').forEach(function (x) { if (x.ahStart === w) end = Math.max(end, span(x)[1]); });
+        units.push(unit(r[0], end));
+      }
+      units.push(unit(r[0], r[1]));
+      if (k) units.push(unit(r[0] + k, r[1]));  // お買い上げ, に応じて: from the kanji too, in case the whole isn't a word
+    });
+    if (!units.length) return;
+    var want = Date.now();
+    window.ahFuriDone = function (id, runs) {
+      if (id !== want || !sent.isConnected) return;  // a late answer for another card
+      var used = [];
+      runs.filter(function (r) {  // the first reading over each kanji wins: the compound's, then the word's
+        if (used.some(function (u) { return r[0] < u[1] && u[0] < r[0] + r[1]; })) return false;
+        used.push([r[0], r[0] + r[1]]);
+        return true;
+      }).sort(function (x, y) { return y[0] - x[0]; }).forEach(function (r) {  // from the end, so a split doesn't move what's left
+        var t = map.find(function (t) { return t.a <= r[0] && r[0] + r[1] <= t.a + t.n.data.length; });
+        if (!t) return;  // ponytail: a kanji run cut across two words (金|額) gets no reading; split it per word if one shows up
+        var mid = r[0] > t.a ? t.n.splitText(r[0] - t.a) : t.n;
+        if (mid.data.length > r[1]) mid.splitText(r[1]);
+        var rb = el('ruby', 'ah-furi');
+        mid.replaceWith(rb);
+        rb.append(mid, el('rt', '', r[2]));
+      });
+    };
+    pycmd('ah:furi:' + JSON.stringify({ id: want, units: units }));
+  })();
+
   document.querySelectorAll('.ah-pop').forEach(function (e) { e.remove(); });  // left from the last redraw
   var pop = el('div', 'ah-pop');
   pop.hidden = true;
@@ -504,7 +556,7 @@ function ahJoin(word, run) {
     if (p) open(p);
   });
   function openWord(w) {
-    open({ text: w.textContent, tail: tailAfter(w), span: w, bases: w.ahBases, rect: function () { return w.getBoundingClientRect(); } });
+    open({ text: bare(w), tail: tailAfter(w), span: w, bases: w.ahBases, rect: function () { return w.getBoundingClientRect(); } });
   }
   // the card's own word is a Jisho link from the template: it opens the popup too (Jisho is a button in there)
   function tap(w) {
