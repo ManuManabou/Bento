@@ -62,6 +62,7 @@ html[data-sumi] .card { --accent: var(--acc); --muted: var(--soft); }
   line-height: 1.4;
   word-break: auto-phrase;
   line-break: strict;
+  text-wrap: balance;  /* even lines, no short tail left alone */
   overflow-wrap: anywhere;  /* a phrase wider than the screen (AnkiDroid's auto-phrase) breaks instead of spilling off both edges */
 }
 html.android #content { margin: 0; }  /* AnkiDroid's 0.5em frame made every card scroll a little; the card has its own padding */
