@@ -1,81 +1,65 @@
 # Bento
 
-A calmer look for Anki, plus a handful of add-ons that play nicely together. One install, one settings sheet. Each add-on loads on its own, so if one breaks, the rest keep going.
+A calmer look for Anki, plus a few handy add-ons, all in one install. If one part breaks, the rest keep going.
 
-**Getting Bento:** download `bento.ankiaddon` (about 15 MB) from the [latest release](https://github.com/ManuManabou/Bento/releases/latest), then open it with Anki.
-
-## What you get
-
-### The look
-
-- A quiet paper-and-ink theme for the deck list, deck page, reviews, toolbars, Browse and the editor.
-- Six palettes (Sumi, Washi, Slate, Matcha, Sakura and Fuji), six accent colours or your own, light or dark, soft fades or none.
-- The deck list has a heat map of your reviews, a Today row (cards, this week, momentum and streak) and an All stats view. Each deck can have its own icon.
-- It only reads your reviews to draw all this. It never changes cards or scheduling.
+**[Grab the latest release](https://github.com/ManuManabou/Bento/releases/latest)**, download `bento.ankiaddon` (about 15 MB) and double-click it. You'll need Anki 23.10 or newer on a computer.
 
 ![The deck list with its heat map](images/decks.png)
 
-![The All stats view](images/stats.png)
+## What you get
 
-### The deck page
+### A quieter Anki
 
-- Study Now up top, with a small chart and your study time.
-- When your last sync was more than 6 hours ago, a "Last synced" line and a Sync button show up. Bento also offers once to turn on sync when Anki opens and closes.
-- Language decks add words you know, grammar points, JLPT progress, Next best and leeches (see Bento Helper).
+- A paper-and-ink look for your decks, reviews, Browse and the editor.
+- Six colour themes, your own accent colour, light or dark.
+- A heat map of your reviews, with your cards, momentum and streak under it. Pick 3 months, 6 months, a year or the lot.
+- Just Again and Good. No more agonising over Hard or Easy.
+
+It only reads your reviews to draw all this. Your cards and scheduling are left alone.
 
 ![The deck page](images/deck-page.png)
 
-### Reviews
+![The All stats view](images/stats.png)
 
-- Just Again and Good. Hard and Easy are gone (set `"again_good": false` in Bento's config to bring them back).
-- Language decks get a calm card back: the sentence up big, each word the card teaches under it with its reading and meaning, and the picture sized so Pass stays on screen. Grammar lesson cards show their grammar point in a tile under the sentence.
-- Long sentences wrap in even lines, and the card's word never splits across two of them.
+### Cards that are easy to read
+
+- The sentence sits up big, with a tile under it for each word you're learning.
+- Grammar cards get their own tile, and readings over the kanji on the back.
+- The card fits itself to your window. On a short screen the picture moves off to the side if it has to.
 
 ![A card, question side](images/review-question.png)
 
 ![The same card, answer side](images/review-answer.png)
 
-### Bento Helper
+### Help with languages
 
-Built here, for language decks.
+- **Tap a word** on the answer side to look it up. Add it to the card, make a new card from it, or mark it as known.
+- **Furigana** only over the kanji you don't know yet. You can have all of it or none.
+- **Katakana** used for effect is fine. ツノ and ワカッタ still turn up.
+- **New grammar** gets a dotted line. Tap it to see what it means.
+- **Next best** finds your easiest new cards, with just one new word each.
+- **Leeches** rounds up the cards you keep missing and helps you sort them out.
+- Pitch accent for Japanese, pinyin for Chinese, romanisation for Korean and Russian.
 
-- Tap a word on the answer side to look it up, or drag over a phrase. Tap it again to close. The popup opens right under the word. Japanese uses an offline dictionary. Other languages use Wiktionary.
-- From the popup: Add to card puts the word on the note, Remove from card takes it off, New card makes a card just for that word, and I know this marks it as known. Undo takes back the last one.
-- Furigana only over kanji you don't know yet (or over all of them, or none).
-- Grammar points you haven't met yet get a dotted underline. Tap one for its meaning.
-- Pitch graphs for Japanese, pinyin over Chinese characters you don't know yet, romanisation for Korean and Russian, and gender tints for nouns.
-- Next best: your easiest new cards, each with just one new word. Pick how many and hit Study.
-- Leeches: the cards you keep missing, worst first. Add a memory hook, study them again or reset them. Each leech is paired with its closest look-alike, and both cards show a "Don't mix up" note.
-- New particle and grammar cards can go to their own subdecks.
-- First run: pick each deck's language. Bento sets up a Bento note type, and it looks the same on your phone, because the look lives in the card itself (AnkiMobile runs no add-ons).
+Japanese, Chinese, Korean, Russian, Spanish, French and German all work. Japanese lookups work offline. The others use Wiktionary.
 
 ![Tapping a word on the answer side](images/word-popup.png)
 
 ![A grammar point with its dotted underline](images/grammar-popup.png)
 
+![Example cards in seven languages](images/languages.png)
+
+On first run you pick each deck's language and Bento sets up a card type. Those cards look much the same on your phone too.
+
 ### Kanji Grid
 
-Every kanji in a deck, coloured by how well you know it (Mature, Young, Learned, Ahead). Group them by JLPT level or deck order, see the ones that keep failing, and click one to browse its cards. It opens straight onto the deck you're in. Chinese decks get a Hanzi Grid.
+Every kanji in your deck, coloured by how well you know it. Click one to see its cards. Chinese decks get a Hanzi Grid.
 
 ![The Kanji Grid](images/kanji-grid.png)
 
-### Settings
+### Extra add-ons
 
-One sheet, opened from **Settings** in the top toolbar: the look, text size, motion, what shows on the deck list, reviews and reading options, the Browse sidebar, and an on/off switch for each bundled add-on.
-
-![The Settings sheet](images/settings.png)
-
-![The Add-ons section of Settings](images/addons.png)
-
-### Languages
-
-Japanese, Chinese, Korean, Russian, Spanish, French and German all work, with example cards below. Gender tints also work for Italian, Portuguese, Dutch, Swedish and Polish. Any other language gets Wiktionary lookups.
-
-![Example cards in seven languages](images/languages.png)
-
-### The other add-ons
-
-Bundled unchanged, under their own licences:
+These come along unchanged, under their own licences. If you've already got one, Bento uses yours.
 
 | Add-on | AnkiWeb code |
 |---|---|
@@ -83,99 +67,65 @@ Bundled unchanged, under their own licences:
 | FSRS Helper | 759844606 |
 | PassFail | 876946123 |
 
-## Install it
-
-Bento needs Anki 23.10 or newer (check **Help > About**).
-
-1. Double-click `bento.ankiaddon`. Anki asks if you want to install it. Say yes.
-2. Restart Anki.
-
-If double-clicking doesn't open Anki, use **Tools > Add-ons > Install from file**.
-
-Got one of the bundled add-ons already? No worries. Bento leaves its own copy off and uses yours, so you never end up with two. Bento installed twice turns one copy off by itself and tells you.
-
-To check it's all working, open **Tools > Bento > Status**. Each line should say "loaded", or "skipped" for an add-on you already had. If part of Bento doesn't load, Anki tells you once when it starts, and the rest keeps working.
-
-![The Status window](images/status.png)
-
-Nervous? Back up first with **File > Export**. Bento doesn't touch your cards, but a backup never hurt anyone.
-
-## Updating
-
-Got a newer `bento.ankiaddon`? Open it the same way. Anki swaps the old one out and keeps your settings, including each bundled add-on's.
-
-## Go back
-
-1. Turn off **Bento** in **Tools > Add-ons**.
-2. Turn your own copies of the add-ons back on, if you had any.
-3. Restart Anki.
-
-The **Bento** note type and any decks the setup made stay behind, so your cards keep working. Delete them yourself if you don't want them.
-
 ## Settings
 
-- Everything in one place: **Settings** in the top toolbar.
-- Each add-on's own settings: **Tools > Bento > Add-on settings**. Add-ons with their own window open it. The rest get a simple form.
-- Turn a bundled add-on on or off: the Add-ons section of Settings, or **Config** for Bento in **Tools > Add-ons**.
+Everything's under **Settings** in the top toolbar. You can switch the extra add-ons off there too.
 
-## How it works
+![The Settings sheet](images/settings.png)
 
-Anki finds an add-on's folder from the first part of its module name, so inside the bundle every add-on would look like `bento` and share one config. `core/shim.py` tells Anki that `bento.mods.study_stats` lives in `bento/mods/study_stats`, so config, saved files and web files work as before.
+## If something's up
 
-| Folder | What's in it |
-|---|---|
-| `core/` | The loader: shim, load order, Again/Good buttons, the sync reminder and the self-update |
-| `theme/` | The look, the Settings sheet and the Kanji Grid |
-| `helper/` | Bento Helper |
-| `mods/` | The other bundled add-ons |
-| `tools/` | The build script, the dictionary builders and the phone card templates |
-
-## Build it yourself
-
-`tools/sync.py` makes the package from the add-ons installed in your own Anki (`%APPDATA%\Anki2\addons21`). It only reads them, so Anki can stay open. Bento Helper comes from `helper/` in this repo, so build its offline dictionary first (below).
-
-- `python tools/sync.py` builds the public version, with each add-on's default settings, into `dist/bento.ankiaddon`.
-- `python tools/sync.py --private` keeps your own settings, in `dist/bento-private.ankiaddon`. It also writes them into `mods/*/config.json`, so don't commit those.
-
-With `--private`, the build also goes to `My Drive\Bento` on Google Drive. Your other computers pick it up as Anki starts and install it straight away, settings and all.
-
-AnkiWeb updates don't reach the bundle by themselves, so run it again when an add-on updates.
-
-### Build the offline dictionary
-
-**Just downloading Bento? Skip this.** The release file already has the dictionaries built in.
-
-The dictionary files are too big for the repo. Build them before you run `tools/sync.py`:
-
-1. Download `JMdict_e.gz` from https://www.edrdg.org/pub/Nihongo/JMdict_e.gz.
-2. Run `python -X utf8 -I tools/build_jmdict.py <path to JMdict_e.gz> helper/data/jmdict.db`.
-3. For pitch accent, download `accents.txt` from https://github.com/mifunetoshiro/kanjium (in `data/source_files/raw/`).
-4. Run `python -X utf8 -I tools/build_pitch.py <path to accents.txt> helper/data/jmdict.db`.
-5. For pinyin over Chinese, download `cedict_1_0_ts_utf-8_mdbg.txt.gz` from https://www.mdbg.net/chinese/dictionary?page=cc-cedict.
-6. Run `python -X utf8 -I tools/build_cedict.py <path to the .gz> helper/data/cedict.db`.
-7. For word frequency, download the Global CSV from https://jiten.moe/frequency-dictionaries.
-8. Run `python -X utf8 -I tools/build_freq.py <path to frequency_list_global.csv> helper/data/freq_ja.txt`.
-
-Without steps 1 and 2, Japanese lookups find nothing. Without steps 3 and 4, the pitch line is left out. Without steps 5 and 6, Chinese cards show no pinyin. Without steps 7 and 8, words aren't ranked by how common they are.
+- **Check it loaded:** open **Tools > Bento > Status**.
+- **Double-click did nothing:** use **Tools > Add-ons > Install from file**.
+- **Updating:** open the newer file the same way. Your settings stay.
+- **Going back:** turn Bento off in **Tools > Add-ons** and restart Anki. The card type and decks it made stay put.
+- **Want Hard and Easy back:** set `"again_good": false` in Bento's config.
 
 ## Privacy
 
-Bento collects nothing. It has no accounts and no servers, and it never sends your cards or review history anywhere.
+Bento collects nothing. No accounts, no servers, and your cards and reviews never leave your computer through it.
 
-The one online lookup is Wiktionary, for anything other than Japanese. It sends only the word you tapped to Wikimedia. Japanese lookups run offline. The Jisho button just opens jisho.org in your browser. The self-update only reads your own Google Drive folder, and only in a private build.
+The one online lookup is Wiktionary, for languages other than Japanese. It sends only the word you tapped. The Jisho button opens jisho.org in your browser.
 
-## No warranty
+It's free and comes with no warranty, so back up first (**File > Export**). Found a security problem? See [SECURITY.md](SECURITY.md).
 
-Bento is free and comes as is, with no warranty. Back up your collection first (**File > Export**). The licence below has the full wording.
+## For tinkerers
 
-## Security
+<details>
+<summary>How it's put together, and how to build it</summary>
 
-Found a security problem? See [SECURITY.md](SECURITY.md).
+| Folder | What's in it |
+|---|---|
+| `core/` | The loader and the self-update |
+| `theme/` | The look, Settings and the Kanji Grid |
+| `helper/` | Bento Helper, the language side |
+| `mods/` | The bundled add-ons |
+| `tools/` | Build scripts, dictionary builders and phone card templates |
+
+Anki names an add-on after the first part of its module name, so `core/shim.py` keeps each bundled add-on's config separate.
+
+**Build the dictionaries first.** They're too big for the repo. (The release download already has them.)
+
+1. Get `JMdict_e.gz` from https://www.edrdg.org/pub/Nihongo/JMdict_e.gz
+2. `python -X utf8 -I tools/build_jmdict.py <JMdict_e.gz> helper/data/jmdict.db`
+3. For pitch accent, get `accents.txt` from https://github.com/mifunetoshiro/kanjium (in `data/source_files/raw/`)
+4. `python -X utf8 -I tools/build_pitch.py <accents.txt> helper/data/jmdict.db`
+5. For pinyin, get `cedict_1_0_ts_utf-8_mdbg.txt.gz` from https://www.mdbg.net/chinese/dictionary?page=cc-cedict
+6. `python -X utf8 -I tools/build_cedict.py <the .gz> helper/data/cedict.db`
+7. For word frequency, get the Global CSV from https://jiten.moe/frequency-dictionaries
+8. `python -X utf8 -I tools/build_freq.py <frequency_list_global.csv> helper/data/freq_ja.txt`
+
+**Then build.** `tools/sync.py` packs the add-ons installed in your own Anki. It only reads them.
+
+- `python tools/sync.py` makes the public build, `dist/bento.ankiaddon`.
+- `python tools/sync.py --private` keeps your own settings and copies the build to `My Drive\Bento` on Google Drive, so your other computers update themselves. It also writes your settings into `mods/*/config.json`, so don't commit those.
+
+AnkiWeb updates don't reach the bundle on their own. Build again when an add-on updates.
+
+</details>
 
 ## Licence
 
 Bento's own code is under the GNU Affero General Public License v3.0 (AGPL-3.0), the same as Anki. See `LICENSE`.
 
-Bento Helper's code is in `helper/`. The other bundled add-ons are in `mods/`, copied from their AnkiWeb versions by `tools/sync.py`. Each one keeps its own licence: Study Stats and FSRS Helper are MIT, and PassFail is GPL-3.0 (`mods/passfail/LICENSE-GPL-3.0.txt`). All the original authors keep their copyright.
-
-The word lists and dictionaries in `helper/data/` each come with a `*_CREDIT.txt` that names the source and its licence.
+Study Stats and FSRS Helper are MIT, and PassFail is GPL-3.0 (`mods/passfail/LICENSE-GPL-3.0.txt`). Their authors keep their copyright. Each word list and dictionary in `helper/data/` has a `*_CREDIT.txt` with its source and licence.
