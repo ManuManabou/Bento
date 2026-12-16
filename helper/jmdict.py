@@ -6,9 +6,16 @@ SQL = ("select coalesce(k.word, k.key), coalesce(k.reading, k.key), e.meaning, e
        " where k.key = ? order by k.rank, k.id limit ?")
 
 
+KATAKANA = re.compile("[ァ-ヺー]+")
+
+
 def _get(db, key, limit=3):
     out = []
-    for word, reading, meaning, prt in db.execute(SQL, (key, limit)):
+    rows = db.execute(SQL, (key, limit)).fetchall()
+    # ツノ is 角, listed only as つの: a katakana word with no entry of its own is looked up in hiragana
+    if not rows and len(key) > 1 and KATAKANA.fullmatch(key):
+        rows = db.execute(SQL, (_hira(key), limit)).fetchall()
+    for word, reading, meaning, prt in rows:
         out.append({"word": word, "reading": reading, "meaning": meaning})
         if prt:
             out[-1]["particle"] = True
