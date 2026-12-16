@@ -161,6 +161,28 @@ a.lookup:focus-visible, .e4 .replay-button:focus-visible {
 }
 @media (prefers-reduced-motion: reduce) { .e4.back .lesson, .e4.back .lesson-en { animation: none; } }
 
+/* the back sizes itself to the window: full size on a tall one, smaller on a short one */
+@media (min-width: 601px) {
+  .e4.back .japanese { font-size: clamp(32px, 6vh, 56px); }
+  .e4.back .lesson { margin-top: clamp(18px, 5vh, 48px); padding-block: clamp(14px, 3.8vh, 36px); }
+  .e4.back .tiles { margin-top: clamp(18px, 5vh, 48px); }
+  .e4.back .tiles .lesson { margin-top: 0; }
+  .e4.back .lesson .pat { font-size: clamp(30px, 5.2vh, 48px); }
+  .e4.back .lesson .mean { margin-top: clamp(6px, 1.3vh, 12px); font-size: clamp(21px, 3.2vh, 30px); }
+  .e4.back .lesson .ex { font-size: clamp(18px, 2.7vh, 25px); }
+  .e4.back .lesson-en { margin-top: clamp(18px, 5vh, 48px); font-size: clamp(22px, 3.8vh, 36px); }
+}
+/* still too tall for the window (card.js checks): the words on the left, the card's picture on the right */
+.e4.back.side { position: relative; padding-right: 42%; }
+.e4.back.side > .extra { position: absolute; right: 24px; top: 50%; translate: 0 -50%; width: calc(42% - 48px); max-width: none; margin: 0; }
+.e4.back.side .extra img { max-height: 70vh; margin-inline: auto; }
+.e4.back.side :is(.japanese, .lesson, .lesson-en, .tiles) { max-width: 100%; }
+.e4.back.side > .lesson { min-width: min(520px, 100%); }
+.e4.back.side .tiles { width: 100%; grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.e4.back.side .tiles .lesson { width: auto; min-width: 0; padding-block: clamp(10px, 2.2vh, 24px); }
+.e4.back.side .tiles .label { display: none; }
+.e4.back.side .tiles .pat { margin-top: 0; }
+
 /* a card Bento can't redraw, in Anki's stock look only (notes.skin): their layout and fields, Bento's type */
 .bento-own { box-sizing: border-box; min-height: calc(90vh / var(--card-z, 1)); padding: 40px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .bento-own .q, .bento-own .a { width: 100%; }  /* the type-the-answer box keeps the card's width */

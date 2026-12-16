@@ -226,4 +226,24 @@
   if (!rows.rows.length) rows.remove();
   else if (Array.from(rows.rows).every(function (r) { return r.style.display === 'none'; })) rows.style.display = 'none';  // only the vocab word's unseen row
   if (blank.test(extra.textContent) && !extra.querySelector('img,svg,audio,video')) extra.remove();
+
+  // the card fits the window it is in: when the stack runs past the bottom, the picture moves beside the words,
+  // and if that isn't enough the whole card steps down in size (never under 70%: then it scrolls)
+  function over() {
+    return [].some.call(card.children, function (c) { return c.offsetHeight && c.getBoundingClientRect().bottom + scrollY > innerHeight; });
+  }
+  function fit() {
+    card.classList.remove('side');
+    card.style.zoom = card.style.minHeight = '';
+    if (innerWidth <= 600 || !over()) return;
+    if (innerWidth >= 900 && card.querySelector('.extra img')) card.classList.add('side');
+    for (var z = .95; z >= .7 && over(); z -= .05) {
+      card.style.zoom = z;
+      card.style.minHeight = 'calc(90vh / var(--card-z, 1) / ' + z + ')';
+    }
+  }
+  fit();
+  card.querySelectorAll('.extra img').forEach(function (i) { i.addEventListener('load', fit); });
+  if (!window.ahFitOn) { window.ahFitOn = true; addEventListener('resize', function () { window.ahFit(); }); }
+  window.ahFit = fit;
 })();
