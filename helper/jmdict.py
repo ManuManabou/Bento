@@ -104,7 +104,7 @@ def scan_lookup(scan, own, path=None, rank=None, past=0):
                 hits = []
             seen, cands = set(), []
             # a dictionary form keeps its ending in the written word: ないんだ undone to ないぶ is not 内部
-            forms = [h for b in bases[:8] if isinstance(b, str) and b for h in _get(db, b[:20]) if h["word"][-1:] == b[-1:]]
+            forms = [h for b in bases[:8] if isinstance(b, str) and b for h in _get(db, b[:20]) if h["word"][-1:] == b[-1:] and not h.get("particle")]
             for h in forms + hits:
                 if (h["word"], h["reading"]) not in seen:
                     seen.add((h["word"], h["reading"]))
