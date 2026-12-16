@@ -25,7 +25,7 @@ It only reads your reviews to draw all this. Your cards and scheduling are left 
 
 - The sentence sits up big, with a tile under it for each word you're learning.
 - Grammar cards get their own tile, and readings over the kanji on the back.
-- The card fits itself to your window. On a short screen the picture moves off to the side if it has to.
+- Pictures size themselves to your window.
 
 ![A card, question side](images/review-question.png)
 
