@@ -120,6 +120,7 @@ def publish(out, stamp, folders):
 
 
 if __name__ == "__main__":
+    sys.stdout.reconfigure(errors="replace")  # the Drive folder can be named in Japanese: never die printing it
     args = [a for a in sys.argv[1:] if a not in ("--clean", "--private")]  # --clean: the old flag, now the default
     clean = "--private" not in sys.argv
     src = args[0] if args else os.path.join(os.environ["APPDATA"], "Anki2", "addons21")
