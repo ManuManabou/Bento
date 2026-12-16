@@ -1,6 +1,9 @@
 // <deinflect> Undo Japanese verb and adjective endings, Yomitan style: 持っていき → 持つ (て-form + ていく + stem).
 // Returns [{base, why:[...]}], fewest steps first. Only dictionary forms (verbs, い-adjectives) come back.
 function ahDeinflect(word) {
+  // ワカッタ undoes as わかった: the rules are hiragana. Only for all-katakana words: ツラかった keeps its stem as written
+  var kata = /^[ァ-ヶー]+$/.test(word);
+  if (kata) word = word.replace(/[ァ-ヶ]/g, function (c) { return String.fromCharCode(c.charCodeAt(0) - 0x60); });
   var V1 = 1, V5 = 2, VK = 4, VS = 8, ADJ = 16, TE = 32, STEM = 64, FIN = 128, DICT = 31;
   var R = ahDeinflect.rules;
   if (!R) {
@@ -60,7 +63,7 @@ function ahDeinflect(word) {
       q.push({ w: w, t: x[3], why: c.why.concat(x[4]) });
     });
   }
-  return out;
+  return kata ? out.filter(function (o) { return o.why.join() !== 'stem'; }) : out;
 }
 
 // Join a kanji word with the kana segments after it when the ending undoes to a dictionary form.
