@@ -12,7 +12,7 @@ STAMP = "build.txt"
 
 
 def drive_folders(create=False):
-    """<X>:\\My Drive\\Bento on each drive labelled "Google Drive" (the letter differs between computers)."""
+    """<X>:\\My Drive\\Bento (or マイドライブ) on each drive labelled "Google Drive" (the letter differs between computers)."""
     if sys.platform != "win32":
         return []
     try:
@@ -28,11 +28,12 @@ def drive_folders(create=False):
             label = ctypes.create_unicode_buffer(261)
             if not k32.GetVolumeInformationW(root, label, 261, None, None, None, None, 0) or label.value != "Google Drive":
                 continue
-            folder = os.path.join(root, "My Drive", "Bento")
-            if create:
-                os.makedirs(folder, exist_ok=True)
-            if os.path.isdir(folder):
-                out.append(folder)
+            for mine in ("My Drive", "マイドライブ"):  # Drive names it in its display language
+                folder = os.path.join(root, mine, "Bento")
+                if create and os.path.isdir(os.path.join(root, mine)):
+                    os.makedirs(folder, exist_ok=True)
+                if os.path.isdir(folder):
+                    out.append(folder)
         return out
     except Exception as e:
         print("bento update: drive lookup:", e)
