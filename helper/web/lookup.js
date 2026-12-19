@@ -83,6 +83,7 @@ function ahDeinflect(word) {
 var AH_NOJOIN = ['が', 'を', 'は', 'へ', 'と', 'も', 'の', 'や', 'か', 'から', 'まで', 'より', 'ね', 'よ', 'な', 'に', 'なん', 'として',
   'さん', 'さま', 'ちゃん', 'くん', 'たち'];
 function ahJoin(word, run) {
+  if (word === '何') return null;  // never a verb stem: 何してんの is 何 + してんの, not 何(す)
   // a particle can't start the ending; で/だ only after ん/い (読んで, 泳いだ)
   var first = run[0] || '', tail = run.join('');
   // か is also a verb ending: 聞か|ない, 浮か|んで (not 何か|ある)
@@ -110,8 +111,15 @@ function ahJoin(word, run) {
 // The dictionary forms of s's first n letters. うまっ → うまい: a clipped adjective, only where the kana stops
 function ahForms(s, n) {
   var w = s.slice(0, n), out = ahDeinflect(w).map(function (b) { return b.base; });
-  if (w.length > 1 && w.slice(-1) === 'っ' && !/[ぁ-ゖァ-ヺー]/.test(s.charAt(n))) out.unshift(w.slice(0, -1) + 'い');
+  if (w.length > 1 && w.slice(-1) === 'っ' && !/だっ$/.test(w) && !/[ぁ-ゖァ-ヺー]/.test(s.charAt(n))) out.unshift(w.slice(0, -1) + 'い');
   return out.slice(0, 12);  // 行っちゃった has 行く tenth
+}
+// The segmenter chops casual words it doesn't know (う|まっ, さ|みぃ, し|てん|の): should a tap on piece read from prev?
+// The read-ahead takes it only when that finds a longer word, so a wrong guess changes nothing.
+function ahCut(prev, piece, next) {
+  var kana = /^[ぁ-ゖァ-ヺー]+$/, more = /^[ぁ-ゖァ-ヺー]/.test(next || '');
+  if (prev === 'し' && piece === 'てん') return /^[のだな]/.test(next || '');
+  return kana.test(prev + piece) && /[っぃ]$/.test(piece) && !more;
 }
 // </deinflect>
 
@@ -156,6 +164,15 @@ function ahForms(s, n) {
     if (/^(?:[ぁぃぅぇぉゃゅょゎ]|っ$)/.test(w.textContent) && p && p.nodeType === 1 && p.classList.contains('ah-w')) {
       p.textContent += w.textContent;
       w.remove();
+    }
+  });
+
+  sent.querySelectorAll('.ah-w').forEach(function (w) {
+    var p = w.previousSibling, n = w.nextSibling;
+    if (p && p.nodeType === 1 && p.classList.contains('ah-w') && ahCut(p.textContent, w.textContent, n && n.textContent)) {
+      // one letter chopped off (は|やっ, し|てん) is one word: a tapped は or し would stay the particle
+      if (p.textContent.length === 1) { p.textContent += w.textContent; w.remove(); }
+      else w.ahStart = p;
     }
   });
 
