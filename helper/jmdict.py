@@ -103,6 +103,17 @@ def lookup(text: str, tail: str = "", bases=(), path=None) -> list:
 
 
 KANA = re.compile("[ぁ-ゖァ-ヺー]+")
+KANJI = re.compile("[㐀-鿿々]")
+
+
+def _with_wo(bases):
+    """Casual speech drops を: 二の足踏む is 二の足を踏む. Each place a kanji verb follows a noun, with を put back."""
+    out = []
+    for b in bases[:4]:
+        for i in range(2, min(len(b), 10) - 1):
+            if KANJI.match(b[i]) and b[i - 1] not in "をがはにでともの":
+                out.append(b[:i] + "を" + b[i:])
+    return out
 
 
 def scan_lookup(scan, own, path=None, rank=None, past=0):
@@ -126,16 +137,25 @@ def scan_lookup(scan, own, path=None, rank=None, past=0):
             text = text[:16]
             if len(text) <= past:
                 break
+            # a lone kanji inside a longer kanji run is not that word: 古賀 (a name) is not 古 (いにしえ)
+            if len(text) == 1 and KANJI.match(text) and KANJI.match(full[1:2] or " "):
+                continue
             hits = _get(db, text, 10)
             if len(text) > stop and not any(h["word"] == text for h in hits):  # のに, のです: whole words still go
                 continue
+            # いたずら|にしたって: before した/して/せよ the に is grammar, so the tapped plain word wins
+            if text[-1:] == "に" and len(text) - 1 <= own and full[len(text):len(text) + 1] in ("し", "せ", "す"):
+                plain = _get(db, text[:-1], 10)
+                if plain:
+                    return text[:-1], (plain + [h for h in hits if h not in plain])[:4]
             if any(h["word"] == text or h.get("casual") for h in hits):
                 return text, sorted(hits, key=lambda h: h["word"] != text)[:4]
             if len(text) > own and KANA.fullmatch(text):
                 hits = []
             seen, cands = set(), []
             # a dictionary form keeps its ending in the written word: ないんだ undone to ないぶ is not 内部
-            forms = [h for b in bases[:12] if isinstance(b, str) and b for h in _get(db, b[:20]) if h["word"][-1:] == b[-1:] and not h.get("particle")]
+            bases = [b for b in bases[:12] if isinstance(b, str) and b]
+            forms = [h for b in bases + _with_wo(bases) for h in _get(db, b[:20]) if h["word"][-1:] == b[-1:] and not h.get("particle")]
             for h in forms + hits:
                 if (h["word"], h["reading"]) not in seen:
                     seen.add((h["word"], h["reading"]))
