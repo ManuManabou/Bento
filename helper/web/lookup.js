@@ -92,7 +92,8 @@ function ahJoin(word, run) {
   var stem = word.replace(/[ぁ-ゖ]+$/, '');
   for (var n = max; n >= 0; n--) {
     var text = word + tail.slice(0, n);
-    if (text === stem) break;  // a bare kanji word has no ending to undo
+    if (text === stem) break;
+    if (/^ださ/.test(tail.slice(n))) continue;  // 退いて|ください: that く is ください's, not ていく's  // a bare kanji word has no ending to undo
     var bases = ahDeinflect(text).filter(function (b) {
       return b.base.indexOf(stem) === 0 && b.base.length - stem.length <= 2 && /^[ぁ-ゖ]*$/.test(b.base.slice(stem.length));
     });
@@ -110,6 +111,7 @@ function ahJoin(word, run) {
 }
 // The dictionary forms of s's first n letters. うまっ → うまい: a clipped adjective, only where the kana stops
 function ahForms(s, n) {
+  if (/[てで]く$/.test(s.slice(0, n)) && /^ださ/.test(s.slice(n))) return [];  // 退いてく|ださい
   var w = s.slice(0, n), out = ahDeinflect(w).map(function (b) { return b.base; });
   if (w.length > 1 && w.slice(-1) === 'っ' && !/だっ$/.test(w) && !/[ぁ-ゖァ-ヺー]/.test(s.charAt(n))) out.unshift(w.slice(0, -1) + 'い');
   return out.slice(0, 12);  // 行っちゃった has 行く tenth
@@ -564,8 +566,14 @@ function ahCut(prev, piece, next) {
   // Selected text, without ruby readings
   function picked() {
     var s = getSelection();
-    if (s.isCollapsed || !sent.contains(s.anchorNode) || !sent.contains(s.focusNode)) return null;
-    var range = s.getRangeAt(0), frag = range.cloneContents();
+    if (s.isCollapsed || !s.rangeCount) return null;
+    // a drag may start or end past the sentence's edge (right to left from beyond the last word): keep the part inside it
+    var range = s.getRangeAt(0).cloneRange(), all = document.createRange();
+    all.selectNodeContents(sent);
+    if (!range.intersectsNode(sent)) return null;
+    if (range.compareBoundaryPoints(Range.START_TO_START, all) < 0) range.setStart(all.startContainer, all.startOffset);
+    if (range.compareBoundaryPoints(Range.END_TO_END, all) > 0) range.setEnd(all.endContainer, all.endOffset);
+    var frag = range.cloneContents();
     frag.querySelectorAll('rt, rp').forEach(function (r) { r.remove(); });
     var text = frag.textContent.trim();
     if (!text) return text;
@@ -585,11 +593,13 @@ function ahCut(prev, piece, next) {
 
   // Tap a word, or drag over any part of the sentence when the split is wrong
   var fromDrag = false;
-  sent.addEventListener('mouseup', function () {
+  // on the page, not the sentence: a drag often ends outside it
+  function onUp(e) {
+    if (pop.contains(e.target)) return;
     var p = picked();
     fromDrag = !!p;
     if (p) open(p);
-  });
+  }
   function openWord(w) {
     open({ text: bare(w), tail: tailAfter(w), span: w, bases: w.ahBases, rect: function () { return w.getBoundingClientRect(); } });
   }
@@ -635,7 +645,9 @@ function ahCut(prev, piece, next) {
   if (window.ahOff) window.ahOff();
   document.addEventListener('click', onDoc);
   document.addEventListener('keydown', onKey);
+  document.addEventListener('mouseup', onUp);
   window.ahOff = function () {
+    document.removeEventListener('mouseup', onUp);
     document.removeEventListener('click', onDoc);
     document.removeEventListener('keydown', onKey);
     window.ahOff = null;
