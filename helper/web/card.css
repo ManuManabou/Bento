@@ -41,7 +41,10 @@
      kinsoku (no line starting with ゃ or ー), and on a lang="ja" sentence breaks only between phrases */
   word-break: auto-phrase;
   line-break: strict;
-  overflow-wrap: break-word;
+  /* anywhere, not break-word: furigana (ruby) hides the phrase breaks around it, so a sentence with readings was one
+     unbreakable line off the card's right edge (共学…, 20/12/2026). Phrases still come first; a letter break only
+     when a phrase is wider than the window */
+  overflow-wrap: anywhere;
   text-wrap: balance;  /* even lines: no short tail like 抜き様に left alone on the last line */
 }
 .e4 .japanese .sent { min-width: 0; }
