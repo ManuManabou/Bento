@@ -65,6 +65,7 @@ html[data-sumi] .card { --accent: var(--acc); --muted: var(--soft); }
   text-wrap: balance;  /* even lines, no short tail left alone */
   overflow-wrap: anywhere;  /* a phrase wider than the screen (AnkiDroid's auto-phrase) breaks instead of spilling off both edges */
 }
+.e4 .japanese.phrases { word-break: keep-all; }  /* card-phone.js marked the phrase breaks (no auto-phrase here) */
 html.android #content { margin: 0; }  /* AnkiDroid's 0.5em frame made every card scroll a little; the card has its own padding */
 .card b { font-weight: 700; color: var(--accent); }
 

@@ -210,9 +210,10 @@
   }
   Array.from(rows.rows).sort(function (a, b) { return at(a) - at(b); }).forEach(function (tr) { tr.parentNode.appendChild(tr); });
   // a mined card: each word row becomes a tile under the sentence, side by side (one word: full width). The rows stay,
-  // unseen, for the tap popup: it finds the card's own words in them
+  // unseen, for the tap popup: it finds the card's own words in them. A card with a grammar or note tile too gets its
+  // word tiles above it (容疑 with the わ note kept the old row, 20/12/2026)
   var shown = Array.from(rows.rows).filter(function (r) { return r.style.display !== 'none' && r.cells.length === 3; });
-  if (shown.length && !card.querySelector('.lesson')) {
+  if (shown.length) {
     var wrap = document.createElement('div');
     wrap.className = 'tiles';
     shown.forEach(function (r) {
