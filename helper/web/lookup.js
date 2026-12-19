@@ -20,6 +20,14 @@ function ahDeinflect(word) {
       r(E[x] + 'ば', U[x], FIN, V5, 'if');
       r(O[x] + 'う', U[x], FIN, V5, "let's");
     }
+    // Spoken short forms. わかんねえ → わかんない → わからない → わかる
+    r('ねえ', 'ない', FIN, FIN | ADJ, 'casual'); r('ねー', 'ない', FIN, FIN | ADJ, 'casual');
+    r('んない', 'らない', FIN, FIN | ADJ, 'casual');
+    r('なきゃ', 'ない', FIN, FIN | ADJ, 'have to'); r('なくちゃ', 'ない', FIN, FIN | ADJ, 'have to');
+    // してんの, 読んでんだ. Only before の/だ/な: してん alone is 支店
+    ['の', 'だ', 'な'].forEach(function (s) { r('てん' + s, 'てる', FIN, V1, 'casual'); r('でん' + s, 'でる', FIN, V1, 'casual'); });
+    // 知らん, 行かん. Not さん: 高木さん is a name
+    for (x = 0; x < 9; x++) if (A[x] !== 'さ') r(A[x] + 'ん', U[x], FIN, V5, 'negative');
     r('', 'る', STEM, V1, 'stem');
     NEG.forEach(function (s) { r(s, 'る', FIN | TE, V1, 'negative'); r('し' + s, 'する', FIN | TE, VS, 'negative'); r('こ' + s, 'くる', FIN | TE, VK, 'negative'); });
     r('られる', 'る', V1, V1, 'passive'); r('させる', 'る', V1, V1, 'causative');
@@ -56,7 +64,9 @@ function ahDeinflect(word) {
     if (c.why.length && (c.t & DICT) && !out.some(function (o) { return o.base === c.w; })) out.push({ base: c.w, why: c.why });
     if (c.why.length >= 6) continue;
     R.forEach(function (x) {
-      if (!(c.t & x[2]) || c.w.length <= x[0].length || c.w.slice(c.w.length - x[0].length) !== x[0]) return;
+      // a rule never eats the whole word, except した and して: those are する
+      var whole = c.w.length === x[0].length && !(x[1] === 'する' && x[0].length > 1);
+      if (!(c.t & x[2]) || c.w.length < x[0].length || whole || c.w.slice(c.w.length - x[0].length) !== x[0]) return;
       var w = c.w.slice(0, c.w.length - x[0].length) + x[1], key = w + '|' + x[3];
       if (seen[key]) return;
       seen[key] = 1;
@@ -96,6 +106,12 @@ function ahJoin(word, run) {
     return { text: text, bases: bases, rest: rest };
   }
   return null;
+}
+// The dictionary forms of s's first n letters. うまっ → うまい: a clipped adjective, only where the kana stops
+function ahForms(s, n) {
+  var w = s.slice(0, n), out = ahDeinflect(w).map(function (b) { return b.base; });
+  if (w.length > 1 && w.slice(-1) === 'っ' && !/[ぁ-ゖァ-ヺー]/.test(s.charAt(n))) out.unshift(w.slice(0, -1) + 'い');
+  return out.slice(0, 12);  // 行っちゃった has 行く tenth
 }
 // </deinflect>
 
@@ -250,7 +266,7 @@ function ahJoin(word, run) {
     }
     function unit(a, b) {  // what scan_lookup reads: every start of text[a:b], longest first, with its dictionary forms
       var s = text.slice(a, Math.min(b, a + 16)), scan = [];
-      for (var n = s.length; n > 0; n--) scan.push([s.slice(0, n), ahDeinflect(s.slice(0, n)).map(function (x) { return x.base; }).slice(0, 8)]);
+      for (var n = s.length; n > 0; n--) scan.push([s.slice(0, n), ahForms(s, n)]);
       return { a: a, scan: scan };
     }
     var units = [];
@@ -474,7 +490,7 @@ function ahJoin(word, run) {
   function scanFrom(from, w) {
     var s = letters(from), out = [];
     s = s.slice(0, Math.min(16, (w ? s.length - letters(w).length : 0) + 12));  // Python reads 16 at most
-    for (var n = s.length; n > 0; n--) out.push([s.slice(0, n), ahDeinflect(s.slice(0, n)).map(function (b) { return b.base; }).slice(0, 8)]);
+    for (var n = s.length; n > 0; n--) out.push([s.slice(0, n), ahForms(s, n)]);
     return out;
   }
   // Grammar items for the tapped word: shown first, straight from local data (no lookup)
@@ -618,7 +634,8 @@ function ahJoin(word, run) {
     } else {
       pop.replaceChildren.apply(pop, gramNodes(cur));
       // which form this is: 持つ · て-form + ていく + stem
-      var form = (cur.bases || []).filter(function (b) { return res.items.some(function (it) { return it.word === b.base; }); })[0];
+      var form;  // of the first entry listed: 行っちゃった is 行く (listed first), not 行う
+      res.items.some(function (it) { return (form = (cur.bases || []).filter(function (b) { return b.base === it.word; })[0]); });
       if (form) pop.append(el('div', 'ah-form', form.base + ' · ' + form.why.slice().reverse().join(' + ')));
       res.items.forEach(function (it) {
         var head = wordHead(it.word, it.reading);

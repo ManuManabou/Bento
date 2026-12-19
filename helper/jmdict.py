@@ -9,14 +9,45 @@ SQL = ("select coalesce(k.word, k.key), coalesce(k.reading, k.key), e.meaning, e
 KATAKANA = re.compile("[ァ-ヺー]+")
 
 
+# Spoken spellings the dictionary doesn't list (or lists as something rarer), keyed in hiragana
+CASUAL = {spoken: word for word, forms in {
+    "本当": "ほんと", "あまり": "あんまし", "寒い": "さみい さみぃ さみー", "早い": "はえー はええ はえぇ",
+    "遅い": "おせえ おせー おっせえ おっせー", "暑い": "あちー", "痛い": "いてえ いてー", "眠い": "ねみい ねみー ねみぃ",
+}.items() for spoken in forms.split()}
+
+# JMdict's first sense is often the textbook one. reading: (how the stored meaning starts, the everyday sense)
+SLANG = {
+    "すごい": ("terrible", "amazing; great"),
+    "やばい": ("dangerous", "awesome; crazy good (slang)"),
+    "やはり": ("as expected", "after all; I knew it"),
+    "やっぱり": ("as expected", "after all; I knew it"),
+    "やっぱ": ("too;", "after all; I knew it"),
+    "まじ": ("serious", "really?; for real"),
+    "びみょう": ("subtle", "meh; not great (casual)"),
+    "てきとう": ("suitable", "whatever; half-hearted (casual)"),
+}
+
+
 def _get(db, key, limit=3):
     out = []
-    rows = db.execute(SQL, (key, limit)).fetchall()
+    casual = CASUAL.get(_hira(key))
+    rows = db.execute(SQL, (casual or key, limit)).fetchall()
     # ツノ is 角, listed only as つの: a katakana word with no entry of its own is looked up in hiragana
     if not rows and len(key) > 1 and KATAKANA.fullmatch(key):
         rows = db.execute(SQL, (_hira(key), limit)).fetchall()
+    # すごーーい, すごいぃ: drop the stretch. Never with katakana, where ー is part of the word
+    if not rows and not re.search("[ァ-ヺ]", key):
+        plain = re.sub("ー+|(?<=..)[ぁぃぅぇぉ]+$", "", key)
+        if plain != key and len(plain) > 1:
+            rows = db.execute(SQL, (plain, limit)).fetchall()
+            casual = plain
     for word, reading, meaning, prt in rows:
+        note = SLANG.get(_hira(reading))
+        if note and meaning.startswith(note[0]):
+            meaning = note[1] + " · " + meaning
         out.append({"word": word, "reading": reading, "meaning": meaning})
+        if casual:
+            out[-1]["casual"] = True
         if prt:
             out[-1]["particle"] = True
         try:  # pitch accent (Kanjium, tools/build_pitch.py): the mora the pitch drops after, 0 = no drop
@@ -98,13 +129,13 @@ def scan_lookup(scan, own, path=None, rank=None, past=0):
             hits = _get(db, text, 10)
             if len(text) > stop and not any(h["word"] == text for h in hits):  # のに, のです: whole words still go
                 continue
-            if any(h["word"] == text for h in hits):
+            if any(h["word"] == text or h.get("casual") for h in hits):
                 return text, sorted(hits, key=lambda h: h["word"] != text)[:4]
             if len(text) > own and KANA.fullmatch(text):
                 hits = []
             seen, cands = set(), []
             # a dictionary form keeps its ending in the written word: ないんだ undone to ないぶ is not 内部
-            forms = [h for b in bases[:8] if isinstance(b, str) and b for h in _get(db, b[:20]) if h["word"][-1:] == b[-1:] and not h.get("particle")]
+            forms = [h for b in bases[:12] if isinstance(b, str) and b for h in _get(db, b[:20]) if h["word"][-1:] == b[-1:] and not h.get("particle")]
             for h in forms + hits:
                 if (h["word"], h["reading"]) not in seen:
                     seen.add((h["word"], h["reading"]))
