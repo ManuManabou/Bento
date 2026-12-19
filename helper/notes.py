@@ -1,5 +1,6 @@
 """Edit note fields: add a word row to Back, bold a word in Front. No Anki imports, so it's testable."""
 import re
+import unicodedata
 
 BR = re.compile(r"<br\s*/?>", re.I)
 TAG = re.compile(r"(<[^>]+>)")
@@ -261,6 +262,14 @@ def skin(text, lang=""):
     return out + (f'<hr id=answer><div class="a">{a}</div></div>' if sep else "</div>")
 
 
+HALF = re.compile(r"[\uff61-\uff9f]+")  # half-width katakana and its marks (ﾎﾝﾄ, ｡, ｰ)
+
+
+def full_width(text):
+    """ﾎﾝﾄ｡ as ホント。 (dakuten join: ｶﾞ is ガ). Only that block: NFKC on everything would turn ～ and ２ into ASCII."""
+    return HALF.sub(lambda m: unicodedata.normalize("NFKC", m[0]), text)
+
+
 def draw(note, back, buttons="", lang="", how=None):
     """The Bento card (same classes as the Bento note type) from any note type: the sentence field, then on the back
     the meaning field and pictures from other fields. buttons: Anki's rendered play buttons. None: no sentence field.
@@ -269,12 +278,12 @@ def draw(note, back, buttons="", lang="", how=None):
     f, how = fields(note), how or {}
     if not f:
         return None
-    sent = shown(SOUND.sub("", note[f[0]] or ""), how.get(f[0]))
+    sent = full_width(shown(SOUND.sub("", note[f[0]] or ""), how.get(f[0])))
     tag = LANG_TAG.get(lang)
     jp = f'<div class="japanese" lang="{tag}">' if tag else '<div class="japanese">'
     if not back:
         return f'<div class="e4 front">{jp}<span class="sent">{sent}</span>{buttons}</div></div>'
-    extra = [shown(SOUND.sub("", note[f[1]] or ""), how.get(f[1]))] if f[1] else []
+    extra = [full_width(shown(SOUND.sub("", note[f[1]] or ""), how.get(f[1])))] if f[1] else []
     extra += [note[k] for k in note.keys() if k not in f and PIC.search(note[k] or "")]
     extra = "<br>".join(e for e in extra if _text(e) or PIC.search(e))
     return (f'<div class="e4 back">{jp}<span class="sent">{sent}</span></div>'
