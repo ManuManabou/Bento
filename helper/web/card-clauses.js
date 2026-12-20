@@ -2,16 +2,21 @@
 // notes.py, which does it for Anki on PC: a new line after 、 or ， and after ！？。 when more text follows; a tiny
 // opener (あ、 うん、) stays with the next clause; the author's own lines (<br>, <div>) are kept. --n (the longest
 // clause in letters, ASCII half, furigana not measured) lets card-phone.css size the text so that clause fits a line.
+// Then phrase breaks where Safari has no auto-phrase, so a clause that still wraps breaks between words.
 (function () {
   var END = '、，！？。!?', CLOSE = END + '」』）)…ー〜～ 　';
   var strip = function (s) { var a = 0, b = s.length; while (a < b && CLOSE.indexOf(s[a]) >= 0) a++; while (b > a && CLOSE.indexOf(s[b - 1]) >= 0) b--; return s.slice(a, b); };
-  document.querySelectorAll('.e4 .japanese[lang="ja"] .sent').forEach(function (sent) {
-    if (sent.dataset.cl || sent.querySelector('br, div')) return;
-    sent.dataset.cl = '1';
-    var vis = [], tw = document.createTreeWalker(sent, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
+  var texts = function (el) {  // the text nodes a reader sees: furigana (<rt>) left out
+    var out = [], tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
       return n.parentElement.closest('rt, rp') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
     } });
-    while (tw.nextNode()) for (var k = 0; k < tw.currentNode.data.length; k++) vis.push([tw.currentNode, k]);
+    while (tw.nextNode()) out.push(tw.currentNode);
+    return out;
+  };
+
+  function clauses(sent) {
+    var vis = [];
+    texts(sent).forEach(function (t) { for (var k = 0; k < t.data.length; k++) vis.push([t, k]); });
     var text = vis.map(function (v) { return v[0].data[v[1]]; }).join(''), cuts = [], start = 0;
     for (var j = 0; j < text.length; j++) {
       if (END.indexOf(text[j]) >= 0 && j + 1 < text.length && CLOSE.indexOf(text[j + 1]) < 0 &&
@@ -33,5 +38,31 @@
     // the normal size, and the long clause wraps at a phrase
     var base = parseFloat(getComputedStyle(sent.parentElement).fontSize), room = Math.min(1500, innerWidth * .94) - 32;
     if (room / n >= .85 * base) sent.style.setProperty('--n', n);
+  }
+
+  // Phrase breaks where the browser has no word-break: auto-phrase (AnkiMobile's Safari broke なる|わ, されそ|う): a <wbr>
+  // before each word that starts with a kanji, katakana or letter, and keep-all (CSS) keeps the rest whole. Hiragana words
+  // (particles, endings) stay with the word before. A phrase wider than the screen still breaks (overflow-wrap: anywhere).
+  function phrases(sent) {
+    if (!window.Intl || !Intl.Segmenter || (window.CSS && CSS.supports('word-break', 'auto-phrase'))) return;
+    var seg = new Intl.Segmenter('ja', { granularity: 'word' }), prev = '';
+    texts(sent).forEach(function (t) {
+      var out = [];
+      Array.from(seg.segment(t.data)).forEach(function (s) {
+        // ponytail: a kanji word after a hiragana one can split a compound (びしょ|濡れ); a real phrase splitter if it matters
+        if (prev && /^[\u4e00-\u9fff\u3005\u30a1-\u30faA-Za-z0-9]/.test(s.segment) && !/^[おご]$/.test(prev)) out.push(document.createElement('wbr'));
+        out.push(document.createTextNode(s.segment));
+        prev = s.segment;
+      });
+      if (out.some(function (n) { return n.nodeName === 'WBR'; })) t.replaceWith.apply(t, out);
+    });
+    sent.parentElement.classList.add('phrases');
+  }
+
+  document.querySelectorAll('.e4 .japanese[lang="ja"] .sent').forEach(function (sent) {
+    if (sent.dataset.cl) return;  // phones can run a template script twice on one card
+    sent.dataset.cl = '1';
+    if (!sent.querySelector('br, div')) clauses(sent);
+    phrases(sent);
   });
 })();
