@@ -48,6 +48,9 @@
   text-wrap: balance;  /* even lines: no short tail like 抜き様に left alone on the last line */
 }
 .e4 .japanese .sent { min-width: 0; }
+/* One clause per line (notes.clause_lines sets --n, the longest clause in letters, 20/12/2026): the text is as big as
+   fits that clause on one line, never above the side's own size and never under 85% of it (then a long clause wraps at a phrase instead) */
+.e4 .japanese .sent[style*="--n"] { font-size: clamp(.85em, calc((min(1500px, 94vw) - 48px) / var(--n)), 1em); }
 .e4 .japanese b { white-space: nowrap; }  /* the card's word stays whole (the phrase breaker split 追い|抜き) */
 .card b { font-weight: 700; color: var(--accent); }
 
