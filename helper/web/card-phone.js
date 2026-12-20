@@ -325,29 +325,5 @@
   }
   if (!rows.rows.length) rows.remove();
   if (blank.test(extra.textContent) && !extra.querySelector('img,svg,audio,video')) extra.remove();
-
-  // Phrase breaks where the browser has no word-break: auto-phrase (AnkiMobile's Safari broke なる|わ, されそ|う): a <wbr>
-  // before each word that starts with a kanji, katakana or letter, and keep-all (CSS) keeps the rest whole. Hiragana words
-  // (particles, endings) stay with the word before. A phrase wider than the screen still breaks (overflow-wrap: anywhere).
-  if (window.Intl && Intl.Segmenter && !(window.CSS && CSS.supports('word-break', 'auto-phrase'))) {
-    var sentEl = jp.querySelector('.sent');
-    if (sentEl) {
-      var seg = new Intl.Segmenter('ja', { granularity: 'word' }), prev = '', ts = [];
-      var tw2 = document.createTreeWalker(sentEl, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
-        return n.parentElement.closest('rt, rp') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
-      } });
-      while (tw2.nextNode()) ts.push(tw2.currentNode);
-      ts.forEach(function (t) {
-        var out = [];
-        Array.from(seg.segment(t.data)).forEach(function (s) {
-          // ponytail: a kanji word after a hiragana one can split a compound (びしょ|濡れ); a real phrase splitter if it matters
-          if (prev && /^[\u4e00-\u9fff\u3005\u30a1-\u30faA-Za-z0-9]/.test(s.segment) && !/^[おご]$/.test(prev)) out.push(document.createElement('wbr'));
-          out.push(document.createTextNode(s.segment));
-          prev = s.segment;
-        });
-        if (out.some(function (n) { return n.nodeName === 'WBR'; })) t.replaceWith.apply(t, out);
-      });
-      jp.classList.add('phrases');
-    }
-  }
+  // phrase breaks where Safari has no auto-phrase: card-clauses.js, which runs before this on both sides
 })();
