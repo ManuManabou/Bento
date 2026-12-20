@@ -1,4 +1,5 @@
 """Edit note fields: add a word row to Back, bold a word in Front. No Anki imports, so it's testable."""
+import math
 import re
 import unicodedata
 
@@ -270,6 +271,41 @@ def full_width(text):
     return HALF.sub(lambda m: unicodedata.normalize("NFKC", m[0]), text)
 
 
+CLAUSE_END = "、，！？。!?"
+CLOSE = CLAUSE_END + "」』）)…ー〜～ 　"  # marks that stay on the line before a break
+
+
+def clause_lines(html):
+    """(html with <br class="cl"> after each clause, the longest clause's width in letters) so each clause reads as one
+    line (Dan, 20/12/2026). A clause ends at 、 or ， and at ！？。 when more text follows. A tiny opener (あ、 うん、) stays
+    with the next clause. Furigana (<rt>) isn't measured; ASCII counts as half a letter. Same rule as card-phone.js.
+    The author's own lines (<br>, <div>) are kept as they are, and a single clause gets (html, None)."""
+    if re.search(r"<(br|div)\b", html, re.I):
+        return html, None
+    parts, vis, rt = re.split(r"(<[^>]+>)", html), [], 0  # vis: (part index, char index, char) outside <rt>/<rp>
+    for i, p in enumerate(parts):
+        if i % 2:
+            rt += 1 if re.match(r"<r[tp]\b", p, re.I) else -1 if re.match(r"</r[tp]>", p, re.I) else 0
+        elif not rt:
+            vis += [(i, k, c) for k, c in enumerate(p)]
+    text = "".join(c for _, _, c in vis)
+    cuts, start = [], 0
+    for j, c in enumerate(text):
+        if c in CLAUSE_END and j + 1 < len(text) and text[j + 1] not in CLOSE \
+                and len(text[start:j].strip(CLOSE)) > 2 and text[j + 1:].strip(CLOSE):
+            cuts.append(j)
+            start = j + 1
+    if not cuts:
+        return html, None
+    width = lambda s: sum(.55 if ord(ch) < 128 else 1 for ch in s.strip())
+    edges = [0] + [j + 1 for j in cuts] + [len(text)]
+    n = max(math.ceil(width(text[a:b]) - 1e-9) for a, b in zip(edges, edges[1:]))
+    for j in reversed(cuts):  # put the break after the mark, back to front so indexes hold
+        i, k, _ = vis[j]
+        parts[i] = parts[i][:k + 1] + '<br class="cl">' + parts[i][k + 1:]
+    return "".join(parts), n
+
+
 def draw(note, back, buttons="", lang="", how=None):
     """The Bento card (same classes as the Bento note type) from any note type: the sentence field, then on the back
     the meaning field and pictures from other fields. buttons: Anki's rendered play buttons. None: no sentence field.
@@ -281,10 +317,14 @@ def draw(note, back, buttons="", lang="", how=None):
     sent = full_width(shown(SOUND.sub("", note[f[0]] or ""), how.get(f[0])))
     tag = LANG_TAG.get(lang)
     jp = f'<div class="japanese" lang="{tag}">' if tag else '<div class="japanese">'
+    n = None
+    if tag == "ja":
+        sent, n = clause_lines(sent)
+    span = f'<span class="sent" style="--n:{n}">' if n else '<span class="sent">'
     if not back:
-        return f'<div class="e4 front">{jp}<span class="sent">{sent}</span>{buttons}</div></div>'
+        return f'<div class="e4 front">{jp}{span}{sent}</span>{buttons}</div></div>'
     extra = [full_width(shown(SOUND.sub("", note[f[1]] or ""), how.get(f[1])))] if f[1] else []
     extra += [note[k] for k in note.keys() if k not in f and PIC.search(note[k] or "")]
     extra = "<br>".join(e for e in extra if _text(e) or PIC.search(e))
-    return (f'<div class="e4 back">{jp}<span class="sent">{sent}</span></div>'
+    return (f'<div class="e4 back">{jp}{span}{sent}</span></div>'
             f'<table class="rows"></table><div class="extra">{buttons}{"<br>" if buttons and extra else ""}{extra}</div></div>')
