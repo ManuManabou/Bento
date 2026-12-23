@@ -368,11 +368,11 @@ window.sumiRidge = (root, data, mini) => {
   const ifToday = Math.round(DAYS[N - 1].r ? step1(MOM[N - 1], DUE[0]?.r || USUAL) : step1(MOM[pNow], USUAL));
   const HELP = {
     day: () => `Reviews done that day.${data.goal ? ` The tick is your goal, ${num(data.goal)}.`
-      : FIRST < 0 ? " Once you've studied a while, a tick marks your usual day." : ` The tick is your usual day, ${num(USUAL)}.`}`,
-    range: () => "Cards in the range the chart shows. The faint bars are the same stretch of time just before, and the line underneath says how the two compare. Gold is the newest bar.",
+      : FIRST < 0 ? " Once you’ve studied a while, a tick marks your usual day." : ` The tick is your usual day, ${num(USUAL)}.`}`,
+    range: () => "Cards in the range the chart shows. The faint bars are the same stretch of time just before, and the line underneath says how the two compare. The coloured bar is the newest.",
     mom: () => `${FIRST < 0 ? "It starts with your first review, then weighs your last couple of weeks against your usual day."
       : `Your last couple of weeks against your usual ${num(USUAL)} a day.`} Recent days count most. A usual day nudges it up and a big day pushes it more. A day off lets it slide. 70 and up is Strong, under 40 is Slipping.`,
-    streak: () => "Days in a row with at least one review. Today doesn't break it until it's over.",
+    streak: () => "Days in a row with at least one review. Today doesn’t break it until it’s over.",
   };
   const CELLS = [["day", "Cards"], ["range", ""], ["mom", "Momentum"], ["streak", "Streak"]];
   const rowHTML = () => `<div class="fhead"><span class="fwhen"></span><span class="grow"></span><span>Point at a day on the chart to see it here</span></div>

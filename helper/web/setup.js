@@ -13,7 +13,7 @@
       ['Furigana', k === 'ja' ? 'Readings over kanji you don’t know yet' : null, 'furigana'],
       ['JLPT levels', k === 'ja' ? 'N5 to N1, from what you know' : null, 'jlpt'],
       ['Words you know', 'x'],
-      ['Study these', 'x'],
+      ['Next best', 'x'],
       ['Pinyin', has('py') ? 'x' : null],
       ['Romanisation', has('ro') ? 'x' : null],
       [has('g') ? 'Gender and IPA' : 'IPA', has('g') || has('ipa') ? 'x' : null],
@@ -129,7 +129,7 @@
   const list = own.querySelector('.mine');
   list.innerHTML = decks.map(([id, n, l, cards, bold]) => `<li data-id="${id}">
       <label class="tk"><input type="checkbox"${l ? ' checked' : ''}><span class="dn">${esc(n)}<small>${cards.toLocaleString()} card${cards === 1 ? '' : 's'}</small>
-      ${bold ? '' : '<span class="warn">No bold words on most cards, so Words you know and Study these can’t count them. Tap a word still works.</span>'}</span></label>
+      ${bold ? '' : '<span class="warn">No bold words on most cards, so Words you know and Next best can’t count them. Tap a word still works.</span>'}</span></label>
       <select aria-label="Language of ${esc(n)}">${opts(l || '')}</select></li>`).join('');
   const decksOn = () => [...list.children].filter((r) => r.querySelector('input').checked);
   const drawOwn = () => {  // furigana and JLPT only when a ticked deck is Japanese; none ticked means carry on without
