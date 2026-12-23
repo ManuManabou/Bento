@@ -36,15 +36,15 @@ _HEX = re.compile(r"#[0-9a-f]{6}")
 # The Styling Bento writes ends with a stamp of its own text (the accent left out, since restyle changes that). A
 # Styling whose stamp no longer matches was edited by its owner, so an update leaves it alone. No stamp: a copy from
 # before the stamp, which Bento replaced on every update anyway.
-_MARK = re.compile(r"\n?/\* bento-css ([0-9a-f]{12}) \*/\s*$")
+_MARK = re.compile(r"\n?/\* bento-css ([0-9a-f]{12}) \*/")  # anywhere: CSS added after it is the owner's
 
 
 def _stamp(css):
-    return hashlib.sha1(_ACC.sub("--accent: #000000;", _MARK.sub("", css)).encode("utf-8")).hexdigest()[:12]
+    return hashlib.sha1(_ACC.sub("--accent: #000000;", _MARK.sub("", css).rstrip()).encode("utf-8")).hexdigest()[:12]
 
 
 def stamped(css):
-    css = _MARK.sub("", css)
+    css = _MARK.sub("", css).rstrip()
     return f"{css}\n/* bento-css {_stamp(css)} */"
 
 
@@ -52,8 +52,8 @@ def css_ours(css) -> bool:
     """Bento's own Styling, as written (any accent), or one from before the stamp."""
     if not isinstance(css, str):
         return False
-    m = _MARK.search(css)
-    return not m or m.group(1) == _stamp(css)
+    m = [*_MARK.finditer(css)]
+    return not m or (not css[m[-1].end():].strip() and m[-1].group(1) == _stamp(css))
 
 
 def _accent():

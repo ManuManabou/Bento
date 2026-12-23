@@ -68,22 +68,31 @@ def merge(cfg: dict, d: dict) -> dict:
     return c
 
 
-LANGS = "bentoDeckLangs"  # {deck id: language}, in the collection's config: it syncs, and each profile has its own
+# + deck id: that deck's language, in the collection's config, so it syncs and each profile has its own. One key per
+# deck: Anki syncs config key by key, so picks made on two computers before a sync both survive
+LANG = "bentoLang:"
+
+
+def move(col, old):
+    """Picks used to live in this computer's add-on config (old: shared by every profile, never synced). Those for decks
+    that are here and have no pick yet move over; a pick already in the collection (one synced from the other
+    computer, say) is never replaced."""
+    for d, l in (old if isinstance(old, dict) else {}).items():
+        if str(d).isdigit() and col.get_config(LANG + str(d), None) is None and col.decks.get(int(d), default=False):
+            col.set_config(LANG + str(d), l)
+
+
+def lang(col, did):
+    """The language picked for this one deck, "" for not a language deck, None when nothing's picked."""
+    return col.get_config(LANG + str(did), None)
 
 
 def langs(col, old=None):
-    """The languages picked for this collection's decks. They used to live in this computer's add-on config (old:
-    shared by every profile, never synced): the first time, the picks for decks that are here move over. Nothing is
-    written when there's nothing to move, so a synced copy from the other computer isn't replaced by an empty one."""
-    have = col.get_config(LANGS, None)
-    if isinstance(have, dict):
-        return have
-    moved = {d: l for d, l in (old if isinstance(old, dict) else {}).items()
-             if str(d).isdigit() and col.decks.get(int(d), default=False)}
-    if moved:
-        col.set_config(LANGS, moved)
-    return moved
+    """{deck id: language} for every deck with a pick."""
+    move(col, old)
+    return {k[len(LANG):]: v for k, v in col.all_config().items() if k.startswith(LANG)}
 
 
-def set_langs(col, old, picks):
-    col.set_config(LANGS, dict(langs(col, old), **picks))
+def set_langs(col, picks):
+    for d, l in picks.items():
+        col.set_config(LANG + str(d), l)

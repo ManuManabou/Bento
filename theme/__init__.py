@@ -155,7 +155,7 @@ def _congrats():
     except Exception as e:
         print("sumi kanji grid:", e)
         has_kanji = ""
-    return {"kanji": has_kanji, "did": deck["id"],
+    return {"kanji": has_kanji,
         "name": deck["name"].split("::")[-1], "lang": anki.lang.current_lang.replace("_", "-"),
         "t0": col.sched.day_cutoff - 86400, "n": n, "secs": secs, "pct": round(100 * right / n) if n else 0, "ahead": ahead,
         "tr": {"custom": tr.actions_custom_study(), "decks": tr.actions_decks(), "week": tr.statistics_future_due_title(),
@@ -668,7 +668,7 @@ def _han():
     """"ja" or "zh", from the languages picked in Bento Helper's setup."""
     helper = sys.modules.get(__name__.rsplit(".", 1)[0] + ".mods.bento_helper")
     try:
-        return palette.han_lang(helper.cfg().get("deck_langs", {}).values() if helper else ())
+        return palette.han_lang(helper.deck_langs(mw.col).values() if helper and mw.col else ())
     except Exception:
         return "ja"
 

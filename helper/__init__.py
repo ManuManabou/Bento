@@ -50,17 +50,17 @@ def deck_langs(col):
 
 
 def set_langs(col, picks):
-    decks.set_langs(col, cfg().get("deck_langs"), picks)
+    decks.set_langs(col, picks)
 
 
 def lang_home(col, did=None):
     """(deck id, language) of the nearest deck, this one or one above it, with a language picked. (None, None): none picked.
     "" means picked as not a language deck."""
-    langs = deck_langs(col)
+    decks.move(col, cfg().get("deck_langs"))
     for name in decks.parents(col.decks.name(did or col.decks.get_current_id())):
         d = col.decks.id_for_name(name)
-        if d and str(d) in langs:
-            return d, langs[str(d)]
+        if d and (lang := decks.lang(col, d)) is not None:
+            return d, lang
     return None, None
 
 

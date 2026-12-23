@@ -106,6 +106,14 @@ KANA = re.compile("[ぁ-ゖァ-ヺー]+")
 ONE_KANJI = re.compile("[㐀-鿿々]")  # one kanji (KANJI further down is a run, for furigana)
 
 
+_A = dict(zip("うくぐすつぬぶむる", "わかがさたなばまら"))
+
+
+def _su(w):
+    """減る → 減らす, 待つ → 待たす: the す-verb whose passive looks like w's short causative-passive."""
+    return w[:-1] + _A[w[-1]] + "す" if len(w) > 1 and w[-1] in _A else None
+
+
 def _with_wo(bases):
     """Casual speech drops を: 二の足踏む is 二の足を踏む. Each place a kanji verb follows a noun, with を put back."""
     out = []
@@ -161,7 +169,9 @@ def scan_lookup(scan, own, path=None, rank=None, past=0):
                     seen.add((h["word"], h["reading"]))
                     cands.append(h)
             if cands:
-                cands.sort(key=lambda h: (not h.get("particle"), rank.get(h["word"], 10 ** 9)))
+                # 減らされた is 減らす made passive, not 減る made to: when the す-verb is a word too, it goes first
+                words = {h["word"] for h in cands}
+                cands.sort(key=lambda h: (not h.get("particle"), _su(h["word"]) in words, rank.get(h["word"], 10 ** 9)))
                 # いたずらに is also a word, but before した/して/せよ the に is grammar: plain word first
                 plain = text[-1:] == "に" and len(text) > 2 and full[len(text):len(text) + 1] in ("し", "せ", "す") \
                     and _get(db, text[:-1])
