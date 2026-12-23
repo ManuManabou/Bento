@@ -18,14 +18,12 @@ html:not(.ah-furi-off) .e4.back:has(.lesson) .japanese { line-height: 1.9; }
 
 .ah-pop {
   position: absolute; z-index: 70; width: min(390px, 92vw); box-sizing: border-box;  /* over the Back chip (60) */
-  padding: 6px 16px; border-radius: 8px; border: 1px solid var(--ah-edge);
-  box-shadow: 0 6px 24px rgba(0, 0, 0, .12);  /* lifts it off a word tile of the same colour */
+  padding: 6px 16px; border-radius: 8px; border: 1px solid var(--ah-rule);  /* firm edge: it can sit over a word tile of the same colour */
   background: var(--ah-bg); color: var(--ink); text-align: left; font-size: 16px; line-height: 1.45;
   max-height: min(70vh, 520px); overflow-y: auto;  /* many readings scroll inside, never off the window */
   /* the same rise as Shoji's dialogs, and it fades back down on close */
   transition: opacity .2s ease, transform .24s cubic-bezier(.22, 1, .36, 1), display .24s allow-discrete;
 }
-.card.night_mode .ah-pop, .card.nightMode .ah-pop { box-shadow: 0 8px 28px rgba(0, 0, 0, .45); }
 .ah-pop[hidden] { display: none; opacity: 0; transform: translateY(6px); }
 @starting-style { .ah-pop { opacity: 0; transform: translateY(6px); } }
 .ah-item { padding: 10px 0; }
