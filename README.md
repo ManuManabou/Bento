@@ -1,23 +1,33 @@
 # Bento
 
-A calmer look for Anki, plus a few handy add-ons, all in one install. If one part breaks, the rest keep going.
+An Anki add-on for people learning a language, Japanese first. Tap a word on a card to look it up, and get readings only over the kanji you don't know yet. Anki gets a calmer look too, and a few handy add-ons come in the same install. If one part breaks, the rest keep going.
 
 **[Grab the latest release](https://github.com/ManuManabou/Bento/releases/latest)**, download `bento.ankiaddon` (about 15 MB) and double-click it. You'll need Anki 23.10 or newer on a computer.
 
-![The deck list with its heat map](images/decks.png)
+![A Japanese card, answer side: readings over the kanji, a tile for each new word, and Fail and Pass at the bottom](images/review-answer.png)
+
+Tap a word you don't know, and add it to the card:
+
+![Tapping 雨 opens its meaning, and Add to card gives it a tile](images/tap-word.gif)
 
 ## What you get
 
 ### A quieter Anki
 
+![Stock Anki on the left, the same decks with Bento on the right](images/before-after.png)
+
 - A paper-and-ink look for your decks, reviews, Browse and the editor.
 - Six colour themes, your own accent colour, light or dark.
 - A heat map of your reviews, with your cards, momentum and streak under it. Pick 3 months, 6 months, a year or the lot.
-- Just Again and Good. No more agonising over Hard or Easy.
+- Two buttons, Fail and Pass. No more agonising over Hard or Easy.
 
 It only reads your reviews to draw all this. Your cards and scheduling are left alone.
 
-![The deck page](images/deck-page.png)
+![The deck list with its heat map](images/decks.png)
+
+![The same deck list in dark mode](images/decks-dark.png)
+
+![A deck's page](images/deck-page.png)
 
 ![The All stats view](images/stats.png)
 
@@ -28,8 +38,6 @@ It only reads your reviews to draw all this. Your cards and scheduling are left 
 - Pictures size themselves to your window.
 
 ![A card, question side](images/review-question.png)
-
-![The same card, answer side](images/review-answer.png)
 
 ### Help with languages
 
@@ -47,7 +55,7 @@ Japanese, Chinese, Korean, Russian, Spanish, French and German all work. Japanes
 
 ![A grammar point with its dotted underline](images/grammar-popup.png)
 
-![Example cards in seven languages](images/languages.png)
+![Cards in Japanese, Chinese, Korean, Russian and Spanish](images/languages.png)
 
 On first run you pick each deck's language and Bento sets up a card type. Those cards look much the same on your phone too.
 
@@ -100,7 +108,7 @@ It's free and comes with no warranty, so back up first (**File > Export**). Foun
 | `theme/` | The look, Settings and the Kanji Grid |
 | `helper/` | Bento Helper, the language side |
 | `mods/` | The bundled add-ons |
-| `tools/` | Build scripts, dictionary builders and phone card templates |
+| `tools/` | Build scripts, dictionary builders, phone card templates, and the made-up learner behind these pictures |
 
 Anki names an add-on after the first part of its module name, so `core/shim.py` keeps each bundled add-on's config separate.
 
@@ -118,7 +126,7 @@ Anki names an add-on after the first part of its module name, so `core/shim.py` 
 **Then build.** `tools/sync.py` packs the add-ons installed in your own Anki. It only reads them.
 
 - `python tools/sync.py` makes the public build, `dist/bento.ankiaddon`.
-- `python tools/sync.py --private` keeps your own settings and copies the build to `My Drive\Bento` on Google Drive, so your other computers update themselves. It also writes your settings into `mods/*/config.json`, so don't commit those.
+- `python tools/sync.py --private` is the maintainer's own build, so you won't need it. It keeps personal settings and copies the build to a synced folder, so other computers update themselves. It also writes those settings into `mods/*/config.json`, which shouldn't be committed.
 
 AnkiWeb updates don't reach the bundle on their own. Build again when an add-on updates.
 
