@@ -24,7 +24,7 @@ const store = {
     const g = window.bentoGear = window.bentoGear || {};
     g.prefs = g.prefs || {};
     if (JSON.stringify(g.prefs[k]) === JSON.stringify(v)) return;  // a redraw that changes nothing writes nothing
-    g.prefs[k] = v;
+    g.prefs[k] = JSON.parse(JSON.stringify(v));  // a copy: a caller that changes its object later (secs) must still differ
     try { pycmd("bento:pref:" + JSON.stringify({ [k]: v })); } catch (e) { }
   },
 };
