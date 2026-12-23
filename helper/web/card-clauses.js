@@ -50,7 +50,9 @@
       var out = [];
       Array.from(seg.segment(t.data)).forEach(function (s) {
         // ponytail: a kanji word after a hiragana one can split a compound (びしょ|濡れ); a real phrase splitter if it matters
-        if (prev && /^[\u4e00-\u9fff\u3005\u30a1-\u30faA-Za-z0-9]/.test(s.segment) && !/^[おご]$/.test(prev)) out.push(document.createElement('wbr'));
+        // kanji straight after kanji is one compound the segmenter split (自画|自賛), so no break there
+        if (prev && /^[\u4e00-\u9fff\u3005\u30a1-\u30faA-Za-z0-9]/.test(s.segment) && !/^[おご]$/.test(prev) &&
+            !(/[\u4e00-\u9fff\u3005]$/.test(prev) && /^[\u4e00-\u9fff\u3005]/.test(s.segment))) out.push(document.createElement('wbr'));
         out.push(document.createTextNode(s.segment));
         prev = s.segment;
       });
