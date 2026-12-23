@@ -310,8 +310,9 @@
     return i < 0 ? said.length : i;
   }
   Array.from(rows.rows).sort(function (a, b) { return at(a) - at(b); }).forEach(function (tr) { tr.parentNode.appendChild(tr); });
-  // a mined card: each word row becomes a tile under the sentence, side by side (one word: full width)
-  if (rows.rows.length && !card.querySelector('.lesson')) {
+  // a mined card: each word row becomes a tile under the sentence, side by side (one word: full width). A card with a
+  // grammar or note tile too gets them as well, the same as card.js on the computer (容疑 kept the old row)
+  if (rows.rows.length) {
     var wrap = document.createElement('div');
     wrap.className = 'tiles';
     Array.from(rows.rows).forEach(function (r) {

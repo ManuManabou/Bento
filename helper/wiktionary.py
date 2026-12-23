@@ -1,5 +1,5 @@
 """Look words up on English Wiktionary (any language except Japanese, which goes to JMdict). Runs off the main thread; raises OSError when offline."""
-import functools, html, json, re, urllib.error, urllib.parse, urllib.request
+import functools, html, json, re, time, urllib.error, urllib.parse, urllib.request
 
 API = "https://en.wiktionary.org/api/rest_v1/page/definition/"
 KANA = re.compile("[\u3040-\u30ff]")
@@ -58,8 +58,24 @@ def see_also(wikitext: str) -> str:
     return m.group(1).strip() if m else ""
 
 
-@functools.lru_cache(maxsize=64)  # the pop-up and the gender cache read the same page
+_failed = {}  # page -> when it last failed to load: a slow link isn't asked again for each entry of one lookup
+RETRY = 60  # seconds
+
+
 def _wikitext(word):
+    """The page's wikitext (kept once it loads). A page that just failed fails again at once for RETRY seconds, so one
+    lookup with three entries plus the gender fill waits on the network once, not four times (8 s each)."""
+    if time.monotonic() - _failed.get(word, -RETRY) < RETRY:
+        raise OSError("Wiktionary didn't answer just now")
+    try:
+        return _wikitext_get(word)
+    except OSError:
+        _failed[word] = time.monotonic()
+        raise
+
+
+@functools.lru_cache(maxsize=64)  # the pop-up and the gender cache read the same page
+def _wikitext_get(word):
     q = urllib.parse.urlencode({"action": "parse", "page": word, "prop": "wikitext", "format": "json", "formatversion": 2})
     req = urllib.request.Request("https://en.wiktionary.org/w/api.php?" + q, headers={"User-Agent": "bento-helper"})
     with urllib.request.urlopen(req, timeout=8) as r:

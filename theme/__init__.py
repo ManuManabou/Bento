@@ -20,7 +20,7 @@ from aqt.deckbrowser import DeckBrowser
 from aqt.operations import QueryOp
 from aqt.qt import QColor, QFont, QFontDatabase, QPropertyAnimation, QTimer
 from aqt.theme import Theme, theme_manager
-from aqt.utils import tr
+from aqt.utils import tooltip, tr
 from aqt.webview import AnkiWebView
 
 from . import icons, kanji, palette, ridge
@@ -114,7 +114,7 @@ def on_content(web, ctx):
         web.css.append(SETTINGS_CSS)
         web.js.append(SETTINGS_JS)
         if _on:  # a redrawn deck list has no sheet open, so the toolbar and bottom bar go back too
-            _sheet(False)
+            _sheet(False, None)
         if _open:  # Settings was clicked on another screen: open it as soon as the deck list is up
             _open.clear()
             web.head += "<script>window.bentoOpen=1</script>"
@@ -155,7 +155,7 @@ def _congrats():
     except Exception as e:
         print("sumi kanji grid:", e)
         has_kanji = ""
-    return {"kanji": has_kanji,
+    return {"kanji": has_kanji, "did": deck["id"],
         "name": deck["name"].split("::")[-1], "lang": anki.lang.current_lang.replace("_", "-"),
         "t0": col.sched.day_cutoff - 86400, "n": n, "secs": secs, "pct": round(100 * right / n) if n else 0, "ahead": ahead,
         "tr": {"custom": tr.actions_custom_study(), "decks": tr.actions_decks(), "week": tr.statistics_future_due_title(),
@@ -175,7 +175,9 @@ def on_style(web):
         data = "null"
     web.eval("(function(){var h=document.documentElement;if(h.dataset.sumi)return;"
              "h.dataset.sumi='congrats';h.dataset.state='overview';"
-             f"var l=document.createElement('link');l.rel='stylesheet';l.href='{CSS}';document.head.appendChild(l);"
+             + ("h.dataset.still='';" if _bento().get("motion") == "reduced" else "")  # Motion: Reduced (sumi.css data-still)
+             + (f"window.bentoDeckId='{mw.col.decks.current()['id']}';" if mw.col else "")  # the Kanji Grid opens this deck
+             + f"var l=document.createElement('link');l.rel='stylesheet';l.href='{CSS}';document.head.appendChild(l);"
              f"var k=document.createElement('link');k.rel='stylesheet';k.href='{KANJI_CSS}';document.head.appendChild(k);"
              f"var j=document.createElement('script');j.src='{KANJI_JS}';document.head.appendChild(j);"
              f"var t=document.createElement('style');t.id='bento-look';t.textContent={_json(_page_css())};"
@@ -336,7 +338,9 @@ def _gear(screen):
     palettes = [[k, p["label"], {m: {n: p[m][n] for n in ("page", "ink", "soft")} for m in ("dark", "light")}, p["hue"]]
                 for k, p in palette.PALETTES.items()]
     accents = [[k, a["label"], {"dark": a["dark"], "light": a["light"]}] for k, a in palette.ACCENTS.items()]
-    return ("<script>window.bentoGear=" + _json({"look": look, "mods": mods, "palettes": palettes, "accents": accents}) + ";"
+    # prefs: the deck page's chart picks (ridge.js store), kept here because Anki's pages forget localStorage on a restart
+    gear = {"look": look, "mods": mods, "palettes": palettes, "accents": accents, "prefs": ridge.prefs(c.get("prefs"), {})}
+    return ("<script>window.bentoGear=" + _json(gear) + ";"
             + ("document.documentElement.dataset.still='';" if still else "")
             # card text size: sumi.css zooms the card by --card-z (review screen only)
             + (f"document.documentElement.dataset.cardz='';document.documentElement.style.setProperty('--card-z','{look['card_size'] / 100}');"
@@ -436,7 +440,7 @@ def on_theme():
 
 
 _open = []  # set when Settings is clicked away from the deck list
-_on = []  # set while the sheet is open
+_on = set()  # the sheets open now: "settings", "kanji"
 
 
 def _settings():
@@ -452,11 +456,17 @@ def on_links(links, toolbar):
     links.append(toolbar.create_link("bento:settings", "Settings", _settings, tip="Bento's settings", id="settings"))
 
 
-def _sheet(on):
-    """The sheet opened or shut: the toolbar dash moves to Settings, and the deck list's bottom bar goes quiet."""
-    _on[:] = [1] if on else []
-    for w, js in ((mw.toolbar.web, "document.documentElement.dataset.state=%s" % _json("settings" if on else _key(mw.state))),
-                  (mw.bottomWeb, "document.documentElement.toggleAttribute('data-quiet',%s)" % _json(on))):
+def _sheet(on, who="settings"):
+    """A sheet opened or shut (who: "settings" or "kanji"; None shuts them all). The deck list's bottom bar goes quiet
+    while any is open, and the toolbar dash moves to Settings only for Settings: the Kanji Grid isn't Settings."""
+    if who is None:
+        _on.clear()
+    elif on:
+        _on.add(who)
+    else:
+        _on.discard(who)
+    for w, js in ((mw.toolbar.web, "document.documentElement.dataset.state=%s" % _json("settings" if "settings" in _on else _key(mw.state))),
+                  (mw.bottomWeb, "document.documentElement.toggleAttribute('data-quiet',%s)" % _json(bool(_on)))):
         try:
             w.eval(js)
         except Exception:
@@ -469,7 +479,7 @@ _kcache = kanji.Cache()
 def _kanji(arg):
     """Answer a bento:kanji:<arg> message: decks | on | off | browse:<did>:<char> | <did>."""
     if arg in ("on", "off"):
-        _sheet(arg == "on")
+        _sheet(arg == "on", "kanji")
         return None
     if arg == "decks":
         return kanji.decks(mw.col.db, [(g[1][0], g[0], g[1]) for g in _groups()])
@@ -516,13 +526,28 @@ def on_js(handled, msg, ctx):
             return True, None
         if not isinstance(d, dict):
             return True, None
-        _set(d)
+        try:
+            _set(d)
+        except Exception as e:  # say so, and still answer: an unanswered save left Settings dropping every later pick
+            print("bento settings:", e)
+            tooltip("Bento couldn't save that setting.")
         return True, palette.shown(*_look(), theme_manager.night_mode)  # the Settings picker shows the real fitted colour
     if msg.startswith("bento:modcfg:") and type(ctx).__name__ == "DeckBrowser":  # an add-on's own settings window
         name = dict((k, n) for k, _o, n in modlist.MODS).get(msg[13:])
         if name and msg[13:] != "bento_helper":
             # after the callback returns: the settings window is modal and would freeze the page that asked for it
             mw.progress.single_shot(0, lambda: sys.modules[ADDON].settings(msg[13:], name))
+        return True, None
+    if msg.startswith("bento:pref:") and type(ctx).__name__ in ("DeckBrowser", "Overview"):  # the chart's picks (ridge.prefs checks them)
+        try:
+            d = json.loads(msg[11:])
+        except ValueError:
+            return True, None
+        c = _bento()
+        merged = ridge.prefs(c.get("prefs"), d)
+        if merged != c.get("prefs"):
+            c["prefs"] = merged
+            mw.addonManager.writeConfig(ADDON, c)
         return True, None
     if msg in ("bento:settings:on", "bento:settings:off") and type(ctx).__name__ == "DeckBrowser":
         _sheet(msg.endswith("on"))

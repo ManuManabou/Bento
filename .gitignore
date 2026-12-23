@@ -46,7 +46,7 @@ desktop.ini
 .vscode/
 .idea/
 
-# Bento Helper: generated or licence-limited data stays local
+# Bento Helper: data built from downloads (README), too big for git; each has a *_CREDIT.txt
 helper/meta.json
 helper/user_files/
 helper/data/freq_ja.txt

@@ -59,7 +59,7 @@ Every kanji in your deck, coloured by how well you know it. Click one to see its
 
 ### Extra add-ons
 
-These come along unchanged, under their own licences. If you've already got one, Bento uses yours.
+These come along under their own licences. If you've already got one, Bento uses yours. Study Stats has a couple of small tweaks: its week is the last 7 days, and times show in plain hours. Its total also counts study time you've imported.
 
 | Add-on | AnkiWeb code |
 |---|---|
@@ -79,7 +79,7 @@ Everything's under **Settings** in the top toolbar. You can switch the extra add
 - **Double-click did nothing:** use **Tools > Add-ons > Install from file**.
 - **Updating:** open the newer file the same way. Your settings stay.
 - **Going back:** turn Bento off in **Tools > Add-ons** and restart Anki. The card type and decks it made stay put.
-- **Want Hard and Easy back:** set `"again_good": false` in Bento's config.
+- **Want Hard and Easy back:** set `"again_good": false` in Bento's config, and switch PassFail off in **Settings**. Restart Anki.
 
 ## Privacy
 

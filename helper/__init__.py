@@ -36,7 +36,7 @@ def set_cfg(d):
 
 
 def save(**kw):
-    """Config Bento writes itself (deck_langs), not the deck-screen settings set_cfg filters."""
+    """Config Bento writes itself (welcomed), not the deck-screen settings set_cfg filters."""
     mw.addonManager.writeConfig(__name__, dict(cfg(), **kw))
 
 
@@ -44,10 +44,19 @@ def _top(col, did):
     return col.decks.id_for_name(col.decks.name(did).split("::")[0])
 
 
+def deck_langs(col):
+    """The languages picked for this collection's decks (decks.langs: in the collection, so they sync)."""
+    return decks.langs(col, cfg().get("deck_langs"))
+
+
+def set_langs(col, picks):
+    decks.set_langs(col, cfg().get("deck_langs"), picks)
+
+
 def lang_home(col, did=None):
     """(deck id, language) of the nearest deck, this one or one above it, with a language picked. (None, None): none picked.
     "" means picked as not a language deck."""
-    langs = cfg().get("deck_langs", {})
+    langs = deck_langs(col)
     for name in decks.parents(col.decks.name(did or col.decks.get_current_id())):
         d = col.decks.id_for_name(name)
         if d and str(d) in langs:
@@ -83,7 +92,7 @@ def lang_deck(col, did):
 def set_lang(did, lang, new=False):
     """The language picked for a deck: remember it. new: a deck Bento just made, so also give it the Bento note type
     and subdecks. Someone's own deck keeps its note types and cards as they are. Safe to run again."""
-    save(deck_langs=dict(cfg().get("deck_langs", {}), **{str(did): lang}))
+    set_langs(mw.col, {str(did): lang})
     starter.welcome(mw.col)
     if new:
         starter.ready(mw.col, did, lang, cfg())
@@ -128,13 +137,21 @@ def japanese(col, did=None):
     return lang_of(col, did) == "Japanese"
 
 
+_texts = {}  # (collection, note id) -> (note mod time, (Front, Back) or None): a deck page reads each note once, not on every open
+
+
 def sentence_notes(col, deck, search):
-    """[(note id, Front, Back)] in a deck and its subdecks."""
+    """[(note id, Front, Back)] in a deck and its subdecks. Only notes changed since the last read are loaded again."""
+    nids = col.find_notes(col.build_search_string(SearchNode(deck=deck), search))
+    mods = dict(col.db.all(f"select id, mod from notes where id in {ids2str(nids)}")) if nids else {}
     out = []
-    for nid in col.find_notes(col.build_search_string(SearchNode(deck=deck), search)):
-        t = notes.texts(col.get_note(nid))
-        if t:
-            out.append((nid, *t))
+    for nid in nids:
+        key = (id(col), nid)
+        hit = _texts.get(key)
+        if not hit or hit[0] != mods.get(nid):
+            hit = _texts[key] = (mods.get(nid), notes.texts(col.get_note(nid)))
+        if hit[1]:
+            out.append((nid, *hit[1]))
     return out
 
 
@@ -153,6 +170,12 @@ def lang_words(col, top):
         _lang[(id(col), top)] = (time.time(), *known.lang_known((f, b) for _, f, b in sentence_notes(col, top, "prop:ivl>=21")))
     _, targets, units = _lang[(id(col), top)]
     return targets, units | known.tokens(" ".join(known.user_words()))
+
+
+def _lang_bg(top):
+    """Rescan a non-Japanese deck's known words off the main thread, once the last scan is old."""
+    if not lang_fresh(mw.col, top):
+        QueryOp(parent=mw, op=lambda col: lang_words(col, top), success=lambda _: None).failure(lambda e: print("bento helper:", e)).run_in_background()
 
 
 def prefs_html(keys):
@@ -179,6 +202,10 @@ def inject(text, card, kind):
     if kind == "reviewQuestion":  # Anki keeps the page between sides, so drop the answer-side popup and listeners
         return text + gear + "<script>document.querySelectorAll('.ah-pop').forEach(e => e.remove()); window.ahOff && ahOff()</script>"
     if cfg()["lookup"] == "off":
+        try:  # no popup, but smart furigana and the readings still need fresh known kanji and words
+            warm() if ja else _lang_bg(lang_deck(mw.col, card.odid or card.did))
+        except Exception as e:
+            print("bento helper:", e)
         return text + gear
     ks = gear + _js("ahJa", ja)  # off: the card template's Jisho links give way to the popup
     try:
@@ -190,7 +217,7 @@ def inject(text, card, kind):
             if lang_fresh(mw.col, top):
                 ks += _js("ahKnown", sorted(lang_words(mw.col, top)[1]))
             else:
-                QueryOp(parent=mw, op=lambda col: lang_words(col, top), success=lambda _: None).failure(lambda e: print("bento helper:", e)).run_in_background()
+                _lang_bg(top)
         elif known.fresh(mw.col):
             have = known.known_grammar(mw.col)
             ks += _js("ahKnown", sorted(known.known_words(mw.col)))
@@ -209,7 +236,7 @@ def show(res):
 _net_at = 0.0  # when the last Wiktionary look-up went out
 
 
-def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0):
+def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False):
     card = mw.reviewer.card
     note = card.note()
     # Japanese: JMdict, offline. Chinese and anything else: Wiktionary. Han alone goes by the card's deck (see wiktionary.pick).
@@ -224,6 +251,8 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0):
         except Exception:
             return show({"surface": surface, "error": "Couldn't look that up. Tap the word again in a moment."})
         if not hits:
+            if kind == "ja" and not pathlib.Path(jmdict.PATH).is_file():  # a broken install, not a missing word
+                return show({"surface": surface, "error": "Bento's dictionary isn't installed. Install Bento again to get it back."})
             return show({"surface": surface, "error": "Not in the dictionary. Try tapping a shorter part of the word."})
         back = (notes.texts(note) or ("", ""))[1]
         # match: the text the read-ahead found (ちょ|ろかった is ちょろかった), what Add to card bolds
@@ -232,12 +261,7 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0):
     if kind == "ja":
         # read ahead from the compound the tapped word ends (心|細かった is 心細い), then from the tapped word;
         # the old tail-and-forms guess for a drag or when both find nothing
-        def run():
-            r = freq.table()
-            return (isinstance(scan0, list) and isinstance(skip, int) and 0 < skip < 16
-                    and jmdict.scan_lookup(scan0, skip + len(surface), rank=r, past=skip)) \
-                or (isinstance(scan, list) and jmdict.scan_lookup(scan, len(surface), rank=r)) \
-                or jmdict.lookup(surface, tail, bases)
+        run = lambda: jmdict.tap_lookup(surface, tail, bases, scan, scan0, skip, glue, rank=freq.table())
     else:
         # a card's script can call this too: at most two Wiktionary look-ups a second, of a word-sized bit of text
         # ponytail: a fixed gap, a per-minute budget if a script ever hammers it anyway
@@ -400,7 +424,8 @@ def on_message(handled, message, context):
 def reviewer_message(message):
     if message.startswith("ah:lookup:"):
         d = gate.parse(message, "ah:lookup:")
-        return lookup(d["surface"], d.get("tail", ""), d.get("bases") or (), d.get("scan") or (), d.get("scan0") or (), d.get("skip") or 0)
+        return lookup(d["surface"], d.get("tail", ""), d.get("bases") or (), d.get("scan") or (), d.get("scan0") or (), d.get("skip") or 0,
+                      d.get("glue") is True)
     if message.startswith("ah:furi:"):  # readings over a lesson sentence's kanji: read-only, so no click needed
         d = gate.parse(message, "ah:furi:")
         units, rid = d.get("units"), d.get("id")
@@ -498,6 +523,9 @@ def bento_look(text, card, kind):
     return f"<style>{CARD_CSS}</style>{html}" + (f'<script src="{WEB}card.js"></script>' if back else "")
 
 
+_said = []  # the missing-dictionary note was shown this session
+
+
 def readings(text, card, kind):
     """Pinyin over Chinese characters, romanisation over Korean and Russian words, gender tints on nouns, not known yet.
     Until the known-words scan is fresh every reading shows, like smart furigana.
@@ -506,9 +534,16 @@ def readings(text, card, kind):
         return text
     try:
         did = card.odid or card.did
-        lang = lang_of(mw.col, did)
+        # the language picked for the deck; a guess only when the script can't be anything else (Korean). A guess of
+        # Chinese can be a kanji-only Japanese deck, which must not get pinyin
+        lang = deck_lang(mw.col, did)
+        if lang is None:
+            lang = "Korean" if lang_of(mw.col, did) == "Korean" else None
         if lang not in reading.LANGS + gender.LANGS:
             return text
+        if lang == "Chinese" and not reading.DB.is_file() and not _said:  # a broken install: say why pinyin is gone, once
+            _said.append(1)
+            tooltip("Bento's Chinese dictionary isn't installed, so pinyin is off. Install Bento again to get it back.", period=6000)
         top = lang_deck(mw.col, did)
         known_units = lang_words(mw.col, top)[1] if lang_fresh(mw.col, top) else set()
         if lang in gender.LANGS:  # first, so Russian romanisation sits inside the tint
@@ -748,7 +783,7 @@ gui_hooks.card_will_show.append(hint)  # after inject: plain text under everythi
 def leech_reset(nid):
     cids = _leeches.get(nid, ([], []))[1]  # only the leech cards: a healthy sibling keeps its schedule
     CollectionOp(parent=mw, op=lambda col: col.sched.schedule_cards_as_new(cids, restore_position=True, reset_counts=True)) \
-        .success(lambda _: tooltip("Reset. It starts over as a new card.")).run_in_background()
+        .success(lambda _: tooltip("Reset. It starts over as a new card. Edit > Undo brings it back.")).run_in_background()
 
 
 def next_best(n):
@@ -775,7 +810,9 @@ def next_best(n):
         col.decks.select(out.id)
         mw.moveToState("overview")
 
-    filtered(NEXT, f"nid:{','.join(map(str, pick))} is:new", n, done)
+    # no limit of n: the search already holds just the picked notes, and n counted cards, so a note with two new
+    # cards pushed the last picks out
+    filtered(NEXT, f"nid:{','.join(map(str, pick))} is:new", 9999, done)
 
 
 def back_home(new, old):
@@ -898,13 +935,19 @@ def on_browser(browser, content):
     content.stats += html
 
 
+_backed_up = None  # the collection the setup backup was made for, this session
+
+
 def setup(d):
-    global _made, _armed, _open
+    global _made, _armed, _open, _backed_up
     _open = False
     col, do = mw.col, d.get("do")
-    if not starter.welcomed(col):  # first setup in this profile: a backup first, so Open Backup undoes all of Bento
+    # first setup in this profile: a backup first, so Open Backup undoes all of Bento. Once a session: Import, then
+    # Cancel, used to freeze Anki for a fresh full backup each time
+    if not starter.welcomed(col) and _backed_up != id(col):
         try:
             col.create_backup(backup_folder=mw.pm.backupFolder(), force=True, wait_for_completion=True)
+            _backed_up = id(col)
         except Exception:
             pass  # ponytail: no backup is no reason to block setup; Anki's own timed backups still run
     clean = lambda s: (s or "").strip()[:60].replace("::", " ")
@@ -917,7 +960,7 @@ def setup(d):
         _made = {"did": did, "lang": lang}
     elif do == "use":  # their own decks: only the language is remembered, cards and note types stay as they are
         rows = [(x[0], clean(x[1])) for x in d.get("decks") or [] if col.decks.have(x[0] or 0)]
-        save(deck_langs=dict(cfg().get("deck_langs", {}), **{str(did): l for did, l in rows}))  # "": a plain deck
+        set_langs(col, {str(did): l for did, l in rows})  # "": a plain deck
         starter.welcome(col)
         picked = [r for r in rows if r[1]]
         if picked:

@@ -66,3 +66,24 @@ def merge(cfg: dict, d: dict) -> dict:
         elif k in DEFAULTS:
             c[k] = (v is True or str(v).strip().lower() in ("true", "1", "on", "yes")) if k.endswith("_sub") else str(v).strip()[:60]
     return c
+
+
+LANGS = "bentoDeckLangs"  # {deck id: language}, in the collection's config: it syncs, and each profile has its own
+
+
+def langs(col, old=None):
+    """The languages picked for this collection's decks. They used to live in this computer's add-on config (old:
+    shared by every profile, never synced): the first time, the picks for decks that are here move over. Nothing is
+    written when there's nothing to move, so a synced copy from the other computer isn't replaced by an empty one."""
+    have = col.get_config(LANGS, None)
+    if isinstance(have, dict):
+        return have
+    moved = {d: l for d, l in (old if isinstance(old, dict) else {}).items()
+             if str(d).isdigit() and col.decks.get(int(d), default=False)}
+    if moved:
+        col.set_config(LANGS, moved)
+    return moved
+
+
+def set_langs(col, old, picks):
+    col.set_config(LANGS, dict(langs(col, old), **picks))

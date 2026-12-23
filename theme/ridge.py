@@ -16,6 +16,25 @@ def goal_of(v):
     return v if type(v) is int and 1 <= v <= 999 else 0
 
 
+SECTION_KEYS = ("chart", "row")  # ridge.js SECTIONS
+
+
+def prefs(old, new):
+    """The deck page's own picks (ridge.js store), checked: range in days, view, the stats block, sections, the fold.
+    Anything else is dropped, so a page script can't write junk into the config."""
+    out = {k: v for k, v in (old if isinstance(old, dict) else {}).items() if k in ("range", "view", "stats", "sections", "fold")}
+    for k, v in (new if isinstance(new, dict) else {}).items():
+        if k == "range" and type(v) is int and 1 <= v <= 9999:
+            out[k] = v
+        elif k == "view" and v in ("heat", "mom"):
+            out[k] = v
+        elif k in ("stats", "fold") and type(v) is bool:
+            out[k] = v
+        elif k == "sections" and isinstance(v, dict):
+            out[k] = {s: b for s, b in v.items() if s in SECTION_KEYS and type(b) is bool}
+    return out
+
+
 def config():
     """Bento's add-on config (the same dict as motion). Empty when Anki isn't there, as in the tests."""
     try:

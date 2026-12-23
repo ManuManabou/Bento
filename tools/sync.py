@@ -3,7 +3,7 @@
 Run it again whenever an original add-on updates: AnkiWeb updates don't reach the bundle.
 Usage: python sync.py [--private] [addons21 folder]
 The default is the public package: each add-on's default settings, and only data we may share.
---private keeps your own settings and the unlicensed word list, and builds dist/bento-private.ankiaddon instead,
+--private keeps your own settings, and builds dist/bento-private.ankiaddon instead,
 so it can't be mistaken for the public one. It writes your settings into mods/*/config.json: don't commit those.
 """
 import json

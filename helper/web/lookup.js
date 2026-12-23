@@ -30,6 +30,8 @@ function ahDeinflect(word) {
     for (x = 0; x < 9; x++) if (A[x] !== 'さ') r(A[x] + 'ん', U[x], FIN, V5, 'negative');
     r('', 'る', STEM, V1, 'stem');
     NEG.forEach(function (s) { r(s, 'る', FIN | TE, V1, 'negative'); r('し' + s, 'する', FIN | TE, VS, 'negative'); r('こ' + s, 'くる', FIN | TE, VK, 'negative'); });
+    // 読まされる, 待たされる: the short causative-passive (読ませられる)
+    for (x = 0; x < 9; x++) r(A[x] + 'される', U[x], V1, V5, 'made to');
     r('られる', 'る', V1, V1, 'passive'); r('させる', 'る', V1, V1, 'causative');
     r('れば', 'る', FIN, V1, 'if'); r('よう', 'る', FIN, V1, "let's");
     r('し', 'する', STEM, VS, 'stem'); r('される', 'する', V1, VS, 'passive'); r('させる', 'する', V1, VS, 'causative');
@@ -92,8 +94,9 @@ function ahJoin(word, run) {
   var stem = word.replace(/[ぁ-ゖ]+$/, '');
   for (var n = max; n >= 0; n--) {
     var text = word + tail.slice(0, n);
-    if (text === stem) break;
-    if (/^ださ/.test(tail.slice(n))) continue;  // 退いて|ください: that く is ください's, not ていく's  // a bare kanji word has no ending to undo
+    if (text === stem) break;  // a bare kanji word has no ending to undo
+    if (/^ださ/.test(tail.slice(n))) continue;  // 退いて|ください: that く is ください's, not ていく's
+    if (/^[ぁぃぅぇぉっゃゅょゎ]/.test(tail.slice(n))) continue;  // never cut before a small kana: 食べち|ゃ, 寝てば|っかり
     var bases = ahDeinflect(text).filter(function (b) {
       return b.base.indexOf(stem) === 0 && b.base.length - stem.length <= 2 && /^[ぁ-ゖ]*$/.test(b.base.slice(stem.length));
     });
@@ -198,13 +201,33 @@ function ahCut(prev, piece, next) {
     run.forEach(function (x, i) { if (i < j.rest.length) x.textContent = j.rest[i]; else x.remove(); });
   });
 
+  // Kana the join left on its own after a kanji word (恐ろし|かっ, 騒|が|しかっ): a tap on it also reads from that word.
+  // Python keeps that only when the two together are the word conjugated (恐ろしかった is 恐ろしい), so a tap on けど
+  // in 言っとく|けど is still けど. Particles stay particles.
+  sent.querySelectorAll('.ah-w').forEach(function (w) {
+    if (w.ahStart || !/^[ぁ-ゖ]+$/.test(w.textContent) || AH_NOJOIN.indexOf(w.textContent) >= 0) return;
+    for (var k = 0, p = w; k < 3 && (p = p.previousSibling) && p.nodeType === 1 && p.classList.contains('ah-w'); k++) {
+      if (/[㐀-鿿]/.test(p.textContent)) { w.ahGlue = p.ahStart || p; return; }
+      if (!/^[ぁ-ゖ]+$/.test(p.textContent)) return;
+    }
+  });
+
   // known-words: underline words that aren't on a mature card (needs window.ahKnown from Python)
   (function () {
     var known = window.ahKnown || [];
     if (!known.length) return;
-    var stems = known.map(function (k) { return k.replace(/[ぁ-ゖァ-ヶー]+$/, ''); }).filter(Boolean);
+    var has = new Set(known);
     // Other languages: known holds units (one Han character, or one word), the same split as known.tokens in Python
-    var units = window.ahJa === false && new Set(known);
+    var units = window.ahJa === false && has;
+    // Known if exact, a form of a known word (見た is 見る, 勉強して is 勉強), or a known word of 2+ letters with only
+    // kana after it (本当に, 静かな). Not a known word's bare kanji: 出る doesn't make 出した known (that's 出す).
+    function knownWord(w, t) {
+      if (has.has(t)) return true;
+      var forms = (w.ahBases || []).concat(ahDeinflect(t)).map(function (b) { return b.base; });
+      if (forms.some(function (b) { return has.has(b) || (/する$/.test(b) && has.has(b.slice(0, -2))); })) return true;
+      for (var i = t.length - 1; i >= 2; i--) if (/^[ぁ-ゖ]+$/.test(t.slice(i)) && has.has(t.slice(0, i))) return true;
+      return false;
+    }
     sent.querySelectorAll('.ah-w').forEach(function (w) {
       var t = w.textContent;
       if (units) {
@@ -213,8 +236,7 @@ function ahCut(prev, piece, next) {
         return;
       }
       if (/^[ぁ-ゖァ-ヶー]{1,2}$/.test(t)) return;
-      // Known if exact, or a known stem followed only by kana (見る → 見, 見た; not 見解)
-      if (known.indexOf(t) < 0 && !stems.some(function (s) { return t.indexOf(s) === 0 && /^[ぁ-ゖ]*$/.test(t.slice(s.length)); })) w.classList.add('ah-unk');
+      if (!knownWord(w, t)) w.classList.add('ah-unk');
     });
   })();
 
@@ -387,7 +409,8 @@ function ahCut(prev, piece, next) {
     if (cur.link && !cur.done && !pop.querySelector('.ah-remove')) {
       var words = cur.words || [], items = pop.querySelectorAll('.ah-item:not(.ah-gitem)');
       // touching bold words share one link, so each of the card's words gets its own button
-      if (words.length > 1) words.forEach(function (w, i) { items[i].querySelector('.ah-btns').prepend(removeButton(w, [w])); });
+      // (no entries: an error replaced them, so there's nothing to put the buttons on)
+      if (words.length > 1) words.forEach(function (w, i) { var b = items[i] && items[i].querySelector('.ah-btns'); if (b) b.prepend(removeButton(w, [w])); });
       else {
         // with several entries only the picked one shows its buttons, so it gets its own row above them
         var x = removeButton(cur.text, words), only = items.length === 1 && !items[0].classList.contains('ah-alt') && items[0].querySelector('.ah-btns');
@@ -498,9 +521,19 @@ function ahCut(prev, piece, next) {
     pop.hidden = false;
     finish();
     place();
+    // a drag has no word span: its own text is read the same way, with its dictionary forms (食べた is 食べる, not 食)
+    var dragJa = !c.span && JA.test(c.text);
+    if (dragJa && !c.bases) c.bases = ahDeinflect(c.text);
+    var from = c.span && (c.span.ahStart || c.span.ahGlue);
     pycmd('ah:lookup:' + JSON.stringify({ surface: c.text, tail: c.tail || '', bases: (c.bases || []).map(function (b) { return b.base; }).slice(0, 6),
-      scan: c.span ? scanFrom(c.span) : [], scan0: c.span && c.span.ahStart ? scanFrom(c.span.ahStart, c.span) : [],
-      skip: c.span && c.span.ahStart ? letters(c.span.ahStart).length - letters(c.span).length : 0 }));
+      scan: c.span ? scanFrom(c.span) : dragJa ? scanText(c.text) : [], scan0: from ? scanFrom(from, c.span) : [],
+      skip: from ? letters(from).length - letters(c.span).length : 0, glue: !!(c.span && !c.span.ahStart && c.span.ahGlue) }));
+  }
+  // every start of a dragged text, longest first: the letters up to the first space or mark, at most 16
+  function scanText(t) {
+    var s = (t.match(/^[ぁ-ゖァ-ヺー㐀-鿿々〆ヶ]+/) || [''])[0].slice(0, 16), out = [];
+    for (var n = s.length; n > 0; n--) out.push([s.slice(0, n), ahForms(s, n)]);
+    return out;
   }
   // Read ahead from the tapped word, Yomitan style: every start of the next few letters, longest first, each with its
   // dictionary forms (持ってる → 持つ). Python takes the longest that is a word, so a word the segmenter cut up

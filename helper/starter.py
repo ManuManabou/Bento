@@ -1,5 +1,6 @@
 """Two-minute setup: the Bento note type, a language deck's subdecks, and the welcome seen once per profile.
 No Anki imports: col is duck-typed, so it's testable."""
+import hashlib
 import pathlib
 import re
 import sys
@@ -23,12 +24,36 @@ OLD = ("{{Front}}", "{{FrontSide}}<hr id=answer>{{Back}}")  # the first plain te
 
 
 def ours(t) -> bool:
-    """Still Bento's own template (the old plain one, or ours with any script), not one the user changed."""
-    return (t["qfmt"], t["afmt"]) == OLD or (t["qfmt"] == FRONT and t["afmt"].startswith(BACK + "\n<script>"))
+    """Still Bento's own template (the old plain one, or ours with any script), not one the user changed: anything
+    added after the script, or a second script, makes it theirs."""
+    a = t["afmt"]
+    return (t["qfmt"], a) == OLD or (t["qfmt"] == FRONT and a.startswith(BACK + "\n<script>")
+                                     and a.rstrip().endswith("</script>") and a.count("<script") == 1)
 
 
 _ACC = re.compile(r"--accent: #[0-9a-fA-F]{6};")
 _HEX = re.compile(r"#[0-9a-f]{6}")
+# The Styling Bento writes ends with a stamp of its own text (the accent left out, since restyle changes that). A
+# Styling whose stamp no longer matches was edited by its owner, so an update leaves it alone. No stamp: a copy from
+# before the stamp, which Bento replaced on every update anyway.
+_MARK = re.compile(r"\n?/\* bento-css ([0-9a-f]{12}) \*/\s*$")
+
+
+def _stamp(css):
+    return hashlib.sha1(_ACC.sub("--accent: #000000;", _MARK.sub("", css)).encode("utf-8")).hexdigest()[:12]
+
+
+def stamped(css):
+    css = _MARK.sub("", css)
+    return f"{css}\n/* bento-css {_stamp(css)} */"
+
+
+def css_ours(css) -> bool:
+    """Bento's own Styling, as written (any accent), or one from before the stamp."""
+    if not isinstance(css, str):
+        return False
+    m = _MARK.search(css)
+    return not m or m.group(1) == _stamp(css)
 
 
 def _accent():
@@ -52,7 +77,7 @@ def look(accent=None):
     if pair:
         it = iter(pair)
         css = _ACC.sub(lambda m: "--accent: %s;" % next(it), css, count=2)
-    return FRONT, f"{BACK}\n<script>\n{js}</script>", css
+    return FRONT, f"{BACK}\n<script>\n{js}</script>", stamped(css)
 
 
 def restyle(col, accent=None) -> bool:
@@ -87,9 +112,12 @@ def note_type(col) -> int:
         mm.add_template(m, t)
         m["css"] = css
         m["id"] = mm.add(m).id
-    elif m["tmpls"] and ours(m["tmpls"][0]) and (m["tmpls"][0]["qfmt"], m["tmpls"][0]["afmt"], m.get("css")) != (front, back, css):
-        m["tmpls"][0]["qfmt"], m["tmpls"][0]["afmt"], m["css"] = front, back, css
-        mm.update_dict(m)
+    elif m["tmpls"] and ours(m["tmpls"][0]):
+        # the templates follow each update; the Styling only while it's still Bento's own (a rule the user added stays)
+        t, css = m["tmpls"][0], css if css_ours(m.get("css")) else m.get("css")
+        if (t["qfmt"], t["afmt"], m.get("css")) != (front, back, css):
+            t["qfmt"], t["afmt"], m["css"] = front, back, css
+            mm.update_dict(m)
     src = next((p for p in FONTS if p.exists()), None)
     if src and not col.media.have(FONT):
         col.media.write_data(FONT, src.read_bytes())
