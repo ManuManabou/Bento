@@ -249,10 +249,10 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False):
             hits = fut.result()
             match, hits = hits if isinstance(hits, tuple) else (None, hits)  # the read-ahead gives (text, hits)
         except Exception:
-            return show({"surface": surface, "error": "Couldn't look that up. Tap the word again in a moment."})
+            return show({"surface": surface, "error": "Couldn’t look that up. Tap the word again in a moment."})
         if not hits:
             if kind == "ja" and not pathlib.Path(jmdict.PATH).is_file():  # a broken install, not a missing word
-                return show({"surface": surface, "error": "Bento's dictionary isn't installed. Install Bento again to get it back."})
+                return show({"surface": surface, "error": "Bento’s dictionary isn’t installed. Install Bento again to get it back."})
             return show({"surface": surface, "error": "Not in the dictionary. Try tapping a shorter part of the word."})
         back = (notes.texts(note) or ("", ""))[1]
         # match: the text the read-ahead found (ちょ|ろかった is ちょろかった), what Add to card bolds
@@ -280,7 +280,7 @@ def add(d):
     note = mw.reviewer.card.note()
     s, m = notes.fields(note) or (None, None)
     if not m:
-        return show({"surface": d["surface"], "error": "Can't tell which field is the sentence and which the meaning"})
+        return show({"surface": d["surface"], "error": "Can’t tell which field is the sentence and which the meaning"})
     if notes.has_row(note[m], d["word"]):
         return show({"surface": d["surface"], "error": "Already on card"})
     note[m] = notes.add_row(note[m], d["word"], d["reading"], d["meaning"], note[s], d["surface"])  # in sentence order
@@ -293,10 +293,10 @@ def remove(d):
     note = mw.reviewer.card.note()
     s, m = notes.fields(note) or (None, None)
     if not m:
-        return show({"surface": d["surface"], "error": "Can't tell which field is the sentence and which the meaning"})
+        return show({"surface": d["surface"], "error": "Can’t tell which field is the sentence and which the meaning"})
     front, back = notes.remove_focus(note[s], note[m], d["surface"], d.get("words") or ())
     if front == note[s]:
-        return show({"surface": d["surface"], "error": "Couldn't find that word in the sentence"})
+        return show({"surface": d["surface"], "error": "Couldn’t find that word in the sentence"})
     note[s], note[m] = front, back
     update_note(parent=mw, note=note).success(remember).run_in_background()
 
@@ -331,7 +331,7 @@ def make_new(d, kind=None):
     old = card.note()
     s, m = notes.fields(old) or (None, None)
     if not m:
-        return new_done(key, "Can't tell which field is the sentence and which the meaning")
+        return new_done(key, "Can’t tell which field is the sentence and which the meaning")
     note = mw.col.new_note(old.note_type())
     if kind == "grammar":
         note[s], note[m] = notes.gram_note_fields(old[s], old[m], d["match"], d["label"], d["meaning"])
@@ -543,7 +543,7 @@ def readings(text, card, kind):
             return text
         if lang == "Chinese" and not reading.DB.is_file() and not _said:  # a broken install: say why pinyin is gone, once
             _said.append(1)
-            tooltip("Bento's Chinese dictionary isn't installed, so pinyin is off. Install Bento again to get it back.", period=6000)
+            tooltip("Bento’s Chinese dictionary isn’t installed, so pinyin is off. Install Bento again to get it back.", period=6000)
         top = lang_deck(mw.col, did)
         known_units = lang_words(mw.col, top)[1] if lang_fresh(mw.col, top) else set()
         if lang in gender.LANGS:  # first, so Russian romanisation sits inside the tint

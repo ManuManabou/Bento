@@ -48,7 +48,7 @@ if _LIVE:  # a newer build on Drive goes in at this start, before any Bento file
     _find.join(15)
     _err = None if _find.is_alive() else update.apply(mgr, _STAGED)
     if _err:
-        mw.progress.single_shot(1500, lambda: showWarning("Bento couldn't update:\n" + _err), requires_collection=False)
+        mw.progress.single_shot(1500, lambda: showWarning("Bento couldn’t update:\n" + _err), requires_collection=False)
     elif update.read_stamp(os.path.join(HERE, update.STAMP)) != _was:
         # ponytail: this file and shim stay the old build's until the next start; a new mod list and updater load now
         importlib.reload(modlist)
@@ -81,11 +81,11 @@ on = conf["mods"]
 status = {}  # key -> "loaded" or why not
 for key, orig, name in modlist.MODS:
     if on.get(key, True) is not True:
-        status[key] = "off in the bundle's config"
+        status[key] = "off in Bento’s settings"
     elif os.path.isdir(mgr.addonsFolder(orig)) and mgr.isEnabled(orig):
         status[key] = f"skipped: the original ({orig}) is still on"  # two copies would clash
     elif not os.path.isdir(os.path.join(HERE, "mods", key)):
-        status[key] = "missing from the bundle (run sync.py)"
+        status[key] = "missing from Bento (install Bento again)"
     else:
         try:
             importlib.import_module(f"{BUNDLE}.mods.{key}")
@@ -122,7 +122,7 @@ if status.get("study_stats") == "loaded":
 # "again_good": false in the config brings them back
 try:
     if not conf["again_good"]:
-        raise LookupError("off in the bundle's config")
+        raise LookupError("off in Bento’s settings")
     from .core import answers
     gui_hooks.reviewer_will_init_answer_buttons.append(lambda btns, rev, card: answers.buttons(btns, rev._defaultEase()))
     gui_hooks.state_shortcuts_will_change.append(lambda state, keys: state == "review" and answers.drop_keys(keys))
@@ -158,15 +158,15 @@ except OSError:
 _failed = [k for k, s in status.items() if s.startswith("FAILED")]
 if _failed:
     mw.progress.single_shot(1500, requires_collection=False, func=lambda: showWarning(
-        "Part of Bento didn't load. The rest is working fine.\n\n"
+        "Part of Bento didn’t load. The rest is working fine.\n\n"
         "Tools > Bento > Status shows which part, and load_log.txt in the Bento folder has the details."))
 
 
 # --- Tools > Bento ---
 def show_status():
-    names = {"theme": "Theme", "again_good": "Again and Good only", **{k: n for k, _, n in modlist.MODS}}
+    names = {"theme": "Theme", "again_good": "Two answer buttons", **{k: n for k, _, n in modlist.MODS}}
     lines = [f"{names.get(key, key)}: {s.splitlines()[0]}" for key, s in status.items()]
-    showInfo("\n".join(lines) + "\n\nFull errors: load_log.txt in the bundle folder.")
+    showInfo("\n".join(lines) + "\n\nFull errors: load_log.txt in the Bento folder.")
 
 
 class Num(QDoubleSpinBox):
@@ -238,7 +238,7 @@ def settings(key, name):
         try:
             conf = {k: value(k, w) for k, w in fields.items()}
         except ValueError:
-            return showWarning("A list setting isn't written right. Put it back as it was, for example [], and try again.")
+            return showWarning("A list setting isn’t written right. Put it back as it was, for example [], and try again.")
         bad = shim.config_problems(old, conf)
         if bad:
             return showWarning("Not saved:\n" + "\n".join(bad))

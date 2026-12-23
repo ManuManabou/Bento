@@ -277,7 +277,7 @@ CLOSE = CLAUSE_END + "」』）)…ー〜～ 　"  # marks that stay on the line
 
 def clause_lines(html):
     """(html with <br class="cl"> after each clause, the longest clause's width in letters) so each clause reads as one
-    line (Dan, 20/12/2026). A clause ends at 、 or ， and at ！？。 when more text follows. A tiny opener (あ、 うん、) stays
+    line (20/12/2026). A clause ends at 、 or ， and at ！？。 when more text follows. A tiny opener (あ、 うん、) stays
     with the next clause. Furigana (<rt>) isn't measured; ASCII counts as half a letter. Same rule as card-phone.js.
     The author's own lines (<br>, <div>) are kept as they are, and a single clause gets (html, None)."""
     if re.search(r"<(br|div)\b", html, re.I):

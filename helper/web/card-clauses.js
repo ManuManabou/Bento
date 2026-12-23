@@ -1,4 +1,4 @@
-// One clause per line on AnkiMobile and AnkiDroid, front and back (Dan, 20/12/2026). Same rule as clause_lines() in
+// One clause per line on AnkiMobile and AnkiDroid, front and back (20/12/2026). Same rule as clause_lines() in
 // notes.py, which does it for Anki on PC: a new line after 、 or ， and after ！？。 when more text follows; a tiny
 // opener (あ、 うん、) stays with the next clause; the author's own lines (<br>, <div>) are kept. --n (the longest
 // clause in letters, ASCII half, furigana not measured) lets card-phone.css size the text so that clause fits a line.

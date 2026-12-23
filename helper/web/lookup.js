@@ -446,7 +446,7 @@ function ahCut(prev, piece, next) {
   }
   window.ahUndone = function (ok) {
     var n = pop.querySelector('.ah-done');
-    if (n) n.replaceChildren(el('span', '', ok ? 'Undone.' : "Can't undo: something else changed since."));
+    if (n) n.replaceChildren(el('span', '', ok ? 'Undone.' : "Can’t undo: something else changed since."));
     if (ok) pop.querySelectorAll('.ah-new:disabled').forEach(function (b) { b.disabled = false; b.textContent = b.dataset.label; });
   };
   // The card's own word (bold in the sentence): its row on this card, without a lookup. No matching row: look it up.

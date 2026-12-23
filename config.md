@@ -1,6 +1,6 @@
-**theme**: the Sumi look for the deck list, overview and review screens (`true`) or stock Anki (`false`). Restart Anki after a change.
+**theme**: Bento's look for the deck list, deck page and review screens (`true`) or stock Anki (`false`). Restart Anki after a change.
 
-**again_good**: `true` shows only Again and Good when you answer a card (keys 2 and 4 do nothing). `false` brings Hard and Easy back, once PassFail is off too (`mods` below): PassFail shows Again and Pass by itself. Restart Anki after a change.
+**again_good**: `true` shows just two buttons when you answer a card (keys 2 and 4 do nothing). PassFail, on by default, names them Fail and Pass; without it they're Anki's Again and Good. `false` brings Hard and Easy back, once PassFail is off too (`mods` below), since PassFail shows only two buttons by itself. Restart Anki after a change.
 
 **mods**: turn a bundled add-on on (`true`) or off (`false`). Restart Anki after a change.
 
@@ -22,14 +22,14 @@ A bundled add-on also stays off while its original copy is still installed and o
 
 **browse**: `"trim"` hides Flags, Card State and Note Types in the Browse sidebar, `"full"` keeps all of them.
 
-**Settings** in the top bar holds all of this in one place: Look (theme, colours, motion), Text (font, card text size), Deck list (the chart, stats row and Momentum), Reviews (word lookup, furigana, daily goal, answer timer) and Add-ons (the `mods` above).
+**Settings** in the top bar holds all of this in one place: Look (theme, colours, motion), Text (font, card text size), Deck list (the Stats block with its chart, and Bento Helper's JLPT levels, Next best and Leeches), Reviews (the answer buttons, daily goal, answer timer, word lookup and furigana) and Add-ons (the `mods` above).
 
 Each add-on's own settings also live under **Tools > Bento > Add-on settings**.
 
-**Bento Helper** settings: change them in **Settings > Reviews**, or under **Tools > Bento > Add-on settings > Bento Helper**. The Japanese ones (furigana, JLPT, leeches) show once you have a Japanese deck.
+**Bento Helper** settings: change them in **Settings** (lookup and furigana under Reviews; JLPT, Next best and Leeches under Deck list), or under **Tools > Bento > Add-on settings > Bento Helper**. The Japanese ones (furigana, JLPT, leeches) show once you have a Japanese deck.
 - `lookup`: `"on"` lets you tap a word on the answer side to look it up, `"off"` leaves the words plain.
 - `furigana` (Japanese decks): `"off"` shows no readings, `"smart"` shows them only over kanji you don't know yet, `"all"` shows every reading.
-- `jlpt` (Japanese decks): `"on"` shows the JLPT words you know on the deck page, `"off"` hides that tile.
+- `jlpt` (Japanese decks): `"on"` shows the JLPT levels tile (how many words of each level you know) on the deck page, `"off"` hides that tile.
 - `leeches` (Japanese decks): `"on"` lists your leeches on the deck page with look-alike words, `"off"` hides them.
 - `nextbest`: `"on"` offers Next best on the deck page (new cards with just one word you don't know yet), `"off"` hides it.
 - `particle_sub` and `grammar_sub`: `true` puts new particle or grammar cards in their own subdeck, named by `particle_name` and `grammar_name`.

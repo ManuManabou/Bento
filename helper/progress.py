@@ -154,7 +154,7 @@ def panel_html(s) -> str:
             f'<div class="ah-bar" title="You know about {pct(k, t)}% of {e(lv)} words"><span>{e(lv)}</span>'
             f'<i><b style="width:{pct(k, t)}%"></b></i><span>{pct(k, t)}%<small> of {t:,}</small></span></div>'
             for lv, k, t in s["jlpt"])
-        detail += f'<div class="ah-tile ah-wide"><div class="ah-lbl">JLPT words you know</div>{rows}</div>'
+        detail += f'<div class="ah-tile ah-wide"><div class="ah-lbl">JLPT levels</div>{rows}</div>'
     sep = "、" if any(CJK.search(w) for w in week[:30]) else ", "
     shown = sep.join(e(w) for w in week[:30]) + (f" and {len(week) - 30:,} more" if len(week) > 30 else "")
     if week:

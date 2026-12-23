@@ -247,9 +247,9 @@ addEventListener('DOMContentLoaded', () => {
     // deck list: ridge.js's own sections, and the JLPT tile on a Japanese deck's page (Bento Helper)
     const rows = (secs ? secs.rows() : []).map(r => toggle(r[1], r[0] === 'chart' ? 'The heatmap or Momentum chart, over the deck list.' : r[2], r[3], shown,
       v => secs.set(r[0], v), r[0]));
-    if (cfg && 'jlpt' in cfg) rows.push(toggle('JLPT readiness', 'How many words of each JLPT level you know, on a Japanese deck’s page.',
+    if (cfg && 'jlpt' in cfg) rows.push(toggle('JLPT levels', 'How many words of each JLPT level you know, on a Japanese deck’s page.',
       cfg.jlpt === 'on', shown, v => ah('jlpt', v ? 'on' : 'off'), 'jlpt'));
-    if (cfg && 'nextbest' in cfg) rows.push(toggle('Next best', 'New cards with just one new word, and Study these to learn them first, on a deck’s page.',
+    if (cfg && 'nextbest' in cfg) rows.push(toggle('Next best', 'New cards with just one new word, and a Study button to learn them first, on a deck’s page.',
       cfg.nextbest !== 'off', shown, v => ah('nextbest', v ? 'on' : 'off'), 'nextbest'));
     if (cfg && 'leeches' in cfg) rows.push(toggle('Leeches', 'Cards you keep missing, the words you mix them up with, and ways to fix them, on a Japanese deck’s page.',
       cfg.leeches !== 'off', shown, v => ah('leeches', v ? 'on' : 'off'), 'leeches'));
@@ -258,9 +258,12 @@ addEventListener('DOMContentLoaded', () => {
     // reviews: the two buttons, and word lookup on the answer side when Bento Helper is on
     const bar = el('div', 'ah-rbar');
     bar.setAttribute('aria-hidden', 'true');
-    bar.innerHTML = '<span data-ease="1"><em>Again</em></span><span data-ease="3"><em>Good</em></span>';
+    // PassFail (on by default) names them Fail and Pass; without it Anki's own Again and Good show
+    const pf = (Array.isArray(G.mods) ? G.mods : []).find(x => x[0] === 'passfail');
+    const [no, yes] = pf && pf[2] ? ['Fail', 'Pass'] : ['Again', 'Good'];
+    bar.innerHTML = `<span data-ease="1"><em>${no}</em></span><span data-ease="3"><em>${yes}</em></span>`;
     const rv = el('div', 'ah-pref'); rv.append(el('div', 'ah-pref-label', 'Review buttons'), bar,
-      el('div', 'ah-pref-hint', 'Again and Good, nothing else. Hard and Easy make it too easy to wreck a deck.'));
+      el('div', 'ah-pref-hint', `${no} and ${yes}, nothing else. Hard and Easy make it too easy to wreck a deck.`));
     const reading = [];
     if (cfg) reading.push(choice({ k: 'lookup', label: 'Word lookup', opts: [['on', 'On'], ['off', 'Off']],
       hint: { on: 'Tap a word on the answer side to look it up.', off: 'Words on the answer side stay plain.' } },

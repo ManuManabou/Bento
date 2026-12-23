@@ -66,7 +66,7 @@ def _wikitext(word):
     """The page's wikitext (kept once it loads). A page that just failed fails again at once for RETRY seconds, so one
     lookup with three entries plus the gender fill waits on the network once, not four times (8 s each)."""
     if time.monotonic() - _failed.get(word, -RETRY) < RETRY:
-        raise OSError("Wiktionary didn't answer just now")
+        raise OSError("Wiktionary didn’t answer just now")
     try:
         return _wikitext_get(word)
     except OSError:

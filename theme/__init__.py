@@ -453,7 +453,7 @@ def _settings():
 
 
 def on_links(links, toolbar):
-    links.append(toolbar.create_link("bento:settings", "Settings", _settings, tip="Bento's settings", id="settings"))
+    links.append(toolbar.create_link("bento:settings", "Settings", _settings, tip="Bento’s settings", id="settings"))
 
 
 def _sheet(on, who="settings"):
@@ -530,7 +530,7 @@ def on_js(handled, msg, ctx):
             _set(d)
         except Exception as e:  # say so, and still answer: an unanswered save left Settings dropping every later pick
             print("bento settings:", e)
-            tooltip("Bento couldn't save that setting.")
+            tooltip("Bento couldn’t save that setting.")
         return True, palette.shown(*_look(), theme_manager.night_mode)  # the Settings picker shows the real fitted colour
     if msg.startswith("bento:modcfg:") and type(ctx).__name__ == "DeckBrowser":  # an add-on's own settings window
         name = dict((k, n) for k, _o, n in modlist.MODS).get(msg[13:])
