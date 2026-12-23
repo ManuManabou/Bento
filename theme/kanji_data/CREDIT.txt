@@ -1,0 +1,14 @@
+Kanji Grid reference lists: which kanji or hanzi sit at each level. Each .json file also names its source.
+
+jlpt.json   JLPT levels N5 to N1, from Kanji Pal at nihongo-pro.com
+            https://www.nihongo-pro.com/kanji-pal/list/jlpt
+grade.json  School grades (kyouiku and jouyou kanji), from Japan's Ministry of Education (MEXT) list,
+            and the jinmeiyou kanji from Japanese Wikipedia (CC BY-SA)
+            https://web.archive.org/web/20170708205442/http://www.mext.go.jp:80/component/a_menu/education/micro_detail/__icsFiles/afieldfile/2017/05/12/1384661_4_2.pdf
+            https://ja.wikipedia.org/wiki/人名用漢字
+hsk2.json   HSK 2.0 (2010-2021) levels, from HanziDB
+            http://hanzidb.org/character-list/hsk
+hsk3.json   HSK 3.1 levels, from the mteh project
+            https://github.com/becky82/mteh/tree/main/sources/HSK3.1
+
+The file layout (name, groups, leftover_group) is the one the Kanji Grid add-on uses for its own lists.
