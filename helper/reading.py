@@ -9,6 +9,7 @@ HAN = re.compile(r"([㐀-鿿豈-﫿]+)")  # CJK Extension A + main block, then c
 MARKS = {1: "̄", 2: "́", 3: "̌", 4: "̀"}
 LONG = 8  # longest word tried in the greedy match
 LANGS = ("Chinese", "Korean", "Russian")
+INLINE = re.compile(r"</?(?:b|i|u|em|strong|span|font|a)\b[^>]*>", re.I)  # tags that sit inside a word
 WORD = {"Korean": re.compile(r"[가-힣]+"), "Russian": re.compile(r"[Ѐ-ӿ́]+")}
 
 # Korean, Revised Romanisation: initials, vowels, finals (as jamo; two for a double final)
@@ -116,12 +117,14 @@ def ru_latin(word):
     return "".join(out)
 
 
-def _words(text, lang, known):
-    """Romanisation over each word not known yet (key: lower case, no stress marks)."""
+def _words(text, lang, known, left="", right=""):
+    """Romanisation over each word not known yet (key: lower case, no stress marks). left, right: the same word's
+    letters just across a tag (<b>날씨</b>가 is one word, 날씨가, as the known list has it)."""
     fn = ko_rr if lang == "Korean" else ru_latin
     def one(m):
         w = m.group(0)
-        if w.lower().replace("́", "") in known:
+        full = (left if m.start() == 0 else "") + w + (right if m.end() == len(text) else "")
+        if full.lower().replace("́", "") in known:
             return w
         return f'<ruby class="ah-ro">{w}<rt>{fn(w)}</rt></ruby>'
     return WORD[lang].sub(one, text)
@@ -133,11 +136,20 @@ def annotate(html, lang, known, db_path=None):
         return html
     if lang == "Chinese":
         db = _db(str(db_path or DB))
-        fix = lambda t: _zh(t, known, db)
+        fix = lambda t, i: _zh(t, known, db)
     else:
-        fix = lambda t: _words(t, lang, known)
-    out, last = [], 0
-    for m in PART.finditer(html):
-        out += [fix(html[last:m.start()]), m.group(1)]
-        last = m.end()
-    return "".join(out + [fix(html[last:])])
+        fix = lambda t, i: _words(t, lang, known, *_across(texts, tags, i, WORD[lang]))
+    texts, tags = PART.split(html)[::3], [m.group(1) for m in PART.finditer(html)]  # split also keeps both groups
+    out = []
+    for i, t in enumerate(texts):
+        out.append(fix(t, i))
+        if i < len(tags):
+            out.append(tags[i])
+    return "".join(out)
+
+
+def _across(texts, tags, i, rx):
+    """The letters of texts[i]'s first and last words that sit just across an inline tag: <b>날씨</b>가 is one word."""
+    left = re.search(f"(?:{rx.pattern})$", texts[i - 1]) if i and INLINE.fullmatch(tags[i - 1]) else None
+    right = rx.match(texts[i + 1]) if i + 1 < len(texts) and INLINE.fullmatch(tags[i]) else None
+    return (left.group(0) if left else ""), (right.group(0) if right else "")
