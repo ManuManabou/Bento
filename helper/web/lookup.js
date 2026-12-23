@@ -240,7 +240,7 @@ function ahCut(prev, piece, next) {
     });
   })();
 
-  // grammar: dotted amber line under grammar not yet met on a mature card (needs window.ahGrammar from Python).
+  // grammar: dotted line under grammar not yet met on a mature card (needs window.ahGrammar from Python).
   // The line goes under the grammar's own letters (知らない: only ない), as on the phone; a tap on the word shows it.
   (function () {
     var pts = window.ahGrammar || [];

@@ -51,8 +51,8 @@
 .bh .row > div:first-child { flex: 1; }
 .bh .row b { font-weight: 500; }
 .bh .row span { margin-left: 8px; color: var(--s); font-size: 13px; }
-.bh .seg { display: inline-flex; flex: none; border: 1px solid var(--h); border-radius: 6px; }
-.bh .seg button { margin: -1px; padding: 8px 14px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--s); cursor: pointer;
+.bh .seg { display: inline-flex; flex: none; gap: 6px; }  /* separate framed tiles, like Settings */
+.bh .seg button { height: 28px; box-sizing: border-box; margin: 0; padding: 0 12px; border: 1px solid var(--r); border-radius: 6px; background: transparent; color: var(--s); cursor: pointer;
   font: 500 11px/1 var(--ui, inherit); letter-spacing: .12em; text-transform: uppercase; }
 .bh .seg button[aria-pressed=true] { color: var(--i); border-color: var(--a); }
 .bh .row .always { flex: none; margin: 0; font: 500 11px/1 var(--ui, inherit); letter-spacing: .14em; text-transform: uppercase; color: var(--s); }

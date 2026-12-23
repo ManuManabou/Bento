@@ -17,13 +17,15 @@ html:not(.ah-furi-off) .e4.back:has(.lesson) .japanese { line-height: 1.9; }
 .e4 .sent .ah-w.ah-on { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 
 .ah-pop {
-  position: absolute; z-index: 50; width: min(390px, 92vw); box-sizing: border-box;
+  position: absolute; z-index: 70; width: min(390px, 92vw); box-sizing: border-box;  /* over the Back chip (60) */
   padding: 6px 16px; border-radius: 8px; border: 1px solid var(--ah-edge);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, .12);  /* lifts it off a word tile of the same colour */
   background: var(--ah-bg); color: var(--ink); text-align: left; font-size: 16px; line-height: 1.45;
   max-height: min(70vh, 520px); overflow-y: auto;  /* many readings scroll inside, never off the window */
   /* the same rise as Shoji's dialogs, and it fades back down on close */
   transition: opacity .2s ease, transform .24s cubic-bezier(.22, 1, .36, 1), display .24s allow-discrete;
 }
+.card.night_mode .ah-pop, .card.nightMode .ah-pop { box-shadow: 0 8px 28px rgba(0, 0, 0, .45); }
 .ah-pop[hidden] { display: none; opacity: 0; transform: translateY(6px); }
 @starting-style { .ah-pop { opacity: 0; transform: translateY(6px); } }
 .ah-item { padding: 10px 0; }
@@ -62,7 +64,7 @@ html:not(.ah-furi-off) .e4.back:has(.lesson) .japanese { line-height: 1.9; }
 .ah-freq { margin-left: auto; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .ah-pop { transition: none; } }
 
-/* grammar not met yet: dotted amber line, at the same height as the word underlines */
+/* grammar not met yet: a dotted line (soft grey with Bento's look, amber without), at the same height as the word underlines */
 .e4 .sent .ah-gmark { text-decoration: underline dotted 2px var(--ah-gram); text-underline-offset: .25em; }
 /* a word with grammar in it drops its new-word line, as before, so the two lines don't sit on top of each other */
 .e4 .sent .ah-w.ah-gram.ah-unk:not(:hover) { text-decoration: none; }
