@@ -164,7 +164,7 @@ if _failed:
 
 # --- Tools > Bento ---
 def show_status():
-    names = {"theme": "Theme", "again_good": "Two answer buttons", **{k: n for k, _, n in modlist.MODS}}
+    names = {"theme": "Theme", "again_good": "Review buttons", **{k: n for k, _, n in modlist.MODS}}
     lines = [f"{names.get(key, key)}: {s.splitlines()[0]}" for key, s in status.items()]
     showInfo("\n".join(lines) + "\n\nFull errors: load_log.txt in the Bento folder.")
 

@@ -835,7 +835,7 @@ def back_home(new, old):
         if home:
             col.decks.select(home)
         mw.moveToState("overview" if home else "deckBrowser")
-        tooltip(f"That's the {cur['name']} cards done.")
+        tooltip(f"That’s the {cur['name']} cards done.")
 
     remove_decks(parent=mw, deck_ids=[cur["id"]], deck_name=cur["name"]).success(gone).run_in_background()
 

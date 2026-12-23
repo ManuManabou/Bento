@@ -20,8 +20,6 @@ html[data-sumi]:not(.night-mode) { color-scheme: light;
   --warn: #7a653e; --paper-ink: #1a1b1c; --paper-soft: #64666a; }
 /* the body margin showed a darker frame round every page */
 html[data-sumi] { background: var(--page); }
-html[data-sumi] ::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
-html[data-sumi] ::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 4px; border: 2px solid var(--page); }
 html[data-sumi] body { background: var(--page); color: var(--ink); font-family: var(--ui); -webkit-font-smoothing: antialiased; }
 /* one focus ring everywhere, keyboard only */
 html[data-sumi] :focus-visible { outline: 1px solid var(--acc); outline-offset: 3px; }
@@ -506,7 +504,6 @@ html[data-still] #sumi-ridge :is(.f-ease, .hcard) { transition: none; }
   /* the 680-wide chart is drawn wider, so its text shrinks to stay about 13px on screen (10px at 880) */
   html[data-sumi="decks"] #sumi-ridge:has(> .fsec) .chart svg text { font-size: calc(13px - (100cqw - 680px) * .015); }
 }
-/* toggle groups join up: shared edges, outer corners only */
 html[data-sumi="decks"] #sumi-ridge .range { gap: 6px; }  /* separate framed tiles, like Settings and the Kanji Grid */
 #sumi-ridge .grow { flex: 1; }
 /* stats turned off: Study Stats and Bento Helper's numbers go too, the subdeck picker stays */
@@ -649,9 +646,11 @@ html[data-still] .sumi-pick { animation: none; }
 html[data-sumi="decks"] td.decktd:has(.sumi-pick) { overflow: visible; }
 
 /* thin scrollbars with no arrow buttons, on every Bento page, sheet and popup. The ::-webkit- rules only work while
-   scrollbar-width and scrollbar-color stay unset (Chrome 121+), and only they can drop Windows' arrows */
-html[data-sumi] ::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
+   scrollbar-width and scrollbar-color stay unset (Chrome 121+), and only they can drop Windows' arrows.
+   !important: Anki's webview.css sizes them 12px with a more specific selector (body:not(.isMac) *::-webkit-scrollbar:vertical) */
+html[data-sumi] ::-webkit-scrollbar { width: 8px !important; height: 8px !important; background: transparent !important; }
 html[data-sumi] ::-webkit-scrollbar-button { display: none; }
-html[data-sumi] ::-webkit-scrollbar-thumb { background: var(--rule); background-clip: content-box; border: 1px solid transparent; border-radius: 4px; }
-html[data-sumi] ::-webkit-scrollbar-thumb:hover { background-color: var(--soft); }
-html[data-sumi] ::-webkit-scrollbar-corner { background: transparent; }
+html[data-sumi] ::-webkit-scrollbar-track { background: transparent !important; }
+html[data-sumi] ::-webkit-scrollbar-thumb { background: var(--rule) !important; background-clip: content-box !important; border: 1px solid transparent !important; border-radius: 4px !important; }
+html[data-sumi] ::-webkit-scrollbar-thumb:hover { background-color: var(--soft) !important; }
+html[data-sumi] ::-webkit-scrollbar-corner { background: transparent !important; }

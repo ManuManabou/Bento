@@ -124,7 +124,7 @@ def _words(text, lang, known, left="", right=""):
     def one(m):
         w = m.group(0)
         full = (left if m.start() == 0 else "") + w + (right if m.end() == len(text) else "")
-        if full.lower().replace("́", "") in known:
+        if {full.lower().replace("́", ""), w.lower().replace("́", "")} & known:  # the whole word, or this piece on its own
             return w
         return f'<ruby class="ah-ro">{w}<rt>{fn(w)}</rt></ruby>'
     return WORD[lang].sub(one, text)

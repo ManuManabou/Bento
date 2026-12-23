@@ -110,11 +110,11 @@ def on_content(web, ctx):
                  f"document.documentElement.dataset.state='{_key(mw.state)}'</script>")
     if screen in ("decks", "overview"):
         web.head += ZOOM
+    if _on and screen in ("decks", "overview", "review"):  # a redrawn page has no sheet open: the bars come back too
+        _sheet(False, None)
     if screen == "decks":  # the Settings tab draws over the deck list (settings.js)
         web.css.append(SETTINGS_CSS)
         web.js.append(SETTINGS_JS)
-        if _on:  # a redrawn deck list has no sheet open, so the toolbar and bottom bar go back too
-            _sheet(False, None)
         if _open:  # Settings was clicked on another screen: open it as soon as the deck list is up
             _open.clear()
             web.head += "<script>window.bentoOpen=1</script>"
@@ -339,7 +339,10 @@ def _gear(screen):
                 for k, p in palette.PALETTES.items()]
     accents = [[k, a["label"], {"dark": a["dark"], "light": a["light"]}] for k, a in palette.ACCENTS.items()]
     # prefs: the deck page's chart picks (ridge.js store), kept here because Anki's pages forget localStorage on a restart
-    gear = {"look": look, "mods": mods, "palettes": palettes, "accents": accents, "prefs": ridge.prefs(c.get("prefs"), {})}
+    # the answer buttons as they are now: Fail and Pass while a PassFail runs (Bento's, or the user's own copy)
+    pf = next((o for k, o, _n in modlist.MODS if k == "passfail"), "")
+    pf_on = loaded.get("passfail") == "loaded" or bool(pf and os.path.isdir(mw.addonManager.addonsFolder(pf)) and mw.addonManager.isEnabled(pf))
+    gear = {"look": look, "mods": mods, "palettes": palettes, "accents": accents, "prefs": ridge.prefs(c.get("prefs"), {}), "passfail": pf_on}
     return ("<script>window.bentoGear=" + _json(gear) + ";"
             + ("document.documentElement.dataset.still='';" if still else "")
             # card text size: sumi.css zooms the card by --card-z (review screen only)
