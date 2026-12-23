@@ -258,9 +258,8 @@ addEventListener('DOMContentLoaded', () => {
     // reviews: the two buttons, and word lookup on the answer side when Bento Helper is on
     const bar = el('div', 'ah-rbar');
     bar.setAttribute('aria-hidden', 'true');
-    // PassFail (on by default) names them Fail and Pass; without it Anki's own Again and Good show
-    const pf = (Array.isArray(G.mods) ? G.mods : []).find(x => x[0] === 'passfail');
-    const [no, yes] = pf && pf[2] ? ['Fail', 'Pass'] : ['Again', 'Good'];
+    // the buttons as they run now: a PassFail (Bento's, or the user's own) names them Fail and Pass, else Anki's Again and Good
+    const [no, yes] = G.passfail ? ['Fail', 'Pass'] : ['Again', 'Good'];
     bar.innerHTML = `<span data-ease="1"><em>${no}</em></span><span data-ease="3"><em>${yes}</em></span>`;
     const rv = el('div', 'ah-pref'); rv.append(el('div', 'ah-pref-label', 'Review buttons'), bar,
       el('div', 'ah-pref-hint', `${no} and ${yes}, nothing else. Hard and Easy make it too easy to wreck a deck.`));

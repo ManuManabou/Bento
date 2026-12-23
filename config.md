@@ -22,7 +22,7 @@ A bundled add-on also stays off while its original copy is still installed and o
 
 **browse**: `"trim"` hides Flags, Card State and Note Types in the Browse sidebar, `"full"` keeps all of them.
 
-**Settings** in the top bar holds all of this in one place: Look (theme, colours, motion), Text (font, card text size), Deck list (the Stats block with its chart, and Bento Helper's JLPT levels, Next best and Leeches), Reviews (the answer buttons, daily goal, answer timer, word lookup and furigana) and Add-ons (the `mods` above).
+**Settings** in the top bar holds all of this in one place: Look (theme, colours, motion), Text (font, card text size), Deck list (the Stats block with its chart, and Bento Helper's JLPT levels, Next best and Leeches), Reviews (Review buttons, daily goal, answer timer, word lookup and furigana) and Add-ons (the `mods` above).
 
 Each add-on's own settings also live under **Tools > Bento > Add-on settings**.
 
