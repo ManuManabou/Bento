@@ -1,5 +1,6 @@
 {
   "package": "bento",
   "name": "Bento",
+  "human_version": "0.2.4",
   "min_point_version": 231000
 }
