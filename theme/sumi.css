@@ -44,8 +44,8 @@ html[data-state="decks"] #decks::after, html[data-state="overview"] #decks::afte
 
 /* the deck list's bottom bar (Create Deck...) fades away with the Settings sheet (settings.js, _sheet) */
 html[data-sumi="decksbar"] body { transition: opacity .2s ease; }
-/* a sheet (Settings, Kanji Grid) is open: the top and bottom bars dim and blur like the page under it */
-html[data-quiet]::after { content: ""; position: fixed; inset: 0; z-index: 99; background: rgb(0 0 0 / .24); backdrop-filter: blur(3px); pointer-events: none; }
+/* a sheet (Settings, Kanji Grid) is open: the top and bottom bars dim like the page under it */
+html[data-quiet]::after { content: ""; position: fixed; inset: 0; z-index: 99; background: rgb(0 0 0 / .24); pointer-events: none; }
 html[data-sumi="decksbar"][data-quiet] body { pointer-events: none; }
 
 /* ---------- deck list: hairline ledger, plain deck names, small ink counts ---------- */
