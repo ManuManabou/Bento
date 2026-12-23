@@ -34,8 +34,10 @@ mw.bento_bundle = BUNDLE
 shim.install(mgr, BUNDLE)
 
 # --- self-update from Google Drive (tools/sync.py --private puts builds in My Drive\Bento) ---
-# Only the file install in "bento" on the normal Anki2 folder: never Test Anki (-b), never an AnkiWeb copy.
-_LIVE = BUNDLE == "bento" and update.is_live_base(mgr.addonsFolder(), os.environ.get("APPDATA", ""))
+# Only the file install in "bento" on the normal Anki2 folder: never Test Anki (-b), never an AnkiWeb copy. And only
+# a private build (it carries build.txt): someone who installed the public release never scans drives or runs this
+_LIVE = (BUNDLE == "bento" and os.path.isfile(os.path.join(HERE, update.STAMP))
+         and update.is_live_base(mgr.addonsFolder(), os.environ.get("APPDATA", "")))
 _STAGED = os.path.join(os.path.dirname(mgr.addonsFolder()), "bento-update.ankiaddon")
 if _LIVE:  # a newer build on Drive goes in at this start, before any Bento file is open: no restart needed
     import threading

@@ -25,11 +25,11 @@
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
   // the switchable ones get On / Off, everything else is one "Always on" row
-  const seg = (k, on) => `<div class="seg" role="group" aria-label="${k}" data-k="${k}" data-v="${on ? 'on' : 'off'}">
+  const seg = (k, on, label) => `<div class="seg" role="group" aria-label="${esc(label || k)}" data-k="${k}" data-v="${on ? 'on' : 'off'}">
     <button type="button" data-v="on" aria-pressed="${on}">On</button><button type="button" data-v="off" aria-pressed="${!on}">Off</button></div>`;
   const rows = (list) => {
     const keep = list.filter(([, , k]) => k), rest = list.filter(([, , k]) => !k).map(([f]) => f);
-    return keep.map(([f, v, k]) => `<div class="row"><div><b>${f}</b><span>${v}</span></div>${seg(k, F[k] !== 'off')}</div>`).join('')
+    return keep.map(([f, v, k]) => `<div class="row"><div><b>${f}</b><span>${v}</span></div>${seg(k, F[k] !== 'off', f)}</div>`).join('')
       + (rest.length ? `<div class="row"><div><b>${rest.join(', ')}</b></div><span class="always">Always on</span></div>` : '');
   };
   const feats = (pane) => Object.fromEntries([...pane.querySelectorAll('.seg[data-k]')].map((s) =>
@@ -64,7 +64,9 @@
   }
 
   const decks = S.decks || [];
-  const two = !S.open && decks.length > 0;  // they might have cards: ask that first
+  // they might have cards: ask that first. Also when opened again later (Create Deck), so a deck that's already
+  // there (an import, a Spanish deck added later) can still get its language
+  const two = decks.length > 0;
   const step = (n) => two ? `<p class="step">Set up Bento · ${n} of 2</p>` : '<p class="step">Set up Bento</p>';
   const back = two ? '<button type="button" class="btn quiet" data-to="q1">Back</button>' : S.open
     ? '<button type="button" class="btn quiet" data-do="later">Close</button>' : '<button type="button" class="btn quiet" data-do="later">Not now</button>';
@@ -75,7 +77,7 @@
         <button type="button" class="choice" data-to="own"><span><strong>Yes, use my decks</strong><span>Bento works on the cards you’ve got. Nothing about them changes.</span></span></button>
       </div>
       <p class="aside">Bento’s made for learning languages. Not doing that? Any deck still works, so skip this.</p>
-      <div class="foot"><span></span><button type="button" class="btn quiet" data-do="later">Not now</button></div></div>
+      <div class="foot"><span></span><button type="button" class="btn quiet" data-do="later">${S.open ? 'Close' : 'Not now'}</button></div></div>
     <div class="ask" hidden>${step(2)}<h2>Which language?</h2>
       <div class="langs" aria-label="Languages"></div>
       <input class="lp-own" type="text" placeholder="Which language?" aria-label="Your language" spellcheck="false" maxlength="40" hidden>

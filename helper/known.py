@@ -139,8 +139,16 @@ _nver = [None]  # data the entries were made from: (_VER, frequency list time, g
 _nlock = threading.Lock()
 
 
+def _mtime(path):
+    """A data file's time, 0 when it's missing: no frequency list is allowed (freq.table falls back to JMdict)."""
+    try:
+        return os.path.getmtime(path)
+    except OSError:
+        return 0
+
+
 def _data_version():
-    return [_VER, os.path.getmtime(freq.PATH), os.path.getmtime(grammar.DATA)]
+    return [_VER, _mtime(freq.PATH), _mtime(grammar.DATA)]
 
 
 def note_words(col, nids, path=NOTE_CACHE) -> dict:

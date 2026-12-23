@@ -103,7 +103,7 @@ def lookup(text: str, tail: str = "", bases=(), path=None) -> list:
 
 
 KANA = re.compile("[ぁ-ゖァ-ヺー]+")
-KANJI = re.compile("[㐀-鿿々]")
+ONE_KANJI = re.compile("[㐀-鿿々]")  # one kanji (KANJI further down is a run, for furigana)
 
 
 def _with_wo(bases):
@@ -111,7 +111,7 @@ def _with_wo(bases):
     out = []
     for b in bases[:4]:
         for i in range(2, min(len(b), 10) - 1):
-            if KANJI.match(b[i]) and b[i - 1] not in "をがはにでともの":
+            if ONE_KANJI.match(b[i]) and b[i - 1] not in "をがはにでともの":
                 out.append(b[:i] + "を" + b[i:])
     return out
 
@@ -138,7 +138,7 @@ def scan_lookup(scan, own, path=None, rank=None, past=0):
             if len(text) <= past:
                 break
             # a lone kanji inside a longer kanji run is not that word: 古賀 (a name) is not 古 (いにしえ)
-            if len(text) == 1 and KANJI.match(text) and KANJI.match(full[1:2] or " "):
+            if len(text) == 1 and ONE_KANJI.match(text) and ONE_KANJI.match(full[1:2] or " "):
                 continue
             hits = _get(db, text, 10)
             if len(text) > stop and not any(h["word"] == text for h in hits):  # のに, のです: whole words still go
@@ -171,6 +171,19 @@ def scan_lookup(scan, own, path=None, rank=None, past=0):
         return None
     finally:
         db.close()
+
+
+def tap_lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, path=None, rank=None):
+    """What a tap or drag in lookup.js finds: (text, hits), or hits, or []. First the read-ahead from the compound the
+    tapped word ends (心|細かった is 心細い) or the kanji word it's glued to, then from the tapped word itself, then the
+    old tail-and-forms guess. glue (kana left after a kanji word, 恐ろし|かっ): only when the two are that word conjugated
+    (恐ろしかった is 恐ろしい), not a longer phrase it happens to start (言っとく|けど stays けど)."""
+    first = isinstance(scan0, list) and isinstance(skip, int) and 0 < skip < 16 \
+        and scan_lookup(scan0, skip + len(surface), path=path, rank=rank, past=skip)
+    if first and glue and all(h["word"] == first[0] for h in first[1]):
+        first = None
+    return first or (isinstance(scan, list) and scan_lookup(scan, len(surface), path=path, rank=rank)) \
+        or lookup(surface, tail, bases, path=path)
 
 
 # <furigana> readings over a sentence's kanji (lesson cards: lookup.js asks, from the same match a tap shows)

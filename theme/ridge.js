@@ -16,9 +16,17 @@ const sum = (a, k) => a.reduce((s, x) => s + (x[k] || 0), 0);
 const pct = (part, all) => all ? Math.round(100 * part / all) : 0;
 const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
 const time = s => s < 3600 ? `${Math.round(s / 60)} min` : `${num(+(s / 3600).toFixed(s < 36000 ? 1 : 0))} h`;
-const store = {  // the picked range and view, kept between visits
-  get(k, d) { try { const v = JSON.parse(localStorage.getItem("sumi:" + k)); return v ?? d; } catch (e) { return d; } },
-  set(k, v) { try { localStorage.setItem("sumi:" + k, JSON.stringify(v)); } catch (e) { } },
+// the picked range, view, sections and fold, kept between visits and between Anki starts: in Bento's config (bento:pref),
+// handed back in window.bentoGear.prefs. Anki's pages keep no localStorage past a restart (an off-the-record profile)
+const store = {
+  get(k, d) { const p = (window.bentoGear && window.bentoGear.prefs) || {}; return p[k] ?? d; },
+  set(k, v) {
+    const g = window.bentoGear = window.bentoGear || {};
+    g.prefs = g.prefs || {};
+    if (JSON.stringify(g.prefs[k]) === JSON.stringify(v)) return;  // a redraw that changes nothing writes nothing
+    g.prefs[k] = v;
+    try { pycmd("bento:pref:" + JSON.stringify({ [k]: v })); } catch (e) { }
+  },
 };
 const ALL = 9999;  // All time: the deck list chart only (All stats sums by these fixed windows)
 const SHORT = { 90: "3M", 182: "6M", 365: "1Y", [ALL]: "All" };  // the deck list's tight labels; the full name stays for screen readers
@@ -125,13 +133,20 @@ function yearWeeks(days, a, b) {
   const ys = new Map(), year = y => ys.get(y) || ys.set(y, { y, total: 0, weeks: [] }).get(y);
   for (let k = a; k <= b; k++) year(new Date(days[k].d).getFullYear()).total += days[k].r;
   const d0 = new Date(days[a].d), back = (d0.getDay() + 6) % 7, end = new Date(days[b].d).getFullYear(), now = b === days.length - 1;
+  // a first week that starts in late December (the span opens 1-6 Jan) joins the year's first full week: one square,
+  // not two in column 0
+  let carry = null;
   for (let w = 0; ; w++) {
     const m = a - back + 7 * w, md = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() - back + 7 * w, 12), early = md.getFullYear() < d0.getFullYear();
-    const y = early ? d0.getFullYear() : md.getFullYear();  // a first week that starts in late December sits at the start of the first year
+    const y = early ? d0.getFullYear() : md.getFullYear();
     if (m > b && (!now || y > end)) break;
     let r = 0; for (let k = Math.max(a, m); k <= Math.min(b, m + 6); k++) r += days[k].r;
-    year(y).weeks.push({ w: early ? 0 : Math.min(52, Math.floor((md - new Date(y, 0, 1, 12)) / 6048e5 + 1 / 14)), d: md, r, i: Math.min(b, m + 6), fut: m > b });
+    if (early) { carry = { d: md, r, i: Math.min(b, m + 6) }; continue; }
+    year(y).weeks.push({ w: Math.min(52, Math.floor((md - new Date(y, 0, 1, 12)) / 6048e5 + 1 / 14)), d: carry && y === d0.getFullYear() ? carry.d : md,
+      r: r + (carry && y === d0.getFullYear() ? carry.r : 0), i: Math.min(b, m + 6), fut: m > b });
+    carry = null;
   }
+  if (carry) year(d0.getFullYear()).weeks.push({ w: 0, d: carry.d, r: carry.r, i: carry.i, fut: false });  // the span ended inside that week
   return [...ys.values()].sort((p, q) => p.y - q.y);
 }
 // the row's numbers for day i. c: avg, waiting, goal, current, longest, ifToday, momNow (today's settled score), first, done
@@ -185,7 +200,8 @@ window.sumiSpanSum = spanSum; window.sumiDayStep = dayStep; window.sumiSpanLabel
 // a typed date before the first review or after today snaps to that edge (ISO strings sort as dates). Blank: none
 const pickDay = (v, first, last) => !v ? null : v < first ? first : v > last ? last : v;
 window.sumiPickDay = pickDay;
-const motion = matchMedia("(prefers-reduced-motion: no-preference)").matches && !("still" in document.documentElement.dataset);
+// checked each time, not once: Settings can turn motion to Reduced while the page is open (data-still)
+const moving = () => matchMedia("(prefers-reduced-motion: no-preference)").matches && !("still" in document.documentElement.dataset);
 // smooth curve through every point (Catmull-Rom)
 const curve = P => P.reduce((d, c, i) => {
   if (!i) return `M${c[0]} ${c[1]}`;
@@ -209,7 +225,7 @@ window.sumiRidge = (root, data, mini) => {
   // the swap cross-fades (a view transition), unless motion is reduced (checked live: Settings can change it)
   // returns when the new block is in, so Settings redraws its rows from the new window.sumiSecs (not the old "Hidden")
   const on = store.get("stats", true), redraw = v => { store.set("stats", v); const go = () => sumiRidge(root, data, mini);
-    return document.startViewTransition && motion && !("still" in document.documentElement.dataset) ? document.startViewTransition(go).updateCallbackDone : go(); };
+    return document.startViewTransition && moving() ? document.startViewTransition(go).updateCallbackDone : go(); };
   document.documentElement.classList.toggle("sumi-nostats", !on);
   const ALLROW = ["stats", "Stats block", "The whole block. Hidden, one button brings it back."];
   if (!mini) window.sumiSecs = { rows: () => [[...ALLROW, on]], set: (k, v) => k === "stats" && redraw(v) };
@@ -351,9 +367,11 @@ window.sumiRidge = (root, data, mini) => {
   const FIRST = DAYS.findIndex(x => x.r), USUAL = Math.round(AVG), pNow = DAYS[N - 1].r ? N - 1 : Math.max(0, N - 2);
   const ifToday = Math.round(DAYS[N - 1].r ? step1(MOM[N - 1], DUE[0]?.r || USUAL) : step1(MOM[pNow], USUAL));
   const HELP = {
-    day: () => `Reviews done that day. The tick is your ${data.goal ? `goal, ${num(data.goal)}` : `usual day, ${num(USUAL)}`}.`,
+    day: () => `Reviews done that day.${data.goal ? ` The tick is your goal, ${num(data.goal)}.`
+      : FIRST < 0 ? " Once you've studied a while, a tick marks your usual day." : ` The tick is your usual day, ${num(USUAL)}.`}`,
     range: () => "Cards in the range the chart shows. The faint bars are the same stretch of time just before, and the line underneath says how the two compare. Gold is the newest bar.",
-    mom: () => `Your last couple of weeks against your usual ${num(USUAL)} a day. Recent days count most. A usual day nudges it up and a big day pushes it more. A day off lets it slide. 70 and up is Strong, under 40 is Slipping.`,
+    mom: () => `${FIRST < 0 ? "It starts with your first review, then weighs your last couple of weeks against your usual day."
+      : `Your last couple of weeks against your usual ${num(USUAL)} a day.`} Recent days count most. A usual day nudges it up and a big day pushes it more. A day off lets it slide. 70 and up is Strong, under 40 is Slipping.`,
     streak: () => "Days in a row with at least one review. Today doesn't break it until it's over.",
   };
   const CELLS = [["day", "Cards"], ["range", ""], ["mom", "Momentum"], ["streak", "Streak"]];
@@ -363,7 +381,7 @@ window.sumiRidge = (root, data, mini) => {
       <b><span data-n>0</span><small></small></b><div class="fg" aria-hidden="true">${SKEL[k] || ""}</div><p data-s></p></div>`).join("")}</div>`;
   // numbers count to the new value (260 ms, ease-out); reduced motion sets them at once
   const count = (e, to, now) => { const from = +e.dataset.v || 0; e.dataset.v = to; cancelAnimationFrame(e._raf);
-    if (now || from === to || !motion || "still" in document.documentElement.dataset) { e.textContent = num(to); return; }
+    if (now || from === to || !moving()) { e.textContent = num(to); return; }
     const t0 = performance.now(), step = t => { const p = Math.max(0, Math.min(1, (t - t0) / 260))  /* a slow redraw (All time) hands a frame time from before t0 */, k = 1 - (1 - p) ** 3;
       e.textContent = num(Math.round(from + (to - from) * k)); if (p < 1) e._raf = requestAnimationFrame(step); };
     e._raf = requestAnimationFrame(step); };
@@ -440,7 +458,7 @@ window.sumiRidge = (root, data, mini) => {
     ["heat", "mom"].forEach(k => { q(".chart." + k).hidden = k !== view; });
     const box = q(".chart." + view);
     if (box.reshow) box.reshow();
-    if (fade && motion) box.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" });
+    if (fade && moving()) box.animate([{ opacity: 0, transform: "translateY(4px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: "ease-out" });
   }
 
   // hover, arrow keys and the readout for one chart
@@ -499,9 +517,8 @@ window.sumiRidge = (root, data, mini) => {
     // a picked span shows just its days: no days ahead, and a past span is all settled
     const days = span ? DAYS.slice(span[0], span[1] + 1) : DAYS.slice(-range), list = span ? days : days.concat(DUE.slice(0, range > 200 ? 30 : 14));
     const t = days.length - 1, off = span ? span[0] : N - days.length, done = days[t].r > 0 || off + t < N - 1, p = done ? t : Math.max(0, t - 1);  // p: the last day that's settled
-    // past momentum, then where you'll be if you keep going
+    // past momentum, up to the last settled day (the chart draws no line past it)
     const m = list.map((_, i) => i <= p ? MOM[off + i] : null);
-    for (let i = p + 1; i < list.length; i++) m[i] = step1(m[i - 1], i === t || !list[i].r ? Math.round(AVG) : list[i].r);  // nothing due: assume a usual day
 
     // All time and spans over 400 days: the heatmap is year strips, a square a week. All time's momentum goes by month
     const all = range === ALL && !span, long = all || byMonth(days.length), hs = q(".chart.heat > svg");
@@ -525,7 +542,7 @@ window.sumiRidge = (root, data, mini) => {
       const v = view();
       box.toDay = k === "mom" ? (all ? byMon : byDay) : long ? (j, end) => end ? v.pts[j].i : Math.max(off, v.pts[j].i - 6) : byDay;
       mount(box, v, k === "heat" ? (long ? v.start : p) : all ? v.pts.length - 1 : p);
-      if (!first && motion) svg.animate([{ opacity: .2 }, { opacity: 1 }], { duration: 280, easing: "ease-out" });  // a new range fades in
+      if (!first && moving()) svg.animate([{ opacity: .2 }, { opacity: 1 }], { duration: 280, easing: "ease-out" });  // a new range fades in
     });
 
     first = false;
@@ -741,7 +758,7 @@ window.sumiStats = (root, data) => {
 
 // ---------------- the stats view: swaps in over the deck list, same window ----------------
 const html = document.documentElement;
-const wait = ms => new Promise(r => setTimeout(r, motion ? ms : 0));
+const wait = ms => new Promise(r => setTimeout(r, moving() ? ms : 0));
 let opening = false;
 function openStats() {
   if (opening || html.dataset.view === "stats") return;
@@ -788,7 +805,7 @@ window.sumiContours = () => {
   let paths = "";
   for (let k = 1; k <= 22; k++) {
     const [A, B, C] = [0, 1.1, 2].map(t => ring(k, t));
-    paths += `<path d="${A}">${motion ? `<animate attributeName="d" dur="36s" calcMode="spline" keyTimes="0;.33;.66;1"
+    paths += `<path d="${A}">${moving() ? `<animate attributeName="d" dur="36s" calcMode="spline" keyTimes="0;.33;.66;1"
       keySplines=".45 0 .55 1;.45 0 .55 1;.45 0 .55 1" begin="-${(k * 1.3).toFixed(1)}s" values="${A};${B};${C};${A}"/>` : ""}</path>`;
   }
   const box = document.createElement("div");
@@ -829,9 +846,9 @@ window.sumiFold = () => {
       box.animate([{ height: h0 + "px" }, { height: h1 + "px" }], { duration: 280, easing: "cubic-bezier(.22, 1, .36, 1)" }).onfinish = () => box.style.overflow = "";
     }
     btn.setAttribute("aria-expanded", open);
-    try { localStorage.sumiFold = open ? "open" : ""; } catch (e) {}
+    store.set("fold", open);
   };
-  let open = false; try { open = localStorage.sumiFold === "open"; } catch (e) {}
+  let open = store.get("fold", false) === true;
   set(open);
   btn.onclick = () => set(open = !open, true);
 };
