@@ -19,7 +19,7 @@ html[data-sumi]:not(.night-mode) { color-scheme: light;
   --hair: rgb(26 27 28 / .13); --rule: rgb(26 27 28 / .30); --acc: #7a653e;
   --warn: #7a653e; --paper-ink: #1a1b1c; --paper-soft: #64666a; }
 /* the body margin showed a darker frame round every page */
-html[data-sumi] { background: var(--page); scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
+html[data-sumi] { background: var(--page); }
 html[data-sumi] ::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
 html[data-sumi] ::-webkit-scrollbar-thumb { background: var(--rule); border-radius: 4px; border: 2px solid var(--page); }
 html[data-sumi] body { background: var(--page); color: var(--ink); font-family: var(--ui); -webkit-font-smoothing: antialiased; }
@@ -44,7 +44,9 @@ html[data-state="decks"] #decks::after, html[data-state="overview"] #decks::afte
 
 /* the deck list's bottom bar (Create Deck...) fades away with the Settings sheet (settings.js, _sheet) */
 html[data-sumi="decksbar"] body { transition: opacity .2s ease; }
-html[data-sumi="decksbar"][data-quiet] body { opacity: 0; pointer-events: none; }
+/* a sheet (Settings, Kanji Grid) is open: the top and bottom bars dim and blur like the page under it */
+html[data-quiet]::after { content: ""; position: fixed; inset: 0; z-index: 99; background: rgb(0 0 0 / .24); backdrop-filter: blur(3px); pointer-events: none; }
+html[data-sumi="decksbar"][data-quiet] body { pointer-events: none; }
 
 /* ---------- deck list: hairline ledger, plain deck names, small ink counts ---------- */
 html[data-sumi="decks"] body.fancy center > table { border-collapse: collapse; width: 680px; max-width: 100%; background: none; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
@@ -55,7 +57,7 @@ html[data-sumi="decks"] center > table th { color: var(--soft); font: 400 13px v
   padding: 0 8px 12px; border-bottom: 1px solid var(--rule); }
 html[data-sumi="decks"] body.fancy tr.deck td { border-bottom: 1px solid var(--hair); padding: 12px 8px; }
 html[data-sumi="decks"] tr.deck td:not(.decktd) { font-size: 15px; font-variant-numeric: tabular-nums; }
-html[data-sumi="decks"] a.collapse { visibility: hidden; pointer-events: none; } /* subdecks always show (see __init__) */
+html[data-sumi="decks"] td.decktd > .collapse { display: none; } /* subdecks always show (see __init__), so the arrow's slot goes too */
 html[data-sumi="decks"] a.deck { color: var(--ink); text-decoration: none; font: 400 18px var(--ui); }
 html[data-sumi="decks"] tr.current { background: none; }
 /* current deck: a 2px ink bar on the row edge, so the name stays in line (the accent is kept for picked buttons and today) */
@@ -64,7 +66,7 @@ html[data-sumi="decks"] tr.current td.decktd { box-shadow: inset 2px 0 var(--ink
 html[data-sumi="decks"] td.decktd { padding-left: 16px; word-spacing: 3px; }
 html[data-sumi="decks"] a.deck { word-spacing: normal; }
 html[data-sumi] :is(.new-count, .learn-count, .review-count) { color: var(--ink); }
-html[data-sumi] .zero-count { color: var(--rule); }
+html[data-sumi] .zero-count { color: color-mix(in srgb, var(--soft) 78%, var(--page)); }  /* recedes, but still about 3:1 */
 html[data-sumi="decks"] .gears { opacity: 0; transition: opacity .15s; }
 html[data-sumi="decks"] tr.deck:is(:hover, :focus-within) .gears { opacity: .8; }
 /* Anki's "studied N cards" line and the Study Stats block: their numbers live in the chart's top row now */
@@ -161,7 +163,7 @@ html[data-sumi="overview"] #ah-stats .ah-sheet { background: var(--page); color:
 /* dark: lift the sheet off the page and dim the page more, or the two blur together */
 html.night-mode[data-sumi="overview"] #ah-stats .ah-sheet { background: color-mix(in srgb, var(--page), var(--ink) 7%); border-color: var(--rule); }
 html.night-mode[data-sumi="overview"] #ah-stats .ah-sheet::backdrop { background: rgb(0 0 0 / .5); }
-html[data-sumi="overview"] #ah-stats .ah-sheet-top b { color: var(--ink); }
+html[data-sumi="overview"] #ah-stats .ah-sheet-top b { color: var(--ink); font: 300 22px/1.2 var(--ui, inherit); letter-spacing: .02em; text-transform: none; }  /* the same title as Settings and the Kanji Grid */
 html[data-sumi="overview"] #ah-stats .ah-sheet-top span { opacity: 1; color: var(--soft); font-size: 13px; }
 html[data-sumi="overview"] #ah-stats .ah-sheet :is(.ah-week, details) { margin: 0; }
 html[data-sumi="overview"] #ah-stats .ah-sheet details { padding-top: 16px; }
@@ -245,8 +247,7 @@ html[data-sumi="congrats"] .congrats a:hover { color: var(--acc); }
 #sumi-done .lab em { font-style: normal; color: var(--ink); opacity: .7; }
 #sumi-done .today .lab { color: var(--ink); }
 /* the sun and the strike are pictures, not text: light mode gets a brighter gold than --warn, which is dark enough to read */
-#sumi-done { --sun: var(--warn); }
-html[data-sumi]:not(.night-mode) #sumi-done { --sun: #d9a21b; }
+#sumi-done { --sun: var(--acc); }  /* the line and the sun take the accent, like the rest of Bento */
 #sumi-done .sun { position: absolute; left: calc(100% / 14 - 70px); bottom: 0; width: 140px; height: 70px; overflow: hidden; pointer-events: none; }
 #sumi-done .sun::before { content: ""; position: absolute; inset: 0 0 -70px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--sun) 22%, transparent), transparent 62%); animation: sumi-fade 1.2s .4s both; }
 #sumi-done .sun::after { content: ""; position: absolute; left: 57px; top: 57px; width: 26px; height: 26px; border-radius: 50%; background: var(--sun);
@@ -497,19 +498,16 @@ html[data-sumi="decks"] #sumi-ridge.no-all > .ctrl { display: none; opacity: 0; 
 html[data-still] #sumi-ridge :is(.f-ease, .hcard) { transition: none; }
 /* a narrow window: two rows of two */
 @media (max-width: 899px) { #sumi-ridge .frow { grid-template-columns: repeat(2, 1fr); row-gap: 24px; } }
-/* wide windows: the panel widens to 880px under the decks, the chart and row with it */
+/* wide windows: the panel grows with the window, from 680px at 1120 to 880px at about 1400, the chart and row with it */
 @media (min-width: 1120px) {
   html[data-sumi="decks"] center > br { display: none; }
-  html[data-sumi="decks"]:has(#sumi-ridge > .fsec) { --col: 880px; }  /* the contours keep clear of the wider panel */
-  html[data-sumi="decks"] #sumi-ridge:has(> .fsec) { width: 880px; margin-top: 36px; }
-  html[data-sumi="decks"] #sumi-ridge:has(> .fsec) .chart svg text { font-size: 10px; }  /* the 680-wide chart drawn at 880: text stays 13px on screen */
+  html[data-sumi="decks"]:has(#sumi-ridge > .fsec) { --col: clamp(680px, calc(680px + (100vw - 1120px) * .72), 880px); }  /* the contours keep clear of it */
+  html[data-sumi="decks"] #sumi-ridge:has(> .fsec) { width: var(--col); margin-top: 36px; container-type: inline-size; }
+  /* the 680-wide chart is drawn wider, so its text shrinks to stay about 13px on screen (10px at 880) */
+  html[data-sumi="decks"] #sumi-ridge:has(> .fsec) .chart svg text { font-size: calc(13px - (100cqw - 680px) * .015); }
 }
 /* toggle groups join up: shared edges, outer corners only */
-html[data-sumi="decks"] #sumi-ridge .range { gap: 0; }
-html[data-sumi="decks"] #sumi-ridge .range .btn { border-radius: 0; margin-left: -1px; }
-html[data-sumi="decks"] #sumi-ridge .range .btn:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
-html[data-sumi="decks"] #sumi-ridge .range .btn:last-child { border-radius: 0 6px 6px 0; }
-html[data-sumi="decks"] #sumi-ridge .range .btn:is([aria-pressed="true"], :hover) { position: relative; z-index: 1; }
+html[data-sumi="decks"] #sumi-ridge .range { gap: 6px; }  /* separate framed tiles, like Settings and the Kanji Grid */
 #sumi-ridge .grow { flex: 1; }
 /* stats turned off: Study Stats and Bento Helper's numbers go too, the subdeck picker stays */
 html.sumi-nostats :is(#sts-table, #ah-stats .ah-tiles, #ah-sheet-progress :is(.ah-tile, .ah-week)) { display: none; }
@@ -596,7 +594,7 @@ html[data-view="stats"] body > :not(#sumi-stats) { display: none !important; }
 .sumi-stats .sub { color: var(--soft); margin: 0; }
 .sumi-stats section { border-top: 1px solid var(--hair); padding: 32px 0 30px; }
 .sumi-stats .controls { display: flex; flex-wrap: wrap; gap: 14px 32px; align-items: center; margin: 22px 0 36px; }
-.sumi-stats select { background: var(--bg); color: var(--ink); border: 1px solid var(--hair); border-radius: 6px; font: 13px var(--ui); height: 24px; box-sizing: border-box; padding: 0 8px; }
+.sumi-stats select { background: var(--bg); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; font: 13px var(--ui); height: 28px; box-sizing: border-box; padding: 0 8px; }
 .sumi-stats dl { margin: 18px 0 0; }
 .sumi-stats dl div { display: flex; justify-content: space-between; align-items: baseline; padding: 11px 0; border-bottom: 1px solid var(--hair); }
 .sumi-stats dt { color: var(--soft); }
@@ -614,7 +612,8 @@ html[data-view="stats"] body > :not(#sumi-stats) { display: none !important; }
 .sumi-stats .legend { display: flex; flex-wrap: wrap; gap: 6px 28px; margin-top: 14px; font-size: 13px; color: var(--soft); font-variant-numeric: tabular-nums; }
 .sumi-stats .legend i { display: inline-block; width: 8px; height: 8px; background: var(--ink); margin-right: 8px; }
 .sumi-stats .legend b { font-weight: 400; color: var(--ink); margin-right: 4px; }
-.sumi-stats table { width: 100%; border-collapse: collapse; margin-top: 18px; font-variant-numeric: tabular-nums; }
+.sumi-stats table { width: 100%; border-collapse: collapse; margin-top: 18px; font-variant-numeric: tabular-nums;
+  border: 0; border-radius: 0; box-shadow: none; padding: 0; background: none; }  /* Anki's deck list gives every table a card frame */
 .sumi-stats th { font-weight: 400; font-size: 13px; color: var(--soft); text-align: right; padding: 0 0 8px; border-bottom: 1px solid var(--rule); }
 .sumi-stats td { text-align: right; padding: 11px 0; border-bottom: 1px solid var(--hair); }
 .sumi-stats :is(th, td):first-child { text-align: left; }
@@ -648,3 +647,11 @@ html[data-sumi="overview"] h3 .sumi-tic svg { display: block; width: 32px; heigh
 @media (prefers-reduced-motion: reduce) { .sumi-pick { animation: none; } }
 html[data-still] .sumi-pick { animation: none; }
 html[data-sumi="decks"] td.decktd:has(.sumi-pick) { overflow: visible; }
+
+/* thin scrollbars with no arrow buttons, on every Bento page, sheet and popup. The ::-webkit- rules only work while
+   scrollbar-width and scrollbar-color stay unset (Chrome 121+), and only they can drop Windows' arrows */
+html[data-sumi] ::-webkit-scrollbar { width: 8px; height: 8px; background: transparent; }
+html[data-sumi] ::-webkit-scrollbar-button { display: none; }
+html[data-sumi] ::-webkit-scrollbar-thumb { background: var(--rule); background-clip: content-box; border: 1px solid transparent; border-radius: 4px; }
+html[data-sumi] ::-webkit-scrollbar-thumb:hover { background-color: var(--soft); }
+html[data-sumi] ::-webkit-scrollbar-corner { background: transparent; }

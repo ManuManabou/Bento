@@ -333,7 +333,7 @@ def _gear(screen):
     # the fourth value says the row gets a Settings button: the add-on is on, loaded, and has settings to open
     on = c.get("mods") if isinstance(c.get("mods"), dict) else {}  # a hand-edited null or list counts as all on
     mods = [] if screen == "review" else [[k, name, on.get(k, True) is True,
-                                           on.get(k, True) is True and loaded.get(k) == "loaded" and modlist.has_config(k, root)]
+                                           on.get(k, True) is True and loaded.get(k) == "loaded" and _has_settings(k, root)]
                                           for k, _orig, name in modlist.MODS if k != "bento_helper"]
     palettes = [[k, p["label"], {m: {n: p[m][n] for n in ("page", "ink", "soft")} for m in ("dark", "light")}, p["hue"]]
                 for k, p in palette.PALETTES.items()]
@@ -456,6 +456,17 @@ def on_links(links, toolbar):
     links.append(toolbar.create_link("bento:settings", "Settings", _settings, tip="Bento’s settings", id="settings"))
 
 
+def _has_settings(key, root):
+    """A config.json, or a settings window of its own (Study Stats has only the window)."""
+    if modlist.has_config(key, root):
+        return True
+    try:
+        mgr = mw.addonManager
+        return bool(mgr.configAction(mgr.addonFromModule(f"{ADDON}.mods.{key}")))
+    except Exception:
+        return False
+
+
 def _sheet(on, who="settings"):
     """A sheet opened or shut (who: "settings" or "kanji"; None shuts them all). The deck list's bottom bar goes quiet
     while any is open, and the toolbar dash moves to Settings only for Settings: the Kanji Grid isn't Settings."""
@@ -465,8 +476,9 @@ def _sheet(on, who="settings"):
         _on.add(who)
     else:
         _on.discard(who)
-    for w, js in ((mw.toolbar.web, "document.documentElement.dataset.state=%s" % _json("settings" if "settings" in _on else _key(mw.state))),
-                  (mw.bottomWeb, "document.documentElement.toggleAttribute('data-quiet',%s)" % _json(bool(_on)))):
+    quiet = "document.documentElement.toggleAttribute('data-quiet',%s)" % _json(bool(_on))  # both bars dim with the page
+    for w, js in ((mw.toolbar.web, "document.documentElement.dataset.state=%s;" % _json("settings" if "settings" in _on else _key(mw.state)) + quiet),
+                  (mw.bottomWeb, quiet)):
         try:
             w.eval(js)
         except Exception:
@@ -743,8 +755,7 @@ QTreeView { background: $bg; color: $soft; border: none; outline: 0; }
 QTreeView::item:hover { background: $tree; color: $ink; }
 QTreeView::item:selected { background: $sel; color: $ink; }
 """
-TINTS = {"grammar": {"light": "#f2ead6", "dark": "#221e14"}, "particle": {"light": "#e2ebe9", "dark": "#161e1d"}}
-_tints = {}  # deck id -> row colour, for Grammar and Particles subdecks (and theirs)
+_tints = {}  # deck id -> "grammar" or "particle", for Grammar and Particles subdecks (and theirs)
 
 
 def _esc(name):
@@ -770,7 +781,7 @@ def _load_tints(*_):
         rest = d.name.split("::", 1)[1] if "::" in d.name else ""
         for kind, name in subs:
             if rest == name or rest.startswith(name + "::"):
-                _tints[d.id] = TINTS[kind]
+                _tints[d.id] = kind
 
 
 def on_browse(browser):
@@ -802,7 +813,7 @@ def on_add(addcards):
     addcards.setStyleSheet(_qss(ADD_QSS))
     for b in addcards.form.buttonBox.buttons():
         f = QFont(b.font())  # Qt sheets can't do capitals or letter-spacing
-        f.setPixelSize(10)
+        f.setPixelSize(11)
         f.setWeight(QFont.Weight.Medium)
         f.setCapitalization(QFont.Capitalization.AllUppercase)
         f.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 112)
@@ -840,8 +851,11 @@ def on_row(item, is_note, row, _columns):
     elif not row.color and _tints:
         did = mw.col.db.scalar("select coalesce(nullif(odid, 0), did) from cards where "
                                + ("nid" if is_note else "id") + " = ? limit 1", item)
-        t = _tints.get(did)
-        row.color = t and {"light": t["dark"], "dark": t["dark"]}
+        kind = _tints.get(did)
+        if kind:  # a faint wash of the picked palette: the accent for grammar, the soft ink for particles
+            q = palette.qt_colours(*_look())
+            c = palette.mix(q["acc"] if kind == "grammar" else q["soft"], q["page"], .1)
+            row.color = {"light": c, "dark": c}
 
 
 def on_tree(handled, root, stage, _browser):

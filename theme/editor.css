@@ -28,6 +28,6 @@ body { background: var(--b-page); color: var(--b-ink); font-family: "Murecho", "
 .editor-toolbar button { background: transparent !important; color: var(--b-soft) !important; border-color: transparent !important; box-shadow: none !important; }
 .editor-toolbar button:hover { background: var(--b-line) !important; color: var(--b-ink) !important; }
 .editor-toolbar button.active { color: var(--b-ink) !important; box-shadow: inset 0 0 0 1px var(--b-acc) !important; border-radius: 6px; }
-.editor-toolbar .label-button { font: 500 10px/1 "Murecho", "Yu Gothic UI", sans-serif; letter-spacing: .12em; text-transform: uppercase;
+.editor-toolbar .label-button { font: 500 11px/1 "Murecho", "Yu Gothic UI", sans-serif; letter-spacing: .12em; text-transform: uppercase;
   border: 1px solid var(--b-hair) !important; border-radius: 6px !important; margin-right: 4px; }
 .editor-toolbar .label-button:hover { border-color: var(--b-soft) !important; }

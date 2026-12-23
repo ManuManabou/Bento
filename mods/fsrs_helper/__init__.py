@@ -299,7 +299,7 @@ if not config.has_rated:
 menu_for_helper.addAction(menu_export_dataset)
 menu_for_helper.addSeparator()
 menu_for_recommended_addons = menu_for_helper.addMenu(t("recommended-addons"))
-menu_for_recommended_addons.addAction(menu_pass_fail)
+# Bento: PassFail is already in the bundle, so it is not suggested here
 menu_for_recommended_addons.addAction(menu_ajt_card_management)
 menu_for_recommended_addons.addAction(menu_search_stats_extended)
 

@@ -1,7 +1,7 @@
 /* Kanji Grid sheet (kanji.js). Same layer, blur and settle-in as Settings; colours come from the theme tokens so light mode and the accent follow. */
 body.in-kanji { overflow: hidden; }
 #bento-kanji { position: fixed; inset: 0; z-index: 70; display: grid; place-items: start center; padding: clamp(24px, 8vh, 96px) 24px 24px; box-sizing: border-box;
-  background: rgb(0 0 0 / .18);
+  background: rgb(0 0 0 / .24); backdrop-filter: blur(3px);  /* the bars above and below dim the same (sumi.css data-quiet) */
   color: var(--ink); font: 14px/1.45 var(--ui, inherit); transition: opacity .2s ease, display .2s allow-discrete; }
 #bento-kanji[hidden] { display: none; opacity: 0; }
 @starting-style { #bento-kanji { opacity: 0; } #bento-kanji .kg-wrap { transform: translateY(6px); } }
@@ -82,7 +82,8 @@ html[data-still] #bento-kanji, html[data-still] #bento-kanji .kg-wrap { transiti
 /* legend + detail */
 #bento-kanji .kg-key { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: -8px 0 20px; font-size: 12px; color: var(--soft); }
 #bento-kanji .kg-keyitem { display: inline-flex; align-items: center; gap: 7px; }
-#bento-kanji .kg-detail { display: flex; align-items: center; gap: 16px; margin-top: 14px; padding: 12px 16px; border: 1px solid var(--hair); border-radius: 8px; }
+#bento-kanji .kg-detail { display: flex; align-items: center; gap: 16px; margin-top: 14px; padding: 12px 16px; border: 1px solid var(--rule); border-radius: 8px;
+  position: sticky; bottom: 0; z-index: 1; background: var(--page); box-shadow: 0 -8px 20px color-mix(in srgb, var(--page) 80%, transparent); }  /* stays in sight under a big grid */
 #bento-kanji .kg-big-ch { font: 400 38px/1 var(--jp, var(--ui, inherit)); color: var(--ink); }
 #bento-kanji .kg-dtext { flex: 1; display: flex; flex-direction: column; gap: 2px; }
 #bento-kanji .kg-dtext span { color: var(--soft); font-size: 12px; }

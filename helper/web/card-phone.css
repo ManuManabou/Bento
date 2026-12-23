@@ -100,9 +100,8 @@ a.lookup:focus-visible, .e4 .replay-button:focus-visible { outline: 1px solid va
 .e4 .tl { display: block; line-height: 1.6; color: var(--soft); text-wrap: balance; }
 .e4 .tl-k { display: block; font-size: 12px; letter-spacing: .1em; margin: 0 0 6px; }
 
-/* Grammar not met yet: dotted amber line, same as the PC; a tap shows its meaning under the sentence */
-.card { --gram: #c98a1b; }
-.card.night_mode, .card.nightMode { --gram: #e0a84a; }
+/* Grammar not met yet: dotted line in the soft text colour, same as the PC with Bento's look; a tap shows its meaning under the sentence */
+.card { --gram: var(--soft); }
 .e4 .gram { color: inherit; text-decoration: underline dotted 2px var(--gram); text-underline-offset: .25em; cursor: pointer; }
 a.lookup, .e4 .gram { -webkit-tap-highlight-color: transparent; }
 .e4 .gram-note { max-width: 560px; font-size: 17px; line-height: 1.5; color: var(--muted); text-align: center; text-wrap: balance; }

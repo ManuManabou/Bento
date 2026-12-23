@@ -29,10 +29,9 @@ const store = {
   },
 };
 const ALL = 9999;  // All time: the deck list chart only (All stats sums by these fixed windows)
-const SHORT = { 90: "3M", 182: "6M", 365: "1Y", [ALL]: "All" };  // the deck list's tight labels; the full name stays for screen readers
+const SHORT = { 90: "3M", 182: "6M", 365: "1Y", [ALL]: "All" };  // tight labels, the same on the deck list and All stats; the full name stays for screen readers
 const rangeNav = all => `<nav class="range" aria-label="How far back">${Object.entries(all ? { ...RANGE, [ALL]: "All time" } : RANGE)
-  .map(([v, t]) => all ? `<button class="btn" data-r="${v}" aria-label="${t}" title="${t}">${SHORT[v]}</button>`
-    : `<button class="btn" data-r="${v}">${t}</button>`).join("")}</nav>`;
+  .map(([v, t]) => `<button class="btn" data-r="${v}" aria-label="${t}" title="${t}">${SHORT[v]}</button>`).join("")}</nav>`;
 
 // ridge.py's history -> days (oldest first, the last one is today) and the days ahead with cards due
 function unpack(h) {
@@ -900,7 +899,7 @@ window.sumiCongrats = (D, tries = 0) => {
   box.id = "sumi-done";
   box.innerHTML = `<h1 class="name" style="--fs:${Math.round(Math.min(96, Math.max(40, W / (.56 * D.name.length))))}px">${esc(D.name)}</h1>
     <p class="lede">${lede}</p>
-    <div class="acts">${D.kanji ? `<button type="button" data-kanji>${D.kanji}</button>` : ""}<button type="button" data-cmd="customStudy">${en ? "Custom study" : esc(T.custom)}</button><button type="button" data-cmd="decks">${en ? "Back to decks" : esc(T.decks)}</button></div>
+    <div class="acts">${D.kanji ? `<button type="button" data-kanji>${D.kanji}</button>` : ""}<button type="button" data-cmd="decks">${en ? "Back to decks" : esc(T.decks)}</button></div>
     <section class="week"><div class="hd"><span>${head[0]}</span><span>${head[1]}</span></div>
       <div class="plot"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
         <defs><linearGradient id="sumi-hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".11"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient>
