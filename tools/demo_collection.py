@@ -212,6 +212,7 @@ for cid, first, tag in plan:
 hero = plan[[p[2] for p in plan].index("sent") + len(SENT) - 1][0]
 film = plan[[p[2] for p in plan].index("sent") + len(SENT) - 2][0]
 showcase = {hero, film} | {c for t, c in first_of.items() if t == "zh" or t.startswith("taste")}
+readings = {c for t, c in first_of.items() if t in ("zh", "taste:Korean", "taste:Russian")}
 MOOD = {m: random.uniform(.7, 1.4) for m in range(1, 13)}  # some months go better than others
 day = start
 while day < TODAY:
@@ -248,8 +249,8 @@ quiet = {c for c, _, t in plan if t in ("sent", "zh") or t.startswith("taste")}
 for c, (due, ivl, reps, lapses) in state.items():
     if c in showcase:
         due = TODAY - dt.timedelta(days=1 if c == hero else 0)
-        if c == film:  # still young, so its grammar shows as new
-            ivl = 6
+        if c == film or c in readings:  # still young: the film card's grammar shows as new, and the language
+            ivl = 6  # pictures keep their pinyin and romanisation (a mature card counts all its words as known)
     elif due <= TODAY and c in quiet:
         due = TODAY + dt.timedelta(days=random.randint(1, 4))  # only the pictured card waits in these decks
     col.db.execute("update cards set type=2, queue=2, ivl=?, due=?, factor=2500, reps=?, lapses=? where id=?",
