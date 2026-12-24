@@ -260,6 +260,8 @@ html[data-sumi="congrats"] .congrats a:hover { color: var(--acc); }
 @media (max-width: 760px) {
   html[data-sumi="overview"] body > center { width: auto; max-width: 440px; padding: 24px 16px 0; grid-template-columns: 1fr; }
   html[data-sumi="overview"] body > center > table { margin-bottom: 32px; }
+  /* under about 540px the side margin is narrower than the Back chip: the title drops below it, more as it narrows */
+  html[data-sumi="overview"] h3 { padding-top: clamp(0px, calc((540px - 100vw) * .7), 30px); }
   html[data-sumi="overview"] body > center > table > tbody > tr { flex-wrap: wrap; }
   html[data-sumi="overview"] #sumi-ridge.mini .tip { position: static; margin-top: 6px; }
 }
