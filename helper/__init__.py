@@ -565,6 +565,16 @@ gui_hooks.reviewer_did_show_answer.append(watch_clicks)
 gui_hooks.overview_did_refresh.append(watch_clicks)  # Study these needs a real click too
 gui_hooks.profile_did_open.append(warm)
 
+
+def _refresh_note_type():
+    try:
+        starter.refresh(mw.col)
+    except Exception as e:  # the cards keep their last templates
+        print("bento helper note type:", e)
+
+
+gui_hooks.profile_did_open.append(_refresh_note_type)
+
 # "collection|deck" -> the panel last shown there, so the page isn't blank while it recounts. Kept on disk too:
 # the theme holds the stats back until this panel is in, and an empty cache after every restart meant a second's wait
 LAST_FILE = pathlib.Path(__file__).parent / "user_files" / "deck_pages.json"
