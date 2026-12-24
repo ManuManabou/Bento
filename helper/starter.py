@@ -26,9 +26,9 @@ OLD = ("{{Front}}", "{{FrontSide}}<hr id=answer>{{Back}}")  # the first plain te
 def ours(t) -> bool:
     """Still Bento's own template (the old plain one, or ours with any script), not one the user changed: anything
     added after the script, or a second script, makes it theirs."""
-    a = t["afmt"]
-    return (t["qfmt"], a) == OLD or (t["qfmt"] == FRONT and a.startswith(BACK + "\n<script>")
-                                     and a.rstrip().endswith("</script>") and a.count("<script") == 1)
+    a, q = t["afmt"], t["qfmt"]
+    one = lambda h, head: h.startswith(head + "\n<script>") and h.rstrip().endswith("</script>") and h.count("<script") == 1
+    return (q, a) == OLD or ((q == FRONT or one(q, FRONT)) and one(a, BACK))  # q == FRONT: before the front had a script
 
 
 _ACC = re.compile(r"--accent: #[0-9a-fA-F]{6};")
@@ -72,12 +72,13 @@ def look(accent=None):
     Phones have no add-on, so the colour has to live in the note type's own styling (light block first, then dark)."""
     web = HERE / "web"
     js = (web / "card-phone.js").read_text(encoding="utf-8")
+    clauses = (web / "card-clauses.js").read_text(encoding="utf-8")  # clause lines and phrase breaks, both sides
     css = (web / "card-phone.css").read_text(encoding="utf-8")
     pair = accent or _accent()
     if pair:
         it = iter(pair)
         css = _ACC.sub(lambda m: "--accent: %s;" % next(it), css, count=2)
-    return FRONT, f"{BACK}\n<script>\n{js}</script>", stamped(css)
+    return f"{FRONT}\n<script>\n{clauses}</script>", f"{BACK}\n<script>\n{clauses}{js}</script>", stamped(css)
 
 
 def restyle(col, accent=None) -> bool:
