@@ -163,10 +163,23 @@ if _failed:
 
 
 # --- Tools > Bento ---
+def _version():
+    """0.2.4: Anki 26.8 keeps human_version but shows it nowhere, so Status does. manifest.json, else Anki's meta.json."""
+    try:
+        with open(os.path.join(HERE, "manifest.json"), encoding="utf-8") as f:
+            return json.load(f).get("human_version") or ""
+    except (OSError, ValueError):
+        try:
+            return mw.addonManager.addonMeta(os.path.basename(HERE)).get("human_version") or ""
+        except Exception:
+            return ""
+
+
 def show_status():
     names = {"theme": "Theme", "again_good": "Review buttons", **{k: n for k, _, n in modlist.MODS}}
     lines = [f"{names.get(key, key)}: {s.splitlines()[0]}" for key, s in status.items()]
-    showInfo("\n".join(lines) + "\n\nFull errors: load_log.txt in the Bento folder.")
+    v = _version()
+    showInfo((f"Bento {v}\n\n" if v else "") + "\n".join(lines) + "\n\nFull errors: load_log.txt in the Bento folder.")
 
 
 class Num(QDoubleSpinBox):
