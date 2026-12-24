@@ -122,6 +122,19 @@ def warm(*_):
                 success=lambda _: None).failure(lambda e: print("bento helper:", e)).run_in_background()
 
 
+_WEB_DIR = pathlib.Path(__file__).parent / "web"
+_inlined = {}
+
+
+def _inline(name):
+    """A web file written into the card itself. Anki fetches every <link> and <script src> again on each card side and
+    keeps the old side on screen until they load (80-200 ms each), so fast Pass presses showed the last card's back."""
+    if name not in _inlined:
+        t = (_WEB_DIR / name).read_text(encoding="utf-8")  # only "</script" ends a <script> early ("</" alone is in regexes)
+        _inlined[name] = f"<style>{t}</style>" if name.endswith(".css") else "<script>" + re.sub(r"</(script)", r"<\\/\1", t, flags=re.I) + "</script>"
+    return _inlined[name]
+
+
 def _js(name, value):
     return f"<script>window.{name} = " + json.dumps(value, ensure_ascii=False).replace("</", "<\\/") + ";</script>"
 
@@ -187,7 +200,7 @@ def prefs_html(keys):
             ks += _js("ahKanji", "".join(sorted(kanji.known_kanji(mw.col))))
     except Exception as e:  # the card still shows, just without this
         print("bento helper:", e)
-    return ks + f'<link rel="stylesheet" href="{WEB}prefs.css"><script src="{WEB}prefs.js"></script>'
+    return ks + _inline("prefs.css") + _inline("prefs.js")
 
 
 def inject(text, card, kind):
@@ -226,7 +239,7 @@ def inject(text, card, kind):
         warm()  # no-op once both scans are fresh
     except Exception as e:  # the card still shows, just without this
         print("bento helper:", e)
-    return text + ks + f'<link rel="stylesheet" href="{WEB}lookup.css"><script src="{WEB}lookup.js"></script>'
+    return text + ks + _inline("lookup.css") + _inline("lookup.js")
 
 
 def show(res):
@@ -520,7 +533,7 @@ def bento_look(text, card, kind):
         html = mw.col.media.escape_media_filenames(html)
     except Exception:
         return text
-    return f"<style>{CARD_CSS}</style>{html}" + (f'<script src="{WEB}card.js"></script>' if back else "")
+    return f"<style>{CARD_CSS}</style>{html}" + (_inline("card.js") if back else "")
 
 
 _said = []  # the missing-dictionary note was shown this session
@@ -551,7 +564,7 @@ def readings(text, card, kind):
             if cfg()["lookup"] != "off" and gender.claim(top, lang):  # lookup off: no Wiktionary calls at all  # the deck's bold words, found off the main thread, then a slow fill
                 QueryOp(parent=mw, op=lambda col: [notes._text(m.group(2)) for _, f, _ in sentence_notes(col, top, "") for m in known.BOLD.finditer(f)],
                         success=lambda ws: gender.start(ws, lang)).failure(lambda e: print("bento helper:", e)).run_in_background()
-        return reading.annotate(text, lang, known_units) + f'<link rel="stylesheet" href="{WEB}reading.css">'
+        return reading.annotate(text, lang, known_units) + _inline("reading.css")
     except Exception:
         return text
 
