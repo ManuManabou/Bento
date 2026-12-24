@@ -140,6 +140,14 @@ def route(col, did, kind, conf):
     return new
 
 
+def refresh(col):
+    """A Bento note type that's still Bento's own takes this version's templates when the profile opens, so a fix in
+    the card script reaches phones without setting up a new deck. Never makes one; writes only on a change."""
+    m = col.models.by_name(NAME)
+    if m and m["tmpls"] and ours(m["tmpls"][0]):
+        note_type(col)
+
+
 def ready(col, did, lang, conf):
     """A language deck ready to add to: Add Cards opens on Bento, and Japanese gets its Grammar subdeck. Safe to run again."""
     mid = note_type(col)
