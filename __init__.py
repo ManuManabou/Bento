@@ -6,8 +6,8 @@ import time
 import traceback
 
 from aqt import gui_hooks, mw
-from aqt.qt import (QAction, QCheckBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout, QLineEdit, QMenu,
-                     QScrollArea, Qt, QVBoxLayout, QWidget)
+from aqt.qt import (QAction, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
+                     QLineEdit, QMenu, QScrollArea, Qt, QVBoxLayout, QWidget)
 from aqt.utils import askUser, showInfo, showWarning, tooltip
 
 from .core import modlist, shim, update
@@ -199,22 +199,48 @@ class Num(QDoubleSpinBox):
             e.ignore()
 
 
+def _fit(before):
+    """An add-on's own settings window, as tall as its content up to the screen: PassFail's opened 406 px tall with
+    Save below the fold. Only a window that just opened, and only taller, never shorter."""
+    for w in QApplication.topLevelWidgets():
+        sa = w.findChild(QScrollArea) if w not in before and isinstance(w, QDialog) and w.isVisible() else None
+        if sa and sa.widget():
+            need = sa.widget().sizeHint().height() + w.height() - sa.viewport().height() + 4
+            room = w.screen().availableGeometry().height() - 80
+            if need > w.height():
+                w.resize(w.width(), min(need, room))
+
+
+CHOICES = {"furigana": ("off", "smart", "all")}  # text settings with a few fixed values (on/off ones are found by value)
+
+
 def settings(key, name):
     addon = mgr.addonFromModule(f"{BUNDLE}.mods.{key}")
     action = mgr.configAction(addon)
     if action:  # the add-on's own settings window
+        before = set(QApplication.topLevelWidgets())
+        mw.progress.single_shot(60, lambda: _fit(before), requires_collection=False)  # runs even inside a modal exec()
         if action() is not False:
             return
     # no window of its own: a plain form, one row per setting (a tick box, a number or text).
     # Only lists and { } blocks stay as a line of JSON, which few add-ons have.
     old = mgr.getConfig(addon) or {}
+    # only the settings the add-on ships with: what it keeps for itself (Bento Helper's deck languages, the welcome
+    # seen) stays out of the form and is saved back as it was
+    defaults = mgr.addonConfigDefaults(addon) or old
     dlg = QDialog(mw)
     dlg.setWindowTitle(f"{name} settings")
     form_box, form = QWidget(), QFormLayout()
     form_box.setLayout(form)
     fields = {}
     for k, v in old.items():
-        if isinstance(v, bool):
+        if k not in defaults:
+            continue
+        if isinstance(v, str) and (k in CHOICES or v in ("on", "off")):  # a pick from a few words, not free text
+            w = QComboBox()
+            w.addItems([*CHOICES.get(k, ("on", "off"))] + ([] if v in CHOICES.get(k, ("on", "off")) else [v]))
+            w.setCurrentText(v)
+        elif isinstance(v, bool):
             w = QCheckBox()
             w.setChecked(v)
         elif isinstance(v, (int, float)):
@@ -239,6 +265,8 @@ def settings(key, name):
     dlg.resize(520, 480)
 
     def value(k, w):
+        if isinstance(w, QComboBox):
+            return w.currentText()
         if isinstance(w, QCheckBox):
             return w.isChecked()
         if isinstance(w, Num):  # a whole number stays an int, so 7 isn't saved as 7.0
@@ -249,7 +277,7 @@ def settings(key, name):
 
     def save():
         try:
-            conf = {k: value(k, w) for k, w in fields.items()}
+            conf = {**old, **{k: value(k, w) for k, w in fields.items()}}
         except ValueError:
             return showWarning("A list setting isn’t written right. Put it back as it was, for example [], and try again.")
         bad = shim.config_problems(old, conf)
