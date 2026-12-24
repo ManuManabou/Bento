@@ -45,22 +45,36 @@
   // (particles, endings) stay with the word before. A phrase wider than the screen still breaks (overflow-wrap: anywhere).
   function phrases(sent) {
     if (!window.Intl || !Intl.Segmenter || (window.CSS && CSS.supports('word-break', 'auto-phrase'))) return;
-    var seg = new Intl.Segmenter('ja', { granularity: 'word' }), prev = '';
+    var seg = new Intl.Segmenter('ja', { granularity: 'word' }), prev = '', carry = '';
+    var KAN = /^[\u4e00-\u9fff\u3005]/, STEM = /[\u4e00-\u9fff\u3005][いきしちひみりぎじびえけせねめれげぜべ]$/;
+    var TE = /[っんいきしちにひみりぎじびえけせねへめれげぜべ][てで]$/, AUX = /^(しま|い[るたまな]|お[くきこ]|み[るたまな]|く[るれ]|き[たま]|あ[るげ]|もら|ほし)/;
     texts(sent).forEach(function (t) {
       var out = [];
       Array.from(seg.segment(t.data)).forEach(function (s) {
+        // the segmenter cuts small (話|し|込|んで), so look at the letters around each piece, across tags too
+        var before = (carry + t.data.slice(0, s.index)).slice(-3), after = t.data.slice(s.index), kan = KAN.test(s.segment);
         // ponytail: a kanji word after a hiragana one can split a compound (びしょ|濡れ); a real phrase splitter if it matters
-        // kanji straight after kanji is one compound the segmenter split (自画|自賛), so no break there
-        if (prev && /^[\u4e00-\u9fff\u3005\u30a1-\u30faA-Za-z0-9]/.test(s.segment) && !/^[おご]$/.test(prev) &&
-            !(/[\u4e00-\u9fff\u3005]$/.test(prev) && /^[\u4e00-\u9fff\u3005]/.test(s.segment))) out.push(document.createElement('wbr'));
+        // kanji straight after kanji is one compound the segmenter split (自画|自賛), and a kanji and one stem kana
+        // before more kanji is a compound verb (話し|込む): no break there. After a て-form a helper verb (しまう,
+        // いる, おく) starts the next phrase, so a long clause breaks there, not at its last letter (が、 alone, 24/12/2026)
+        if (prev && (/^[\u4e00-\u9fff\u3005\u30a1-\u30faA-Za-z0-9]/.test(s.segment) && !/^[おご]$/.test(prev) &&
+            !(kan && /[\u4e00-\u9fff\u3005]$/.test(before)) && !(kan && STEM.test(before)) ||
+            TE.test(before) && AUX.test(after))) out.push(document.createElement('wbr'));
         out.push(document.createTextNode(s.segment));
         prev = s.segment;
       });
+      carry = (carry + t.data).slice(-3);
       if (out.some(function (n) { return n.nodeName === 'WBR'; })) t.replaceWith.apply(t, out);
     });
     sent.parentElement.classList.add('phrases');
   }
 
+  // Bento's own note type has no lang (one note type for every language): a sentence with kana is Japanese, so it gets
+  // lang="ja" here, for Japanese glyphs and auto-phrase where the browser has it. Chinese (no kana) is left alone.
+  // ponytail: an all-kanji Japanese sentence stays unmarked; ask the deck's language if that ever matters
+  document.querySelectorAll('.e4 .japanese:not([lang])').forEach(function (j) {
+    if (/[\u3041-\u3096\u30a1-\u30fa]/.test(j.textContent)) j.lang = 'ja';
+  });
   document.querySelectorAll('.e4 .japanese[lang="ja"] .sent').forEach(function (sent) {
     if (sent.dataset.cl) return;  // phones can run a template script twice on one card
     sent.dataset.cl = '1';
