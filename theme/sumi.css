@@ -222,6 +222,7 @@ html[data-sumi="congrats"] .congrats a:hover { color: var(--acc); }
   font: 300 var(--fs, 96px)/1.05 var(--ui); letter-spacing: -.035em; overflow-wrap: anywhere; }
 #sumi-done .name::after { content: ""; position: absolute; left: -12px; right: -12px; top: 56%; height: 3px; background: var(--sun);
   animation: sumi-draw .9s cubic-bezier(.6, 0, .2, 1) .5s both; }
+#sumi-done .name.empty::after { display: none; }  /* a deck with no cards isn't finished, so no strike */
 #sumi-done .lede { order: -1; margin: 0 0 20px; font-size: 16px; line-height: 1.6; color: var(--soft); }
 #sumi-done .lede b { color: var(--ink); font-weight: 500; }
 #sumi-done .acts { display: flex; gap: 10px; margin: 4px 0 0; }
