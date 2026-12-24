@@ -67,7 +67,7 @@ Every kanji in your deck, coloured by how well you know it. Click one to see its
 
 ### Extra add-ons
 
-These come along under their own licences. If you've already got one, Bento uses yours. Study Stats has a couple of small tweaks: its week is the last 7 days, and times show in plain hours. Its total also counts study time you've imported. FSRS Helper's menu stops suggesting PassFail, since it's already here.
+These come along under their own licences. If you've already got one, Bento uses yours. Study Stats has a couple of small tweaks: its week is the last 7 days, and times show in plain hours. Its total also counts study time you've imported. FSRS Helper's menu stops suggesting PassFail, since it's already here, and with FSRS off it says where to turn it on.
 
 | Add-on | AnkiWeb code |
 |---|---|
