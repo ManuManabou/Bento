@@ -92,7 +92,7 @@ def bundle_config(conf):
 KIND = ((bool, "true or false"), ((int, float), "a number"), (str, "text"), (list, "a list"), (dict, "a { ... } block"))
 
 
-_WORDS = {"fsrs": "FSRS", "jlpt": "JLPT", "ivl": "interval", "sub": "subdeck"}
+_WORDS = {"fsrs": "FSRS", "jlpt": "JLPT levels", "ivl": "interval", "sub": "subdeck", "nextbest": "next best", "lookup": "word lookup"}
 
 
 def pretty_key(key):
