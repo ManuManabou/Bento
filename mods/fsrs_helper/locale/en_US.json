@@ -203,6 +203,6 @@
     "reschedule-done-in-seconds": "%{result} in %{seconds} seconds",
     "not-available": "N/A",
 
-    "enable-fsrs-warning": "FSRS is off. To use this, turn on FSRS in Deck options, at the bottom of the page."
+    "enable-fsrs-warning": "FSRS is off. To use this, turn it on in Deck options, in the FSRS section."
   }
 }
