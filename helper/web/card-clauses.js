@@ -47,7 +47,10 @@
     if (!window.Intl || !Intl.Segmenter || (window.CSS && CSS.supports('word-break', 'auto-phrase'))) return;
     var seg = new Intl.Segmenter('ja', { granularity: 'word' }), prev = '', carry = '';
     var KAN = /^[\u4e00-\u9fff\u3005]/, STEM = /[\u4e00-\u9fff\u3005][いきしちひみりぎじびえけせねめれげぜべ]$/;
-    var TE = /[っんいきしちにひみりぎじびえけせねへめれげぜべ][てで]$/, AUX = /^(しま|い[るたまな]|お[くきこ]|み[るたまな]|く[るれ]|き[たま]|あ[るげ]|もら|ほし)/;
+    // て after a stem kana or straight after one kanji (見て, 来て); で only after a stem kana (読んで), since after a
+    // kanji it's the particle (容疑で)
+    var TE = /(?:[っんいきしちにひみりぎじびえけせねへめれげぜべ]|[\u4e00-\u9fff])て$|[っんいきしちにひみりぎじびえけせねへめれげぜべ]で$/;
+    var AUX = /^(しま|い[るたまな]|お[いくきこ]|み[るたまな]|く[るれ]|き[たまて]|あ[るげ]|もら|ほし)/;
     texts(sent).forEach(function (t) {
       var out = [];
       Array.from(seg.segment(t.data)).forEach(function (s) {
@@ -55,10 +58,11 @@
         var before = (carry + t.data.slice(0, s.index)).slice(-3), after = t.data.slice(s.index), kan = KAN.test(s.segment);
         // ponytail: a kanji word after a hiragana one can split a compound (びしょ|濡れ); a real phrase splitter if it matters
         // kanji straight after kanji is one compound the segmenter split (自画|自賛), and a kanji and one stem kana
-        // before more kanji is a compound verb (話し|込む): no break there. After a て-form a helper verb (しまう,
+        // before more kanji is a compound verb (話し|込む): no break there (the segmenter cuts a verb stem's kana off on
+        // its own, 話|し|込; an adjective comes whole, 高い|山, and keeps its break). After a て-form a helper verb (しまう,
         // いる, おく) starts the next phrase, so a long clause breaks there, not at its last letter (が、 alone, 24/12/2026)
         if (prev && (/^[\u4e00-\u9fff\u3005\u30a1-\u30faA-Za-z0-9]/.test(s.segment) && !/^[おご]$/.test(prev) &&
-            !(kan && /[\u4e00-\u9fff\u3005]$/.test(before)) && !(kan && STEM.test(before)) ||
+            !(kan && /[\u4e00-\u9fff\u3005]$/.test(before)) && !(kan && prev.length === 1 && STEM.test(before)) ||
             TE.test(before) && AUX.test(after))) out.push(document.createElement('wbr'));
         out.push(document.createTextNode(s.segment));
         prev = s.segment;
@@ -81,7 +85,9 @@
     // a long sentence takes at most about 45% of the window's height (2.2: a line with its furigana), so the meanings
     // under it stay in view (a 160-letter one pushed them off a PC window, 24/12/2026). card-phone.css caps the size
     var len = texts(sent).reduce(function (n, t) { return n + t.data.replace(/\s/g, '').length; }, 0);
-    if (len) sent.style.setProperty('--fit', Math.round(Math.sqrt(.45 * innerHeight * (sent.parentElement.clientWidth || innerWidth) / (2.2 * len))) + 'px');
+    // Settings > Text zooms the card on the PC (--card-z): the size is in the card's own pixels, so divide by it
+    var z = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--card-z')) || 1;
+    if (len && innerHeight) sent.style.setProperty('--fit', Math.round(Math.sqrt(.45 * innerHeight * (sent.parentElement.clientWidth || innerWidth) / (2.2 * len)) / z) + 'px');
     if (!sent.querySelector('br, div')) clauses(sent);
     phrases(sent);
   });
