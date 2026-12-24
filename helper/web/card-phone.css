@@ -68,6 +68,8 @@ html[data-sumi] .card { --accent: var(--acc); --muted: var(--soft); }
 .e4 .japanese.phrases { word-break: keep-all; }  /* card-phone.js marked the phrase breaks (no auto-phrase here) */
 /* One clause per line (card-clauses.js sets --n, the longest clause in letters): as big as fits that clause on a line, at most 15% smaller (then it wraps at a phrase) */
 .e4 .japanese .sent[style*="--n"] { font-size: clamp(.85em, calc((min(1500px, 94vw) - 32px) / var(--n)), 1em); }
+/* a long sentence: card-clauses.js sets --fit so it takes at most about 45% of the window's height. Never under 45% of the size */
+.e4 .japanese .sent[style*="--fit"] { font-size: min(clamp(.85em, calc((min(1500px, 94vw) - 32px) / var(--n, 1)), 1em), max(.45em, var(--fit))); }
 html.android #content { margin: 0; }  /* AnkiDroid's 0.5em frame made every card scroll a little; the card has its own padding */
 .card b { font-weight: 700; color: var(--accent); }
 

@@ -78,6 +78,10 @@
   document.querySelectorAll('.e4 .japanese[lang="ja"] .sent').forEach(function (sent) {
     if (sent.dataset.cl) return;  // phones can run a template script twice on one card
     sent.dataset.cl = '1';
+    // a long sentence takes at most about 45% of the window's height (2.2: a line with its furigana), so the meanings
+    // under it stay in view (a 160-letter one pushed them off a PC window, 24/12/2026). card-phone.css caps the size
+    var len = texts(sent).reduce(function (n, t) { return n + t.data.replace(/\s/g, '').length; }, 0);
+    if (len) sent.style.setProperty('--fit', Math.round(Math.sqrt(.45 * innerHeight * (sent.parentElement.clientWidth || innerWidth) / (2.2 * len))) + 'px');
     if (!sent.querySelector('br, div')) clauses(sent);
     phrases(sent);
   });

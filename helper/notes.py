@@ -306,6 +306,11 @@ def clause_lines(html):
     return "".join(parts), n
 
 
+def _seen(html):
+    """The letters a reader sees: tags and furigana (<rt>) left out."""
+    return re.sub(r"\s+", "", re.sub(r"<(rt|rp)\b.*?</\1>|<[^>]+>", "", html, flags=re.I | re.S))
+
+
 def draw(note, back, buttons="", lang="", how=None):
     """The Bento card (same classes as the Bento note type) from any note type: the sentence field, then on the back
     the meaning field and pictures from other fields. buttons: Anki's rendered play buttons. None: no sentence field.
@@ -320,7 +325,8 @@ def draw(note, back, buttons="", lang="", how=None):
     n = None
     if tag == "ja":
         sent, n = clause_lines(sent)
-    span = f'<span class="sent" style="--n:{n}">' if n else '<span class="sent">'
+    style = (f"--n:{n};" if n else "") + (f"--len:{len(_seen(sent))}" if tag == "ja" else "")  # card.css: long ones shrink
+    span = f'<span class="sent" style="{style}">' if style else '<span class="sent">'
     if not back:
         return f'<div class="e4 front">{jp}{span}{sent}</span>{buttons}</div></div>'
     extra = [full_width(shown(SOUND.sub("", note[f[1]] or ""), how.get(f[1])))] if f[1] else []
