@@ -206,9 +206,11 @@ def _fit(before):
         sa = w.findChild(QScrollArea) if w not in before and isinstance(w, QDialog) and w.isVisible() else None
         if sa and sa.widget():
             need = sa.widget().sizeHint().height() + w.height() - sa.viewport().height() + 4
-            room = w.screen().availableGeometry().height() - 80
+            area = w.screen().availableGeometry()
             if need > w.height():
-                w.resize(w.width(), min(need, room))
+                w.resize(w.width(), min(need, area.height() - 80))
+                if w.frameGeometry().bottom() > area.bottom():  # it only grew down: lift it back onto the screen
+                    w.move(w.x(), max(area.top(), area.bottom() - w.frameGeometry().height()))
 
 
 CHOICES = {"furigana": ("off", "smart", "all")}  # text settings with a few fixed values (on/off ones are found by value)

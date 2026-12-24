@@ -20,6 +20,7 @@ FONTS = (HERE.parents[1] / "theme" / "fonts" / "Murecho.woff2", HERE.parent / "t
 FRONT = '<div class="e4 front"><div class="japanese"><span class="sent">{{Front}}</span></div></div>'
 BACK = ('<div class="e4 back"><div class="japanese"><span class="sent">{{Front}}</span></div>'
         '<table class="rows"></table><div class="extra">{{Back}}</div></div>')
+CLAUSES_HEAD = "// One clause per line on AnkiMobile and AnkiDroid"  # card-clauses.js's first line, how ours() knows it
 OLD = ("{{Front}}", "{{FrontSide}}<hr id=answer>{{Back}}")  # the first plain template, upgraded once
 
 
@@ -28,7 +29,9 @@ def ours(t) -> bool:
     added after the script, or a second script, makes it theirs."""
     a, q = t["afmt"], t["qfmt"]
     one = lambda h, head: h.startswith(head + "\n<script>") and h.rstrip().endswith("</script>") and h.count("<script") == 1
-    return (q, a) == OLD or ((q == FRONT or one(q, FRONT)) and one(a, BACK))  # q == FRONT: before the front had a script
+    # the front: as before it had a script, or with Bento's own card-clauses.js only (a script of the user's makes it theirs)
+    front = q == FRONT or (one(q, FRONT) and q[len(FRONT):].lstrip("\n").startswith("<script>\n" + CLAUSES_HEAD))
+    return (q, a) == OLD or (front and one(a, BACK))
 
 
 _ACC = re.compile(r"--accent: #[0-9a-fA-F]{6};")
@@ -98,11 +101,11 @@ def restyle(col, accent=None) -> bool:
     return True
 
 
-def note_type(col) -> int:
+def note_type(col, accent=None) -> int:
     """The Bento note type's id (Front, Back: what Bento reads), made if missing, with the phone look and font.
-    A template the user changed is left alone."""
+    A template the user changed is left alone. accent: the (light, dark) pair to write, default the picked one."""
     mm = col.models
-    front, back, css = look()
+    front, back, css = look(accent)
     m = mm.by_name(NAME)
     if not m:
         m = mm.new(NAME)
@@ -145,7 +148,9 @@ def refresh(col):
     the card script reaches phones without setting up a new deck. Never makes one; writes only on a change."""
     m = col.models.by_name(NAME)
     if m and m["tmpls"] and ours(m["tmpls"][0]):
-        note_type(col)
+        # with the theme off there's no picked accent: keep the one the Styling has, not the file's own Brass
+        have = tuple(h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", " ".join(_ACC.findall(m.get("css") or ""))))
+        note_type(col, _accent() or (have if len(have) == 2 else None))
 
 
 def ready(col, did, lang, conf):
