@@ -155,7 +155,8 @@ def _congrats():
     except Exception as e:
         print("sumi kanji grid:", e)
         has_kanji = ""
-    return {"kanji": has_kanji,
+    empty = not col.db.scalar(f"select 1 from cards where did in {dl} limit 1")  # never had a card: nothing to cross off
+    return {"kanji": has_kanji, "empty": empty,
         "name": deck["name"].split("::")[-1], "lang": anki.lang.current_lang.replace("_", "-"),
         "t0": col.sched.day_cutoff - 86400, "n": n, "secs": secs, "pct": round(100 * right / n) if n else 0, "ahead": ahead,
         "tr": {"custom": tr.actions_custom_study(), "decks": tr.actions_decks(), "week": tr.statistics_future_due_title(),
