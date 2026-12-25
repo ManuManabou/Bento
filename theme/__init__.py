@@ -4,6 +4,7 @@ and its stats view (drawn in the deck list's own page). Everything here reads th
 import html
 import json
 import os
+import re
 import string
 import sys
 import time
@@ -136,19 +137,40 @@ def on_content(web, ctx):
         web.head += "<script>document.documentElement.dataset.notimer=''</script>"
 
 
+_dyn_seen = {}  # (collection, filtered deck id) -> {card id: ms it first showed there}; answered ones go home
+
+
+def _seen_in_filtered(card):
+    if card.odid:  # in a filtered deck, did is that deck
+        _dyn_seen.setdefault((id(mw.col), card.did), {}).setdefault(card.id, int(time.time() * 1000))
+
+
+gui_hooks.reviewer_did_show_question.append(_seen_in_filtered)
+
+
 def _congrats():
     """The finished-deck page's numbers: today's reviews in this deck and its subdecks, the next 6 days due,
     and Anki's language with a few of its own words, so the page reads right in any language Anki speaks."""
     col = mw.col
     deck = col.decks.current()
     dl = ids2str(col.decks.deck_and_child_ids(deck["id"]))
-    n, secs, right = col.db.first(
-        f"select count(), coalesce(sum(time), 0) / 1000.0, coalesce(sum(ease > 1), 0) from revlog"
-        f" where id > ? and ease > 0 and cid in (select id from cards where did in {dl})",
-        (col.sched.day_cutoff - 86400) * 1000)
+    cards = f"(did in {dl} or odid in {dl})"  # a card sitting in a filtered deck still counts for its home deck
+    t0 = (col.sched.day_cutoff - 86400) * 1000
+    if deck.get("dyn"):  # its answered cards went home: count the ones that showed in it, from when they first did
+        seen = {c: t for c, t in _dyn_seen.get((id(col), deck["id"]), {}).items() if t >= t0}  # today's only
+        cards = f"(did in {dl} or id in {ids2str(seen)})" if seen else f"did in {dl}"
+        rows = col.db.all(f"select cid, id, time, ease from revlog where id > ? and ease > 0"
+                          f" and cid in (select id from cards where {cards})", t0)
+        rows = [r for r in rows if r[1] >= seen.get(r[0], 0)]  # a review in its home deck before it came here isn't one
+        n, secs, right = len(rows), sum(r[2] for r in rows) / 1000.0, sum(r[3] > 1 for r in rows)
+    else:
+        n, secs, right = col.db.first(
+            f"select count(), coalesce(sum(time), 0) / 1000.0, coalesce(sum(ease > 1), 0) from revlog"
+            f" where id > ? and ease > 0 and cid in (select id from cards where {cards})", t0)
     today = col.sched.today
-    due = dict(col.db.all(f"select due - {today}, count() from cards where did in {dl}"
-                          f" and queue in (2, 3) and due between ? and ?", today + 1, today + 6))
+    day = "(case when odid then odue else due end)"  # in a filtered deck, due is its place in the queue
+    due = dict(col.db.all(f"select {day} - {today}, count() from cards where {cards}"
+                          f" and queue in (2, 3) and {day} between ? and ? group by 1", today + 1, today + 6))
     ahead = [due.get(k, 0) for k in range(1, 7)]
     try:  # a Kanji (or Hanzi) Grid button, for Japanese and Chinese decks only
         has_kanji = _grid(col, col.decks.deck_and_child_ids(deck["id"]))
@@ -156,7 +178,7 @@ def _congrats():
         print("sumi kanji grid:", e)
         has_kanji = ""
     # never had a card: nothing to cross off. Not a filtered deck: its answered cards go back home, so it's often empty
-    empty = not deck.get("dyn") and not col.db.scalar(f"select 1 from cards where did in {dl} limit 1")
+    empty = not deck.get("dyn") and not col.db.scalar(f"select 1 from cards where {cards} limit 1")
     return {"kanji": has_kanji, "empty": empty,
         "name": deck["name"].split("::")[-1], "lang": anki.lang.current_lang.replace("_", "-"),
         "t0": col.sched.day_cutoff - 86400, "n": n, "secs": secs, "pct": round(100 * right / n) if n else 0, "ahead": ahead,
@@ -223,6 +245,24 @@ def on_decks(_browser, content):
                       f'<script>window.sumiKanji={has_kanji};sumiRidge(document.getElementById("sumi-ridge"), {data});sumiContours();sumiFold()</script>')
 
 
+SYNCED = "bentoSynced"  # our own last sync time (ms), kept with the profile
+
+
+def _last_sync():
+    """The last sync in ms: the collection's, or ours when newer. Anki leaves col.ls alone when a sync moves nothing."""
+    return max(mw.col.db.scalar("select ls from col") or 0, (mw.pm.profile or {}).get(SYNCED) or 0)
+
+
+def _synced():
+    # this hook runs after a failed sync too. Changes made here since the last real sync (mod > ls) mean it didn't
+    # get through, so the line stays. ponytail: a failed sync with nothing new on this side still clears it
+    try:
+        if mw.col and mw.col.db.scalar("select mod <= ls from col"):
+            mw.pm.profile[SYNCED] = int(time.time() * 1000)
+    except Exception as e:
+        print("bento synced:", e)
+
+
 def on_overview(_overview, content):
     # a small Days chart under the due counts: this deck and its subdecks
     try:
@@ -248,7 +288,7 @@ def on_overview(_overview, content):
     # nothing due: Study Now drops to an outline. The contour lines fill the empty right side (deck page only)
     nodue = "document.documentElement.dataset.nodue='';" if not sum(mw.col.sched.counts()) else ""
     try:  # an old last sync: say so under Study Now, with a Sync button. Nothing when logged out or recent
-        old = mw.pm.sync_auth() and syncguard.note(mw.col.db.scalar("select ls from col") or 0, time.time())
+        old = mw.pm.sync_auth() and syncguard.note(_last_sync(), time.time())
         if old:
             content.table += (f'<div id="bento-sync"><span>{html.escape(old)}</span>'
                               f'<button type="button" onclick="pycmd(\'bento:sync\')">Sync</button></div>')
@@ -907,6 +947,8 @@ gui_hooks.webview_will_set_content.append(on_content)
 gui_hooks.webview_did_inject_style_into_page.append(on_style)
 gui_hooks.deck_browser_will_render_content.append(on_decks)
 gui_hooks.overview_will_render_content.append(on_overview)
+gui_hooks.sync_did_finish.append(_synced)
+gui_hooks.sync_did_finish.append(ridge.forget)  # reviews synced in can be older than the newest before today
 gui_hooks.state_did_change.append(on_state)
 gui_hooks.webview_did_receive_js_message.append(on_js)
 gui_hooks.top_toolbar_did_init_links.append(on_links)

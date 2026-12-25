@@ -17,13 +17,17 @@ KANJI = re.compile(r"[㐀-鿿々]")
 HIRA = re.compile(r"[ぁ-ゖ]")
 KANA = re.compile(r"[ぁ-ヿ]")  # a sentence with no kana is not Japanese (a Chinese card, say), so it stays out of the Japanese counts
 ENDS = "るいうくすつぬぶむぐ"  # dictionary-form endings: 食べ(た) -> 食べる, 書(いた) -> 書く
-USER = os.path.join(os.path.dirname(__file__), "user_files", "known.txt")
+# + word: "I know this" in the popup, in the collection config, so it reaches your other devices. Each mark is also
+# kept in a file for this profile (user_files/known-<profile>.txt): a sync replaces the whole config table with the
+# newer side's, so a mark made here can be wiped by a device that hadn't seen it. The file puts it back.
+KEY = "bentoKnown:"
+USER = os.path.join(os.path.dirname(__file__), "user_files", "known.txt")  # where they lived before: shared, never synced
 
 
 def words_from_fields(front: str, back: str) -> set:
     out = set()
     for m in BOLD.finditer(RT.sub("", front or "")):
-        w = notes._text(m.group(2))
+        w = notes._text(notes.READING.sub("", m.group(2))).strip()  # <b>日本[にほん]</b> is 日本
         if w and WORDY.search(w):
             out.add(w)
     for line in notes.BR.split(back or ""):
@@ -96,8 +100,7 @@ def lang_unknown(front: str, back: str, toks) -> set:
     return targets | (tokens(plain(BOLD.sub(" ", front or ""))) - toks)
 
 
-# B: "I know this" in the popup. Kept in user_files so Anki keeps it across add-on updates.
-def user_words(path=USER) -> set:
+def _lines(path) -> set:
     try:
         with open(path, encoding="utf-8") as f:
             return {l.strip() for l in f if l.strip()}
@@ -105,10 +108,79 @@ def user_words(path=USER) -> set:
         return set()
 
 
-def mark_known(word, path=USER):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "a", encoding="utf-8") as f:
-        f.write(word.strip() + "\n")
+def _profile_file(col, key):
+    """(old shared file, this profile's file), or None when the collection has no profile folder (a test's fake)."""
+    old = {KEY: USER, grammar.KEY: grammar.USER}[key]
+    path = getattr(col, "path", None)
+    prof = os.path.basename(os.path.dirname(path)) if isinstance(path, str) else ""
+    if not prof:
+        return None
+    base, ext = os.path.splitext(old)
+    return old, f"{base}-{prof}{ext}"
+
+
+def _file_words(col, key) -> set:
+    """This profile's marks on disk. The first profile to find the old shared file takes it, so no other profile
+    (a test one, say) gets its marks."""
+    files = _profile_file(col, key)
+    if not files:
+        return set()
+    old, mine = files
+    extra = set()
+    if os.path.exists(old):
+        try:
+            if os.path.exists(mine):
+                with open(mine, "a", encoding="utf-8") as f:
+                    f.write("".join(w + "\n" for w in sorted(_lines(old))))
+                os.remove(old)
+            else:
+                os.rename(old, mine)
+        except OSError:  # couldn't take it: read it this time without claiming
+            extra = _lines(old)
+    return _lines(mine) | extra
+
+
+_user = {}  # key -> (collection, time, words): read on every card, so not from the collection each time
+
+
+# B: "I know this" in the popup (key=grammar.KEY: on a grammar point): the config keys and this profile's file.
+# Reading only joins the two: a write here (at profile open, before Anki's sync) made this side's config the newer
+# one, and the sync then dropped other devices' changes. write_back() puts file words into the config after a sync.
+# ponytail: a word can't be un-known; removing one would mean taking it out of both.
+def user_words(col, key=KEY) -> frozenset:
+    hit = _user.get(key)
+    if not hit or hit[0] is not col or time.time() - hit[1] >= 1800:  # 30 min, like known words: picks up synced ones
+        have = {k[len(key):] for k in col.all_config() if k.startswith(key)}
+        hit = _user[key] = (col, time.time(), frozenset(have | _file_words(col, key)))
+    return hit[2]
+
+
+def write_back(col):
+    """File words the config lacks (a sync wiped them, or the old shared file) go into the config, so they reach
+    other devices. Call right after a sync (or at profile open when there is none), never just before one."""
+    for key in (KEY, grammar.KEY):
+        have = {k[len(key):] for k in col.all_config() if k.startswith(key)}
+        for w in _file_words(col, key) - have:
+            col.set_config(key + w, True)
+        _user.pop(key, None)  # read again, with what the sync brought
+
+
+def mark_known(col, word, key=KEY):
+    w = word.strip()
+    if not w:
+        return
+    col.set_config(key + w, True)
+    files = _profile_file(col, key)
+    if files:
+        try:
+            os.makedirs(os.path.dirname(files[1]), exist_ok=True)
+            with open(files[1], "a", encoding="utf-8") as f:
+                f.write(w + "\n")
+        except OSError as e:  # still in the config, just not kept against a sync
+            print("bento helper: known words:", e)
+    hit = _user.get(key)
+    if hit and hit[0] is col:  # counts right away, without reading the collection again
+        _user[key] = (col, hit[1], hit[2] | {w})
 
 
 _cache = (0.0, None, set(), set())  # (time, collection, words, grammar labels seen)
@@ -230,8 +302,8 @@ def _rescan(col):
 
 
 def known_words(col) -> set:
-    return _scan(col)[0] | user_words()
+    return _scan(col)[0] | user_words(col)
 
 
 def known_grammar(col) -> set:
-    return grammar.known_labels(_scan(col)[1], user_words(grammar.USER), grammar.load())
+    return grammar.known_labels(_scan(col)[1], user_words(col, grammar.KEY), grammar.load())

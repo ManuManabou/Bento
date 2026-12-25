@@ -182,7 +182,7 @@ def lang_words(col, top):
     if not lang_fresh(col, top):
         _lang[(id(col), top)] = (time.time(), *known.lang_known((f, b) for _, f, b in sentence_notes(col, top, "prop:ivl>=21")))
     _, targets, units = _lang[(id(col), top)]
-    return targets, units | known.tokens(" ".join(known.user_words()))
+    return targets, units | known.tokens(" ".join(known.user_words(col)))
 
 
 def _lang_bg(top):
@@ -476,9 +476,9 @@ def reviewer_message(message):
     elif prefix == "ah:newgram:":
         make_new(d, "grammar")
     elif prefix == "ah:know:":  # "I know this"
-        known.mark_known(d["word"])
+        known.mark_known(mw.col, d["word"])
     else:  # "I know this" on a grammar point
-        known.mark_known(d["label"], grammar.USER)
+        known.mark_known(mw.col, d["label"], grammar.KEY)
 
 
 class ClickWatch(QObject):
@@ -562,7 +562,7 @@ def readings(text, card, kind):
         if lang in gender.LANGS:  # first, so Russian romanisation sits inside the tint
             text = gender.colour(text, lang, known_units, gender.genders(lang))
             if cfg()["lookup"] != "off" and gender.claim(top, lang):  # lookup off: no Wiktionary calls at all  # the deck's bold words, found off the main thread, then a slow fill
-                QueryOp(parent=mw, op=lambda col: [notes._text(m.group(2)) for _, f, _ in sentence_notes(col, top, "") for m in known.BOLD.finditer(f)],
+                QueryOp(parent=mw, op=lambda col: [notes._text(notes.READING.sub("", m.group(2))).strip() for _, f, _ in sentence_notes(col, top, "") for m in known.BOLD.finditer(f)],
                         success=lambda ws: gender.start(ws, lang)).failure(lambda e: print("bento helper:", e)).run_in_background()
         return reading.annotate(text, lang, known_units) + _inline("reading.css")
     except Exception:
@@ -579,14 +579,42 @@ gui_hooks.overview_did_refresh.append(watch_clicks)  # Study these needs a real 
 gui_hooks.profile_did_open.append(warm)
 
 
-def _refresh_note_type():
+_refresh_wait = False  # the note type refresh waits for the sync Anki runs when a profile opens
+
+
+def _refresh_now():
     try:
         starter.refresh(mw.col)
     except Exception as e:  # the cards keep their last templates
         print("bento helper note type:", e)
+    try:  # "I know this" words kept on disk that a sync dropped from the config: back in, after the sync
+        known.write_back(mw.col)
+    except Exception as e:
+        print("bento helper known words:", e)
+
+
+def _refresh_note_type():
+    """After the sync on open, when there is one: a template or Styling edited on the phone comes in first, so it
+    counts as the user's. Before it, this rewrite was newer and won the sync, dropping the phone's edit."""
+    global _refresh_wait
+    try:
+        _refresh_wait = bool(mw.can_auto_sync())
+    except Exception:
+        _refresh_wait = False
+    if not _refresh_wait:
+        _refresh_now()
+
+
+def _after_sync():
+    global _refresh_wait
+    if _refresh_wait and mw.col:
+        _refresh_wait = False
+        # after every sync hook: the theme's "synced" check reads the collection as the sync left it, before this writes
+        mw.progress.single_shot(0, _refresh_now)
 
 
 gui_hooks.profile_did_open.append(_refresh_note_type)
+gui_hooks.sync_did_finish.append(_after_sync)
 
 # "collection|deck" -> the panel last shown there, so the page isn't blank while it recounts. Kept on disk too:
 # the theme holds the stats back until this panel is in, and an empty cache after every restart meant a second's wait
@@ -693,7 +721,10 @@ def leech_items(col, name):
 
 def stats_other(col):  # read-only, runs in a QueryOp. The same panel for any other language, minus the Japanese lists.
     cur = col.decks.current()
-    top = lang_deck(col, cur["id"])
+    # a filtered deck counts its cards' home deck: on its own it held only the few cards pulled in ("4 words you know")
+    home = col.db.scalar("select odid from cards where did = ? and odid group by odid order by count() desc limit 1",
+                         cur["id"]) if cur["dyn"] else None
+    top = lang_deck(col, home if home and col.decks.have(home) else cur["id"])
     targets, units = lang_words(col, top)
     week = set()
     for _, f, b in sentence_notes(col, top, "introduced:7"):
@@ -993,7 +1024,7 @@ def setup(d):
         path = get_file_path(mw)
         if not path:  # cancelled: nothing to watch, or the next card added anywhere would set its deck's language
             return
-        _armed = (time.time(), _counts(col), lang)
+        _armed = (time.time(), _counts(col), lang, id(col))
         return import_file(mw, path)
     elif do == "later":
         starter.welcome(col)
@@ -1019,8 +1050,10 @@ def on_op(changes, handler):
         return
     if type(handler).__name__ == "AddCards":  # a card typed in by hand isn't the import (its dialog may have been closed unused)
         return
-    t, before, lang = _armed
-    if time.time() - t > 900:  # import never happened (cancelled); stop watching
+    if mw.state == "review":  # an import runs from the deck list; New card or Undo while reviewing isn't it
+        return
+    t, before, lang, owner = _armed
+    if time.time() - t > 900 or owner != id(mw.col):  # never happened (cancelled), or a .colpkg swapped the collection
         _armed = None
         return
     grew = {k: n - before.get(k, 0) for k, n in _counts(mw.col).items()}
@@ -1028,6 +1061,8 @@ def on_op(changes, handler):
     if top is None or grew[top] <= 0:
         return
     _armed = None
+    if deck_lang(mw.col, top) is not None:  # a deck already picked (even as not a language deck) keeps its pick
+        return
     set_lang(top, lang)
     mw.col.decks.select(top)
     tooltip(f"{mw.col.decks.name(top)} is set up for {lang}.")
@@ -1036,9 +1071,9 @@ def on_op(changes, handler):
 
 def forget_profile(*_):
     """A profile is closing: an import watched, a deck just made or a Next best home belong to it, not the next one."""
-    global _armed, _made, _open, _home
+    global _armed, _made, _open, _home, _refresh_wait
     _armed = _made = _home = None
-    _open = False
+    _open = _refresh_wait = False
 
 
 gui_hooks.deck_browser_will_render_content.append(on_browser)

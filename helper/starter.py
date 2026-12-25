@@ -38,7 +38,7 @@ _ACC = re.compile(r"--accent: #[0-9a-fA-F]{6};")
 _HEX = re.compile(r"#[0-9a-f]{6}")
 # The Styling Bento writes ends with a stamp of its own text (the accent left out, since restyle changes that). A
 # Styling whose stamp no longer matches was edited by its owner, so an update leaves it alone. No stamp: a copy from
-# before the stamp, which Bento replaced on every update anyway.
+# before the stamp, Bento's own only if it's a version Bento shipped (_SHIPPED).
 _MARK = re.compile(r"\n?/\* bento-css ([0-9a-f]{12}) \*/")  # anywhere: CSS added after it is the owner's
 
 
@@ -51,12 +51,22 @@ def stamped(css):
     return f"{css}\n/* bento-css {_stamp(css)} */"
 
 
+# Each card-phone.css Bento shipped before the stamp (v0.1.0 to v0.2.2), as _stamp() reads it. An unstamped Styling is
+# Bento's own only when it's one of these: one with the owner's rules added stays theirs (0.2.4 wiped those on open)
+_SHIPPED = {"0518c30efee5", "0aa365b6aaf5", "101493a23839", "1d2405fe7eee", "2bae05abf2e1", "365b6e3b7133",
+            "4aff86c789cb", "69fdc2d5a2d3", "6e2eb7bd15ce", "6ee324b2ae23", "77b7fd202e1a", "a92980149529",
+            "a99cd860e37e", "ae4f72f3bd7c", "b781800b5c28", "d07306db7bf5", "ed21d132c57a", "ed7bc731bc27",
+            "f219755a8845"}
+
+
 def css_ours(css) -> bool:
-    """Bento's own Styling, as written (any accent), or one from before the stamp."""
+    """Bento's own Styling, as written (any accent): stamped and unchanged, or an old unstamped copy as shipped."""
     if not isinstance(css, str):
         return False
     m = [*_MARK.finditer(css)]
-    return not m or (not css[m[-1].end():].strip() and m[-1].group(1) == _stamp(css))
+    if not m:
+        return _stamp(css) in _SHIPPED
+    return not css[m[-1].end():].strip() and m[-1].group(1) == _stamp(css)
 
 
 def _accent():
@@ -81,7 +91,10 @@ def look(accent=None):
     if pair:
         it = iter(pair)
         css = _ACC.sub(lambda m: "--accent: %s;" % next(it), css, count=2)
-    return f"{FRONT}\n<script>\n{clauses}</script>", f"{BACK}\n<script>\n{clauses}{js}</script>", stamped(css)
+    # one script on the back (ours() allows one): the line breaks in a try, so if they ever throw on an old phone the
+    # back's layout (tiles, Jisho links, row order) still runs
+    back = f"{BACK}\n<script>\ntry {{\n{clauses}}} catch (e) {{}}\n{js}</script>"
+    return f"{FRONT}\n<script>\n{clauses}</script>", back, stamped(css)
 
 
 def restyle(col, accent=None) -> bool:
@@ -105,8 +118,12 @@ def note_type(col, accent=None) -> int:
     """The Bento note type's id (Front, Back: what Bento reads), made if missing, with the phone look and font.
     A template the user changed is left alone. accent: the (light, dark) pair to write, default the picked one."""
     mm = col.models
-    front, back, css = look(accent)
     m = mm.by_name(NAME)
+    if not accent and not _accent() and m:
+        # with the theme off there's no picked accent: keep the one the Styling has, not the file's own Brass
+        have = tuple(h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", " ".join(_ACC.findall(m.get("css") or ""))))
+        accent = have if len(have) == 2 else None
+    front, back, css = look(accent)
     if not m:
         m = mm.new(NAME)
         for f in ("Front", "Back"):
@@ -148,9 +165,7 @@ def refresh(col):
     the card script reaches phones without setting up a new deck. Never makes one; writes only on a change."""
     m = col.models.by_name(NAME)
     if m and m["tmpls"] and ours(m["tmpls"][0]):
-        # with the theme off there's no picked accent: keep the one the Styling has, not the file's own Brass
-        have = tuple(h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", " ".join(_ACC.findall(m.get("css") or ""))))
-        note_type(col, _accent() or (have if len(have) == 2 else None))
+        note_type(col)  # keeps the Styling's accent when the theme is off
 
 
 def ready(col, did, lang, conf):

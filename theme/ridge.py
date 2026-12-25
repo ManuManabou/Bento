@@ -91,10 +91,12 @@ _past = {}  # the chart's days before today, by the same kind of key as _old. Op
 
 def _days(db, cutoff, dids, lo, hi):
     """Reviews per day (0 = today) with ids in [lo, hi); ease 0 rows are manual reschedules, not reviews.
+    A new card counts on the day of its first review only, not again on a later learning step (1m 10m 1d).
     +cid: keeps SQLite on the id range; the cid index is slower for a big deck."""
     ago, args = _ago(cutoff)
+    first = "not exists (select 1 from revlog o where o.cid = revlog.cid and o.id < revlog.id and o.ease > 0)"
     rows = db.all(f"select {ago} as ago, count(), "
-                  "count(distinct case when type = 0 then cid end), sum(time) / 1000, sum(ease = 1) "
+                  f"count(distinct case when type = 0 and {first} then cid end), sum(time) / 1000, sum(ease = 1) "
                   "from revlog where ease > 0 and id >= ? and id < ?" + _in(dids, "+cid") + " group by ago",
                   *args, lo, hi)
     return {r[0]: list(r[1:]) for r in rows}
@@ -102,6 +104,8 @@ def _days(db, cutoff, dids, lo, hi):
 
 def _past_days(db, cutoff, dids, start, today):
     # ponytail: a card moved to another deck shows in the per-deck chart from tomorrow (new cutoff), not at once
+    # the newest review before today. Older ones arrive by sync (the phone's): forget() clears this then, since a
+    # count() here took ~36 ms on a big revlog on every chart draw. ponytail: an import of old reviews shows tomorrow
     key = (id(db), None if dids is None else tuple(dids), cutoff, db.all("select max(id) from revlog where id < ?", today)[0][0])
     if key not in _past:
         if len(_past) > 500 or any(k[2] != cutoff for k in _past):
@@ -110,7 +114,13 @@ def _past_days(db, cutoff, dids, start, today):
     return _past[key]
 
 
+def forget():
+    """After a sync or an import: past days may have gained reviews older than the newest one."""
+    _past.clear()
+
+
 USER_FILES = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "user_files")
+OWNER = "history_profile.txt"  # the profile the history files belong to; edit it to give them to another profile
 _ext = {}  # the history files as last read, by their names and change times
 
 
@@ -140,6 +150,36 @@ def _col():
         return None
 
 
+def _profile():
+    try:
+        from aqt import mw
+        return mw.pm.name
+    except Exception:
+        return None
+
+
+def _mine():
+    """True when the history files belong to the open profile. user_files is shared by every profile on this
+    computer, so the first profile to read the files takes them, and another one (a test profile) never shows them
+    or saves them into its collection."""
+    name = _profile()
+    if not isinstance(name, str) or not name:
+        return True  # no Anki (the tests)
+    p = os.path.join(USER_FILES, OWNER)
+    try:
+        with open(p, encoding="utf-8-sig") as f:
+            return f.read().strip() == name
+    except FileNotFoundError:
+        try:
+            with open(p, "w", encoding="utf-8") as f:
+                f.write(name)
+        except OSError:
+            pass
+        return True
+    except OSError:
+        return True
+
+
 def external():
     """Imported study history: user_files/history_*.json, one file per source. Each is
     {"heatmap": {"2024-01-31": reviews, ...}, "stats": {"timeSpent": "40d12h44m"}}; stats is optional. It counts as
@@ -152,7 +192,7 @@ def external():
         key = tuple((p, os.path.getmtime(p)) for p in paths)
     except OSError:
         paths = []
-    if not paths:
+    if not paths or not _mine():  # another profile's files: this one has only its own saved copy, if any
         try:
             h = col.get_config(HIST, None) if col else None
             days = {k: n for k, n in h["heatmap"].items() if _day(k) and type(n) is int and n > 0}
