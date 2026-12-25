@@ -17,7 +17,11 @@ JLPT = os.path.join(os.path.dirname(__file__), "data", "jlpt.tsv")  # built by t
 @functools.lru_cache(maxsize=None)
 def jlpt_words(path=JLPT):
     """[(level, (form, form…)), …] from jlpt.tsv, N5 first."""
-    with open(path, encoding="utf-8") as f:
+    try:
+        f = open(path, encoding="utf-8")
+    except OSError:  # missing list (a broken install): no JLPT bars, rather than a dead deck page
+        return ()
+    with f:
         return tuple((lv, tuple(forms.split(";"))) for lv, forms in (l.rstrip("\n").split("\t") for l in f if l.strip()))
 
 

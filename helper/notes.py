@@ -89,14 +89,26 @@ def has_row(back: str, word: str) -> bool:
     return any((m := _row(l)) and m.group(1) == word for l in BR.split(back or ""))
 
 
+def _surface_rx(surface: str):
+    """surface as the field may hold it with bracket furigana (日本[にほん] 語[ご]): each letter may carry a [reading],
+    and a space may sit before the next base. The bold then takes the reading in: <b>日本</b>[にほん] isn't furigana to
+    Anki (its rule needs a letter, not >, before the [), so the card showed the brackets."""
+    each = [re.escape(c) + r"(?:\[[^\[\]<>]*\]" + (" ?)?" if k < len(surface) - 1 else ")?") for k, c in enumerate(surface)]
+    return re.compile("".join(each))  # the space only after a reading, so "a b" isn't taken for "ab"
+
+
 def bold_word(front: str, surface: str) -> str:
-    parts, in_b = TAG.split(front), 0
+    if not surface:
+        return front
+    parts, in_b, rx = TAG.split(front), 0, _surface_rx(surface)
     for i, p in enumerate(parts):
         if p.startswith("<"):
             t = p.lower()
             in_b += 1 if re.match(r"<(b|strong)\b", t) else -1 if re.match(r"</(b|strong)\b", t) else 0
-        elif not in_b and surface in p:
-            parts[i] = p.replace(surface, f"<b>{surface}</b>", 1)
+        elif not in_b and (m := rx.search(p)):
+            # the space before a bracketed word is Anki's furigana mark: inside the bold, or the card shows a gap
+            a = m.start() - 1 if "[" in m.group() and m.start() and p[m.start() - 1] == " " else m.start()
+            parts[i] = f"{p[:a]}<b>{p[a:m.end()]}</b>{p[m.end():]}"
             return "".join(parts)
     return front
 
@@ -108,8 +120,12 @@ ONE = re.compile(r"<(b|strong)\b[^>]*>.*?</\1>", re.I | re.S)
 HEAD = re.compile(r'<div style="font-size:1\.25em">(.*?)</div>(?:\s*<div>.*?</div>)?', re.S)
 
 
+READING = re.compile(r"\[[^\[\]<>]*\] ?")  # a bracket reading and the space that may join the next base:
+# 日[に] 本[ほん] in a bold is 日本 (Add to card bolds the readings with the word)
+
+
 def _bare(html):
-    return _text(re.sub(r"<(rt|rp)\b.*?</\1>", "", html, flags=re.S))
+    return _text(READING.sub("", re.sub(r"<(rt|rp)\b.*?</\1>", "", html, flags=re.S))).strip()
 
 
 def remove_focus(front: str, back: str, surface: str, words=()):

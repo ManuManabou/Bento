@@ -3,6 +3,11 @@ import re
 import threading
 import time
 
+try:
+    from .known import KANA
+except ImportError:  # tests import this folder as top-level modules
+    from known import KANA
+
 MATURE = 21  # same line as known words (prop:ivl>=21)
 _KANJI = re.compile("[㐀-䶿一-鿿]")
 _TAGS = re.compile(r"<[^>]*>")
@@ -19,8 +24,10 @@ def known_from_rows(rows, min_ivl=MATURE) -> set:
 
 
 def scan(col) -> set:
-    # whole collection, like the old grid's default "*" deck; type 0 = never studied
-    return known_from_rows(col.db.all("select n.flds, c.ivl from cards c join notes n on n.id = c.nid where c.type != 0"))
+    # whole collection, like the old grid's default "*" deck; type 0 = never studied.
+    # Notes with no kana (a Chinese deck's) are left out: their hanzi would hide readings in a Japanese deck.
+    rows = col.db.all("select n.flds, c.ivl from cards c join notes n on n.id = c.nid where c.type != 0")
+    return known_from_rows(r for r in rows if KANA.search(r[0]))
 
 
 _cache = (0.0, None, set())  # (time, collection, kanji)

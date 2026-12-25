@@ -561,7 +561,7 @@ html[data-boot]::before { content: "Loading decks"; font: 500 11px/1 var(--ui); 
 html[data-boot]::after { content: ""; margin-top: 24px; width: 64px; height: 1px; background: linear-gradient(90deg, transparent, var(--acc), transparent) 0 0 / 22px 1px no-repeat, var(--hair); }
 /* the page zoom (set by ZOOM in __init__.py); it snaps, a glide rescaled the whole page on every toggle */
 @property --z { syntax: "<number>"; inherits: true; initial-value: .85; }  /* .01, not 0: Chromium holds the old frame until something visible paints, and 0 never counts */
-html[data-view="stats"] body > :not(#sumi-stats) { display: none !important; }
+html[data-view="stats"] body > :not(#sumi-stats):not(#bento-settings) { display: none !important; }  /* Settings opens over stats too */
 .sumi-stats nav.back { margin-bottom: 28px; }
 @media (prefers-reduced-motion: no-preference) {
   html[data-sumi="decks"] body > * { transition: opacity .16s ease; }

@@ -4,7 +4,8 @@ import re
 
 HERE = os.path.dirname(__file__)
 DATA = os.path.join(HERE, "data", "grammar.tsv")
-USER = os.path.join(HERE, "user_files", "grammar.txt")
+KEY = "bentoKnownGrammar:"  # + label: "I know this" on a grammar point, in the collection (see known.KEY)
+USER = os.path.join(HERE, "user_files", "grammar.txt")  # where they lived before: the first profile to open takes it (known._file_words)
 
 
 _loaded = {}  # path -> (file time, points): 710 regexes take ~0.1 s to build, and every Show Answer asked for them
@@ -12,7 +13,10 @@ _loaded = {}  # path -> (file time, points): 710 regexes take ~0.1 s to build, a
 
 def load(path=DATA) -> list:
     """The grammar points, read once per file version. Shared: callers read it, never change it."""
-    at = os.path.getmtime(path)
+    try:
+        at = os.path.getmtime(path)
+    except OSError:  # missing list (a broken install): no grammar, rather than a dead deck page
+        return []
     hit = _loaded.get(path)
     if not hit or hit[0] != at:
         hit = _loaded[path] = (at, _read(path))

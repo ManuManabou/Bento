@@ -182,21 +182,27 @@ def show_status():
     showInfo((f"Bento {v}\n\n" if v else "") + "\n".join(lines) + "\n\nFull errors: load_log.txt in the Bento folder.")
 
 
-class Num(QDoubleSpinBox):
-    """A number box that shows 7, not 7.000, takes 0.05 even where the default was 0, and ignores the mouse wheel
-    until clicked, so scrolling the form can't change a value."""
+class _Still:
+    """Ignores the mouse wheel until clicked, so scrolling the form can't change a value."""
     def __init__(self):
         super().__init__()
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
-
-    def textFromValue(self, v):
-        return f"{v:.3f}".rstrip("0").rstrip(".")
 
     def wheelEvent(self, e):
         if self.hasFocus():
             super().wheelEvent(e)
         else:
             e.ignore()
+
+
+class Num(_Still, QDoubleSpinBox):
+    """A number box that shows 7, not 7.000, and takes 0.05 even where the default was 0."""
+    def textFromValue(self, v):
+        return f"{v:.3f}".rstrip("0").rstrip(".")
+
+
+class Pick(_Still, QComboBox):
+    """A pick list (furigana: off, smart, all)."""
 
 
 def _fit(before):
@@ -239,7 +245,7 @@ def settings(key, name):
         if k not in defaults:
             continue
         if isinstance(v, str) and (k in CHOICES or v in ("on", "off")):  # a pick from a few words, not free text
-            w = QComboBox()
+            w = Pick()
             w.addItems([*CHOICES.get(k, ("on", "off"))] + ([] if v in CHOICES.get(k, ("on", "off")) else [v]))
             w.setCurrentText(v)
         elif isinstance(v, bool):
