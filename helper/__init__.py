@@ -295,33 +295,23 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False):
     mw.taskman.run_in_background(run, done)
 
 
-PICK_AGAIN = "Bento only writes to a sentence or meaning field. Pick other fields in Tools › Bento › Fields Bento uses."
-NO_OK = "Bento needs an OK on this deck’s fields first. Tap again when you’re ready."
+UNSURE = "Bento can’t tell which field holds the sentence on these cards, so it leaves them alone. Naming the fields Sentence and Meaning sorts it."
 
 
-def _fields(note, then, skip):
-    """(sentence, meaning) Bento may write to, False, or None. A note type it hasn't met gets the summary first
-    (None): nothing is written before its OK. then() runs the write after OK, only if this note is still the one on
-    screen (auto-advance keeps going under the summary); skip() runs otherwise. Audio, pictures and readings are
-    never written (False)."""
-    f = fit.pair(mw.col, note.mid)
-    if not f:
-        nid = note.id
-        still = lambda: mw.reviewer.card and mw.reviewer.card.nid == nid
-        if not fit.ask(note.mid, lambda: then() if still() else None, on_skip=skip):
-            skip()
+def _fields(note):
+    """(sentence, meaning) Bento may write to, or None. The note type's fields as Bento read them from the deck, read
+    now if it hasn't met this note type yet. Unsure: None, and nothing is written. Audio, pictures and readings never."""
+    f = fit.pair(mw.col, note.mid) or fit.learn(mw.col, [note.mid]).get(note.mid)
+    if not f or not (notes.writable(f[0], note[f[0]]) and notes.writable(f[1], note[f[1]])):
         return None
-    s, m = f
-    if not (notes.writable(s, note[s]) and notes.writable(m, note[m])):
-        return False
-    return s, m
+    return f
 
 
 def add(d):
     note = mw.reviewer.card.note()
-    f = _fields(note, lambda: add(d), lambda: show({"surface": d["surface"], "error": NO_OK}))
+    f = _fields(note)
     if not f:
-        return f is False and show({"surface": d["surface"], "error": PICK_AGAIN})
+        return show({"surface": d["surface"], "error": UNSURE})
     s, m = f
     if notes.has_row(note[m], d["word"]):
         return show({"surface": d["surface"], "error": "Already on card"})
@@ -333,9 +323,9 @@ def add(d):
 
 def remove(d):
     note = mw.reviewer.card.note()
-    f = _fields(note, lambda: remove(d), lambda: show({"surface": d["surface"], "error": NO_OK}))
+    f = _fields(note)
     if not f:
-        return f is False and show({"surface": d["surface"], "error": PICK_AGAIN})
+        return show({"surface": d["surface"], "error": UNSURE})
     s, m = f
     front, back = notes.remove_focus(note[s], note[m], d["surface"], d.get("words") or ())
     if front == note[s]:
@@ -372,9 +362,9 @@ def make_new(d, kind=None):
     key = d["label"] if kind == "grammar" else d["word"]
     card = mw.reviewer.card
     old = card.note()
-    f = _fields(old, lambda: make_new(d, kind), lambda: new_done(key, NO_OK))
+    f = _fields(old)
     if not f:
-        return f is False and new_done(key, PICK_AGAIN)
+        return new_done(key, UNSURE)
     s, m = f
     note = mw.col.new_note(old.note_type())
     if kind == "grammar":
@@ -625,7 +615,8 @@ _refresh_wait = False  # the note type refresh waits for the sync Anki runs when
 
 def _refresh_now():
     try:
-        fit.load(mw.col)  # the fields picked for each note type, as the sync left them
+        fit.load(mw.col)  # each note type's fields, as the sync left them
+        fit.learn(mw.col, fit.mids(mw.col, [int(d) for d, l in deck_langs(mw.col).items() if l]))  # new ones: after the sync, so it can't win over the phone's config
     except Exception as e:
         print("bento helper fields:", e)
     try:
@@ -1076,13 +1067,17 @@ def setup(d):
         picked = [r for r in rows if r[1]]
         if picked:
             col.decks.select(picked[0][0])
-            mw.progress.single_shot(0, lambda: fit.ask_all(mw.col, fit.mids(mw.col, [r[0] for r in picked])))
+            fit.learn(col, fit.mids(col, [r[0] for r in picked]))  # each note type's fields, read from the decks themselves
     elif do == "import" and lang:
         from aqt.import_export.importing import get_file_path, import_file
         path = get_file_path(mw)
         if not path:  # cancelled: nothing to watch, or the next card added anywhere would set its deck's language
             return
         _armed = (time.time(), _counts(col), lang, id(col))
+        # their own deck: its review history and deck options come along, so they carry on where they were. Anki's
+        # import page starts with both unticked; these are its own remembered defaults, and they can still untick them
+        col.set_config("withScheduling", True)
+        col.set_config("withDeckConfigs", True)
         return import_file(mw, path)
     elif do == "later":
         starter.welcome(col)
@@ -1130,7 +1125,8 @@ def on_op(changes, handler):
     set_lang(top, lang)
     mw.col.decks.select(top)
     tooltip(f"{mw.col.decks.name(top)} is set up for {lang}.")
-    mw.progress.single_shot(0, lambda: (mw.moveToState("overview"), fit.ask_all(mw.col, fit.mids(mw.col, [top]))))  # after Anki's own refresh for this op
+    fit.learn(mw.col, fit.mids(mw.col, [top]))  # the imported note types' fields, read from the deck itself
+    mw.progress.single_shot(0, lambda: mw.moveToState("overview"))  # after Anki's own refresh for this op
 
 
 def forget_profile(*_):

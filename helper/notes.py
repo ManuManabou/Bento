@@ -59,7 +59,8 @@ def _kind(v):
 
 def guess(names, samples):
     """Each field's job from its name and what the sample notes hold in it.
-    {"sentence": name or None, "meaning": name or None, "off": {name: "audio" | "picture" | "reading"}}"""
+    {"sentence": name or None, "meaning": name or None, "off": {name: "audio" | "picture" | "reading"},
+     "sure": both found with room to spare (a name that says so, or bold words, or Japanese against English)}"""
     kind, bold, size, role = {}, {}, {}, {}
     for k in names:
         vals = [v for v in (s[k] or "" for s in samples if k in s.keys()) if _text(v) or MEDIA.search(v)]
@@ -75,7 +76,7 @@ def guess(names, samples):
            or kind[k] == "kana" and not role[k] and has_kanji}
     free = [k for k in names if k not in off]
     if "Front" in free and "Back" in free:  # Bento's own and Anki's Basic: every note the same, whatever it holds
-        return {"sentence": "Front", "meaning": "Back", "off": off}
+        return {"sentence": "Front", "meaning": "Back", "off": off, "sure": True}
     longest = max((k for k in free if kind[k] in ("jp", "kana")), key=lambda k: size[k], default=None)
 
     def sentence_score(k):
@@ -83,7 +84,7 @@ def guess(names, samples):
                 + {"jp": 2, "kana": 1, "en": -3 if has_jp else 0}.get(kind[k], 0))
     s = max(free, key=sentence_score, default=None)  # max keeps the first of a tie: the earlier field
     if s is None or sentence_score(s) < 2:
-        return {"sentence": None, "meaning": None, "off": off}
+        return {"sentence": None, "meaning": None, "off": off, "sure": False}
     stem = re.split(r"[\s_\-]+", s.lower())[0]
     after = next((k for k in names[names.index(s) + 1:] if k in free), None)
 
@@ -91,21 +92,8 @@ def guess(names, samples):
         return ({"meaning": 3, "sentence": -3}.get(role[k], 0) + {"en": 2, "jp": -1, "kana": -1}.get(kind[k], 0)
                 + 2 * (stem not in ("front", "") and re.split(r"[\s_\-]+", k.lower())[0] == stem) + (k == after))
     m = max((k for k in free if k != s), key=meaning_score, default=None)
-    return {"sentence": s, "meaning": m if m and meaning_score(m) >= 1 else None, "off": off}
-
-
-def summary(s, m, off):
-    """The plain words of the once-per-note-type OK."""
-    if not s:
-        return "Bento can’t tell which field holds the sentence. Pick it below."
-    out = f"Bento reads the sentence from {s}. "
-    out += f"When you tap Add to card, the word goes in {m}." if m else "Pick a field for the words you add."
-    keep = list(off)
-    if keep:
-        if len(keep) > 3:
-            keep = keep[:2] + [f"{len(keep) - 2} other fields"]
-        out += "\nIt never changes " + (", ".join(keep[:-1]) + " or " if len(keep) > 1 else "") + keep[-1] + "."
-    return out
+    m = m if m and meaning_score(m) >= 1 else None
+    return {"sentence": s, "meaning": m, "off": off, "sure": bool(m) and sentence_score(s) >= 3 and meaning_score(m) >= 3}
 
 
 def writable(name, value):
