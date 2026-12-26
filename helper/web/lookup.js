@@ -10,7 +10,8 @@ function ahDeinflect(word) {
     R = ahDeinflect.rules = [];
     var r = function (i, o, it, ot, why) { R.push([i, o, it, ot, why]); };
     var U = 'うくぐすつぬぶむる', A = 'わかがさたなばまら', I = 'いきぎしちにびみり', E = 'えけげせてねべめれ', O = 'おこごそとのぼもろ';
-    var NEG = ['ない', 'ないで', 'なかった', 'なくて', 'なければ', 'ず'];
+    // ざる, ねば, ぬ: the written-language negatives (言わざるを得ない, 報いねばならぬ, 気づかぬ)
+    var NEG = ['ない', 'ないで', 'なかった', 'なくて', 'なければ', 'ず', 'ざる', 'ざれ', 'ねば', 'ぬ'];
     for (var x = 0; x < 9; x++) {
       r(I[x], U[x], STEM, V5, 'stem');
       NEG.forEach(function (s) { r(A[x] + s, U[x], FIN | TE, V5, 'negative'); });
@@ -19,7 +20,22 @@ function ahDeinflect(word) {
       r(E[x] + 'る', U[x], V1, V5, 'potential');
       r(E[x] + 'ば', U[x], FIN, V5, 'if');
       r(O[x] + 'う', U[x], FIN, V5, "let's");
+      r(A[x] + 'しめる', U[x], V1, V5, 'made to (classical)');  // 言わしめる
+      r(A[x] + 'しむ', U[x], FIN, V5, 'made to (classical)'); r(A[x] + 'しむる', U[x], FIN, V5, 'made to (classical)');
+      r(A[x] + 'る', U[x], FIN, V5, 'passive (classical)'); r(A[x] + 'るる', U[x], FIN, V5, 'passive (classical)');  // 許さる
     }
+    // 書くまい, 食べまい: won't; せず, せしめる: する's written forms; 命ずる, 存ずる: ずる verbs (命ぜられ, 存じ, 断ぜず)
+    r('まい', '', FIN, V1 | V5 | VK | VS, 'surely not'); r('まい', 'る', FIN, V1, 'surely not');
+    r('せず', 'する', FIN | TE, VS, 'negative'); r('せしめる', 'する', V1, VS, 'made to (classical)');
+    r('ぜず', 'ずる', FIN | TE, VS, 'negative'); r('ぜられる', 'ずる', V1, VS, 'passive');  // 存じ, 命じ: JMdict lists the じる verbs too
+    r('ぜよ', 'ずる', FIN, VS, 'command'); r('ぜぬ', 'ずる', FIN, VS, 'negative');
+    // 美しき, 遠し, 美しかろう, 多からず: written-language adjective endings
+    r('き', 'い', FIN, ADJ, 'classical'); r('し', 'しい', FIN, ADJ, 'classical');
+    // ごとき, なき: ごとし, なし. Not し → い (furigana reads 躊躇し|た cut short: 躊躇い) nor から → い (立場から)
+    r('き', 'し', FIN, ADJ, 'classical');
+    r('ぜらる', 'ずる', FIN, VS, 'passive (classical)'); r('ぜらるる', 'ずる', FIN, VS, 'passive (classical)');
+    r('るる', 'れる', FIN, V1, 'classical');  // 流るる
+    r('かろう', 'い', FIN, ADJ, 'probably'); r('からず', 'い', FIN, ADJ, 'negative'); r('かれ', 'い', FIN, ADJ, 'classical');
     // Spoken short forms. わかんねえ → わかんない → わからない → わかる
     r('ねえ', 'ない', FIN, FIN | ADJ, 'casual'); r('ねー', 'ない', FIN, FIN | ADJ, 'casual');
     r('んない', 'らない', FIN, FIN | ADJ, 'casual');
@@ -46,7 +62,7 @@ function ahDeinflect(word) {
     });
     // helpers after the て-form: 持って + いく
     [['いる', V1], ['る', V1], ['いく', V5], ['く', V5], ['くる', VK], ['しまう', V5], ['おく', V5], ['ある', V5],
-     ['みる', V1], ['あげる', V1], ['くれる', V1], ['もらう', V5]].forEach(function (a) {
+     ['みる', V1], ['あげる', V1], ['くれる', V1], ['もらう', V5], ['いただく', V5], ['おる', V5], ['いらっしゃる', V5]].forEach(function (a) {
       r('て' + a[0], 'て', a[1], TE, 'て' + a[0]); r('で' + a[0], 'で', a[1], TE, 'て' + a[0]);
     });
     r('ちゃう', 'て', V5, TE, 'てしまう'); r('じゃう', 'で', V5, TE, 'てしまう'); r('とく', 'て', V5, TE, 'ておく'); r('どく', 'で', V5, TE, 'ておく');
@@ -67,8 +83,11 @@ function ahDeinflect(word) {
     if (c.why.length >= 6) continue;
     R.forEach(function (x) {
       // a rule never eats the whole word, except した and して: those are する
-      var whole = c.w.length === x[0].length && !(x[1] === 'する' && x[0].length > 1);
+      // a bare し is not する, but し|ました is: once an ending is undone, the whole may go
+      var whole = c.w.length === x[0].length && !(x[1] === 'する' && (x[0].length > 1 || c.why.length));
       if (!(c.t & x[2]) || c.w.length < x[0].length || whole || c.w.slice(c.w.length - x[0].length) !== x[0]) return;
+      // っ undoes to く only in 行く (行って): 切った is 切る, never 聞く
+      if (x[1] === 'く' && x[0][0] === 'っ' && !/(?:行|逝|往|い)$/.test(c.w.slice(0, c.w.length - x[0].length))) return;
       var w = c.w.slice(0, c.w.length - x[0].length) + x[1], key = w + '|' + x[3];
       if (seen[key]) return;
       seen[key] = 1;
@@ -83,7 +102,11 @@ function ahDeinflect(word) {
 // Returns {text, bases, rest} (rest: the kana left over, a lone ん kept with what follows), or null.
 // name endings too: 高木さん is 高木, not a verb stem 高木さ(る)
 var AH_NOJOIN = ['が', 'を', 'は', 'へ', 'と', 'も', 'の', 'や', 'か', 'から', 'まで', 'より', 'ね', 'よ', 'な', 'に', 'なん', 'として',
-  'さん', 'さま', 'ちゃん', 'くん', 'たち'];
+  'さん', 'さま', 'ちゃん', 'くん', 'たち',
+  // grammar words the segmenter keeps whole: 性|という is not 性とい|う, 局面|において not 局面に|おいて
+  'という', 'といった', 'といって', 'において', 'における', 'について', 'による', 'により', 'によって', 'によれば',
+  'にとって', 'に対して', 'に対する', 'に関して', 'に関する', 'とか', 'など', 'ほど', 'ので', 'のに', 'けど', 'けれど',
+  'ならでは', 'ながら', 'ばかり', 'だけ', 'すら', 'こそ', 'ずつ'];  // not しか, さえ: 話しかける, 押さえる
 function ahJoin(word, run) {
   if (word === '何') return null;  // never a verb stem: 何してんの is 何 + してんの, not 何(す)
   // a particle can't start the ending; で/だ only after ん/い (読んで, 泳いだ)
@@ -93,15 +116,22 @@ function ahJoin(word, run) {
   // か is also a verb ending: 聞か|ない, 浮か|んで (not 何か|ある)
   var kaVerb = first === 'か' && /^か(な[いかく]|ん[でだ])/.test(tail);
   var max = (/^[でだ]/.test(first) ? !/[んい]$/.test(word) : !kaVerb && AH_NOJOIN.indexOf(first) >= 0) ? 0 : tail.length;
-  var stem = word.replace(/[ぁ-ゖ]+$/, '');
+  var stem = word.replace(/[ぁ-ゖ]+$/, ''), edges = [], at0 = 0;
+  run.forEach(function (s) { edges.push(at0 += s.length); });
   for (var n = max; n >= 0; n--) {
     var text = word + tail.slice(0, n);
     if (text === stem) break;  // a bare kanji word has no ending to undo
     if (/^ださ/.test(tail.slice(n))) continue;  // 退いて|ください: that く is ください's, not ていく's
     if (/^[ぁぃぅぇぉっゃゅょゎ]/.test(tail.slice(n))) continue;  // never cut before a small kana: 食べち|ゃ, 寝てば|っかり
+    // Cutting inside a segment for a bare stem makes up a verb: 局面に|おいて (局面ぬ), 立場か|らすれば (立場かる),
+    // 貴社ます|ます (貴社る). Real stems split like that are kanji + kana (諦|め|たん|だ), not a kanji noun.
+    var inside = edges.indexOf(n) < 0;
     var bases = ahDeinflect(text).filter(function (b) {
-      return b.base.indexOf(stem) === 0 && b.base.length - stem.length <= 2 && /^[ぁ-ゖ]*$/.test(b.base.slice(stem.length));
+      if (inside && word === stem && stem.length > 1 && (b.why.join() === 'stem' || b.base === stem + 'る')) return false;
+      return b.base.indexOf(stem) === 0 && (b.base.length - stem.length <= 2 || /[えけげせぜてでねべめれ]る$/.test(b.base) && text.indexOf(b.base.slice(0, -1)) === 0 && b.base.length - stem.length === 3) && /^[ぁ-ゖ]*$/.test(b.base.slice(stem.length));
     });
+    // 窮する, 屯する: a kanji + する in its dictionary form undoes to nothing, but is still one word
+    if (!bases.length && !inside && n > 2 && /する$/.test(text)) bases = [{ base: text, why: [] }];
     if (!bases.length) continue;
     var rest = [], at = 0;
     run.forEach(function (s) {
@@ -194,7 +224,7 @@ function ahCut(prev, piece, next) {
     if (!j) return;
     // The segmenter also splits kanji words (図|太|すぎ): offer the whole one (図太い) first on each kanji; the lookup skips it if it isn't a word
     var pre = [w], p = w;
-    while (w.tagName !== 'A' && (p = p.previousSibling) && p.nodeType === 1 && p.classList.contains('ah-w') && /^[㐀-鿿]+$/.test(p.textContent)) pre.unshift(p);
+    while (w.tagName !== 'A' && /^[㐀-鿿]/.test(w.textContent) && (p = p.previousSibling) && p.nodeType === 1 && p.classList.contains('ah-w') && /^[㐀-鿿]$/.test(p.textContent)) pre.unshift(p);  // one kanji each (図|太): 案内|申し is two words
     var whole = pre.length > 1 && ahJoin(pre.map(function (x) { return x.textContent; }).join(''), kana);
     if (whole) pre.forEach(function (x) { x.ahBases = whole.bases; x.ahStart = pre[0]; });  // the read-ahead tries from pre[0] too
     if (w.tagName === 'A') w.after(j.text.slice(w.textContent.length));
@@ -216,6 +246,17 @@ function ahCut(prev, piece, next) {
     if (!w.ahStart) w.ahStart = w;
   });
 
+  // Kanji words the segmenter cut (関係|者, 歓迎|会, 臨床|試験): a tap on a later piece also reads from the first, and
+  // furigana reads the whole (者 in 関係者 is しゃ, not もの). The read-ahead takes it only when the whole is a word.
+  sent.querySelectorAll('.ah-w').forEach(function (w) {
+    var n = w.nextSibling;
+    if (!/^[㐀-鿿々]+$/.test(w.textContent) || !n || n.nodeType !== 1
+      || !n.classList.contains('ah-w') || !/^[㐀-鿿々]/.test(n.textContent) || (n.ahStart && n.ahStart !== n)) return;  // n<n: only the join's guess
+    n.ahStart = w.ahStart || w;  // a chain (関係|者|会議) keeps its first piece
+    n.ahPair = true;  // kana glued on after n read from n, as for 言い|難い
+    if (!w.ahStart) w.ahStart = w;
+  });
+
   // Kana the join left on its own after a kanji word (恐ろし|かっ, 騒|が|しかっ): a tap on it also reads from that word.
   // Python keeps that only when the two together are the word conjugated (恐ろしかった is 恐ろしい), so a tap on けど
   // in 言っとく|けど is still けど. Particles stay particles.
@@ -225,6 +266,24 @@ function ahCut(prev, piece, next) {
       if (/[㐀-鿿]/.test(p.textContent)) { w.ahGlue = (!p.ahPair && p.ahStart) || p; return; }
       if (!/^[ぁ-ゖ]+$/.test(p.textContent)) return;
     }
+  });
+
+  // Kana words the segmenter cut (い|け|ない, な|まけ|て): a tap on a later piece also reads from the first. Python
+  // keeps that only when the whole is a word, so ねこ|が|すき is still すき, and a particle doesn't read on.
+  var kana = function (x) {  // a kana piece that may be inside a word: not a particle (は, が), not glued to a kanji word
+    // か, な, よ may start a word (か|え|り|たい, な|まけ|て): Python keeps only a whole word
+    return x && x.nodeType === 1 && x.classList.contains('ah-w') && /^[ぁ-ゖ]+$/.test(x.textContent) && !x.ahGlue
+      && (AH_NOJOIN.indexOf(x.textContent) < 0 || x.textContent.length === 1 && 'はがをにでへのもと'.indexOf(x.textContent) < 0);
+  };
+  sent.querySelectorAll('.ah-w').forEach(function (w) {
+    // a tapped particle stays one, and お/ご is the prefix of the word after it (つい|お|酒 is not いお)
+    if ((w.ahStart && w.ahStart !== w) || !kana(w) || AH_NOJOIN.indexOf(w.textContent) >= 0 || /^[おご]$/.test(w.textContent)) return;
+    var first = null;
+    for (var k = 0, p = w; k < 3 && kana(p = p.previousSibling); k++) first = p;
+    if (!first) return;
+    sent.querySelectorAll('.ah-w').forEach(function (x) { if (x.ahStart === w) x.ahStart = first; });  // け|て: て too
+    w.ahStart = first;
+    if (!first.ahStart) first.ahStart = first;
   });
 
   // known-words: underline words that aren't on a mature card (needs window.ahKnown from Python)
@@ -329,19 +388,42 @@ function ahCut(prev, piece, next) {
       var ts = map.filter(function (t) { return w.contains(t.n); });
       return ts.length ? [ts[0].a, ts[ts.length - 1].a + ts[ts.length - 1].n.data.length] : null;
     }
-    function unit(a, b) {  // what scan_lookup reads: every start of text[a:b], longest first, with its dictionary forms
+    function unit(a, b, edges) {  // what scan_lookup reads: every start of text[a:b], longest first, with its dictionary forms
       var s = text.slice(a, Math.min(b, a + 16)), scan = [];
-      for (var n = s.length; n > 0; n--) scan.push([s.slice(0, n), ahForms(s, n)]);
-      return { a: a, scan: scan };
+      // a compound's reading stops where one of its words does: 本|症例 is not 本症 + 例
+      for (var n = s.length; n > 0; n--) if (!edges || edges.indexOf(a + n) >= 0) scan.push([s.slice(0, n), ahForms(s, n)]);
+      // after a kanji or a number, a lone kanji reads as a suffix (法律|上: じょう): Python checks the flag
+      return { a: a, scan: scan, after: a > 0 && /[㐀-鿿々0-9０-９]/.test(text[a - 1]) };
     }
     var units = [];
     sent.querySelectorAll('.ah-w, a.lookup').forEach(function (w) {
       var r = span(w), k;
       if (!r || (k = text.slice(r[0], r[1]).search(/[㐀-鿿々]/)) < 0) return;
       if (w.ahStart === w) {  // the whole compound first: it runs to the last word that shares its start
-        var end = r[1];
-        sent.querySelectorAll('.ah-w').forEach(function (x) { if (x.ahStart === w) end = Math.max(end, span(x)[1]); });
-        units.push(unit(r[0], end));
+        // it may stop where a piece's kanji do (番|人たる: 番人) or run on over the kana after it (頑|張っ|た: 頑張った)
+        var end = r[1], edges = [], last = w;
+        sent.querySelectorAll('.ah-w').forEach(function (x) {
+          if (x.ahStart !== w) return;
+          var sx = span(x);
+          end = Math.max(end, sx[1]);
+          edges.push(sx[1], sx[0] + x.textContent.match(/^[㐀-鿿々]*/)[0].length);
+          last = x;
+        });
+        for (var k2 = 0, nx = last; k2 < 2 && (nx = nx.nextSibling) && nx.nodeType === 1 && nx.classList.contains('ah-w') && /^[ぁ-ゖ]+$/.test(nx.textContent); k2++) {
+          end = span(nx)[1];
+          edges.push(end);
+        }
+        if (end > r[1]) units.push(unit(r[0], end, edges));
+      }
+      if (w.ahStart && w.ahStart !== w && k === 0) {  // 政府|関係|者: no 政府関係者, so 関係者 from the middle piece too
+        var end2 = r[1], edges2 = [];
+        sent.querySelectorAll('.ah-w').forEach(function (x) {
+          var sx;
+          if (x.ahStart !== w.ahStart || !(sx = span(x)) || sx[0] < r[1]) return;
+          end2 = Math.max(end2, sx[1]);
+          edges2.push(sx[1], sx[0] + x.textContent.match(/^[㐀-鿿々]*/)[0].length);
+        });
+        if (end2 > r[1]) units.push(unit(r[0], end2, edges2.concat(r[1])));
       }
       units.push(unit(r[0], r[1]));
       if (k) units.push(unit(r[0] + k, r[1]));  // お買い上げ, に応じて: from the kanji too, in case the whole isn't a word
@@ -725,7 +807,7 @@ function ahCut(prev, piece, next) {
       // which form this is: 持つ · て-form + ていく + stem
       var form;  // of the first entry listed: 行っちゃった is 行く (listed first), not 行う
       res.items.some(function (it) { return (form = (cur.bases || []).filter(function (b) { return b.base === it.word; })[0]); });
-      if (form) pop.append(el('div', 'ah-form', form.base + ' · ' + form.why.slice().reverse().join(' + ')));
+      if (form && form.why.length) pop.append(el('div', 'ah-form', form.base + ' · ' + form.why.slice().reverse().join(' + ')));
       res.items.forEach(function (it) {
         var head = wordHead(it.word, it.reading);
         if (typeof it.freq === 'number' && it.band) head.append(el('span', 'ah-freq', it.band));  // frequency tag
