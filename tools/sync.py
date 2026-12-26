@@ -89,7 +89,7 @@ def build(clean=True, stamp=None):
         sys.exit("Not built: missing " + ", ".join(missing) + ". Build the dictionaries first (README: Build the offline dictionary).")
     jd = sqlite3.connect(os.path.join(ROOT, NEEDED[0]))
     try:  # a build from before 27/12/2026 lacks the reading order (本 is ほん) and the kana spellings (このたび)
-        old = (jd.execute("select max(rank) from k").fetchone()[0] or 0) <= 2
+        old = (jd.execute("select max(rank) from k").fetchone()[0] or 0) <= 2 or jd.execute("pragma user_version").fetchone()[0] < 2
     except sqlite3.Error:
         old = False  # not a dictionary this can read (the tests' stand-in file)
     finally:
