@@ -29,7 +29,17 @@ def rows(e):
     # a later one)
     kana_only = not ks or any("usually written using kana" in (m.text or "") or "onomatopoeic" in (m.text or "")
                               for m in s.findall("misc"))
-    prt = any(p.text == "particle" for p in s.findall("pos"))
+    # prt: bit 1 a particle, bit 2 a verb or -い adjective (helper/jmdict.py _inflects: よい is 良い, never よう)
+    pos = [p.text or "" for p in e.iter("pos")]
+    # not "transitive verb" alone: JMdict puts it on する nouns (説明) too
+    verb = [t for t in pos if ("verb" in t and "adverb" not in t and "noun" not in t
+                               and t not in ("transitive verb", "intransitive verb")) or t.startswith("adjective (keiyoushi)")]
+    infl = bool(verb)
+    # bit 8: only an auxiliary (よう "let's", ございます): sorted after real verbs, so よい is 良い before よう
+    aux = infl and all("auxiliary" in t for t in verb)
+    # bit 4: a suffix or counter in its first sense (上 じょう, 時 じ, 中 ちゅう), read so after a noun or a number
+    suf = any("suffix" in (p.text or "") or "counter" in (p.text or "") for p in s.findall("pos"))
+    prt = any(p.text == "particle" for p in s.findall("pos")) + 2 * infl + 4 * suf + 8 * aux
     # a first sense that is only a suffix, prefix or counter (人 じん, 前 ぜん, 人 にん) sorts after the plain word
     affix = all(any(x in (p.text or "") for x in ("suffix", "prefix", "counter")) for p in s.findall("pos")) \
         and bool(s.findall("pos"))
@@ -70,6 +80,7 @@ def build(src, dst):
     # です must not list 出洲, nor しかし 私窩子
     have = {k for (k,) in db.execute("select distinct key from k")}
     db.executemany("insert or ignore into k values (?,?,?,?,?)", [x for x in rare if x[0] not in have])
+    db.execute("pragma user_version = 2")  # 2: e.prt carries the verb and suffix bits
     db.commit()
     db.execute("vacuum")
     db.close()
