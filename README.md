@@ -2,7 +2,7 @@
 
 An Anki add-on for people learning a language, Japanese first. Tap a word on a card to look it up, and get readings only over the kanji you don't know yet. Anki gets a calmer look too, and a few handy add-ons come in the same install. If one part breaks, the rest keep going.
 
-**[Grab the latest release](https://github.com/ManuManabou/Bento/releases/latest)**, download `bento.ankiaddon` (about 15 MB) and double-click it. You'll need Anki 23.10 or newer on a computer.
+**[Grab the latest release](https://github.com/ManuManabou/Bento/releases/latest)**, download `bento.ankiaddon` (about 15 MB) and double-click it. You'll need Anki 24.11 or newer on a computer.
 
 ![A Japanese card, answer side: readings over the kanji, a tile for each new word, and Fail and Pass at the bottom](images/review-answer.png)
 

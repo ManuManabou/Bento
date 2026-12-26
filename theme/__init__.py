@@ -856,19 +856,23 @@ QDialogButtonBox QPushButton#sumiMain { color: $ink; border-color: $main; }
 
 def on_add(addcards):
     addcards.setStyleSheet(_qss(ADD_QSS))
-    for b in addcards.form.buttonBox.buttons():
+    # Shift+Add on 26.11+ opens the new Add window: no addButton, and its editor may have no web view
+    box = getattr(getattr(addcards, "form", None), "buttonBox", None)
+    for b in box.buttons() if box else ():
         f = QFont(b.font())  # Qt sheets can't do capitals or letter-spacing
         f.setPixelSize(11)
         f.setWeight(QFont.Weight.Medium)
         f.setCapitalization(QFont.Capitalization.AllUppercase)
         f.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 112)
         b.setFont(f)
-    addcards.addButton.setObjectName("sumiMain")
-    addcards.addButton.style().polish(addcards.addButton)
+    add = getattr(addcards, "addButton", None)
+    if add:
+        add.setObjectName("sumiMain")
+        add.style().polish(add)
     # a new window's web view paints black for a beat while Windows sizes it: keep the window see-through until the
     # fields have painted, then fade in (like _arrive). The 1.5s timer shows it even if that never comes
-    if _bento().get("motion") != "reduced":
-        addcards.setWindowOpacity(0.0)
+    web = getattr(getattr(addcards, "editor", None), "web", None)
+    if _bento().get("motion") != "reduced" and web:
         done = []
 
         def fade():
@@ -879,8 +883,9 @@ def on_add(addcards):
             a.setDuration(180)
             a.setEndValue(1.0)
             a.start()
-        addcards.editor.web.loadFinished.connect(lambda ok: QTimer.singleShot(60, fade))
+        web.loadFinished.connect(lambda ok: QTimer.singleShot(60, fade))
         QTimer.singleShot(1500, fade)
+        addcards.setWindowOpacity(0.0)  # only once the fade is sure to come
 
 
 def on_row(item, is_note, row, _columns):

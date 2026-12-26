@@ -901,7 +901,7 @@ def forget_sheet(new_state, _old):
     """An open sheet comes back only after a redraw or Study together's round trip, not hours later: leaving for the
     deck list or a normal review forgets it."""
     if new_state == "deckBrowser" or (new_state == "review" and mw.col.decks.current()["name"] != LEECH):
-        mw.web.eval("sessionStorage.removeItem('ah-sheet')")
+        mw.web.eval("try { sessionStorage.removeItem('ah-sheet') } catch (e) {}")  # a page with no storage throws
 
 
 gui_hooks.state_did_change.append(forget_sheet)
@@ -946,7 +946,8 @@ def on_overview(overview, content):
             save_last()
         # a sheet open before the page redrew (Reset, Study together's way back) opens again, on the same deck only
         overview.web.eval(f"""(d => {{ if (!d) return; if ({json.dumps(page != old)}) d.innerHTML = {json.dumps(page)}; d.inert = false;
-            const [id, at] = (sessionStorage.getItem('ah-sheet') || '').split('|'), s = id && document.getElementById(id);
+            let k = ''; try {{ k = sessionStorage.getItem('ah-sheet') || '' }} catch (e) {{}}  // a page with no storage throws
+            const [id, at] = k.split('|'), s = id && document.getElementById(id);
             if (s && s.dataset.deck === at) s.showModal(); }})(document.getElementById('ah-stats'))""")
 
     QueryOp(parent=mw, op=stats if ja else stats_other, success=done).failure(lambda e: print("bento helper:", e)).run_in_background()
@@ -1048,7 +1049,7 @@ def on_op(changes, handler):
     global _armed
     if not _armed or not changes.card or not mw.col:
         return
-    if type(handler).__name__ == "AddCards":  # a card typed in by hand isn't the import (its dialog may have been closed unused)
+    if type(handler).__name__ in ("AddCards", "NewAddCards"):  # a card typed in by hand (either Add window) isn't the import
         return
     if mw.state == "review":  # an import runs from the deck list; New card or Undo while reviewing isn't it
         return
