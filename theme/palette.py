@@ -225,7 +225,7 @@ FONTS = {"murecho": None,
 def han_fallback(murecho, han="ja"):
     """Fonts Qt windows try for kanji before Windows' own regional pick (QFontDatabase, Qt 6.8+). Chinese: none, so
     Windows' own Chinese fonts draw it."""
-    return ["Yu Gothic UI", "Meiryo UI", "Meiryo", murecho] if han == "ja" else []
+    return ["Yu Gothic UI", "Meiryo UI", "Meiryo", "Hiragino Sans", murecho] if han == "ja" else []  # Hiragino: every Mac has it
 
 
 def han_lang(langs):

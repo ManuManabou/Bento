@@ -724,7 +724,7 @@ _study_stats()
 def _font():
     path = os.path.join(os.path.dirname(__file__), "fonts", "Murecho.woff2")
     fams = QFontDatabase.applicationFontFamilies(QFontDatabase.addApplicationFont(path))
-    return fams[0] if fams else "Yu Gothic UI"
+    return fams[0] if fams else ("Hiragino Sans" if sys.platform == "darwin" else "Yu Gothic UI")  # a Mac has no Yu Gothic UI
 
 
 FONT = _font()
