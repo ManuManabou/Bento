@@ -393,7 +393,8 @@ function ahCut(prev, piece, next) {
       // a compound's reading stops where one of its words does: 本|症例 is not 本症 + 例
       for (var n = s.length; n > 0; n--) if (!edges || edges.indexOf(a + n) >= 0) scan.push([s.slice(0, n), ahForms(s, n)]);
       // after a kanji or a number, a lone kanji reads as a suffix (法律|上: じょう): Python checks the flag
-      return { a: a, scan: scan, after: a > 0 && /[㐀-鿿々0-9０-９]/.test(text[a - 1]) };
+      var before = a > 0 ? text[a - 1] : '';
+      return { a: a, scan: scan, after: /[0-9０-９〇一二三四五六七八九十百千万]/.test(before) ? 'digit' : /[㐀-鿿々]/.test(before) };
     }
     var units = [];
     sent.querySelectorAll('.ah-w, a.lookup').forEach(function (w) {
@@ -636,7 +637,8 @@ function ahCut(prev, piece, next) {
     var from = c.span && (c.span.ahStart || c.span.ahGlue);
     pycmd('ah:lookup:' + JSON.stringify({ surface: c.text, tail: c.tail || '', bases: (c.bases || []).map(function (b) { return b.base; }).slice(0, 6),
       scan: c.span ? scanFrom(c.span) : dragJa ? scanText(c.text) : [], scan0: from ? scanFrom(from, c.span) : [],
-      skip: from ? letters(from).length - letters(c.span).length : 0, glue: !!(c.span && !c.span.ahStart && c.span.ahGlue) }));
+      skip: from ? letters(from).length - letters(c.span).length : 0, glue: !!(c.span && !c.span.ahStart && c.span.ahGlue),
+      cuts: from ? cutsOf(from, c.span) : [] }));
   }
   // every start of a dragged text, longest first: the letters up to the first space or mark, at most 16
   function scanText(t) {
@@ -653,6 +655,12 @@ function ahCut(prev, piece, next) {
     s = s.slice(0, Math.min(16, (w ? s.length - letters(w).length : 0) + 12));  // Python reads 16 at most
     for (var n = s.length; n > 0; n--) out.push([s.slice(0, n), ahForms(s, n)]);
     return out;
+  }
+  // where each piece between from and w starts, counted from from (政府|関係|者: [2, 4]): Python reads on from these
+  function cutsOf(from, w) {  // letters(x) runs from x to the end, as for skip
+    var out = [], all = letters(from).length;
+    for (var x = from.nextSibling; x && x !== w; x = x.nextSibling) if (x.nodeType === 1) out.push(all - letters(x).length);
+    return out.filter(function (k) { return k > 0; });
   }
   // Grammar items for the tapped word: shown first, straight from local data (no lookup)
   function gramNodes(c) {

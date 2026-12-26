@@ -255,7 +255,7 @@ def show(res):
 _net_at = 0.0  # when the last Wiktionary look-up went out
 
 
-def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False):
+def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cuts=()):
     card = mw.reviewer.card
     note = card.note()
     # Japanese: JMdict, offline. Chinese and anything else: Wiktionary. Han alone goes by the card's deck (see wiktionary.pick).
@@ -280,7 +280,7 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False):
     if kind == "ja":
         # read ahead from the compound the tapped word ends (心|細かった is 心細い), then from the tapped word;
         # the old tail-and-forms guess for a drag or when both find nothing
-        run = lambda: jmdict.tap_lookup(surface, tail, bases, scan, scan0, skip, glue, rank=freq.table())
+        run = lambda: jmdict.tap_lookup(surface, tail, bases, scan, scan0, skip, glue, rank=freq.table(), cuts=cuts)
     else:
         # a card's script can call this too: at most two Wiktionary look-ups a second, of a word-sized bit of text
         # ponytail: a fixed gap, a per-minute budget if a script ever hammers it anyway
@@ -459,7 +459,7 @@ def reviewer_message(message):
     if message.startswith("ah:lookup:"):
         d = gate.parse(message, "ah:lookup:")
         return lookup(d["surface"], d.get("tail", ""), d.get("bases") or (), d.get("scan") or (), d.get("scan0") or (), d.get("skip") or 0,
-                      d.get("glue") is True)
+                      d.get("glue") is True, d.get("cuts") or ())
     if message == "ah:hinted":  # the tap hint showed: never again in this profile
         return mw.col.set_config(starter.HINTED, True)
     if message.startswith("ah:furi:"):  # readings over a lesson sentence's kanji: read-only, so no click needed
