@@ -48,8 +48,9 @@ def _get(db, key, limit=3):
         out.append({"word": word, "reading": reading, "meaning": meaning})
         if casual:
             out[-1]["casual"] = True
-        if prt:
+        if prt and prt & 1:
             out[-1]["particle"] = True
+        FLAGS[(word, reading, meaning)] = prt or 0
         try:  # pitch accent (Kanjium, tools/build_pitch.py): the mora the pitch drops after, 0 = no drop
             a = db.execute("select a from p where w = ? and r = ? limit 1", (word, reading)).fetchone()
         except sqlite3.Error:  # no pitch table: the lookup still works
@@ -117,6 +118,26 @@ def _su(w):
 E_ROW = "えけげせぜてでねべぺめれ"
 
 
+# e.prt of each entry _get returned (tools/build_jmdict.py, user_version 2): bit 2 a verb or -い adjective, bit 4 a
+# suffix or counter, bit 8 only an auxiliary. ponytail: grows with every entry looked up (a few thousand); key on the entry id if it matters
+FLAGS = {}
+
+
+def _new(db):
+    """A db with the bits: one built before them (user_version 0) has none, and then nothing is filtered."""
+    return db.execute("pragma user_version").fetchone()[0] >= 2
+
+
+def _inflects(db, h):
+    """Whether an undone ending may land on h: よい is 良い, not よう (a noun) by the stem rule."""
+    return not _new(db) or bool(FLAGS.get((h["word"], h["reading"], h["meaning"]), 2) & 2)
+
+
+def _suffix_first(hits):
+    """法律|上 is じょう, 三|時 is じ: after a noun or a number a lone kanji reads as its suffix or counter."""
+    return sorted(hits, key=lambda h: not FLAGS.get((h["word"], h["reading"], h["meaning"]), 0) & 4)
+
+
 def _transitive(cands, text, rank):
     """進めて is 進める, not 進む made potential. An e-row verb spelled as text starts (進め|る) goes first when it is
     about as common as its godan partner (進む): a transitive pair. A potential is far rarer (言える is 20 times
@@ -140,7 +161,8 @@ def _verbs(db, text, bases, rank):
     """The dictionary forms text undoes to (verbs and adjectives in the dictionary), closest and most common first."""
     out = []
     for b in [b for b in bases[:12] if isinstance(b, str) and b and b != text]:
-        out += [h for h in _get(db, b[:20], 10) if h["word"][-1:] == b[-1:] and not h.get("particle") and h not in out]
+        out += [h for h in _get(db, b[:20], 10) if h["word"][-1:] == b[-1:] and not h.get("particle") and h not in out
+                and _inflects(db, h)]
     return sorted(out, key=lambda h: rank.get(h["word"], 10 ** 9))
 
 
@@ -156,6 +178,13 @@ def _with_wo(bases):
 
 CORE = set("がをはにでともへかよねわぞさのて")
 HIRA = re.compile("[ぁ-ゖ]+")
+HELPER = re.compile("(?:し[まてたな]|さ[せれ]|す[るれ]|いた[しす])")  # する and いたす after a verb stem
+# 抑え, 深く, 問い合わせ: one or two kana after the last kanji (not 改めて, 知らない, 食べたい, 楽しい)
+STEMLIKE = re.compile("[㐀-鿿々](?!ない$|たい$|しい$)[ぁ-ゖ]?(?:[いきしちにひびみりぎじえけせねべめれげ]|く)$")
+NOUN_NEXT = set("をがはのにもでとへやかね。」』）!?！？") | {""}  # 考えを, 多くの, 備え。: the word as written
+# and after a stem: 構えだ, お変わりなく, 支払済みまで, 受け入れ拡大, 及び懲戒 (a verb goes on in kana or after 、)
+AS_NOUN = re.compile("$|[をがはのにもでとへやかねなだ。」』）!?！？]|まで|より")
+NOUN2 = re.compile("[㐀-鿿々]{2}")  # a kanji noun after a stem (受け入れ拡大), not a verb (示し得る, 守り続け)
 CONT = re.compile("(?:かっ|かろ|けれ|く[てな]|る|れ[るたてば]|っ[たて]|ん[だで])")  # the rest of a word that was cut: しかな|かった  # particles that stay particles: 猫は|いない is not はいる
 CONJ = re.compile("(?:て|で|た|だ|ない|なかった|なく|ず|ぬ|ます|ました|ません|たら|れば|よう|ろう|たい|れる|く)$")
 GREETINGS = ("今日は", "今晩は")  # written like a word + は, which is what they usually are mid-sentence
@@ -230,6 +259,18 @@ def scan_lookup(scan, own, path=None, rank=None, past=0):
                     verbs = _verbs(db, text, bases, rank)
                     if verbs:
                         return text, (verbs[:2] + [h for h in exact if h not in verbs])[:4]
+                # 抑え|つつ is 抑える and 深く|関与 is 深い: a stem or -く form used as a verb or adjective (no particle or
+                # full stop after it) lists the dictionary form first, and the word as written (抑え, a weight) second
+                after = full[len(text):]
+                if ONE_KANJI.match(text) and STEMLIKE.search(text) and not AS_NOUN.match(after) \
+                        and not (text[-1] != "く" and NOUN2.match(after)):
+                    # only a verb more common than the word as written: 好き, 及び and 締め切り stay themselves
+                    top = min([rank.get(h["word"], 10 ** 9) for h in exact if h["word"] == text] or [10 ** 9]) \
+                        if text[-1] != "く" else 10 ** 9  # 早く来て is 早い: no guard for an -く form
+                    verbs = [h for h in _verbs(db, text, bases, rank) if rank.get(h["word"], 10 ** 9) < min(top, 50000)]
+                    verbs.sort(key=lambda h: h["word"] != text + "る")  # 入れ、 is 入れる, not 入る
+                    if verbs:
+                        return text, (verbs[:2] + [h for h in exact if h not in verbs])[:4]
                 # やったこと is やる, but やった！ and たった一人 are words of their own: only the everyday kana verbs
                 # (やる, いる, くる, ある), and not before a full stop or comma
                 nxt = full[len(text):len(text) + 1]
@@ -247,18 +288,29 @@ def scan_lookup(scan, own, path=None, rank=None, past=0):
             seen, cands = set(), []
             # a dictionary form keeps its ending in the written word: ないんだ undone to ないぶ is not 内部
             bases = [b for b in bases[:12] if isinstance(b, str) and b]
-            forms = [h for b in bases + _with_wo(bases) for h in _get(db, b[:20], 10) if h["word"][-1:] == b[-1:] and not h.get("particle")]
+            forms = [h for b in bases + _with_wo(bases) for h in _get(db, b[:20], 10) if h["word"][-1:] == b[-1:] and not h.get("particle")
+                     and _inflects(db, h)]
             for h in forms + hits:
                 if (h["word"], h["reading"]) not in seen:
                     seen.add((h["word"], h["reading"]))
                     cands.append(h)
+            # past a tapped kana word into する or いたす, a rare verb is no answer: おかけしました is かける, not かけす (a jay)
+            if rank and cands and len(text) > own and KANA.fullmatch(text) and HELPER.match(full[own:]) \
+                    and not any(rank.get(h["word"], 10 ** 9) < 20000 for h in cands):
+                continue
             if cands:
                 # 減らされた is 減らす made passive, not 減る made to: when the す-verb is a word too, it goes first
                 words = {h["word"] for h in cands}
                 # 進めて is 進める, not 進む made potential: the dictionary form closest to the written word first
                 ichi = _transitive(cands, text, rank)
                 # 得なかった is え-, only 得る itself is read うる
-                cands.sort(key=lambda h: (not h.get("particle"), _su(h["word"]) in words, h["word"] not in ichi,
+                # しるし|として, おそれ|のある: before a particle, a word spelled so goes before a verb undone to it
+                # not when a basic verb is in play: なくした|かぎ is する, not 下
+                noun = KANA.fullmatch(text) and full[len(text):len(text) + 1] in "のをがはとも" \
+                    and not any(rank.get(h["word"], 10 ** 9) < 200 for h in forms)
+                cands.sort(key=lambda h: (not h.get("particle"), bool(noun) and _hira(h["reading"]) != _hira(text),
+                                          bool(FLAGS.get((h["word"], h["reading"], h["meaning"]), 0) & 8),  # よう after 良い
+                                          _su(h["word"]) in words, h["word"] not in ichi,
                                           h["reading"] == "うる" and text != "得る",
                                           rank.get(h["word"], 10 ** 9)))
                 # いたずらに is also a word, but before した/して/せよ the に is grammar: plain word first
@@ -279,18 +331,36 @@ def tap_lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False
     (恐ろしかった is 恐ろしい), not a longer phrase it happens to start (言っとく|けど stays けど)."""
     # the compound must reach over the tapped word's kanji: 本|症例 is not 本症 (this disease) + 例
     kanji = len(re.match("[㐀-鿿々]*", surface).group()) if isinstance(surface, str) else 0
+    # a kana piece (な|まけ|て) is read as part of the whole only when the whole covers all of it: ない|です is not ないで
+    if isinstance(surface, str) and KANA.fullmatch(surface or " "):
+        kanji = len(surface)
     first = isinstance(scan0, list) and isinstance(skip, int) and 0 < skip < 16 \
         and scan_lookup(scan0, skip + len(surface), path=path, rank=rank, past=skip + max(kanji, 1) - 1)
     if first and glue and all(h["word"] == first[0] for h in first[1]):
         first = None
+    # 政府|関係|者: no 政府関係者, so read from a later start too (関係者). The forms only change a word's end, so they
+    # hold for the shorter text as well
+    whole = scan0[0][0] if isinstance(scan0, list) and scan0 and isinstance(scan0[0], list) and isinstance(scan0[0][0], str) else ""
+    for j in range(1, skip if not first and not glue and isinstance(skip, int) and ONE_KANJI.match(surface or " ") else 0):
+        if not (ONE_KANJI.match(whole[j - 1:j]) and ONE_KANJI.match(whole[j:j + 1])):
+            continue  # only where a kanji run was cut (政府|関係), never inside a verb (評価し|得る)
+        sub = [[t[j:], [b[j:] for b in bs if isinstance(b, str) and len(b) > j]]
+               for t, bs in scan0 if isinstance(t, str) and isinstance(bs, list) and len(t) > j]
+        first = sub and scan_lookup(sub, skip - j + len(surface), path=path, rank=rank, past=skip - j + max(kanji, 1) - 1)
+        if first:
+            break
     own = isinstance(scan, list) and scan_lookup(scan, len(surface), path=path, rank=rank)
-    if first and own and not glue and len(own[0]) > 1:
+    if first and own and not glue and len(own[0]) > 1 and ONE_KANJI.match(surface):  # 疫学|調査, not い|けない
         if len(re.match("[㐀-鿿々]*", own[0]).group()) > 1 and len(own[0]) >= len(surface):
             # 疫学|調査: a whole word was tapped, so it comes first and the compound it ends second
             first = own[0], (own[1][:3] + [h for h in first[1][:1] if h not in own[1]])[:4]
         else:
             # 関係|者, 追い|込まれて: the piece alone is a suffix or half a verb, so the compound first, the piece after
             first = first[0], (first[1] + [h for h in own[1][:1] if h not in first[1]])[:4]
+    # 法律|上 with no word 法律上: the piece reads as a suffix (じょう, not うえ)
+    if not first and own and isinstance(skip, int) and skip > 0 and len(own[0]) == 1 == len(surface) and ONE_KANJI.match(surface) \
+            and scan0 and isinstance(scan0[0], list) and re.match("[㐀-鿿々0-9０-９]", str(scan0[0][0])[skip - 1:skip]):
+        own = own[0], _suffix_first(own[1])
     found = first or own
     # ご査収: the honorific prefix alone is no answer for a longer tapped word, so read on from the word after it
     # を通じて, に関する, もかかわらず: the segmenter keeps a particle on the word after it. When the read-ahead finds
@@ -307,7 +377,7 @@ def tap_lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False
 
 
 PREFIX = "ごお御"
-LEAD = "をにがでとはもへ"
+LEAD = "をにがでとはもへの"  # の通り is 通り
 
 
 # <furigana> readings over a sentence's kanji (lesson cards: lookup.js asks, from the same match a tap shows)
@@ -344,6 +414,8 @@ def furigana(units, path=None, rank=None):
         if not r:
             continue
         text, hits = r
+        if u.get("after") and len(text) == 1 and ONE_KANJI.match(text):
+            hits = _suffix_first(hits)
         for h in hits:
             al = align(text, h["word"], h["reading"])
             if al:
