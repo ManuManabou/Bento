@@ -362,6 +362,7 @@ function ahCut(prev, piece, next) {
         mid.replaceWith(rb);
         rb.append(mid, el('rt', '', r[2]));
       });
+      if (window.ahApply) ahApply();  // smart furigana: these came after prefs.js hid the known kanji's readings
     };
     pycmd('ah:furi:' + JSON.stringify({ id: want, units: units }));
   })();

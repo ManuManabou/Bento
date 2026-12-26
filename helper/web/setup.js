@@ -12,7 +12,7 @@
       ['Tap a word', k === 'ja' ? 'Meaning and reading from JMdict' : k === 'zh' ? 'Meaning from Wiktionary, Chinese entries only' : 'Meaning from Wiktionary', 'lookup'],
       ['Furigana', k === 'ja' ? 'Readings over kanji you don’t know yet' : null, 'furigana'],
       ['JLPT levels', k === 'ja' ? 'N5 to N1, from what you know' : null, 'jlpt'],
-      ['Kanji you know', k === 'ja' ? 'Furigana skips these from day one' : null, 'level'],
+      ['Kanji you know', k === 'ja' ? 'No furigana over these' : null, 'level'],
       ['Words you know', 'x'],
       ['Next best', 'x'],
       ['Pinyin', has('py') ? 'x' : null],
@@ -148,7 +148,7 @@
     own.querySelector('.gets').hidden = !on.length;
     own.querySelector('.list').innerHTML = rows([['Tap a word', 'Meaning in a pop-up, on any card', 'lookup'],
       ...(ja ? [['Furigana', 'Readings over kanji you don’t know yet', 'furigana'], ['JLPT levels', 'N5 to N1, from what you know', 'jlpt'],
-        ['Kanji you know', 'Furigana skips these from day one', 'level']] : []),
+        ['Kanji you know', 'No furigana over these', 'level']] : []),
       ['Stats and history']]);
     own.querySelector('[data-do=use]').textContent = on.length ? `Use ${on.length} deck${on.length === 1 ? '' : 's'}` : 'None of them';
   };

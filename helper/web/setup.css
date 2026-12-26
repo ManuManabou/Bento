@@ -7,6 +7,7 @@
 .bh p { margin: 0; color: var(--s); font-size: 14px; line-height: 1.6; }
 .bh .lede { text-align: center; margin: -12px 0 22px; }
 .bh .done p { text-align: center; }
+.bh .done p + p { margin-top: 10px; }
 
 /* buttons: Sumi's, the main one is ink */
 .bh .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 28px; box-sizing: border-box; margin: 0; padding: 0 12px;

@@ -1022,6 +1022,7 @@ def setup(d):
     if d.get("level") in kanji.LEVELS:  # Japanese: kanji they know already get no furigana from the start
         col.set_config(kanji.LEVEL, d["level"])
         kanji.forget()
+        warm()  # scanned before the first card, so its readings already skip those kanji
     if do == "make" and lang:
         did = col.decks.id(lang)  # the existing deck if there's one by that name
         set_lang(did, lang, new=True)
