@@ -124,7 +124,7 @@ def _with_wo(bases):
     return out
 
 
-PARTICLE_1 = "はがをにへでともの"
+GREETINGS = ("今日は", "今晩は")  # written like a word + は, which is what they usually are mid-sentence
 
 
 def scan_lookup(scan, own, path=None, rank=None, past=0):
@@ -159,9 +159,9 @@ def scan_lookup(scan, own, path=None, rank=None, past=0):
                 plain = _get(db, text[:-1], 10)
                 if plain:
                     return text[:-1], (plain + [h for h in hits if h not in plain])[:4]
-            # 今日|は雨: with more sentence after it, the は is the particle, not こんにちは (今日は); 今日は。 still is
-            if len(text) == own + 1 and text[-1] in PARTICLE_1 and len(full) > len(text) and ONE_KANJI.search(text[:own]) \
-                    and any(h["word"] == text[:own] for h in _get(db, text[:own], 10)):
+            # 今日|は雨: with more sentence after it, the は is the particle, not こんにちは. Only the greetings: 誰も, 急に,
+            # 確かに are words of their own (the punctuation ends full, so 今日は。 is still the greeting)
+            if text in GREETINGS and len(text) == own + 1 and len(full) > len(text):
                 continue
             if any(h["word"] == text or h.get("casual") for h in hits):
                 return text, sorted(hits, key=lambda h: h["word"] != text)[:4]

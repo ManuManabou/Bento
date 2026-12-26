@@ -208,9 +208,11 @@ function ahCut(prev, piece, next) {
   // the whole (難い in 言い難い is がたい, not かたい). The read-ahead takes it only when the whole is a word.
   sent.querySelectorAll('.ah-w').forEach(function (w) {
     var n = w.nextSibling;
-    if ((w.ahStart && w.ahStart !== w) || !/^[㐀-鿿々]+[いきしちにひみりぎじびえけせねへめれげべ]$/.test(w.textContent) || !n || n.nodeType !== 1
+    // not に: 本当に, 特に, 次に are adverbs, not stems
+    if ((w.ahStart && w.ahStart !== w) || !/^[㐀-鿿々]+[いきしちひみりぎじびえけせねへめれげべ]$/.test(w.textContent) || !n || n.nodeType !== 1
       || !n.classList.contains('ah-w') || !/^[㐀-鿿]/.test(n.textContent) || n.ahStart) return;
     n.ahStart = w.ahStart || w;
+    n.ahPair = true;  // a guess: kana glued on after n (少し恐ろし|かった) read from n, not from the guess
     if (!w.ahStart) w.ahStart = w;
   });
 
@@ -220,7 +222,7 @@ function ahCut(prev, piece, next) {
   sent.querySelectorAll('.ah-w').forEach(function (w) {
     if (w.ahStart || !/^[ぁ-ゖ]+$/.test(w.textContent) || AH_NOJOIN.indexOf(w.textContent) >= 0) return;
     for (var k = 0, p = w; k < 3 && (p = p.previousSibling) && p.nodeType === 1 && p.classList.contains('ah-w'); k++) {
-      if (/[㐀-鿿]/.test(p.textContent)) { w.ahGlue = p.ahStart || p; return; }
+      if (/[㐀-鿿]/.test(p.textContent)) { w.ahGlue = (!p.ahPair && p.ahStart) || p; return; }
       if (!/^[ぁ-ゖ]+$/.test(p.textContent)) return;
     }
   });

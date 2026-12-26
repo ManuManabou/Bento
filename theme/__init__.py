@@ -991,7 +991,7 @@ Overview._renderPage = _overview_page
 # ---- extras few people use ----
 # deck screen bottom bar: no Get Shared or Import File (File > Import still works), except while the profile has no
 # cards: then they're the quickest way to fill the first deck
-_links, _draw_buttons = DeckBrowser.drawLinks, DeckBrowser._drawButtons
+_draw_buttons = DeckBrowser._drawButtons
 
 
 def _buttons(self):
@@ -999,7 +999,8 @@ def _buttons(self):
         empty = not self.mw.col.card_count()
     except Exception:
         empty = False
-    self.drawLinks = _links if empty else [l for l in _links if l[1] not in ("shared", "import")]
+    links = type(self).drawLinks  # read now: another add-on may have added its own button since
+    self.drawLinks = links if empty else [l for l in links if l[1] not in ("shared", "import")]
     return _draw_buttons(self)
 
 
