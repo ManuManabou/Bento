@@ -17,19 +17,36 @@ Bento works out which kanji you already know from your own Anki reviews, and hid
 
 On first run you pick each deck's language. For your own decks Bento remembers that and reads the fields, and your cards and note types stay as they are. Starting from scratch? It makes a card type for you, and those cards look much the same on your phone.
 
+## Already well along?
+
+Bento gets more useful the further in you are, because the more you've reviewed, the less help it puts in your way. Tapping a word shows more than a meaning.
+
+![Tapping 見た in その映画を見たことがある: the grammar point ～たことがある with its level, and 見る marked as past](images/grammar-popup.png)
+
+In Japanese:
+
+- **How a word is built.** Tap a conjugated word and you see its dictionary form and what was done to it: 見た is 見る · past.
+- **How common it is.** Each entry is tagged top 1k, 5k, 10k or 20k, or less common, from a frequency list of everyday Japanese.
+- **Grammar with its level.** New grammar gets a dotted underline. Tap it and you get the point and its JLPT level, like ～たことがある · N5.
+- **Compound verbs and casual spellings.** 追い込まれる reads as one word, and katakana used for effect finds the usual spelling: ツノ finds 角.
+- **Where you're at.** Each deck's page shows how many words you know and how much everyday text they cover. Next best picks the new cards with just one new word, and the Kanji Grid grouped by JLPT level shows the gaps.
+
+In other languages the pop-up comes from Wiktionary:
+
+- **Gender and pronunciation.** Nouns show their gender with the article (el, la, der, die, das) and the IPA. In Spanish, French, German and Russian, nouns you don't know yet are tinted by gender on the card.
+- **Readings only where you need them.** Pinyin over Chinese, with the tones in colour, and romanisation over Korean and Russian, only over words you don't know yet.
+- Chinese decks get a Hanzi Grid.
+
 ## What's in the box
 
 ### Looking words up
 
-![A grammar point with its dotted underline, open under the word](images/grammar-popup.png)
-
 - **Tap a word** on the answer side to look it up. Add it to the card, make a new card from it, or mark it as known.
 - **Furigana** only over the kanji you don't know yet. Bento's own cards get readings added; on your own deck it hides the ones already there. A kanji counts as known once its cards average an interval of 21 days or more. You can also show furigana over every kanji, or turn it off.
-- **Katakana** used for effect works too: ツノ finds 角 and ワカッタ finds 分かった.
 - **New grammar** gets a dotted underline. Tap it to see what it means.
 - **Next best** finds your easiest new cards, with just one new word each.
 - **Leeches** rounds up the cards you keep missing and helps you sort them out.
-- Pitch accent for Japanese, pinyin for Chinese, romanisation for Korean and Russian.
+- Pinyin for Chinese, romanisation for Korean and Russian.
 
 Japanese, Chinese, Korean, Russian, Spanish, French and German all work. Japanese lookups work offline. The others use Wiktionary.
 
