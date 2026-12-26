@@ -124,6 +124,8 @@ def _with_wo(bases):
     return out
 
 
+CORE = set("がをはにでともへかよねわぞさの")  # particles that stay particles: 猫は|いない is not はいる
+CONJ = re.compile("(?:て|で|た|だ|ない|なかった|なく|ず|ぬ|ます|ました|ません|たら|れば|よう|ろう|たい|れる|く)$")
 GREETINGS = ("今日は", "今晩は")  # written like a word + は, which is what they usually are mid-sentence
 
 
@@ -144,6 +146,9 @@ def scan_lookup(scan, own, path=None, rank=None, past=0):
         full = scan[0][0] if scan else ""
         # a tapped particle stays the particle: の in のこと doesn't read on into のこ(る)
         stop = own if KANA.fullmatch(full[:own]) and any(h.get("particle") for h in _get(db, full[:own], 10)) else 99
+        # な|って, い|ない: the segmenter cuts kana verbs, and な, い, し are particles too. Past one such letter (not
+        # が, を, は...) the read-ahead goes on when the longer text ends like a verb form (なって is なる) or is a common word (なに)
+        loose = stop == own == 1 and full[:1] not in CORE
         for text, bases in scan[:16]:
             text = text[:16]
             if len(text) <= past:
@@ -152,8 +157,11 @@ def scan_lookup(scan, own, path=None, rank=None, past=0):
             if len(text) == 1 and ONE_KANJI.match(text) and ONE_KANJI.match(full[1:2] or " "):
                 continue
             hits = _get(db, text, 10)
+            common = loose and len(text) > 1 and [h for h in hits if _hira(h["reading"]) == text and rank.get(h["word"], 10 ** 9) < 3000]
             if len(text) > stop and not any(h["word"] == text for h in hits):  # のに, のです: whole words still go
-                continue
+                if not (common or loose and CONJ.search(text)):
+                    continue
+                hits = common or hits
             # いたずら|にしたって: before した/して/せよ the に is grammar, so the tapped plain word wins
             if text[-1:] == "に" and len(text) - 1 <= own and full[len(text):len(text) + 1] in ("し", "せ", "す"):
                 plain = _get(db, text[:-1], 10)
@@ -165,12 +173,12 @@ def scan_lookup(scan, own, path=None, rank=None, past=0):
                 continue
             if any(h["word"] == text or h.get("casual") for h in hits):
                 return text, sorted(hits, key=lambda h: h["word"] != text)[:4]
-            if len(text) > own and KANA.fullmatch(text):
+            if len(text) > own and KANA.fullmatch(text) and not common:
                 hits = []
             seen, cands = set(), []
             # a dictionary form keeps its ending in the written word: ないんだ undone to ないぶ is not 内部
             bases = [b for b in bases[:12] if isinstance(b, str) and b]
-            forms = [h for b in bases + _with_wo(bases) for h in _get(db, b[:20]) if h["word"][-1:] == b[-1:] and not h.get("particle")]
+            forms = [h for b in bases + _with_wo(bases) for h in _get(db, b[:20], 10) if h["word"][-1:] == b[-1:] and not h.get("particle")]
             for h in forms + hits:
                 if (h["word"], h["reading"]) not in seen:
                     seen.add((h["word"], h["reading"]))
