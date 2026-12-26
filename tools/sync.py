@@ -10,6 +10,7 @@ import json
 import os
 import shutil
 import sys
+import sqlite3
 import time
 import zipfile
 
@@ -86,6 +87,15 @@ def build(clean=True, stamp=None):
     missing = [p for p in NEEDED if not os.path.isfile(os.path.join(ROOT, p))]
     if missing:
         sys.exit("Not built: missing " + ", ".join(missing) + ". Build the dictionaries first (README: Build the offline dictionary).")
+    jd = sqlite3.connect(os.path.join(ROOT, NEEDED[0]))
+    try:  # a build from before 27/12/2026 lacks the reading order (本 is ほん) and the kana spellings (このたび)
+        old = (jd.execute("select max(rank) from k").fetchone()[0] or 0) <= 2
+    except sqlite3.Error:
+        old = False  # not a dictionary this can read (the tests' stand-in file)
+    finally:
+        jd.close()
+    if old:
+        sys.exit("Not built: jmdict.db is an old build. Rebuild it (README: Build the offline dictionary).")
     os.makedirs(os.path.join(ROOT, "dist"), exist_ok=True)
     out = os.path.join(ROOT, "dist", "bento.ankiaddon" if clean else "bento-private.ankiaddon")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:

@@ -40,9 +40,11 @@ def _jmdict_tiers(path=None):
     try:
         db = sqlite3.connect(pathlib.Path(path or JMDICT).as_uri() + "?mode=ro", uri=True)
         try:
+            # k.rank is the tier times 3 plus a step (tools/build_jmdict.py); a db built before that holds the tier
+            step = 3 if db.execute("select max(rank) from k").fetchone()[0] > 2 else 1
             for key, r, word in db.execute("select key, rank, word from k"):
                 for w in {key, word} - {None, ""}:
-                    out[w] = min(out.get(w, 9), r + 1)
+                    out[w] = min(out.get(w, 9), min(3, r // step + 1))
         finally:
             db.close()
     except sqlite3.Error:
