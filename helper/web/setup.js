@@ -1,6 +1,6 @@
 // First-run setup, on a screen of its own: the deck list stays hidden until it's done or skipped.
 // One question at a time: "Got Anki cards already?", then either the language for a new deck or which of their decks are language decks.
-// window.ahSetup = {decks: [[id, name, language, cards, has bold words]], made: {did, lang} | null, open, feats: {lookup, furigana, jlpt}}.
+// window.ahSetup = {decks: [[id, name, language, cards, has bold words]], made: {did, lang, samples} | null, open, feats: {lookup, furigana, jlpt}, level}.
 // Talks to Python with pycmd("ah:setup:{...}").
 (() => {
   const S = window.ahSetup || {};
@@ -12,6 +12,7 @@
       ['Tap a word', k === 'ja' ? 'Meaning and reading from JMdict' : k === 'zh' ? 'Meaning from Wiktionary, Chinese entries only' : 'Meaning from Wiktionary', 'lookup'],
       ['Furigana', k === 'ja' ? 'Readings over kanji you don’t know yet' : null, 'furigana'],
       ['JLPT levels', k === 'ja' ? 'N5 to N1, from what you know' : null, 'jlpt'],
+      ['Kanji you know', k === 'ja' ? 'Furigana skips these from day one' : null, 'level'],
       ['Words you know', 'x'],
       ['Next best', 'x'],
       ['Pinyin', has('py') ? 'x' : null],
@@ -22,6 +23,11 @@
     ].filter(([, v]) => v);
   };
   const F = S.feats || {};
+  // the kanji they know already (Japanese): none yet, N5-N4, or N5-N2. kanji.py LEVELS has the same keys
+  const LV = [['new', 'None yet'], ['some', 'N5–N4'], ['advanced', 'Up to N2']];
+  let level = S.level || 'new';
+  const lvSeg = () => `<div class="seg" role="group" aria-label="Kanji you know" data-lv="${level}">${LV.map(([v, t]) =>
+    `<button type="button" data-v="${v}" aria-pressed="${v === level}">${t}</button>`).join('')}</div>`;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
   // the switchable ones get On / Off, everything else is one "Always on" row
@@ -29,16 +35,18 @@
     <button type="button" data-v="on" aria-pressed="${on}">On</button><button type="button" data-v="off" aria-pressed="${!on}">Off</button></div>`;
   const rows = (list) => {
     const keep = list.filter(([, , k]) => k), rest = list.filter(([, , k]) => !k).map(([f]) => f);
-    return keep.map(([f, v, k]) => `<div class="row"><div><b>${f}</b><span>${v}</span></div>${seg(k, F[k] !== 'off', f)}</div>`).join('')
+    return keep.map(([f, v, k]) => `<div class="row"><div><b>${f}</b><span>${v}</span></div>${k === 'level' ? lvSeg() : seg(k, F[k] !== 'off', f)}</div>`).join('')
       + (rest.length ? `<div class="row"><div><b>${rest.join(', ')}</b></div><span class="always">Always on</span></div>` : '');
   };
   const feats = (pane) => Object.fromEntries([...pane.querySelectorAll('.seg[data-k]')].map((s) =>
     [s.dataset.k, s.dataset.v === 'on' ? (s.dataset.k === 'furigana' ? (F.furigana && F.furigana !== 'off' ? F.furigana : 'smart') : 'on') : 'off']));
   const flip = (e) => {  // an On / Off button was pressed
     const b = e.target.closest('.seg button'); if (!b) return false;
-    const s = b.parentNode; s.dataset.v = b.dataset.v; const k = s.dataset.k;
-    F[k] = b.dataset.v === 'off' ? 'off' : F[k] && F[k] !== 'off' ? F[k] : k === 'furigana' ? 'smart' : 'on';  // remembered when the rows redraw
+    const s = b.parentNode;
     s.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', x === b));
+    if (s.dataset.lv) { s.dataset.lv = level = b.dataset.v; return true; }
+    s.dataset.v = b.dataset.v; const k = s.dataset.k;
+    F[k] = b.dataset.v === 'off' ? 'off' : F[k] && F[k] !== 'off' ? F[k] : k === 'furigana' ? 'smart' : 'on';  // remembered when the rows redraw
     return true;
   };
 
@@ -56,8 +64,10 @@
 
   if (S.made) {  // just made a deck: say so, offer the first card
     root.innerHTML = `<div class="done"><h2>Your <span class="nm"></span> deck is ready.</h2>
-      <p>Add your first card, put the new word in bold, and Bento takes it from there.</p>
-      <div class="foot"><span></span><div><button type="button" class="btn quiet" data-do="close">Close</button><button type="button" class="btn go" data-do="add">Add a card</button></div></div></div>`;
+      <p>Add a sentence with the word you’re learning in bold. When it comes up, tap any word you don’t know to see what it means.</p>
+      ${S.made.samples ? `<p>Or start with ${S.made.samples} sample cards and see how it all works.</p>` : ''}
+      <div class="foot"><span></span><div><button type="button" class="btn quiet" data-do="close">Close</button>${S.made.samples
+        ? `<button type="button" class="btn quiet" data-do="samples">Add ${S.made.samples} sample cards</button>` : ''}<button type="button" class="btn go" data-do="add">Add a card</button></div></div></div>`;
     root.querySelector('.nm').textContent = S.made.lang;
     root.onclick = (e) => { const b = e.target.closest('[data-do]'); if (b) send({ do: b.dataset.do, did: S.made.did }); };
     return;
@@ -119,7 +129,8 @@
     const b = e.target.closest('[data-do]'); if (!b) return;
     const lang = name();
     if (!lang && !['later', 'plain'].includes(b.dataset.do)) { typed.focus(); return; }  // "Something else" needs a name first
-    send({ do: b.dataset.do, lang, feats: ['later', 'plain'].includes(b.dataset.do) ? undefined : feats(ask) });
+    const plain = ['later', 'plain'].includes(b.dataset.do);
+    send({ do: b.dataset.do, lang, feats: plain ? undefined : feats(ask), level: !plain && LANGS[pick].kind === 'ja' ? level : undefined });
   };
 
   // --- their own decks: tick the language ones, each with its language ---
@@ -136,7 +147,8 @@
     const on = decksOn(), ja = on.some((r) => r.querySelector('select').value === 'Japanese');
     own.querySelector('.gets').hidden = !on.length;
     own.querySelector('.list').innerHTML = rows([['Tap a word', 'Meaning in a pop-up, on any card', 'lookup'],
-      ...(ja ? [['Furigana', 'Readings over kanji you don’t know yet', 'furigana'], ['JLPT levels', 'N5 to N1, from what you know', 'jlpt']] : []),
+      ...(ja ? [['Furigana', 'Readings over kanji you don’t know yet', 'furigana'], ['JLPT levels', 'N5 to N1, from what you know', 'jlpt'],
+        ['Kanji you know', 'Furigana skips these from day one', 'level']] : []),
       ['Stats and history']]);
     own.querySelector('[data-do=use]').textContent = on.length ? `Use ${on.length} deck${on.length === 1 ? '' : 's'}` : 'None of them';
   };
@@ -153,7 +165,9 @@
     if (gap) { gap.querySelector('select').focus(); return; }  // each ticked deck needs a language
     // every row, none ticked too: an unticked deck goes as "", so it stays plain instead of being guessed from its notes
     const rows = [...list.querySelectorAll('li[data-id]')];
-    send({ do: 'use', decks: rows.map((r) => [+r.dataset.id, r.querySelector('input').checked ? r.querySelector('select').value : '']), feats: feats(own) });
+    const ja = on.some((r) => r.querySelector('select').value === 'Japanese');
+    send({ do: 'use', decks: rows.map((r) => [+r.dataset.id, r.querySelector('input').checked ? r.querySelector('select').value : '']), feats: feats(own),
+      level: ja ? level : undefined });
   };
 
   choose(0);

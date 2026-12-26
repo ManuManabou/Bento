@@ -961,8 +961,21 @@ if hasattr(gui_hooks, "theme_did_change"):
     gui_hooks.theme_did_change.append(on_theme)
 
 # ---- extras few people use ----
-# deck screen bottom bar: no Get Shared or Import File (File > Import still works)
-DeckBrowser.drawLinks = [l for l in DeckBrowser.drawLinks if l[1] not in ("shared", "import")]
+# deck screen bottom bar: no Get Shared or Import File (File > Import still works), except while the profile has no
+# cards: then they're the quickest way to fill the first deck
+_links, _draw_buttons = DeckBrowser.drawLinks, DeckBrowser._drawButtons
+
+
+def _buttons(self):
+    try:
+        empty = not self.mw.col.card_count()
+    except Exception:
+        empty = False
+    self.drawLinks = _links if empty else [l for l in _links if l[1] not in ("shared", "import")]
+    return _draw_buttons(self)
+
+
+DeckBrowser._drawButtons = _buttons
 _study_init = studydeck.StudyDeck.__init__
 
 

@@ -308,6 +308,15 @@ function ahCut(prev, piece, next) {
   // furigana: readings over the kanji of a lesson sentence (NativShark's come without), from the same dictionary match a
   // tap shows. Added last, inside the finished words, so the word split, underlines and grammar marks stay as they are.
   // Each word reads only its own letters (a compound the segmenter cut up: the whole compound): 今日|は is きょう, not こんにちは.
+  // first answer in this profile: say once that the words can be tapped (Python sets ahHint until it's shown)
+  if (window.ahHint && sent.querySelector('.ah-w')) {
+    window.ahHint = false;
+    var hint = el('p', 'ah-hint', 'Tap any word you don’t know. You can add it to the card from there.');
+    (sent.closest('.japanese') || sent).after(hint);
+    sent.addEventListener('click', function () { hint.remove(); }, { once: true });
+    pycmd('ah:hinted');
+  }
+
   (function () {
     if (window.ahJa === false || !document.querySelector('.e4.back .lesson') || sent.querySelector('ruby')) return;
     var text = '', map = [], tw = document.createTreeWalker(sent, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {

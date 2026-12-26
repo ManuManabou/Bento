@@ -16,6 +16,8 @@
 html:not(.ah-furi-off) .e4.back:has(.lesson) .japanese { line-height: 1.9; }
 .e4 .sent .ah-w.ah-on { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 
+.e4 .ah-hint { margin: 10px auto 0; font-size: 14px; color: var(--soft); text-align: center; }
+
 .ah-pop {
   position: absolute; z-index: 70; width: min(390px, 92vw); box-sizing: border-box;  /* over the Back chip (60) */
   padding: 6px 16px; border-radius: 8px; border: 1px solid var(--ah-rule);  /* firm edge: it can sit over a word tile of the same colour */

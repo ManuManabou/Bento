@@ -12,6 +12,7 @@ except ImportError:
 
 NAME = "Bento"
 WELCOMED = "bentoWelcomed"  # in the collection's config: one per profile, and it syncs
+HINTED = "bentoTapHint"  # the one-time "tap a word" line on the first answer has shown
 HERE = pathlib.Path(__file__).parent
 FONT = "_Murecho.woff2"  # the underscore keeps Check Media from deleting it
 FONTS = (HERE.parents[1] / "theme" / "fonts" / "Murecho.woff2", HERE.parent / "theme" / "fonts" / "Murecho.woff2")  # bento/theme when installed, the repo root in dev
@@ -187,3 +188,39 @@ def welcomed(col, old=False) -> bool:
 
 def welcome(col):
     col.set_config(WELCOMED, True)
+
+
+# Starter cards for a new Japanese deck, so the first review shows a word tile and the tap pop-up straight away.
+# (sentence with the word in bold, word, reading, meaning). Our own sentences, everyday N5-N4.
+SAMPLES = (
+    ("毎朝コーヒーを<b>飲みます</b>。", "飲む", "のむ", "to drink"),
+    ("駅まで<b>歩いて</b>十分です。", "歩く", "あるく", "to walk"),
+    ("この<b>本</b>はとても面白い。", "本", "ほん", "book"),
+    ("明日は<b>雨</b>が降るそうです。", "雨", "あめ", "rain"),
+    ("週末は友達と<b>映画</b>を見ました。", "映画", "えいが", "movie; film"),
+    ("<b>窓</b>を開けてもいいですか。", "窓", "まど", "window"),
+    ("毎日、日本語を<b>勉強</b>しています。", "勉強", "べんきょう", "study"),
+    ("部屋がちょっと<b>暑い</b>ね。", "暑い", "あつい", "hot (weather)"),
+    ("新しい<b>靴</b>を買いました。", "靴", "くつ", "shoes"),
+    ("電車が<b>遅れて</b>います。", "遅れる", "おくれる", "to be late; to be delayed"),
+    ("先生に<b>質問</b>があります。", "質問", "しつもん", "question"),
+    ("今日は<b>早く</b>寝ます。", "早い", "はやい", "early"),
+)
+SAMPLE_TAG = "bento-sample"
+
+
+def samples(col, did) -> int:
+    """The starter cards into deck did, as one undo step, tagged so they're easy to find and delete."""
+    try:
+        from .notes import row
+    except ImportError:
+        from notes import row
+    model = col.models.get(note_type(col))
+    pos = col.add_custom_undo_entry("Add Sample Cards")
+    for front, word, reading, meaning in SAMPLES:
+        note = col.new_note(model)
+        note["Front"], note["Back"] = front, row(word, reading, meaning)
+        note.tags = [SAMPLE_TAG]
+        col.add_note(note, did)
+    col.merge_undo_entries(pos)
+    return len(SAMPLES)

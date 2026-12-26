@@ -239,6 +239,11 @@ def inject(text, card, kind):
         warm()  # no-op once both scans are fresh
     except Exception as e:  # the card still shows, just without this
         print("bento helper:", e)
+    try:
+        if not mw.col.get_config(starter.HINTED, False):  # the one-time "tap a word" line
+            ks += _js("ahHint", True)
+    except Exception as e:
+        print("bento helper:", e)
     return text + ks + _inline("lookup.css") + _inline("lookup.js")
 
 
@@ -439,6 +444,8 @@ def reviewer_message(message):
         d = gate.parse(message, "ah:lookup:")
         return lookup(d["surface"], d.get("tail", ""), d.get("bases") or (), d.get("scan") or (), d.get("scan0") or (), d.get("skip") or 0,
                       d.get("glue") is True)
+    if message == "ah:hinted":  # the tap hint showed: never again in this profile
+        return mw.col.set_config(starter.HINTED, True)
     if message.startswith("ah:furi:"):  # readings over a lesson sentence's kanji: read-only, so no click needed
         d = gate.parse(message, "ah:furi:")
         units, rid = d.get("units"), d.get("id")
@@ -983,7 +990,10 @@ def on_browser(browser, content):
             s = sample(mw.col, d.id)
             tops.append([d.id, d.name, lang_of(mw.col, d.id), n.get(d.id, 0), decks.has_targets(s)])
         feats = {k: cfg().get(k, decks.DEFAULTS[k]) for k in decks.CHOICES}
-        html += _js("ahSetup", {"decks": [t for t in tops if t[3]], "made": _made, "open": _open, "feats": feats})
+        # sample cards: offered on a new Japanese deck that's still empty
+        made = _made and dict(_made, samples=len(starter.SAMPLES) if _made["lang"] == "Japanese" and not n.get(_made["did"]) else 0)
+        html += _js("ahSetup", {"decks": [t for t in tops if t[3]], "made": made, "open": _open, "feats": feats,
+                                "level": mw.col.get_config(kanji.LEVEL, "new")})
         html += f'<link rel="stylesheet" href="{WEB}setup.css"><script src="{WEB}langs.js"></script><script src="{WEB}setup.js"></script>'
     global _solo
     _solo = solo
@@ -1009,6 +1019,9 @@ def setup(d):
     lang = clean(d.get("lang"))
     if isinstance(d.get("feats"), dict):  # the ticks: word lookup, furigana, JLPT
         set_cfg(d["feats"])
+    if d.get("level") in kanji.LEVELS:  # Japanese: kanji they know already get no furigana from the start
+        col.set_config(kanji.LEVEL, d["level"])
+        kanji.forget()
     if do == "make" and lang:
         did = col.decks.id(lang)  # the existing deck if there's one by that name
         set_lang(did, lang, new=True)
@@ -1035,6 +1048,12 @@ def setup(d):
         mw.deckBrowser.refresh()
         import aqt
         return aqt.dialogs.open("AddCards", mw)
+    elif do == "samples" and _made:  # a few cards to try it on, then the deck's page with Study now
+        did = _made["did"]
+        starter.samples(col, did)
+        _made = None
+        col.decks.select(did)
+        return mw.moveToState("overview")
     elif do == "close":
         _made = None
     elif do == "plain":  # not a language deck: Anki's own Create Deck, and the setup is done
