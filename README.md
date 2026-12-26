@@ -21,13 +21,13 @@ On first run you pick each deck's language. For your own decks Bento remembers t
 
 Already some way into Japanese, or another language? The more you've reviewed, the less help Bento puts in your way, and a tap tells you a lot more than what a word means.
 
-![A long N2 sentence: readings only over 徹夜 and 羽目, and a tap on にもかかわらず showing two grammar points with their levels and the word's frequency](images/grammar-popup.png)
+![A newspaper-style sentence with four N1 grammar points: readings only over 未曾有, 不況, 従業員 and 交渉, and a tap on いかん showing the grammar point with its level and the word's frequency](images/grammar-popup.png)
 
 In Japanese:
 
 - **How a word is built.** Tap a conjugated word and you see its dictionary form and what was done to it: 見た is 見る · past.
 - **How common it is.** Each entry is tagged top 1k, 5k, 10k or 20k, or less common, from a frequency list of everyday Japanese.
-- **Grammar with its level.** New grammar gets a dotted underline. Tap it and you get the point and its JLPT level, like ～にもかかわらず · N2.
+- **Grammar with its level.** New grammar gets a dotted underline. Tap it and you get the point and its JLPT level, like ～いかんで · N1.
 - **Compound verbs and casual spellings.** 追い込まれる reads as one word, and katakana used for effect finds the usual spelling: ツノ finds 角.
 - **Where you're at.** Each deck's page shows how many words you know and how much everyday text they cover. Next best picks the new cards with just one new word, and the Kanji Grid grouped by JLPT level shows the gaps.
 

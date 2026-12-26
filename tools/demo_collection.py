@@ -39,9 +39,9 @@ SENT = [
     ("その<b>映画</b>を見たことがある。", ["映画"]),
     ("駅に着いたら<b>電話</b>してね。", "Call me when you get to the station.<br>電話 （でんわ）＝ telephone call; phone call"),  # the before/after: 着 is new (not bold: a bold verb stem reads ちゃく)
     ("猫が<b>窓</b>のそばで寝ている。", ["窓"]),  # the languages picture's Japanese row
-    # the advanced learners picture: tap にもかかわらず (N3 and N2 grammar in one pop-up)
-    ("<b>締め切り</b>に間に合わせようとしたにもかかわらず、結局徹夜する羽目になってしまった。",
-     "I tried to make the deadline, but I still ended up having to stay up all night.<br>締め切り （しめきり）＝ deadline"),
+    # the advanced learners picture: tap いかん (four N1 grammar points; the pop-up opens below the last line)
+    ("未曾有の不況下にあって、会社の<b>存続</b>はおろか従業員の生活すら、交渉の結果いかんで決まる。",
+     "In an unprecedented slump, not just the company's survival but even its staff's livelihoods hang on how the talks turn out.<br>存続 （そんぞく）＝ continuation; continued existence"),
     ("駅<b>まで</b>歩いて十分くらいかかる。", "まで ＝ until; as far as"),
     ("彼は<b>約束</b>を守る人だと思う。", ["約束"]),
     ("嬉しくて<b>眠れ</b>なかった。", ["眠る"]),
