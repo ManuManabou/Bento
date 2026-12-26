@@ -124,7 +124,9 @@ def _with_wo(bases):
     return out
 
 
-CORE = set("がをはにでともへかよねわぞさの")  # particles that stay particles: 猫は|いない is not はいる
+CORE = set("がをはにでともへかよねわぞさの")
+HIRA = re.compile("[ぁ-ゖ]+")
+CONT = re.compile("(?:かっ|かろ|けれ|く[てな]|る|れ[るたてば]|っ[たて]|ん[だで])")  # the rest of a word that was cut: しかな|かった  # particles that stay particles: 猫は|いない is not はいる
 CONJ = re.compile("(?:て|で|た|だ|ない|なかった|なく|ず|ぬ|ます|ました|ません|たら|れば|よう|ろう|たい|れる|く)$")
 GREETINGS = ("今日は", "今晩は")  # written like a word + は, which is what they usually are mid-sentence
 
@@ -171,10 +173,19 @@ def scan_lookup(scan, own, path=None, rank=None, past=0):
             # 確かに are words of their own (the punctuation ends full, so 今日は。 is still the greeting)
             if text in GREETINGS and len(text) == own + 1 and len(full) > len(text):
                 continue
+            # past a tapped kana word, a rare word that stops inside the next one is no answer: 夜しか|なかった is not
+            # しかな (I wish) + かった
+            if len(text) > own and HIRA.fullmatch(full[:own]) and CONT.match(full[len(text):]) \
+                    and any(h["word"] == text for h in hits) \
+                    and not any(rank.get(h["word"], 10 ** 9) < 20000 for h in hits if h["word"] == text):
+                continue
             if any(h["word"] == text or h.get("casual") for h in hits):
                 return text, sorted(hits, key=lambda h: h["word"] != text)[:4]
             if len(text) > own and KANA.fullmatch(text) and not common:
                 hits = []
+            # inside a tapped kana word, a shorter reading match is no answer: にわたり is not 庭 (にわ) + たり
+            if len(text) < own and KANA.fullmatch(full[:own]):
+                hits = [h for h in hits if h["word"] == text]
             seen, cands = set(), []
             # a dictionary form keeps its ending in the written word: ないんだ undone to ないぶ is not 内部
             bases = [b for b in bases[:12] if isinstance(b, str) and b]
@@ -203,21 +214,37 @@ def tap_lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False
     tapped word ends (心|細かった is 心細い) or the kanji word it's glued to, then from the tapped word itself, then the
     old tail-and-forms guess. glue (kana left after a kanji word, 恐ろし|かっ): only when the two are that word conjugated
     (恐ろしかった is 恐ろしい), not a longer phrase it happens to start (言っとく|けど stays けど)."""
+    # the compound must reach over the tapped word's kanji: 本|症例 is not 本症 (this disease) + 例
+    kanji = len(re.match("[㐀-鿿々]*", surface).group()) if isinstance(surface, str) else 0
     first = isinstance(scan0, list) and isinstance(skip, int) and 0 < skip < 16 \
-        and scan_lookup(scan0, skip + len(surface), path=path, rank=rank, past=skip)
+        and scan_lookup(scan0, skip + len(surface), path=path, rank=rank, past=skip + max(kanji, 1) - 1)
     if first and glue and all(h["word"] == first[0] for h in first[1]):
         first = None
-    found = first or (isinstance(scan, list) and scan_lookup(scan, len(surface), path=path, rank=rank))
+    own = isinstance(scan, list) and scan_lookup(scan, len(surface), path=path, rank=rank)
+    if first and own and not glue and len(own[0]) > 1:
+        if len(re.match("[㐀-鿿々]*", own[0]).group()) > 1 and len(own[0]) >= len(surface):
+            # 疫学|調査: a whole word was tapped, so it comes first and the compound it ends second
+            first = own[0], (own[1][:3] + [h for h in first[1][:1] if h not in own[1]])[:4]
+        else:
+            # 関係|者, 追い|込まれて: the piece alone is a suffix or half a verb, so the compound first, the piece after
+            first = first[0], (first[1] + [h for h in own[1][:1] if h not in first[1]])[:4]
+    found = first or own
     # ご査収: the honorific prefix alone is no answer for a longer tapped word, so read on from the word after it
-    if found and found[0] in PREFIX and isinstance(surface, str) and len(surface) > 1 and surface[0] in PREFIX:
-        rest = [[t[1:], [b[1:] for b in bs if isinstance(b, str) and b[:1] in PREFIX]] for t, bs in
+    # を通じて, に関する, もかかわらず: the segmenter keeps a particle on the word after it. When the read-ahead finds
+    # only that particle, read on from the word after it (a one-letter answer there is no better)
+    lead = found and len(found[0]) == 1 and found[0] in PREFIX + LEAD and isinstance(surface, str) and len(surface) > 1 and surface[0] == found[0]
+    if lead:
+        rest = [[t[1:], [b[1:] for b in bs if isinstance(b, str) and b[:1] == found[0]]] for t, bs in
                 (s for s in scan if isinstance(s, list) and len(s) == 2 and isinstance(s[0], str) and isinstance(s[1], list))
                 if len(t) > 1]
-        found = scan_lookup(rest, len(surface) - 1, path=path, rank=rank) or found
+        more = scan_lookup(rest, len(surface) - 1, path=path, rank=rank)
+        if more and (found[0] in PREFIX or len(more[0]) > 1):
+            found = more
     return found or lookup(surface, tail, bases, path=path)
 
 
 PREFIX = "ごお御"
+LEAD = "をにがでとはもへ"
 
 
 # <furigana> readings over a sentence's kanji (lesson cards: lookup.js asks, from the same match a tap shows)
