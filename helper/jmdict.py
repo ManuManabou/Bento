@@ -124,6 +124,9 @@ def _with_wo(bases):
     return out
 
 
+PARTICLE_1 = "はがをにへでともの"
+
+
 def scan_lookup(scan, own, path=None, rank=None, past=0):
     """Read-ahead lookup, Yomitan style. scan: [[text, [dictionary forms]], ...] from lookup.js, every start of the
     sentence from the tapped word on, longest first. Returns (text, hits) for the longest one that is a word, or None.
@@ -156,6 +159,10 @@ def scan_lookup(scan, own, path=None, rank=None, past=0):
                 plain = _get(db, text[:-1], 10)
                 if plain:
                     return text[:-1], (plain + [h for h in hits if h not in plain])[:4]
+            # 今日|は雨: with more sentence after it, the は is the particle, not こんにちは (今日は); 今日は。 still is
+            if len(text) == own + 1 and text[-1] in PARTICLE_1 and len(full) > len(text) and ONE_KANJI.search(text[:own]) \
+                    and any(h["word"] == text[:own] for h in _get(db, text[:own], 10)):
+                continue
             if any(h["word"] == text or h.get("casual") for h in hits):
                 return text, sorted(hits, key=lambda h: h["word"] != text)[:4]
             if len(text) > own and KANA.fullmatch(text):
@@ -192,8 +199,17 @@ def tap_lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False
         and scan_lookup(scan0, skip + len(surface), path=path, rank=rank, past=skip)
     if first and glue and all(h["word"] == first[0] for h in first[1]):
         first = None
-    return first or (isinstance(scan, list) and scan_lookup(scan, len(surface), path=path, rank=rank)) \
-        or lookup(surface, tail, bases, path=path)
+    found = first or (isinstance(scan, list) and scan_lookup(scan, len(surface), path=path, rank=rank))
+    # ご査収: the honorific prefix alone is no answer for a longer tapped word, so read on from the word after it
+    if found and found[0] in PREFIX and isinstance(surface, str) and len(surface) > 1 and surface[0] in PREFIX:
+        rest = [[t[1:], [b[1:] for b in bs if isinstance(b, str) and b[:1] in PREFIX]] for t, bs in
+                (s for s in scan if isinstance(s, list) and len(s) == 2 and isinstance(s[0], str) and isinstance(s[1], list))
+                if len(t) > 1]
+        found = scan_lookup(rest, len(surface) - 1, path=path, rank=rank) or found
+    return found or lookup(surface, tail, bases, path=path)
+
+
+PREFIX = "ごお御"
 
 
 # <furigana> readings over a sentence's kanji (lesson cards: lookup.js asks, from the same match a tap shows)

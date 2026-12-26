@@ -88,6 +88,8 @@ function ahJoin(word, run) {
   if (word === '何') return null;  // never a verb stem: 何してんの is 何 + してんの, not 何(す)
   // a particle can't start the ending; で/だ only after ん/い (読んで, 泳いだ)
   var first = run[0] || '', tail = run.join('');
+  // ご査収|いただけ: an honorific noun takes いただく/いたす, not a verb ending. With ご/お only a する form joins (ご心配|して)
+  if (/^[ごお御]/.test(word) ? !/^[しさすせ]/.test(first) : /^[㐀-鿿]{2,}$/.test(word) && /^いた[だしす]/.test(tail)) return null;
   // か is also a verb ending: 聞か|ない, 浮か|んで (not 何か|ある)
   var kaVerb = first === 'か' && /^か(な[いかく]|ん[でだ])/.test(tail);
   var max = (/^[でだ]/.test(first) ? !/[んい]$/.test(word) : !kaVerb && AH_NOJOIN.indexOf(first) >= 0) ? 0 : tail.length;
@@ -199,6 +201,17 @@ function ahCut(prev, piece, next) {
     else { w.textContent = j.text; w.ahBases = (w.ahBases || []).concat(j.bases); }
     // the leftover kana reuse the old spans in order (they're never more than the spans they came from)
     run.forEach(function (x, i) { if (i < j.rest.length) x.textContent = j.rest[i]; else x.remove(); });
+  });
+
+  // Compound verbs the segmenter splits (言い|難い, 追い|込まれる, 恐れ|入り): a stem (kanji + one i- or e-row kana, not て/で)
+  // right before a kanji word starts a compound, so a tap on the second half reads from the first and furigana reads
+  // the whole (難い in 言い難い is がたい, not かたい). The read-ahead takes it only when the whole is a word.
+  sent.querySelectorAll('.ah-w').forEach(function (w) {
+    var n = w.nextSibling;
+    if ((w.ahStart && w.ahStart !== w) || !/^[㐀-鿿々]+[いきしちにひみりぎじびえけせねへめれげべ]$/.test(w.textContent) || !n || n.nodeType !== 1
+      || !n.classList.contains('ah-w') || !/^[㐀-鿿]/.test(n.textContent) || n.ahStart) return;
+    n.ahStart = w.ahStart || w;
+    if (!w.ahStart) w.ahStart = w;
   });
 
   // Kana the join left on its own after a kanji word (恐ろし|かっ, 騒|が|しかっ): a tap on it also reads from that word.
