@@ -277,13 +277,14 @@ addEventListener('DOMContentLoaded', () => {
     group('addons', G.mods.map(x => {
       const row = toggle(x[1], '', x[2], ['On', 'Off'], v => { x[2] = v; x[3] = false; send({ mods: { [x[0]]: v } }); }, x[0]);
       if (x[3]) {  // on and loaded, with settings of its own: they open in Anki's window, no JSON to edit by hand
-        const b = btn('Settings', false, () => { pycmd('bento:modcfg:' + x[0]); });
-        b.removeAttribute('aria-pressed'); b.setAttribute('aria-label', x[1] + ' settings');
+        // their own windows are raw next to Bento's, and the defaults are fine: say so on the button
+        const b = btn('Advanced', false, () => { pycmd('bento:modcfg:' + x[0]); });
+        b.removeAttribute('aria-pressed'); b.setAttribute('aria-label', x[1] + ' advanced settings');
         row.insertBefore(b, row.lastChild);
       }
       return row;
     }),
-      'A change here needs a restart of Anki.', main);
+      'A change here needs a restart of Anki. The defaults work fine: Advanced is there if you want to fiddle.', main);
   }
 
   function settings(on) {

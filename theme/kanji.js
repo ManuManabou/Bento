@@ -28,10 +28,11 @@
       const n = s => h.filter(c => s.includes(stateOf(c, by))).length / h.length;
       return { learned: n(['m', 'y']), failing: n(['f']) };
     },
-    // a row with tiles that are all ahead folds shut, so a list you've barely started doesn't bury the ones you have
-    collapsed(have, by) {
-      const h = chars(have);
-      return h.length > 0 && h.every(c => stateOf(c, by) === 'a');
+    // a row with tiles that are all ahead folds shut, so a list you've barely started doesn't bury the ones you have.
+    // rows: all of them, when given: if every row is all ahead (a new user) none folds, so the kanji show, greyed
+    collapsed(have, by, rows) {
+      const ahead = h => { h = chars(h); return h.length > 0 && h.every(c => stateOf(c, by) === 'a'); };
+      return ahead(have) && !(rows && rows.every(r => !chars(r.have).length || ahead(r.have)));
     },
     // the failing kanji, most leech cards first
     worst(kanji) { return kanji.filter(k => k[1] === 'f').sort((a, b) => b[2] - a[2]); },
@@ -90,7 +91,7 @@
     }
     const pick = ch => { sel = sel === ch ? null : ch; draw(); };
 
-    function row(r) {
+    function row(r, rows) {
       const sec = el('section', 'kg-row'), head = el('div', 'kg-head');
       head.append(el('h2', 'kg-name', r.name), el('span', 'kg-count kg-num', P.label(r.have, r.missing, lens, by)));
       const b = P.bar(r.have, by), bar = el('div', 'kg-bar');
@@ -98,7 +99,7 @@
       a.style.width = b.learned * 100 + '%'; f.style.width = b.failing * 100 + '%';
       bar.append(a, f);
       sec.append(head, bar);
-      if (P.collapsed(r.have, by) && !opened.has(r.name)) {
+      if (P.collapsed(r.have, by, rows) && !opened.has(r.name)) {
         const o = btn(`${chars(r.have).length} ahead`, null, () => { opened.add(r.name); draw(); }, 'o:' + r.name);
         o.setAttribute('aria-expanded', 'false');
         sec.append(o);
@@ -176,7 +177,7 @@
       wrap.append(ctl);
 
       const rows = group === 'deck' ? [{ name: 'In deck order', have: D.kanji.map(k => k[0]).join(''), missing: '' }] : D.lists[group].rows;
-      rows.forEach(r => { if (r.have || (lens && r.missing)) wrap.append(row(r)); });
+      rows.forEach(r => { if (r.have || (lens && r.missing)) wrap.append(row(r, rows)); });
 
 
       if (sel) {

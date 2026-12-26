@@ -7,8 +7,8 @@ import traceback
 
 from aqt import gui_hooks, mw
 from aqt.qt import (QAction, QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox, QDoubleSpinBox, QFormLayout,
-                     QLineEdit, QMenu, QScrollArea, Qt, QVBoxLayout, QWidget)
-from aqt.utils import askUser, showInfo, showWarning, tooltip
+                     QLineEdit, QMenu, QMessageBox, QScrollArea, Qt, QVBoxLayout, QWidget)
+from aqt.utils import askUser, showWarning, tooltip
 
 from .core import modlist, shim, update
 
@@ -179,7 +179,15 @@ def show_status():
     names = {"theme": "Theme", "again_good": "Review buttons", **{k: n for k, _, n in modlist.MODS}}
     lines = [f"{names.get(key, key)}: {s.splitlines()[0]}" for key, s in status.items()]
     v = _version()
-    showInfo((f"Bento {v}\n\n" if v else "") + "\n".join(lines) + "\n\nFull errors: load_log.txt in the Bento folder.")
+    box = QMessageBox(mw)
+    box.setWindowTitle("Bento")
+    box.setText((f"Bento {v}\n\n" if v else "") + "\n".join(lines) + "\n\nFull errors: load_log.txt in the Bento folder.")
+    show = box.addButton("Show file", QMessageBox.ButtonRole.ActionRole)  # new users don't know where the Bento folder is
+    box.addButton(QMessageBox.StandardButton.Ok)
+    box.exec()
+    if box.clickedButton() is show:
+        from aqt.utils import show_in_folder
+        show_in_folder(os.path.join(HERE, "load_log.txt"))
 
 
 class _Still:
@@ -207,16 +215,22 @@ class Pick(_Still, QComboBox):
 
 def _fit(before):
     """An add-on's own settings window, as tall as its content up to the screen: PassFail's opened 406 px tall with
-    Save below the fold. Only a window that just opened, and only taller, never shorter."""
+    Save below the fold. Only a window that just opened, and only taller, never shorter. Then kept on the screen."""
     for w in QApplication.topLevelWidgets():
-        sa = w.findChild(QScrollArea) if w not in before and isinstance(w, QDialog) and w.isVisible() else None
+        # the scroll area on show: Study Stats' sits in its About tab, and sizing to that made the window 1287 px tall
+        sa = next((a for a in w.findChildren(QScrollArea) if a.isVisible()), None) \
+            if w not in before and isinstance(w, QDialog) and w.isVisible() else None
+        if w in before or not isinstance(w, QDialog) or not w.isVisible():
+            continue
+        area = w.screen().availableGeometry()
         if sa and sa.widget():
             need = sa.widget().sizeHint().height() + w.height() - sa.viewport().height() + 4
-            area = w.screen().availableGeometry()
             if need > w.height():
                 w.resize(w.width(), min(need, area.height() - 80))
-                if w.frameGeometry().bottom() > area.bottom():  # it only grew down: lift it back onto the screen
-                    w.move(w.x(), max(area.top(), area.bottom() - w.frameGeometry().height()))
+        if w.frameGeometry().height() > area.height():  # a size it saved on a bigger screen
+            w.resize(w.width(), area.height() - 80)
+        if w.frameGeometry().bottom() > area.bottom():  # lift it back onto the screen, OK button and all
+            w.move(w.x(), max(area.top(), area.bottom() - w.frameGeometry().height()))
 
 
 CHOICES = {"furigana": ("off", "smart", "all")}  # text settings with a few fixed values (on/off ones are found by value)

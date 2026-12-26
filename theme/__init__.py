@@ -18,6 +18,7 @@ from aqt import gui_hooks, mw, studydeck
 from aqt.browser.sidebar.item import SidebarItem
 from aqt.browser.sidebar.tree import SidebarStage
 from aqt.deckbrowser import DeckBrowser
+from aqt.overview import Overview
 from aqt.operations import QueryOp
 from aqt.qt import QColor, QFont, QFontDatabase, QPropertyAnimation, QTimer
 from aqt.theme import Theme, theme_manager
@@ -211,6 +212,9 @@ def on_style(web):
 
 
 def on_state(new, _old):
+    global _page_for
+    if new != "overview":
+        _page_for = None
     # the toolbar isn't redrawn between screens, so tell it where we are (for the active-link dash)
     try:
         mw.toolbar.web.eval(f"document.documentElement.dataset.state='{_key(new)}'")
@@ -563,6 +567,11 @@ def on_js(handled, msg, ctx):
             return True, None
     if msg == "bento:sync" and type(ctx).__name__ in ("Overview", "DeckBrowser"):  # the deck page's "Last synced 9 h ago" button: Anki's own sync; never from a card
         mw.on_sync_button_clicked()
+        return True, None
+    if msg == "bento:deckpage" and type(ctx).__name__ == "Overview":  # Done for today's Deck page button
+        global _page_for
+        _page_for = mw.col.decks.get_current_id()
+        mw.overview.refresh()
         return True, None
     if msg == "bento:back":  # a card goes back to its deck page, the deck page to the deck list
         mw.moveToState("overview" if mw.state == "review" else "deckBrowser")
@@ -959,6 +968,25 @@ gui_hooks.webview_did_receive_js_message.append(on_js)
 gui_hooks.top_toolbar_did_init_links.append(on_links)
 if hasattr(gui_hooks, "theme_did_change"):
     gui_hooks.theme_did_change.append(on_theme)
+
+# A finished deck shows Done for today, and Anki gave no way back to its deck page (stats, progress) until tomorrow.
+# Its Deck page button asks for the page: that deck draws as unfinished until you leave it.
+_page_for = None
+_render_page = Overview._renderPage
+
+
+def _overview_page(self):
+    s = self.mw.col.sched
+    if _page_for is None or _page_for != self.mw.col.decks.get_current_id() or "_is_finished" in vars(s):
+        return _render_page(self)
+    s._is_finished = lambda: False
+    try:
+        return _render_page(self)
+    finally:
+        del s._is_finished
+
+
+Overview._renderPage = _overview_page
 
 # ---- extras few people use ----
 # deck screen bottom bar: no Get Shared or Import File (File > Import still works), except while the profile has no

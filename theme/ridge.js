@@ -148,6 +148,7 @@ function yearWeeks(days, a, b) {
   if (carry) year(d0.getFullYear()).weeks.push({ w: 0, d: carry.d, r: carry.r, i: carry.i, fut: false });  // the span ended inside that week
   return [...ys.values()].sort((p, q) => p.y - q.y);
 }
+// (no "35 if you study today" before a first review: the number means nothing yet)
 // the row's numbers for day i. c: avg, waiting, goal, current, longest, ifToday, momNow (today's settled score), first, done
 function rowData(days, mom, i, c) {
   const live = i === days.length - 1, x = days[i], avg = Math.round(c.avg) || 1, rs = k => k >= 0 ? days[k].r : 0;
@@ -159,7 +160,7 @@ function rowData(days, mom, i, c) {
   const long = d => new Date(d).toLocaleDateString("en-NZ", { day: "numeric", month: "short", year: "numeric" });
   return { live,
     day: { n: x.r, mark, top: Math.max(2 * mark, x.r), sub: !live ? daySay(x.r, avg) : c.waiting ? `of ${num(c.waiting)} waiting` : "Nothing waiting" },
-    mom: { n: m, zone: c.first < 0 ? "Starts with your first review" : zone(m), ifToday: live && c.ifToday > m ? c.ifToday : 0, when: c.done ? "tomorrow" : "today", seg },
+    mom: { n: m, zone: c.first < 0 ? "Starts with your first review" : zone(m), ifToday: live && c.first >= 0 && c.ifToday > m ? c.ifToday : 0, when: c.done ? "tomorrow" : "today", seg },
     // no reviews yet: 0, not the 1 the maths falls back on
     usual: { n: c.first < 0 ? 0 : avg, pct: pct(on, year.length - year.findIndex(d => d.r)), none: c.first < 0 },
     streak: { n: live ? c.current : streakAt(days, i, false), sub: `longest ${num(c.longest)}`,
@@ -899,7 +900,7 @@ window.sumiCongrats = (D, tries = 0) => {
   box.id = "sumi-done";
   box.innerHTML = `<h1 class="name${D.empty ? " empty" : ""}" style="--fs:${Math.round(Math.min(96, Math.max(40, W / (.56 * D.name.length))))}px">${esc(D.name)}</h1>
     <p class="lede">${lede}</p>
-    <div class="acts">${D.kanji ? `<button type="button" data-kanji>${D.kanji}</button>` : ""}<button type="button" data-cmd="decks">${en ? "Back to decks" : esc(T.decks)}</button></div>
+    <div class="acts">${D.kanji ? `<button type="button" data-kanji>${D.kanji}</button>` : ""}<button type="button" data-cmd="bento:deckpage">Deck page</button><button type="button" data-cmd="decks">${en ? "Back to decks" : esc(T.decks)}</button></div>
     <section class="week"${D.empty ? " hidden" : ""}><div class="hd"><span>${head[0]}</span><span>${head[1]}</span></div>
       <div class="plot"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
         <defs><linearGradient id="sumi-hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".11"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient>
