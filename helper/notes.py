@@ -22,22 +22,112 @@ BOLD = re.compile(r"<(b|strong)\b", re.I)
 SOUND = re.compile(r"\[sound:[^\]]*\]")
 
 
-def fields(note):
-    """(sentence field, meaning field) names, or None. Front/Back first; else the field with a bold word, and the
-    next field with text in it (meaning is None when there isn't one). note: anything with keys() and [name]."""
+JP = re.compile(r"[\u3040-\u30ff\u3400-\u9fff]")
+KANJI = re.compile(r"[\u3400-\u9fff]")
+LATIN = re.compile(r"[A-Za-z]")
+# A field's job from its name, first match wins: "Sentence Audio" is audio, "Sentence Meaning" a meaning
+NAMED = [(role, re.compile(rx, re.I)) for role, rx in (
+    ("audio", r"audio|sound|voice|音声|発音"),
+    ("picture", r"image|picture|\bpic|photo|screenshot|snapshot|\bimg|画像|写真"),
+    ("reading", r"reading|kana|furigana|yomi|romaji|pitch|ふりがな|読み|よみ"),
+    ("meaning", r"meaning|english|translat|defin|gloss|\bback\b|\beng\b|意味|訳|英"),
+    ("sentence", r"sentence|expression|example|japanese|\bfront\b|\bjp\b|例文|文章|^文$|日本語"),
+)]
+OFF = ("audio", "picture", "reading")  # Bento never writes to these
+PICKS = {}  # note type id -> (sentence, meaning), as the person said OK to; helper/fit.py fills it
+
+
+def picks_version():
+    """Changes whenever a pick does: caches of what fields() read are stale then."""
+    return repr(sorted(PICKS.items()))
+
+
+def named(name):
+    return next((role for role, rx in NAMED if rx.search(name)), "")
+
+
+def _kind(v):
+    """What one field holds: audio, picture, kana (no kanji), jp, en or "" (empty, numbers)."""
+    t = _text(SOUND.sub(" ", BR.sub(" ", v or "")))
+    if not t:
+        return "audio" if SOUND.search(v or "") or "<audio" in (v or "").lower() else "picture" if "<img" in (v or "").lower() else ""
+    jp, lat = len(JP.findall(t)), len(LATIN.findall(t))
+    if jp and jp >= lat:
+        return "jp" if KANJI.search(t) else "kana"
+    return "en" if lat else ""
+
+
+def guess(names, samples):
+    """Each field's job from its name and what the sample notes hold in it.
+    {"sentence": name or None, "meaning": name or None, "off": {name: "audio" | "picture" | "reading"}}"""
+    kind, bold, size, role = {}, {}, {}, {}
+    for k in names:
+        vals = [v for v in (s[k] or "" for s in samples if k in s.keys()) if _text(v) or MEDIA.search(v)]
+        kinds = [_kind(v) for v in vals]
+        kind[k] = max(set(kinds), key=kinds.count) if kinds else ""
+        bold[k] = any(BOLD.search(v) for v in vals)
+        size[k] = sum(len(_text(v)) for v in vals) / len(vals) if vals else 0
+        role[k] = named(k)
+    has_kanji = any(kind[k] == "jp" for k in names)
+    has_jp = has_kanji or any(kind[k] == "kana" for k in names)  # a Spanish deck's sentence is Latin text too
+    off = {k: role[k] if role[k] in OFF else kind[k] if kind[k] in ("audio", "picture") else "reading"
+           for k in names if role[k] in OFF or kind[k] in ("audio", "picture")
+           or kind[k] == "kana" and not role[k] and has_kanji}
+    free = [k for k in names if k not in off]
+    if "Front" in free and "Back" in free:  # Bento's own and Anki's Basic: every note the same, whatever it holds
+        return {"sentence": "Front", "meaning": "Back", "off": off}
+    longest = max((k for k in free if kind[k] in ("jp", "kana")), key=lambda k: size[k], default=None)
+
+    def sentence_score(k):
+        return ({"sentence": 3, "meaning": -5}.get(role[k], 0) + 4 * bold[k] + (k == longest)
+                + {"jp": 2, "kana": 1, "en": -3 if has_jp else 0}.get(kind[k], 0))
+    s = max(free, key=sentence_score, default=None)  # max keeps the first of a tie: the earlier field
+    if s is None or sentence_score(s) < 2:
+        return {"sentence": None, "meaning": None, "off": off}
+    stem = re.split(r"[\s_\-]+", s.lower())[0]
+    after = next((k for k in names[names.index(s) + 1:] if k in free), None)
+
+    def meaning_score(k):
+        return ({"meaning": 3, "sentence": -3}.get(role[k], 0) + {"en": 2, "jp": -1, "kana": -1}.get(kind[k], 0)
+                + 2 * (stem not in ("front", "") and re.split(r"[\s_\-]+", k.lower())[0] == stem) + (k == after))
+    m = max((k for k in free if k != s), key=meaning_score, default=None)
+    return {"sentence": s, "meaning": m if m and meaning_score(m) >= 1 else None, "off": off}
+
+
+def summary(s, m, off):
+    """The plain words of the once-per-note-type OK."""
+    if not s:
+        return "Bento can’t tell which field holds the sentence. Pick it below."
+    out = f"Bento reads the sentence from {s}. "
+    out += f"When you tap Add to card, the word goes in {m}." if m else "Pick a field for the words you add."
+    keep = list(off)
+    if keep:
+        if len(keep) > 3:
+            keep = keep[:2] + [f"{len(keep) - 2} other fields"]
+        out += "\nIt never changes " + (", ".join(keep[:-1]) + " or " if len(keep) > 1 else "") + keep[-1] + "."
+    return out
+
+
+def writable(name, value):
+    """Bento may write to this field: not audio, a picture or a reading, by its name or by what it holds."""
+    return named(name) not in OFF and _kind(value) not in ("audio", "picture")
+
+
+def fields(note, mid=None):
+    """(sentence field, meaning field) names, or None: the person's pick for this note type, else a guess from this
+    note (meaning is None when there's no field for it). note: anything with keys() and [name]; mid: its note type
+    id, when note has no .mid (a dict)."""
     names = list(note.keys())
-    if "Front" in names and "Back" in names:
-        return "Front", "Back"
-    i = next((i for i, k in enumerate(names) if BOLD.search(note[k] or "")), None)
-    if i is None:
-        return None
-    rest = [k for k in names[i + 1:] + names[:i] if _text(SOUND.sub("", note[k] or ""))]
-    return names[i], rest[0] if rest else None
+    pick = PICKS.get(mid if mid is not None else getattr(note, "mid", None))
+    if pick and pick[0] in names and pick[1] in names:
+        return pick
+    g = guess(names, [note])
+    return (g["sentence"], g["meaning"]) if g["sentence"] else None
 
 
-def texts(note):
+def texts(note, mid=None):
     """(sentence, meaning) text for fields(), or None."""
-    f = fields(note)
+    f = fields(note, mid)
     return f and (note[f[0]], note[f[1]] if f[1] else "")
 
 

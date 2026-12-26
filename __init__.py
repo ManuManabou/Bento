@@ -327,6 +327,11 @@ menu = QMenu("Bento", mw)
 act = QAction("Status", mw)
 act.triggered.connect(show_status)
 menu.addAction(act)
+if status.get("bento_helper") == "loaded":  # which field is the sentence, where words go: per note type
+    from .mods.bento_helper import fit as _fit
+    fields_act = QAction("Fields Bento uses…", mw)
+    fields_act.triggered.connect(_fit.pick)
+    menu.addAction(fields_act)
 sub = menu.addMenu("Add-on settings")
 for key, _, name in modlist.MODS:
     if status[key] == "loaded":

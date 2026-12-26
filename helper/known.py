@@ -205,7 +205,7 @@ def _scan(col):
 # Each note's words, kept per note and on disk, so a scan or a deck page only reads the notes that changed since.
 # Reading every sentence again took ~3 s at start and ~2 s on every deck page, and held the collection all that time.
 NOTE_CACHE = os.path.join(os.path.dirname(__file__), "user_files", "note_words.json")
-_VER = 1  # bump when what's stored per note changes
+_VER = 2  # bump when what's stored per note changes (2: fields() guesses any note type)
 _notes = {}  # nid -> [mod, kana?, targets, back words, sentence words, grammar labels]; [mod] when the note has no sentence
 _nver = [None]  # data the entries were made from: (_VER, frequency list time, grammar list time)
 _nlock = threading.Lock()
@@ -220,7 +220,7 @@ def _mtime(path):
 
 
 def _data_version():
-    return [_VER, _mtime(freq.PATH), _mtime(grammar.DATA)]
+    return [_VER, _mtime(freq.PATH), _mtime(grammar.DATA), notes.picks_version()]  # a new field pick reads other fields
 
 
 def note_words(col, nids, path=NOTE_CACHE) -> dict:
@@ -251,7 +251,7 @@ def note_words(col, nids, path=NOTE_CACHE) -> dict:
                     f"select id, mid, mod, flds from notes where id in ({','.join(map(str, miss))})"):
                 if mid not in names:
                     names[mid] = col.models.field_names(col.models.get(mid))
-                t = notes.texts(dict(zip(names[mid], flds.split("\x1f"))))
+                t = notes.texts(dict(zip(names[mid], flds.split("\x1f"))), mid)
                 if not t:
                     _notes[nid] = [mod]
                     continue

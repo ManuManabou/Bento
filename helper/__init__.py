@@ -19,7 +19,7 @@ from aqt.overview import Overview
 from aqt.qt import QEvent, QObject, Qt
 from aqt.reviewer import Reviewer
 
-from . import gate
+from . import fit, gate
 from . import decks, freq, grammar, jmdict, kanji, known, gender, notes, progress, reading, starter, wiktionary
 
 mw.addonManager.setWebExports(__name__, r"web/.*")
@@ -161,8 +161,9 @@ def sentence_notes(col, deck, search):
     for nid in nids:
         key = (id(col), nid)
         hit = _texts.get(key)
-        if not hit or hit[0] != mods.get(nid):
-            hit = _texts[key] = (mods.get(nid), notes.texts(col.get_note(nid)))
+        ver = (mods.get(nid), notes.picks_version())  # a new field pick reads other fields
+        if not hit or hit[0] != ver:
+            hit = _texts[key] = (ver, notes.texts(col.get_note(nid)))
         if hit[1]:
             out.append((nid, *hit[1]))
     return out
@@ -294,11 +295,34 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False):
     mw.taskman.run_in_background(run, done)
 
 
+PICK_AGAIN = "Bento only writes to a sentence or meaning field. Pick other fields in Tools › Bento › Fields Bento uses."
+NO_OK = "Bento needs an OK on this deck’s fields first. Tap again when you’re ready."
+
+
+def _fields(note, then, skip):
+    """(sentence, meaning) Bento may write to, False, or None. A note type it hasn't met gets the summary first
+    (None): nothing is written before its OK. then() runs the write after OK, only if this note is still the one on
+    screen (auto-advance keeps going under the summary); skip() runs otherwise. Audio, pictures and readings are
+    never written (False)."""
+    f = fit.pair(mw.col, note.mid)
+    if not f:
+        nid = note.id
+        still = lambda: mw.reviewer.card and mw.reviewer.card.nid == nid
+        if not fit.ask(note.mid, lambda: then() if still() else None, on_skip=skip):
+            skip()
+        return None
+    s, m = f
+    if not (notes.writable(s, note[s]) and notes.writable(m, note[m])):
+        return False
+    return s, m
+
+
 def add(d):
     note = mw.reviewer.card.note()
-    s, m = notes.fields(note) or (None, None)
-    if not m:
-        return show({"surface": d["surface"], "error": "Can’t tell which field is the sentence and which the meaning"})
+    f = _fields(note, lambda: add(d), lambda: show({"surface": d["surface"], "error": NO_OK}))
+    if not f:
+        return f is False and show({"surface": d["surface"], "error": PICK_AGAIN})
+    s, m = f
     if notes.has_row(note[m], d["word"]):
         return show({"surface": d["surface"], "error": "Already on card"})
     note[m] = notes.add_row(note[m], d["word"], d["reading"], d["meaning"], note[s], d["surface"])  # in sentence order
@@ -309,9 +333,10 @@ def add(d):
 
 def remove(d):
     note = mw.reviewer.card.note()
-    s, m = notes.fields(note) or (None, None)
-    if not m:
-        return show({"surface": d["surface"], "error": "Can’t tell which field is the sentence and which the meaning"})
+    f = _fields(note, lambda: remove(d), lambda: show({"surface": d["surface"], "error": NO_OK}))
+    if not f:
+        return f is False and show({"surface": d["surface"], "error": PICK_AGAIN})
+    s, m = f
     front, back = notes.remove_focus(note[s], note[m], d["surface"], d.get("words") or ())
     if front == note[s]:
         return show({"surface": d["surface"], "error": "Couldn’t find that word in the sentence"})
@@ -347,9 +372,10 @@ def make_new(d, kind=None):
     key = d["label"] if kind == "grammar" else d["word"]
     card = mw.reviewer.card
     old = card.note()
-    s, m = notes.fields(old) or (None, None)
-    if not m:
-        return new_done(key, "Can’t tell which field is the sentence and which the meaning")
+    f = _fields(old, lambda: make_new(d, kind), lambda: new_done(key, NO_OK))
+    if not f:
+        return f is False and new_done(key, PICK_AGAIN)
+    s, m = f
     note = mw.col.new_note(old.note_type())
     if kind == "grammar":
         note[s], note[m] = notes.gram_note_fields(old[s], old[m], d["match"], d["label"], d["meaning"])
@@ -583,6 +609,14 @@ gui_hooks.webview_did_receive_js_message.append(on_message)
 gui_hooks.reviewer_did_show_question.append(watch_clicks)
 gui_hooks.reviewer_did_show_answer.append(watch_clicks)
 gui_hooks.overview_did_refresh.append(watch_clicks)  # Study these needs a real click too
+def _load_fields(*_):
+    try:
+        fit.load(mw.col)  # before warm(): its scan reads the fields picked; again after the sync
+    except Exception as e:
+        print("bento helper fields:", e)
+
+
+gui_hooks.profile_did_open.append(_load_fields)
 gui_hooks.profile_did_open.append(warm)
 
 
@@ -590,6 +624,10 @@ _refresh_wait = False  # the note type refresh waits for the sync Anki runs when
 
 
 def _refresh_now():
+    try:
+        fit.load(mw.col)  # the fields picked for each note type, as the sync left them
+    except Exception as e:
+        print("bento helper fields:", e)
     try:
         starter.refresh(mw.col)
     except Exception as e:  # the cards keep their last templates
@@ -614,6 +652,10 @@ def _refresh_note_type():
 
 def _after_sync():
     global _refresh_wait
+    try:
+        mw.col and fit.load(mw.col)  # a pick made on another computer
+    except Exception as e:
+        print("bento helper fields:", e)
     if _refresh_wait and mw.col:
         _refresh_wait = False
         # after every sync hook: the theme's "synced" check reads the collection as the sync left it, before this writes
@@ -693,7 +735,7 @@ def leech_items(col, name):
             f"select id, mid, flds from notes where id in (select nid from cards where did in {dids} or odid in {dids})"):
         if mid not in names:
             names[mid] = col.models.field_names(col.models.get(mid))
-        t = notes.texts(dict(zip(names[mid], flds.split("\x1f"))))
+        t = notes.texts(dict(zip(names[mid], flds.split("\x1f"))), mid)
         if t:
             rows += [(nid,) + r for r in progress.back_rows(t[1])]
     index = progress.alike_index(rows)
@@ -1034,6 +1076,7 @@ def setup(d):
         picked = [r for r in rows if r[1]]
         if picked:
             col.decks.select(picked[0][0])
+            mw.progress.single_shot(0, lambda: fit.ask_all(mw.col, fit.mids(mw.col, [r[0] for r in picked])))
     elif do == "import" and lang:
         from aqt.import_export.importing import get_file_path, import_file
         path = get_file_path(mw)
@@ -1087,7 +1130,7 @@ def on_op(changes, handler):
     set_lang(top, lang)
     mw.col.decks.select(top)
     tooltip(f"{mw.col.decks.name(top)} is set up for {lang}.")
-    mw.progress.single_shot(0, lambda: mw.moveToState("overview"))  # after Anki's own refresh for this op
+    mw.progress.single_shot(0, lambda: (mw.moveToState("overview"), fit.ask_all(mw.col, fit.mids(mw.col, [top]))))  # after Anki's own refresh for this op
 
 
 def forget_profile(*_):
@@ -1095,6 +1138,7 @@ def forget_profile(*_):
     global _armed, _made, _open, _home, _refresh_wait
     _armed = _made = _home = None
     _open = _refresh_wait = False
+    notes.PICKS.clear()  # the next profile's own picks load when it opens
 
 
 gui_hooks.deck_browser_will_render_content.append(on_browser)
