@@ -37,7 +37,7 @@ SENT = [
     # The hero: 雨 and 降 known, 傘 new (no tile yet, so tapping it adds one), ～ほうがいい new grammar
     ("雨が降りそうだから、傘を<b>持っていった</b>ほうがいいよ。", ["持つ"]),
     ("その<b>映画</b>を見たことがある。", ["映画"]),
-    ("駅に着いたら<b>電話</b>してね。", ["電話"]),  # the before/after: 着 is new (not bold: a bold verb stem reads ちゃく)
+    ("駅に着いたら<b>電話</b>してね。", "Call me when you get to the station.<br>電話 （でんわ）＝ telephone call; phone call"),  # the before/after: 着 is new (not bold: a bold verb stem reads ちゃく)
     ("猫が<b>窓</b>のそばで寝ている。", ["窓"]),  # the languages picture's Japanese row
     ("駅<b>まで</b>歩いて十分くらいかかる。", "まで ＝ until; as far as"),
     ("彼は<b>約束</b>を守る人だと思う。", ["約束"]),

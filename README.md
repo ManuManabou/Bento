@@ -1,21 +1,21 @@
 # Bento
 
-Bento works out which kanji you already know from your own Anki reviews, and drops the furigana over them, so readings only show where you still need them. Tap a word on the answer side to look it up, or add it to the card. It works with the deck you've already got, and gives Anki a quieter paper-and-ink look. Japanese first, and six more languages too.
+Bento works out which kanji you already know from your own Anki reviews, and hides the furigana over them, so readings only show where you still need them. Tap a word on the answer side to look it up, or add it to the card. It works with the deck you've already got, and gives Anki a quieter paper-and-ink look. Japanese first, and six more languages too.
 
-**[Grab the latest release](https://github.com/ManuManabou/Bento/releases/latest)**, download `bento.ankiaddon` (about 15 MB) and double-click it. You'll need Anki 24.11 or newer on a computer. It's tested on Windows. Mac and Linux should work but haven't been tested yet, so let me know how it goes.
+**[Grab the latest release](https://github.com/ManuManabou/Bento/releases/latest)**, download `bento.ankiaddon` (about 15 MB) and double-click it. You'll need Anki 24.11 or newer on a computer. It's tested on Windows. Mac and Linux should work but haven't been tested yet, so let me know how it goes in [Issues](https://github.com/ManuManabou/Bento/issues).
 
 ![Tapping 傘 on the answer side: its meaning opens under the word, Add to card gives it a tile. 雨 and 降 have no furigana because they're known.](images/hero.gif)
 
 ## Bringing your own deck
 
 - Bento reads your deck's fields by itself: the sentence, meaning, reading, audio and picture. You don't have to tell it which is which.
-- It never writes to audio, picture or reading fields. If it can't tell what a field holds, it leaves that note type alone.
+- It never writes to audio, picture or reading fields. If it can't tell what a field holds, it writes nothing to that note type.
 - If your cards already have furigana, Bento hides it over the kanji you know. It doesn't add readings to a deck that has none, but tapping a word still shows its reading.
-- Use a deck that's already in Anki, or import one through Bento. An import keeps its review history and deck options, so you carry on where you were.
+- Use a deck that's already in Anki, or import one through Bento. An import keeps its review history and deck options, so you pick up where you left off.
 - Anything Bento writes to a card can be undone with **Edit > Undo**.
-- What it has worked out about your fields is kept in your collection, so it syncs with AnkiWeb like the rest.
+- What it has worked out about your fields is kept in your collection, so it syncs with AnkiWeb like the rest of your collection.
 
-On first run you pick each deck's language. For your own decks that's all Bento remembers: your cards and note types stay as they are. Starting from scratch? It makes a card type for you, and those cards look much the same on your phone.
+On first run you pick each deck's language. For your own decks Bento remembers that and reads the fields, and your cards and note types stay as they are. Starting from scratch? It makes a card type for you, and those cards look much the same on your phone.
 
 ## What's in the box
 
@@ -24,9 +24,9 @@ On first run you pick each deck's language. For your own decks that's all Bento 
 ![A grammar point with its dotted underline, open under the word](images/grammar-popup.png)
 
 - **Tap a word** on the answer side to look it up. Add it to the card, make a new card from it, or mark it as known.
-- **Furigana** only over the kanji you don't know yet. Bento's own cards get readings added; on your own deck it trims the ones already there. A kanji counts as known once its cards average an interval of 21 days or more. You can have all of it or none.
-- **Katakana** used for effect still looks up: ツノ finds 角 and ワカッタ finds 分かった.
-- **New grammar** gets a dotted line. Tap it to see what it means.
+- **Furigana** only over the kanji you don't know yet. Bento's own cards get readings added; on your own deck it hides the ones already there. A kanji counts as known once its cards average an interval of 21 days or more. You can also show furigana over every kanji, or turn it off.
+- **Katakana** used for effect works too: ツノ finds 角 and ワカッタ finds 分かった.
+- **New grammar** gets a dotted underline. Tap it to see what it means.
 - **Next best** finds your easiest new cards, with just one new word each.
 - **Leeches** rounds up the cards you keep missing and helps you sort them out.
 - Pitch accent for Japanese, pinyin for Chinese, romanisation for Korean and Russian.
@@ -35,7 +35,9 @@ Japanese, Chinese, Korean, Russian, Spanish, French and German all work. Japanes
 
 ![Cards in Japanese, Chinese, Korean, Russian and Spanish, with a word open on the Spanish one](images/languages.png)
 
-### Your cards, easier to read
+### Cards Bento makes
+
+When you start from scratch, Bento makes its own card type:
 
 - The sentence sits up big, with a tile under it for each word you're learning.
 - Grammar cards get their own tile, and readings over the kanji on the back.
@@ -47,7 +49,7 @@ Japanese, Chinese, Korean, Russian, Spanish, French and German all work. Japanes
 
 - A paper-and-ink look for your decks, reviews, Browse and the editor.
 - Two buttons, Fail and Pass. No more agonising over Hard or Easy.
-- Each deck's page shows how many words you know, how much of everyday text that covers, and how many easy new cards are waiting.
+- Each deck's page shows how many words you know, how much everyday text that covers, and how many easy new cards are waiting.
 - A heat map of your reviews, with your card count, streak and how your pace is going under it. Pick 3 months, 6 months, a year or the lot.
 
 It only reads your reviews to draw all this. Your cards and scheduling are left alone.
@@ -60,9 +62,9 @@ Every kanji in your deck, coloured by how well you know it. Group it by JLPT lev
 
 ![The Kanji Grid](images/kanji-grid.png)
 
-### Extra add-ons
+### Other people's add-ons, in the same install
 
-These are other people's add-ons, under their own licences. If you've already got one, Bento uses yours. Bento tweaks Study Stats a little: its week is the last 7 days, and times show in plain hours. Its total also counts study time you've imported. FSRS Helper's menu stops suggesting PassFail, since it's already here, and with FSRS off it says where to turn it on.
+These are other people's add-ons, under their own licences. If you've already got one, Bento uses yours. Bento tweaks Study Stats a little: its week is the last 7 days, and times show in plain hours. Its total also counts study time you've imported. FSRS Helper's menu stops suggesting PassFail, since Bento already includes it, and with FSRS off it says where to turn FSRS on.
 
 | Add-on | AnkiWeb code |
 |---|---|
