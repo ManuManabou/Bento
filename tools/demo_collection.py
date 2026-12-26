@@ -39,6 +39,9 @@ SENT = [
     ("その<b>映画</b>を見たことがある。", ["映画"]),
     ("駅に着いたら<b>電話</b>してね。", "Call me when you get to the station.<br>電話 （でんわ）＝ telephone call; phone call"),  # the before/after: 着 is new (not bold: a bold verb stem reads ちゃく)
     ("猫が<b>窓</b>のそばで寝ている。", ["窓"]),  # the languages picture's Japanese row
+    # the advanced learners picture: tap にもかかわらず (N3 and N2 grammar in one pop-up)
+    ("<b>締め切り</b>に間に合わせようとしたにもかかわらず、結局徹夜する羽目になってしまった。",
+     "I tried to make the deadline, but I still ended up having to stay up all night.<br>締め切り （しめきり）＝ deadline"),
     ("駅<b>まで</b>歩いて十分くらいかかる。", "まで ＝ until; as far as"),
     ("彼は<b>約束</b>を守る人だと思う。", ["約束"]),
     ("嬉しくて<b>眠れ</b>なかった。", ["眠る"]),
@@ -210,8 +213,8 @@ first_of = {}  # tag -> its first card: the one each language picture opens
 for cid, first, tag in plan:
     first_of.setdefault(tag, cid)
 s0 = [p[2] for p in plan].index("sent") + len(SENT)
-hero, film, station, cat = (plan[s0 - i][0] for i in (1, 2, 3, 4))
-showcase = {hero, film, station, cat} | {c for t, c in first_of.items() if t == "zh" or t.startswith("taste")}
+hero, film, station, cat, hard = (plan[s0 - i][0] for i in (1, 2, 3, 4, 5))
+showcase = {hero, film, station, cat, hard} | {c for t, c in first_of.items() if t == "zh" or t.startswith("taste")}
 readings = {c for t, c in first_of.items() if t in ("zh", "taste:Korean", "taste:Russian")}
 MOOD = {m: random.uniform(.7, 1.4) for m in range(1, 13)}  # some months go better than others
 day = start
@@ -249,7 +252,7 @@ quiet = {c for c, _, t in plan if t in ("sent", "zh") or t.startswith("taste")}
 for c, (due, ivl, reps, lapses) in state.items():
     if c in showcase:
         due = TODAY - dt.timedelta(days=1 if c == hero else 0)
-        if c in (hero, film, station, cat) or c in readings:  # still young: the film card's grammar shows as new, and the language
+        if c in (hero, film, station, cat, hard) or c in readings:  # still young: the film card's grammar shows as new, and the language
             ivl = 6  # pictures keep their pinyin and romanisation (a mature card counts all its words as known)
     elif due <= TODAY and c in quiet:
         due = TODAY + dt.timedelta(days=random.randint(1, 4))  # only the pictured card waits in these decks

@@ -17,17 +17,17 @@ Bento works out which kanji you already know from your own Anki reviews, and hid
 
 On first run you pick each deck's language. For your own decks Bento remembers that and reads the fields, and your cards and note types stay as they are. Starting from scratch? It makes a card type for you, and those cards look much the same on your phone.
 
-## Already well along?
+## For advanced learners
 
-Bento gets more useful the further in you are, because the more you've reviewed, the less help it puts in your way. Tapping a word shows more than a meaning.
+Already some way into Japanese, or another language? The more you've reviewed, the less help Bento puts in your way, and a tap tells you a lot more than what a word means.
 
-![Tapping 見た in その映画を見たことがある: the grammar point ～たことがある with its level, and 見る marked as past](images/grammar-popup.png)
+![A long N2 sentence: readings only over 徹夜 and 羽目, and a tap on にもかかわらず showing two grammar points with their levels and the word's frequency](images/grammar-popup.png)
 
 In Japanese:
 
 - **How a word is built.** Tap a conjugated word and you see its dictionary form and what was done to it: 見た is 見る · past.
 - **How common it is.** Each entry is tagged top 1k, 5k, 10k or 20k, or less common, from a frequency list of everyday Japanese.
-- **Grammar with its level.** New grammar gets a dotted underline. Tap it and you get the point and its JLPT level, like ～たことがある · N5.
+- **Grammar with its level.** New grammar gets a dotted underline. Tap it and you get the point and its JLPT level, like ～にもかかわらず · N2.
 - **Compound verbs and casual spellings.** 追い込まれる reads as one word, and katakana used for effect finds the usual spelling: ツノ finds 角.
 - **Where you're at.** Each deck's page shows how many words you know and how much everyday text they cover. Next best picks the new cards with just one new word, and the Kanji Grid grouped by JLPT level shows the gaps.
 
