@@ -17,7 +17,7 @@ sys.path.insert(0, str(REPO / "helper"))
 import starter  # noqa: E402  (pure: makes the Bento note type)
 
 random.seed(23)
-TODAY = dt.date(2026, 12, 23)
+TODAY = dt.date.today()  # run it on the day you take the pictures
 STREAK_FROM = dt.date(2026, 11, 10)  # the last day off was the 9th
 HOLIDAY = (dt.date(2026, 7, 13), dt.date(2026, 7, 21))
 jd = sqlite3.connect(REPO / "helper" / "data" / "jmdict.db")
@@ -34,9 +34,11 @@ def gloss(word):
 
 # ---- Japanese sentences: (front, back words); a back string is used as is
 SENT = [
-    ("雨が降っているから、<b>傘</b>を<b>持っていき</b>なよ。",
-     "傘 （かさ）＝ umbrella<br>持つ （もつ）＝ to hold (in one's hand); to take; to carry"),
+    # The hero: 雨 and 降 known, 傘 new (no tile yet, so tapping it adds one), ～ほうがいい new grammar
+    ("雨が降りそうだから、傘を<b>持っていった</b>ほうがいいよ。", ["持つ"]),
     ("その<b>映画</b>を見たことがある。", ["映画"]),
+    ("駅に着いたら<b>電話</b>してね。", ["電話"]),  # the before/after: 着 is new (not bold: a bold verb stem reads ちゃく)
+    ("猫が<b>窓</b>のそばで寝ている。", ["窓"]),  # the languages picture's Japanese row
     ("駅<b>まで</b>歩いて十分くらいかかる。", "まで ＝ until; as far as"),
     ("彼は<b>約束</b>を守る人だと思う。", ["約束"]),
     ("嬉しくて<b>眠れ</b>なかった。", ["眠る"]),
@@ -53,7 +55,6 @@ SENT = [
     ("来年、日本に<b>留学</b>するつもりです。", ["留学"]),
     ("子供の頃、よくこの川で<b>泳い</b>だ。", ["泳ぐ"]),
     ("財布を家に<b>忘れ</b>てきた。", ["忘れる"]),
-    ("この道を<b>まっすぐ</b>行くと、駅に着きます。", ["真っ直ぐ"]),
     ("風邪を<b>引い</b>たみたい。", ["引く"]),
     ("休みの日は<b>たいてい</b>寝ている。", ["大抵"]),
     ("その話は<b>初めて</b>聞いた。", ["初めて"]),
@@ -99,7 +100,6 @@ GRAMMAR = [
     ("空が暗い。雨が<b>降りそうだ</b>。", "～そうだ ＝ looks like it will"),
     ("日本語が<b>話せるようになった</b>。", "～ようになる ＝ come to be able to"),
     ("明日はたぶん<b>雨だろう</b>。", "～だろう ＝ probably"),
-    ("今日は早く<b>寝たほうがいい</b>。", "～たほうがいい ＝ had better"),
     ("彼は<b>来ないかもしれない</b>。", "～かもしれない ＝ might"),
     ("宿題を<b>してから</b>遊びに行く。", "～てから ＝ after doing"),
     ("毎日歩く<b>ようにしている</b>。", "～ようにしている ＝ make a point of"),
@@ -177,8 +177,8 @@ words = [l.split("\t")[1] for l in (REPO / "helper/data/jlpt.tsv").read_text(enc
 n = 0
 for w in words:
     g = gloss(w)
-    if g and n < 2000:
-        add(core, f"<b>{w}</b>", g, start + dt.timedelta(days=n // 6), "core")
+    if g and n < 2000 and not set(w) & set("傘着"):  # the hero's and the before/after's new kanji
+        add(core, f"<b>{w}</b>", g, start + dt.timedelta(days=n // 5), "core")  # N5, N4, then some N3 not started yet
         n += 1
 sent = deck("Japanese::Sentences")
 for i, (f, b) in enumerate(reversed(SENT)):  # the hero last, so it's the newest
@@ -209,9 +209,9 @@ rlog = []
 first_of = {}  # tag -> its first card: the one each language picture opens
 for cid, first, tag in plan:
     first_of.setdefault(tag, cid)
-hero = plan[[p[2] for p in plan].index("sent") + len(SENT) - 1][0]
-film = plan[[p[2] for p in plan].index("sent") + len(SENT) - 2][0]
-showcase = {hero, film} | {c for t, c in first_of.items() if t == "zh" or t.startswith("taste")}
+s0 = [p[2] for p in plan].index("sent") + len(SENT)
+hero, film, station, cat = (plan[s0 - i][0] for i in (1, 2, 3, 4))
+showcase = {hero, film, station, cat} | {c for t, c in first_of.items() if t == "zh" or t.startswith("taste")}
 readings = {c for t, c in first_of.items() if t in ("zh", "taste:Korean", "taste:Russian")}
 MOOD = {m: random.uniform(.7, 1.4) for m in range(1, 13)}  # some months go better than others
 day = start
@@ -249,12 +249,23 @@ quiet = {c for c, _, t in plan if t in ("sent", "zh") or t.startswith("taste")}
 for c, (due, ivl, reps, lapses) in state.items():
     if c in showcase:
         due = TODAY - dt.timedelta(days=1 if c == hero else 0)
-        if c == film or c in readings:  # still young: the film card's grammar shows as new, and the language
+        if c in (hero, film, station, cat) or c in readings:  # still young: the film card's grammar shows as new, and the language
             ivl = 6  # pictures keep their pinyin and romanisation (a mature card counts all its words as known)
     elif due <= TODAY and c in quiet:
         due = TODAY + dt.timedelta(days=random.randint(1, 4))  # only the pictured card waits in these decks
     col.db.execute("update cards set type=2, queue=2, ivl=?, due=?, factor=2500, reps=?, lapses=? where id=?",
                    ivl, today_n + (due - TODAY).days, reps, lapses, c)
+# Three kanji that keep failing, for the Kanji Grid: N3 words with a kanji no other studied card has
+han = lambda c: set(ch for ch in col.get_card(c).note()["Front"] if "一" <= ch <= "鿿")
+cards_of = {}
+for c in state:
+    for ch in han(c):
+        cards_of.setdefault(ch, []).append(c)
+n3 = [c for c, _, t in plan if t == "core" and c in state][-400:]
+fails = [k for k in dict.fromkeys(ch for c in n3 for ch in han(c)) if len(cards_of[k]) == 1][:3]
+for k in fails:
+    col.db.execute("update cards set ivl=2, due=?, lapses=9 where id=?", today_n + 1, cards_of[k][0])
+print("keeps failing:", "".join(fails))
 rlog.sort()
 for i in range(1, len(rlog)):  # ids are unique
     if rlog[i][0] <= rlog[i - 1][0]:
