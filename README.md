@@ -13,7 +13,7 @@ Bento works out which kanji you already know from your own Anki reviews, and hid
 - If your cards already have furigana, Bento hides it over the kanji you know. It doesn't add readings to a deck that has none, but tapping a word still shows its reading.
 - Use a deck that's already in Anki, or import one through Bento. An import keeps its review history and deck options, so you pick up where you left off.
 - Anything Bento writes to a card can be undone with **Edit > Undo**.
-- What it has worked out about your fields is kept in your collection, so it syncs with AnkiWeb like the rest of your collection.
+- What it has worked out about your fields is kept in your collection, so it syncs with AnkiWeb along with everything else.
 
 On first run you pick each deck's language. For your own decks Bento remembers that and reads the fields, and your cards and note types stay as they are. Starting from scratch? It makes a card type for you, and those cards look much the same on your phone.
 
