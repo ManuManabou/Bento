@@ -48,7 +48,17 @@ def _row(line):
     return ROW.match(t) or PLAIN.match(t) or ROMAN.match(t)
 
 
+# a dictionary note in brackets that a tile can do without: (esp. the Ural owl, Strix uralensis), or any long one
+NOTE = re.compile(r"\s*\((?:esp|e\.g|i\.e|usu|orig|oft|incl|etc)\b[^()]*\)|\s*\([^()]{16,}\)")
+
+
+def short_gloss(meaning: str) -> str:
+    """owl (esp. the Ural owl, Strix uralensis) -> owl. Short notes stay: to stand (of a person)."""
+    return NOTE.sub("", meaning).strip() or meaning
+
+
 def row(word: str, reading: str, meaning: str) -> str:
+    meaning = short_gloss(meaning)
     return f"{word} ({reading}) = {meaning}" if reading and reading != word else f"{word} = {meaning}"
 
 
@@ -108,9 +118,17 @@ def bold_word(front: str, surface: str) -> str:
         elif not in_b and (m := rx.search(p)):
             # the space before a bracketed word is Anki's furigana mark: inside the bold, or the card shows a gap
             a = m.start() - 1 if "[" in m.group() and m.start() and p[m.start() - 1] == " " else m.start()
-            parts[i] = f"{p[:a]}<b>{p[a:m.end()]}</b>{p[m.end():]}"
+            # right beside another bold: a zero-width space keeps them two words (touching bolds are one, see RUN)
+            pre = ZWSP if a == 0 and i and re.match(r"</(b|strong)\b", parts[i - 1], re.I) else ""
+            post = ZWSP if m.end() == len(p) and i + 1 < len(parts) and re.match(r"<(b|strong)\b", parts[i + 1], re.I) else ""
+            parts[i] = f"{p[:a]}{pre}<b>{p[a:m.end()]}</b>{post}{p[m.end():]}"
             return "".join(parts)
     return front
+
+
+ZWSP = "\u200b"
+# a zero-width space Add to card put between two bolds; it goes once it no longer sits between two
+_LONE_ZWSP = re.compile(r"(</(?:b|strong)>)?\u200b(?=(<(?:b|strong)\b)?)", re.I)
 
 
 # --- Remove from card: the focus word goes back to plain text and its meaning leaves the back ---
@@ -146,6 +164,7 @@ def remove_focus(front: str, back: str, surface: str, words=()):
         plain = ONE.sub(one, front)
     if plain == front:
         return front, back
+    plain = _LONE_ZWSP.sub(lambda m: m[0] if m[1] and m[2] else m[1] or "", plain)
 
     def head(m):
         w = re.split(r"\s*[（(]", _bare(m[1]).lstrip("• "))[0]

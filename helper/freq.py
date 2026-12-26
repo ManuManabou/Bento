@@ -68,7 +68,7 @@ def band(r):
     for limit, text in ((1000, "top 1k"), (5000, "top 5k"), (10000, "top 10k"), (20000, "top 20k")):
         if r <= limit:
             return text
-    return "rare"
+    return "less common"  # 20k-50k still holds everyday N1 words (不透明, 先行き): "rare" read wrong on them
 
 
 def tag(word):

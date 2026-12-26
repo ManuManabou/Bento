@@ -386,9 +386,11 @@ function ahCut(prev, piece, next) {
       var b = it.querySelector('.ah-btns button:not(:disabled)');
       if (b) b.focus();
     }
-    items.forEach(function (it, i) {
+    // the first word entry opens with its buttons, not the grammar point above it: on 気づいた, Add to card shows at once
+    var first = [].find.call(items, function (x) { return !x.classList.contains('ah-gitem'); }) || items[0];
+    items.forEach(function (it) {
       it.classList.add('ah-alt');
-      it.classList.toggle('ah-sel', !i);
+      it.classList.toggle('ah-sel', it === first);
       it.tabIndex = 0;
       it.onclick = function (e) {
         e.stopPropagation();
