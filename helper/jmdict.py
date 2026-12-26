@@ -114,6 +114,36 @@ def _su(w):
     return w[:-1] + _A[w[-1]] + "す" if len(w) > 1 and w[-1] in _A else None
 
 
+E_ROW = "えけげせぜてでねべぺめれ"
+
+
+def _transitive(cands, text, rank):
+    """進めて is 進める, not 進む made potential. An e-row verb spelled as text starts (進め|る) goes first when it is
+    about as common as its godan partner (進む): a transitive pair. A potential is far rarer (言える is 20 times
+    rarer than 言う), so 書けて stays 書く. Passives and causatives (呼ばれ, 困らせ) never count."""
+    out = set()
+    for h in cands:
+        w = h["word"]
+        if len(w) < 3 or w[-1] != "る" or w[-2] not in E_ROW or not text.startswith(w[:-1]) or re.search("(?:[あかがさたなばまらわ][れせ]|れ)る$", w):
+            continue
+        r = rank.get(w)
+        if r and any(g["word"][0] == w[0] and g["word"] != w and rank.get(g["word"]) and r <= 3.3 * rank[g["word"]] for g in cands):
+            out.add(w)
+    return out
+
+
+# a past form or a passive (来た, やった, 呼ばれる, 見られる), not an adverb in て (改めて) or a verb of its own (現れる)
+ENDS = re.compile("(?:(?<=[^ぁ-ゖ])た|(?<=[っんい])[ただ]|(?<=[㐀-鿿][えけせてねべめれげ])た|(?<![生産分][まか])(?<=[わかがさたなばまら])れる|られる)$")
+
+
+def _verbs(db, text, bases, rank):
+    """The dictionary forms text undoes to (verbs and adjectives in the dictionary), closest and most common first."""
+    out = []
+    for b in [b for b in bases[:12] if isinstance(b, str) and b and b != text]:
+        out += [h for h in _get(db, b[:20], 10) if h["word"][-1:] == b[-1:] and not h.get("particle") and h not in out]
+    return sorted(out, key=lambda h: rank.get(h["word"], 10 ** 9))
+
+
 def _with_wo(bases):
     """Casual speech drops を: 二の足踏む is 二の足を踏む. Each place a kanji verb follows a noun, with を put back."""
     out = []
@@ -124,7 +154,7 @@ def _with_wo(bases):
     return out
 
 
-CORE = set("がをはにでともへかよねわぞさの")
+CORE = set("がをはにでともへかよねわぞさのて")
 HIRA = re.compile("[ぁ-ゖ]+")
 CONT = re.compile("(?:かっ|かろ|けれ|く[てな]|る|れ[るたてば]|っ[たて]|ん[だで])")  # the rest of a word that was cut: しかな|かった  # particles that stay particles: 猫は|いない is not はいる
 CONJ = re.compile("(?:て|で|た|だ|ない|なかった|なく|ず|ぬ|ます|ました|ません|たら|れば|よう|ろう|たい|れる|く)$")
@@ -159,7 +189,9 @@ def scan_lookup(scan, own, path=None, rank=None, past=0):
             if len(text) == 1 and ONE_KANJI.match(text) and ONE_KANJI.match(full[1:2] or " "):
                 continue
             hits = _get(db, text, 10)
-            common = loose and len(text) > 1 and [h for h in hits if _hira(h["reading"]) == text and rank.get(h["word"], 10 ** 9) < 3000]
+            # a common word, and common in this kana spelling too: なに is 何, but てい is not 体 (in している)
+            common = loose and len(text) > 1 and rank.get(text, 10 ** 9) < 20000 \
+                and [h for h in hits if _hira(h["reading"]) == text and rank.get(h["word"], 10 ** 9) < 3000]
             if len(text) > stop and not any(h["word"] == text for h in hits):  # のに, のです: whole words still go
                 if not (common or loose and CONJ.search(text)):
                     continue
@@ -173,6 +205,10 @@ def scan_lookup(scan, own, path=None, rank=None, past=0):
             # 確かに are words of their own (the punctuation ends full, so 今日は。 is still the greeting)
             if text in GREETINGS and len(text) == own + 1 and len(full) > len(text):
                 continue
+            # 彼|の is he + の, not 彼の (あの, a rare spelling): a kanji word and the particle の, unless that is common
+            if len(text) == own + 1 and text[-1] == "の" and ONE_KANJI.match(text) and rank.get(text, 10 ** 9) > 20000 \
+                    and rank.get(text[:-1], 10 ** 9) < 20000:  # 其の stays: 其 alone is no everyday word
+                continue
             # past a tapped kana word, a rare word that stops inside the next one is no answer: 夜しか|なかった is not
             # しかな (I wish) + かった
             if len(text) > own and HIRA.fullmatch(full[:own]) and CONT.match(full[len(text):]) \
@@ -180,7 +216,29 @@ def scan_lookup(scan, own, path=None, rank=None, past=0):
                     and not any(rank.get(h["word"], 10 ** 9) < 20000 for h in hits if h["word"] == text):
                 continue
             if any(h["word"] == text or h.get("casual") for h in hits):
-                return text, sorted(hits, key=lambda h: h["word"] != text)[:4]
+                exact = sorted(hits, key=lambda h: h["word"] != text)
+                rare = not any(rank.get(h["word"], 10 ** 9) < 20000 for h in exact if h["word"] == text)
+                # 説明し|ます is 説明 + する, not 説き明かし; 私か|ら is 私 + から, not ひそか: a rare word that is a common
+                # one plus one kana, with more kana after it, gives way to the common one (kept second)
+                if rare and len(text) > 1 and ONE_KANJI.match(text) and text[-1] in "しすかい" \
+                        and (full[len(text):len(text) + 1] or " ") in "まてたなよらるれろずさ":
+                    short = [h for h in _get(db, text[:-1], 10) if rank.get(h["word"], 10 ** 9) < 20000]
+                    if short:
+                        return text[:-1], (short[:2] + exact)[:4]
+                # 来た is 来る before "all right!", やった is やる before "hooray": a conjugated verb with an entry of its own
+                if rare and ONE_KANJI.match(text) and ENDS.search(text):  # kana しまった, やった, たった are more often the word itself
+                    verbs = _verbs(db, text, bases, rank)
+                    if verbs:
+                        return text, (verbs[:2] + [h for h in exact if h not in verbs])[:4]
+                # やったこと is やる, but やった！ and たった一人 are words of their own: only the everyday kana verbs
+                # (やる, いる, くる, ある), and not before a full stop or comma
+                nxt = full[len(text):len(text) + 1]
+                if KANA.fullmatch(text) and ENDS.search(text) and nxt and nxt not in "、。！？!?…」』）":
+                    verbs = [h for h in _verbs(db, text, bases, rank)
+                             if any(rank.get(b, 10 ** 9) < 200 for b in bases[:12] if b == _hira(h["reading"]))]
+                    if verbs:
+                        return text, (verbs[:2] + [h for h in exact if h not in verbs])[:4]
+                return text, exact[:4]
             if len(text) > own and KANA.fullmatch(text) and not common:
                 hits = []
             # inside a tapped kana word, a shorter reading match is no answer: にわたり is not 庭 (にわ) + たり
@@ -197,7 +255,12 @@ def scan_lookup(scan, own, path=None, rank=None, past=0):
             if cands:
                 # 減らされた is 減らす made passive, not 減る made to: when the す-verb is a word too, it goes first
                 words = {h["word"] for h in cands}
-                cands.sort(key=lambda h: (not h.get("particle"), _su(h["word"]) in words, rank.get(h["word"], 10 ** 9)))
+                # 進めて is 進める, not 進む made potential: the dictionary form closest to the written word first
+                ichi = _transitive(cands, text, rank)
+                # 得なかった is え-, only 得る itself is read うる
+                cands.sort(key=lambda h: (not h.get("particle"), _su(h["word"]) in words, h["word"] not in ichi,
+                                          h["reading"] == "うる" and text != "得る",
+                                          rank.get(h["word"], 10 ** 9)))
                 # いたずらに is also a word, but before した/して/せよ the に is grammar: plain word first
                 plain = text[-1:] == "に" and len(text) > 2 and full[len(text):len(text) + 1] in ("し", "せ", "す") \
                     and _get(db, text[:-1])
