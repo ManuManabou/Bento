@@ -18,9 +18,11 @@
   // Pure helpers, no page needed: tests/test_kanji.js loads this file on its own. A kanji is [char, state, leech cards, notes].
   const P = {
     // the look of one tile (a class) and its state in words (the hover text)
-    tile(k) {
+    // ja: a hanzi known from Japanese cards (a Chinese deck only), a light tint that doesn't count as known
+    tile(k, ja) {
       const s = CLS[k[1]] ? k[1] : 'a';
-      return { cls: CLS[s], title: s === 'f' ? (k[2] === 1 ? bt('Keeps failing: {n} leech card', { n: k[2] }) : bt('Keeps failing: {n} leech cards', { n: k[2] })) : NAMES[s]() };
+      const title = s === 'f' ? (k[2] === 1 ? bt('Keeps failing: {n} leech card', { n: k[2] }) : bt('Keeps failing: {n} leech cards', { n: k[2] })) : NAMES[s]();
+      return { cls: CLS[s] + (ja ? ' kg-j' : ''), title: ja ? title + ' · ' + bt('Known from Japanese') : title };
     },
     // "96 of 370": learned kanji out of the row's own, or out of the row plus the list's missing ones with the lens on
     label(have, missing, lens, by) {
@@ -77,7 +79,7 @@
     let decks = null, pop = false, opener = null, seq = 0, rover = null, note = bt('Loading…');
 
     function tile(k, big) {
-      const t = P.tile(k), b = el('button', `kg-t ${t.cls}${big ? ' kg-big' : ''}`, k[0]);
+      const t = P.tile(k, !!(D && D.ja && D.ja.includes(k[0]))), b = el('button', `kg-t ${t.cls}${big ? ' kg-big' : ''}`, k[0]);
       b.type = 'button'; b.title = t.title; b.tabIndex = -1; b.dataset.f = (big ? 'b:' : 't:') + k[0];
       b.setAttribute('aria-label', `${k[0]}, ${t.title}`);
       b.setAttribute('aria-pressed', sel === k[0]);
@@ -157,7 +159,7 @@
       if (!c.total) { wrap.append(el('p', 'kg-empty', zh ? bt('No hanzi in this deck yet.') : bt('No kanji in this deck yet.'))); return; }
 
       const key = el('div', 'kg-key');
-      [['kg-m', bt('Mature')], ['kg-y', bt('Young')], ['kg-f', bt('Keeps failing')], ['kg-a', bt('Ahead')]].concat(lens && group !== 'deck' ? [['kg-x', bt('On the list, not in your deck')]] : []).forEach(([cls, n]) => {
+      [['kg-m', bt('Mature')], ['kg-y', bt('Young')], ['kg-f', bt('Keeps failing')], ['kg-a', bt('Ahead')]].concat(D.ja ? [['kg-j', bt('Known from Japanese')]] : [], lens && group !== 'deck' ? [['kg-x', bt('On the list, not in your deck')]] : []).forEach(([cls, n]) => {
         const i = el('span', 'kg-keyitem');
         i.append(el('i', 'kg-t kg-sw ' + cls), n);
         key.append(i);

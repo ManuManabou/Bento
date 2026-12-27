@@ -104,8 +104,10 @@ def start_group(kanji, lang):
     return key if sum(c in listed for c in kanji) * 10 >= len(kanji) * 7 else "deck"
 
 
-def payload(db, dids, name, leech=LEECH):
-    """Everything the sheet needs for one deck, as plain data (see kanji.js). leech: the deck's leech threshold."""
+def payload(db, dids, name, leech=LEECH, also=""):
+    """Everything the sheet needs for one deck, as plain data (see kanji.js). leech: the deck's leech threshold.
+    also: kanji known from Japanese cards; a Chinese deck tints its hanzi among them that aren't mature here yet
+    (the reading differs, so they don't count as known)."""
     found = scan(db, dids, leech)
     lang = lang_of(db, dids)
     counts = {"learned": 0, "failing": 0, "ahead": 0, "total": len(found)}
@@ -118,6 +120,7 @@ def payload(db, dids, name, leech=LEECH):
         "kanji": [[ch, v["s"], v["leeches"], v["notes"]] for ch, v in found.items()],
         "lists": {k: {"label": label, "rows": group(found, k)} for k, (label, lg) in LISTS.items() if lg == lang},
         "start": start_group(found, lang),
+        "ja": "".join(ch for ch, v in found.items() if v["s"] != "m" and ch in also) if lang == "zh" else "",
     }
 
 

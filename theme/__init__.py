@@ -618,10 +618,21 @@ def _kanji(arg):
     if not arg.isdigit() or not mw.col.decks.get(int(arg), default=False):
         return None
     did = int(arg)
-    key = (mw.col.mod, mw.col.db.scalar("select max(id) from revlog") or 0)
+    ja = _ja_known()
+    key = (mw.col.mod, mw.col.db.scalar("select max(id) from revlog") or 0, len(ja))  # ja: the scan may finish later
     dids = list(mw.col.decks.deck_and_child_ids(did))
     leech = mw.col.decks.config_dict_for_deck_id(did).get("lapse", {}).get("leechFails", kanji.LEECH)  # none: a filtered deck
-    return _kcache.get(did, key, lambda: kanji.payload(mw.col.db, dids, mw.col.decks.name(did), leech))
+    return _kcache.get(did, key, lambda: kanji.payload(mw.col.db, dids, mw.col.decks.name(did), leech, ja))
+
+
+def _ja_known():
+    """Kanji known from Japanese cards (Bento Helper's scan for smart furigana), for the Hanzi Grid's tint. Only a
+    finished scan: "" until then, rather than holding the sheet up."""
+    helper = sys.modules.get(__name__.rsplit(".", 1)[0] + ".mods.bento_helper")
+    try:
+        return "".join(helper.kanji.known_kanji(mw.col)) if helper and helper.kanji.fresh(mw.col) else ""
+    except Exception:
+        return ""
 
 
 def on_js(handled, msg, ctx):

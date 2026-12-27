@@ -223,7 +223,23 @@ EN_SAMPLES = (
     ("He <b>forgot</b> his umbrella.", "forget", "", "忘れる"),
     ("Could you <b>help</b> me?", "help", "", "手伝う、助ける"),
 )
-SAMPLES_FOR = {"Japanese": SAMPLES, "English": EN_SAMPLES}
+# The same for a new Chinese deck: everyday HSK 1-2 sentences of our own, Simplified, a few words whose tones change in
+# speech (你好, 不客气, 一起) so the tone graphs show it from the first card
+ZH_SAMPLES = (
+    ("<b>你好</b>，我叫小明。", "你好", "nǐ hǎo", "hello"),
+    ("我每天早上喝<b>咖啡</b>。", "咖啡", "kā fēi", "coffee"),
+    ("我们<b>走路</b>去车站吧。", "走路", "zǒu lù", "to walk; to go on foot"),
+    ("这本<b>书</b>很有意思。", "书", "shū", "book"),
+    ("明天可能会下<b>雨</b>。", "雨", "yǔ", "rain"),
+    ("周末我和朋友看了一部<b>电影</b>。", "电影", "diàn yǐng", "movie; film"),
+    ("可以开一下<b>窗户</b>吗？", "窗户", "chuāng hu", "window"),
+    ("我每天都<b>学习</b>中文。", "学习", "xué xí", "to study; to learn"),
+    ("我们<b>一起</b>吃饭吧。", "一起", "yī qǐ", "together"),
+    ("老师，我有一个<b>问题</b>。", "问题", "wèn tí", "question; problem"),
+    ("今天我想早点儿<b>睡觉</b>。", "睡觉", "shuì jiào", "to sleep; to go to bed"),
+    ("谢谢你！<b>不客气</b>。", "不客气", "bù kè qi", "you're welcome"),
+)
+SAMPLES_FOR = {"Japanese": SAMPLES, "English": EN_SAMPLES, "Chinese": ZH_SAMPLES}
 SAMPLE_TAG = "bento-sample"
 
 
