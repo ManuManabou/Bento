@@ -330,7 +330,7 @@
     Array.from(rows.rows).forEach(function (r) {
       if (r.cells.length !== 3) return;
       var w = r.cells[0].textContent.trim(), rd = r.cells[1].textContent.trim();
-      wrap.appendChild(tileEl('Word', '<b>' + esc(w) + '</b>' + (rd ? '<span class="read">' + esc(rd) + '</span>' : ''),
+      wrap.appendChild(tileEl('Word', '<b>' + esc(w) + '</b><span class="read">' + esc(rd) + '</span>',  // the reading cell even when empty (pomme, go): the three columns stay lined up
         esc(r.cells[2].textContent.trim().replace(/[;,]\s*$/, '')), ''));
       r.remove();
     });

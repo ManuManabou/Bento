@@ -31,7 +31,8 @@ def _rows(db, lw, typed=""):
 
 
 def lookup(text, path=None, limit=3):
-    """Hits shaped like wiktionary.lookup's: the word as tapped first (went: goの過去), then its dictionary form (go)."""
+    """Hits shaped like wiktionary.lookup's. The dictionary form first when it's the more common word (went: go, then
+    went's own goの過去), else the word as tapped (better: いっそうよい, then good)."""
     w = re.sub(r"^[^\w]+|[^\w]+$", "", text.strip().replace("’", "'"))
     if not w:
         return []
@@ -39,17 +40,32 @@ def lookup(text, path=None, limit=3):
     lw = w.lower()
     if lw.endswith("'s"):
         lw = lw[:-2]
-    words = [lw]
     lemma = db.execute("select lemma from f where form = ?", (lw,)).fetchone()
-    if lemma and lemma[0] != lw:
-        words.append(lemma[0])
+    lemma = lemma[0] if lemma and lemma[0] != lw else None
+    rank = lambda x: (db.execute("select rank from r where lw = ?", (x,)).fetchone() or (10 ** 9,))[0]
+    words = [lemma, lw] if lemma and rank(lemma) <= rank(lw) else [lw, lemma] if lemma else [lw]
     out = []
     for key in words:
         for word, ipa, meaning in _rows(db, key, w)[:1]:
-            senses = meaning.split(" / ")
-            out.append({"word": word, "reading": "", "meaning": " / ".join(senses[:limit]), "lang": "English",
-                        "ipa": ipa and f"[{ipa}]", **tag(key, db, words[-1])})
+            out.append({"word": word, "reading": "", "meaning": short(meaning, limit), "lang": "English",
+                        "ipa": ipa and f"[{ipa}]", **tag(key, db, lemma)})
     return out
+
+
+def short(meaning, senses=3, per=2):
+    """EJDict's full entry as a pop-up line, plain like JMdict's: 《自》行く,動く;(目的地に…)進む / … -> 行く、動く；立ち去る、出かける.
+    Tags and asides go, each sense keeps its first two words, a word said twice shows once."""
+    seen, out = set(), []
+    for sense in meaning.split(" / "):
+        sense = re.sub(r"《[^》]*》|〈[^〉]*〉|\([^)]*\)|（[^）]*）|\[[^\]]*\]", "", sense)
+        words = [w.strip(" …") for w in re.split(r"[,;、；]", sense)]
+        words = [w for w in words if w and w not in seen][:per]
+        seen.update(words)
+        if words:
+            out.append("、".join(words))
+        if len(out) == senses:
+            break
+    return "；".join(out)
 
 
 def tag(word, db=None, lemma=None):
