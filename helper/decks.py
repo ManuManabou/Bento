@@ -1,6 +1,11 @@
 """Which subdeck a new card goes to, and which settings a deck gets. Pure, no Anki imports."""
 import re
 
+try:
+    from .i18n import t
+except ImportError:  # tests import this folder as top-level modules
+    from i18n import t
+
 DEFAULTS = {"particle_sub": False, "particle_name": "Particles", "grammar_sub": False, "grammar_name": "Grammar",
             "furigana": "smart", "lookup": "on", "jlpt": "on", "nextbest": "on", "leeches": "on"}
 CHOICES = {"furigana": ("off", "smart", "all"), "lookup": ("on", "off"), "jlpt": ("on", "off"), "nextbest": ("on", "off"), "leeches": ("on", "off")}  # anything else is ignored
@@ -25,6 +30,11 @@ def guess(notes):
     notes = list(notes)
     most = lambda rx: bool(notes) and 2 * sum(bool(rx.search(n)) for n in notes) >= len(notes)
     return "Japanese" if is_japanese(notes) else "Chinese" if most(HAN) else "Korean" if most(HANGUL) else None
+
+
+def lang_name(lang):
+    """A language's name in Bento's language, for messages. The English name stays what's stored; one typed in shows as typed."""
+    return {"Japanese": t("Japanese"), "Chinese": t("Chinese"), "English": t("English"), "Korean": t("Korean"), "Spanish": t("Spanish"), "French": t("French"), "German": t("German"), "Italian": t("Italian"), "Portuguese": t("Portuguese"), "Russian": t("Russian"), "Dutch": t("Dutch"), "Swedish": t("Swedish"), "Vietnamese": t("Vietnamese"), "Indonesian": t("Indonesian"), "Turkish": t("Turkish"), "Polish": t("Polish")}.get(lang, lang)
 
 
 def parents(name):

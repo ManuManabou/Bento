@@ -4,8 +4,8 @@ import json
 import pathlib
 import re
 import time
+import sys
 import urllib.parse
-
 from anki.collection import SearchNode
 from anki.utils import ids2str
 from aqt import gui_hooks, mw
@@ -19,8 +19,9 @@ from aqt.overview import Overview
 from aqt.qt import QEvent, QObject, Qt
 from aqt.reviewer import Reviewer
 
-from . import fit, gate
+from . import fit, gate, i18n
 from . import decks, dicts, english, freq, grammar, jmdict, kanji, known, gender, notes, progress, reading, starter, wiktionary
+from .i18n import t
 
 mw.addonManager.setWebExports(__name__, r"web/.*")
 WEB = f"/_addons/{mw.addonManager.addonFromModule(__name__)}/web/"
@@ -38,6 +39,15 @@ def set_cfg(d):
 def save(**kw):
     """Config Bento writes itself (welcomed), not the deck-screen settings set_cfg filters."""
     mw.addonManager.writeConfig(__name__, dict(cfg(), **kw))
+
+
+def _ui(*_):
+    """Bento's own words in Anki's language (Preferences > Language, the computer's by default). No setting of its own,
+    so Bento, Anki and the bundled add-ons always speak the same language."""
+    i18n.use(getattr(sys.modules.get("anki.lang"), "current_lang", ""))  # aqt has it loaded
+
+
+_ui()
 
 
 def _top(col, did):
@@ -128,7 +138,7 @@ route = starter.route
 
 def add_new(col, note, did, kind, conf):
     """Subdeck (if new) and note as one undo step, so Undo takes both away."""
-    pos = col.add_custom_undo_entry("Add Note")
+    pos = col.add_custom_undo_entry(t("Add Note"))
     col.add_note(note, route(col, did, kind, conf))
     return col.merge_undo_entries(pos)
 
@@ -286,13 +296,13 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cu
             hits = fut.result()
             match, hits = hits if isinstance(hits, tuple) else (None, hits)  # the read-ahead gives (text, hits)
         except Exception:
-            return show({"surface": surface, "error": "Couldn’t look that up. Tap the word again in a moment."})
+            return show({"surface": surface, "error": t("Couldn’t look that up. Tap the word again in a moment.")})
         if not hits:
             need = "jmdict.db" if kind == "ja" else None
             if need and not dicts.have(need):  # not downloaded yet, not a missing word
                 get_dicts(["Japanese"])
-                return show({"surface": surface, "error": "Bento is getting the Japanese dictionary. Tap the word again in a minute."})
-            return show({"surface": surface, "error": "Not in the dictionary. Try tapping a shorter part of the word."})
+                return show({"surface": surface, "error": t("Bento is getting the Japanese dictionary. Tap the word again in a minute.")})
+            return show({"surface": surface, "error": t("Not in the dictionary. Try tapping a shorter part of the word.")})
         back = (notes.texts(note) or ("", ""))[1]
         # match: the text the read-ahead found (ちょ|ろかった is ちょろかった), what Add to card bolds
         show({"surface": surface, "match": match, "items": [dict(h, exists=notes.has_row(back, h["word"]), **tag(h["word"])) for h in hits]})
@@ -310,16 +320,17 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cu
         # ponytail: a fixed gap, a per-minute budget if a script ever hammers it anyway
         global _net_at
         if len(surface) > 40:
-            return show({"surface": surface, "error": "Not in the dictionary. Try tapping a shorter part of the word."})
+            return show({"surface": surface, "error": t("Not in the dictionary. Try tapping a shorter part of the word.")})
         if time.monotonic() - _net_at < 0.5:
-            return show({"surface": surface, "error": "One moment, then tap again"})
+            return show({"surface": surface, "error": t("One moment, then tap again")})
         _net_at = time.monotonic()
         # the deck's language goes first; others stay, in case the name typed in isn't Wiktionary's
         run = lambda: gender.after_lookup(surface, lang, wiktionary.lookup(surface, lang="Chinese" if kind == "zh" else "", hint=lang))
     mw.taskman.run_in_background(run, done)
 
 
-UNSURE = "Bento can’t tell which field holds the sentence on these cards, so it leaves them alone. Naming the fields Sentence and Meaning sorts it."
+def unsure():  # a function, so it reads in the language picked now, not at import
+    return t("Bento can’t tell which field holds the sentence on these cards, so it leaves them alone. Naming the fields Sentence and Meaning sorts it.")
 
 
 def _fields(note):
@@ -335,10 +346,10 @@ def add(d):
     note = mw.reviewer.card.note()
     f = _fields(note)
     if not f:
-        return show({"surface": d["surface"], "error": UNSURE})
+        return show({"surface": d["surface"], "error": unsure()})
     s, m = f
     if notes.has_row(note[m], d["word"]):
-        return show({"surface": d["surface"], "error": "Already on card"})
+        return show({"surface": d["surface"], "error": t("Already on card")})
     note[m] = notes.add_row(note[m], d["word"], d["reading"], d["meaning"], note[s], d["surface"])  # in sentence order
     note[s] = notes.bold_word(note[s], d["surface"])
     # Undoable; the reviewer redraws the answer by itself when note text changes.
@@ -349,11 +360,11 @@ def remove(d):
     note = mw.reviewer.card.note()
     f = _fields(note)
     if not f:
-        return show({"surface": d["surface"], "error": UNSURE})
+        return show({"surface": d["surface"], "error": unsure()})
     s, m = f
     front, back = notes.remove_focus(note[s], note[m], d["surface"], d.get("words") or ())
     if front == note[s]:
-        return show({"surface": d["surface"], "error": "Couldn’t find that word in the sentence"})
+        return show({"surface": d["surface"], "error": t("Couldn’t find that word in the sentence")})
     note[s], note[m] = front, back
     update_note(parent=mw, note=note).success(remember).run_in_background()
 
@@ -388,7 +399,7 @@ def make_new(d, kind=None):
     old = card.note()
     f = _fields(old)
     if not f:
-        return new_done(key, UNSURE)
+        return new_done(key, unsure())
     s, m = f
     note = mw.col.new_note(old.note_type())
     if kind == "grammar":
@@ -438,10 +449,10 @@ def on_message(handled, message, context):
             if gate.GATE.allow():
                 save_hint(nid, urllib.parse.unquote(arg))
             else:
-                tooltip("Click Save to keep it")
+                tooltip(t("Click Save to keep it"))
         elif what in ("study", "reset"):  # these move cards, so they need a real click
             if not gate.GATE.allow():
-                tooltip("Click the button to start")
+                tooltip(t("Click the button to start"))
             elif what == "study":
                 leech_study(nid)
             else:
@@ -450,12 +461,12 @@ def on_message(handled, message, context):
     if message.startswith("ah:nextbest:") and isinstance(context, Overview):  # Study: moves cards, so it needs a real click
         n = message[len("ah:nextbest:"):]
         if not n.isdigit() or int(n) < 1:
-            tooltip("Pick how many cards to study")
+            tooltip(t("Pick how many cards to study"))
         elif gate.GATE.allow():
             save(next_pick=int(n))
             next_best(int(n))
         else:
-            tooltip("Click Study to start")
+            tooltip(t("Click Study to start"))
         return (True, None)
     if message == "create" and isinstance(context, DeckBrowserBottomBar):  # Anki's Create Deck opens Bento's setup
         global _open
@@ -475,7 +486,7 @@ def on_message(handled, message, context):
         try:
             reviewer_message(message)
         except (ValueError, KeyError, TypeError, AttributeError):  # a bad message from the card: say so, don't pop an Anki error
-            show({"surface": None, "error": "Something went wrong there. Try again, or restart Anki if it keeps happening."})
+            show({"surface": None, "error": t("Something went wrong there. Try again, or restart Anki if it keeps happening.")})
     return (True, None)
 
 
@@ -510,8 +521,8 @@ def reviewer_message(message):
     d = gate.parse(message, prefix)
     if not gate.GATE.allow():  # a note write needs a real click; card scripts can call pycmd too
         if prefix in ("ah:new:", "ah:newgram:"):
-            return new_done(d.get("label") if prefix == "ah:newgram:" else d.get("word"), "That needs a real click on the button.")
-        return show({"surface": None, "error": "That needs a real click on the button."})
+            return new_done(d.get("label") if prefix == "ah:newgram:" else d.get("word"), t("That needs a real click on the button."))
+        return show({"surface": None, "error": t("That needs a real click on the button.")})
     if prefix in ("ah:add:", "ah:new:", "ah:newgram:"):  # this text goes into the note as HTML: a card script could send tags
         d.update({k: html.escape(d[k], quote=False) for k in ("word", "reading", "meaning", "label") if isinstance(d.get(k), str)})
     if prefix == "ah:add:":
@@ -634,6 +645,7 @@ def _load_fields(*_):
         print("bento helper fields:", e)
 
 
+gui_hooks.profile_did_open.append(_ui)
 gui_hooks.profile_did_open.append(_load_fields)
 gui_hooks.profile_did_open.append(warm)
 gui_hooks.profile_did_open.append(_dicts_on_open)
@@ -817,12 +829,12 @@ def filtered(name, search, limit, then=None):
     col = mw.col
     did = col.decks.id_for_name(name)
     if did and not col.decks.is_filtered(did):  # a normal deck already has the name: leave it alone
-        return tooltip(f'There\'s already a deck called "{name}". Rename it and try again.')
+        return tooltip(t('There’s already a deck called "{name}". Rename it and try again.', name=name))
     d = col.sched.get_or_create_filtered_deck(did or 0)
     d.name = name
     del d.config.search_terms[1:]
-    t = d.config.search_terms[0] if d.config.search_terms else d.config.search_terms.add()
-    t.search, t.limit, t.order = search, limit, t.ADDED
+    term = d.config.search_terms[0] if d.config.search_terms else d.config.search_terms.add()
+    term.search, term.limit, term.order = search, limit, term.ADDED
     d.config.reschedule = True  # answers count, the same as studying in the home deck
     global _home
     _home = col.decks.current()["id"]
@@ -856,7 +868,7 @@ def save_hint(nid, text):
     else:
         hints.pop(str(nid), None)
     mw.col.set_config(HINTS, hints)
-    tooltip("Saved. It shows under the Don’t mix up pair." if text else "Removed.")
+    tooltip(t("Saved. It shows under the Don’t mix up pair.") if text else t("Removed."))
     mw.overview.refresh()  # the sheet comes back open, with the line saved
 
 
@@ -906,7 +918,7 @@ gui_hooks.card_will_show.append(hint)  # after inject: plain text under everythi
 def leech_reset(nid):
     cids = _leeches.get(nid, ([], []))[1]  # only the leech cards: a healthy sibling keeps its schedule
     CollectionOp(parent=mw, op=lambda col: col.sched.schedule_cards_as_new(cids, restore_position=True, reset_counts=True)) \
-        .success(lambda _: tooltip("Reset. It starts over as a new card. Edit > Undo brings it back.")).run_in_background()
+        .success(lambda _: tooltip(t("Reset. It starts over as a new card. Edit > Undo brings it back."))).run_in_background()
 
 
 def next_best(n):
@@ -914,7 +926,7 @@ def next_best(n):
     col = mw.col
     pick = _easy[:n]
     if not pick:
-        return tooltip("No cards to study.")
+        return tooltip(t("No cards to study."))
     order = {nid: i for i, nid in enumerate(pick)}
 
     def done(out):
@@ -951,14 +963,15 @@ def back_home(new, old):
     left = col.db.scalar("select count() from cards where did = ? and (queue = 0 or (queue = 2 and due <= ?))",
                          cur["id"], col.sched.today)
     if left:
-        return tooltip(f"Daily limit reached. {left} {cur['name']} card{'s' if left != 1 else ''} left for tomorrow.")
+        return tooltip(t("Daily limit reached. {n} {deck} card left for tomorrow.", n=left, deck=cur["name"]) if left == 1
+                       else t("Daily limit reached. {n} {deck} cards left for tomorrow.", n=left, deck=cur["name"]))
     home = _home if _home and col.decks.get(_home, default=False) else None
 
     def gone(_):
         if home:
             col.decks.select(home)
         mw.moveToState("overview" if home else "deckBrowser")
-        tooltip(f"That’s the {cur['name']} cards done.")
+        tooltip(t("That’s the {deck} cards done.", deck=cur["name"]))
 
     remove_decks(parent=mw, deck_ids=[cur["id"]], deck_name=cur["name"]).success(gone).run_in_background()
 
@@ -1140,8 +1153,8 @@ def on_op(changes, handler):
         return
     if mw.state == "review":  # an import runs from the deck list; New card or Undo while reviewing isn't it
         return
-    t, before, lang, owner = _armed
-    if time.time() - t > 900 or owner != id(mw.col):  # never happened (cancelled), or a .colpkg swapped the collection
+    at, before, lang, owner = _armed
+    if time.time() - at > 900 or owner != id(mw.col):  # never happened (cancelled), or a .colpkg swapped the collection
         _armed = None
         return
     grew = {k: n - before.get(k, 0) for k, n in _counts(mw.col).items()}
@@ -1153,7 +1166,7 @@ def on_op(changes, handler):
         return
     set_lang(top, lang)
     mw.col.decks.select(top)
-    tooltip(f"{mw.col.decks.name(top)} is set up for {lang}.")
+    tooltip(t("{deck} is set up for {lang}.", deck=mw.col.decks.name(top), lang=decks.lang_name(lang)))
     fit.learn(mw.col, fit.mids(mw.col, [top]))  # the imported note types' fields, read from the deck itself
     mw.progress.single_shot(0, lambda: mw.moveToState("overview"))  # after Anki's own refresh for this op
 

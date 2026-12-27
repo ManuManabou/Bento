@@ -2,6 +2,7 @@
 # Full license text available in the "LICENSE" file, packaged with the add-on.
 import calendar
 import re
+import sys
 from datetime import datetime, timedelta
 from time import time
 from typing import List, Sequence, Tuple
@@ -14,6 +15,23 @@ from aqt.webview import AnkiWebView
 
 from .config import ANKI_VERSION, TimeStatsConfigManager
 from .consts import *
+
+
+def t(s):
+    """Bento's words in the language picked (Bento Helper's i18n.py); as they are without it."""
+    h = sys.modules.get(__name__.split(".")[0] + ".mods.bento_helper")
+    return h.i18n.t(s) if h and hasattr(h, "i18n") else s
+
+
+def _said(s):
+    """The stock titles, range names and units in Bento's language. A title someone typed stays as they wrote it."""
+    return {"Total": t("Total"), "Past %range": t("Past %range"), "Week": t("Week"), "2 Weeks": t("2 Weeks"),
+            "Month": t("Month"), "Year": t("Year"), "Days": t("Days")}.get(s, s)
+
+
+def _unit(u):
+    """" min" after a time, or 分 in Japanese: no space. A unit someone typed in stays as they wrote it."""
+    return {"min": t(" min"), "hrs": t(" hrs")}.get(u, " " + u)
 
 if ANKI_VERSION > ANKI_LEGACY_VER + 1:
     # noinspection PyUnresolvedReferences
@@ -108,7 +126,7 @@ def cell_data_html():
         cell_html = f'<div class="{COL_CLASS}">\n{cell_html}\n</div>'
 
         # Swap duplicate spaces characters with non-breaking space characters
-        updated_title = cell_data[Config.TITLE].replace('  ', '&nbsp;&nbsp;')
+        updated_title = _said(cell_data[Config.TITLE]).replace('  ', '&nbsp;&nbsp;')
         updated_output = cell_data[Config.OUTPUT].replace('  ', '&nbsp;&nbsp;')
 
         cell_html = cell_html.format(
@@ -407,8 +425,8 @@ def parsed_string(string: str, addon_config: dict, cell_data: dict):
 
             _sub_text(
                 match,
-                f'{_formatted_time(eta_hrs, _precision(match), addon_config[Config.USE_DECIMAL])} '
-                f'{cell_data[unit_key]}',
+                f'{_formatted_time(eta_hrs, _precision(match), addon_config[Config.USE_DECIMAL])}'
+                f'{_unit(cell_data[unit_key])}',
             )
 
         cmd = fr'{Macro.CMD_FROM_DATE_HOURS}:(\d\d\d\d-\d\d-\d\d)'
@@ -439,8 +457,8 @@ def parsed_string(string: str, addon_config: dict, cell_data: dict):
             unit_key = _unit_key_for_time(avg_hrs)
             _sub_text(
                 match,
-                f'{_formatted_time(avg_hrs, _precision(match), addon_config[Config.USE_DECIMAL])} '
-                f'{cell_data[unit_key]}',
+                f'{_formatted_time(avg_hrs, _precision(match), addon_config[Config.USE_DECIMAL])}'
+                f'{_unit(cell_data[unit_key])}',
             )
 
         cmd = Macro.CMD_DAY_AVERAGE_REVIEWS
@@ -466,8 +484,8 @@ def parsed_string(string: str, addon_config: dict, cell_data: dict):
 
             _sub_text(
                 match,
-                f'{_formatted_time(avg_hrs, _precision(match), addon_config[Config.USE_DECIMAL])} '
-                f'{cell_data[unit_key]}',
+                f'{_formatted_time(avg_hrs, _precision(match), addon_config[Config.USE_DECIMAL])}'
+                f'{_unit(cell_data[unit_key])}',
             )
 
         cmd = Macro.CMD_CARD_AVERAGE_REVIEWS
@@ -486,7 +504,7 @@ def parsed_string(string: str, addon_config: dict, cell_data: dict):
             unit_key = _unit_key_for_time(hours)
             _sub_text(
                 match,
-                f'{_formatted_time(hours, _precision(match), addon_config[Config.USE_DECIMAL])} {cell_data[unit_key]}',
+                f'{_formatted_time(hours, _precision(match), addon_config[Config.USE_DECIMAL])}{_unit(cell_data[unit_key])}',
             )
 
         cmd = Macro.CMD_HIGHEST_WEEK_HOURS
@@ -501,7 +519,7 @@ def parsed_string(string: str, addon_config: dict, cell_data: dict):
             unit_key = _unit_key_for_time(hours)
             _sub_text(
                 match,
-                f'{_formatted_time(hours, _precision(match), addon_config[Config.USE_DECIMAL])} {cell_data[unit_key]}',
+                f'{_formatted_time(hours, _precision(match), addon_config[Config.USE_DECIMAL])}{_unit(cell_data[unit_key])}',
             )
 
         cmd = Macro.CMD_HIGHEST_MONTH_HOURS
@@ -512,7 +530,7 @@ def parsed_string(string: str, addon_config: dict, cell_data: dict):
             unit_key = _unit_key_for_time(hours)
             _sub_text(
                 match,
-                f'{_formatted_time(hours, _precision(match), addon_config[Config.USE_DECIMAL])} {cell_data[unit_key]}',
+                f'{_formatted_time(hours, _precision(match), addon_config[Config.USE_DECIMAL])}{_unit(cell_data[unit_key])}',
             )
 
         cmd = Macro.CMD_HIGHEST_YEAR_HOURS
@@ -524,7 +542,7 @@ def parsed_string(string: str, addon_config: dict, cell_data: dict):
 
             _sub_text(
                 match,
-                f'{_formatted_time(hours, _precision(match), addon_config[Config.USE_DECIMAL])} {cell_data[unit_key]}',
+                f'{_formatted_time(hours, _precision(match), addon_config[Config.USE_DECIMAL])}{_unit(cell_data[unit_key])}',
             )
 
     def review_macros():
@@ -739,11 +757,11 @@ def parsed_string(string: str, addon_config: dict, cell_data: dict):
         cmd = Macro.CMD_RANGE
         if re.search(fr'(?<!%){cmd}', updated_string):
             if cell_data[Config.RANGE] == Range.CUSTOM:
-                repl = f'{cell_data[Config.DAYS]} {String.DAYS}'
+                repl = f'{cell_data[Config.DAYS]} {_said(String.DAYS)}'
             elif cell_data[Config.RANGE] == Range.TOTAL:
-                repl = String.TOTAL
+                repl = _said(String.TOTAL)
             else:
-                repl = Range.LABEL[cell_data[Config.RANGE]]
+                repl = _said(Range.LABEL[cell_data[Config.RANGE]])
 
             _sub_text(cmd, repl, False)
 
@@ -825,7 +843,7 @@ def parsed_string(string: str, addon_config: dict, cell_data: dict):
                 _sub_text(
                     repl,
                     f'{_formatted_time(result, precision, addon_config[Config.USE_DECIMAL])}'
-                    f' {cell_data[unit_key]}',
+                    f'{_unit(cell_data[unit_key])}',
                 )
 
             else:
@@ -872,7 +890,7 @@ def parsed_string(string: str, addon_config: dict, cell_data: dict):
 
         _sub_text(
             repl,
-            f'{_formatted_time(total_hrs, precision, addon_config[Config.USE_DECIMAL])} {cell_data[unit_key]}'
+            f'{_formatted_time(total_hrs, precision, addon_config[Config.USE_DECIMAL])}{_unit(cell_data[unit_key])}'
         )
 
     def _reviews_in_revlog(repl: str, revlog: list = None):

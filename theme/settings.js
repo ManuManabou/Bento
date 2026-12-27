@@ -8,32 +8,44 @@ window.bentoGoal = s => { if (!String(s).trim()) return 0; const v = +s; return 
 
 // what each section is set to now, for the side list. Pure, so tests/test_settings.js can check it
 window.bentoSummary = function (id, gear, secs, cfg) {
+  // Bento's words in the language picked (window.bentoWords, from helper/i18n.py); the English is the key and the fallback
+  const bt = (s, v) => { s = (globalThis.bentoWords || {})[s] || s; return v ? s.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m) : s; };
   gear = gear || {};
-  const look = gear.look || {}, name = (list, k) => ((Array.isArray(list) ? list : []).find(x => x[0] === k) || [])[1];
-  if (id === 'look') return [name(gear.palettes, look.palette) || 'Sumi', look.accent === 'custom' ? 'Your own colour' : name(gear.accents, look.accent) || 'Brass',
-    { system: 'System', light: 'Light', dark: 'Dark' }[look.theme] || 'System'].join(' · ');
-  if (id === 'text') return `${{ mincho: 'Mincho', system: 'System' }[look.font] || 'Murecho'} · ${look.card_size || 100}%`;
+  const look = gear.look || {}, name = (list, k) => bentoColourName(k, ((Array.isArray(list) ? list : []).find(x => x[0] === k) || [])[1]);
+  if (id === 'look') return [name(gear.palettes, look.palette) || bt('Sumi'), look.accent === 'custom' ? bt('Your own colour') : name(gear.accents, look.accent) || bt('Brass'),
+    { system: bt('System'), light: bt('Light'), dark: bt('Dark') }[look.theme] || bt('System')].join(' · ');
+  if (id === 'text') return `${{ mincho: bt('Mincho'), system: bt('System') }[look.font] || 'Murecho'} · ${look.card_size || 100}%`;
   if (id === 'decks') {
     let r = []; try { r = (secs.rows() || []).map(x => x[3]); } catch (e) {}
     if (cfg && 'jlpt' in cfg) r.push(cfg.jlpt === 'on');  // Bento Helper's rows, same as the Deck list group
     if (cfg && 'nextbest' in cfg) r.push(cfg.nextbest !== 'off');
     if (cfg && 'leeches' in cfg) r.push(cfg.leeches !== 'off');
-    return `${r.filter(Boolean).length} of ${r.length} shown`;
+    return bt('{n} of {total} shown', { n: r.filter(Boolean).length, total: r.length });
   }
-  if (id === 'reviews') return [look.goal > 0 ? `${look.goal} a day` : 'No goal', cfg && cfg.lookup && 'lookup ' + (cfg.lookup === 'off' ? 'off' : 'on'),
-    look.timer === 'off' && 'no timer'].filter(Boolean).join(' · ');
+  if (id === 'reviews') return [look.goal > 0 ? bt('{n} a day', { n: look.goal }) : bt('No goal'), cfg && cfg.lookup && (cfg.lookup === 'off' ? bt('lookup off') : bt('lookup on')),
+    look.timer === 'off' && bt('no timer')].filter(Boolean).join(' · ');
   const m = Array.isArray(gear.mods) ? gear.mods : [];
-  return `${m.filter(x => x[2]).length} of ${m.length} on`;
+  return bt('{n} of {total} on', { n: m.filter(x => x[2]).length, total: m.length });
+};
+
+// a colour theme's or accent's name in the language picked; Python's label (palette.py) when it isn't one of these
+window.bentoColourName = function (k, label) {
+  // Bento's words in the language picked (window.bentoWords, from helper/i18n.py); the English is the key and the fallback
+  const bt = (s, v) => { s = (globalThis.bentoWords || {})[s] || s; return v ? s.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m) : s; };
+  return { sumi: bt('Sumi'), washi: bt('Washi'), slate: bt('Slate'), matcha: bt('Matcha'), sakura: bt('Sakura'), fuji: bt('Fuji'),
+    brass: bt('Brass'), ash: bt('Ash'), clay: bt('Clay'), wisteria: bt('Wisteria'), indigo: bt('Indigo'), sage: bt('Sage') }[k] || label;
 };
 
 addEventListener('DOMContentLoaded', () => {
   const root = document.documentElement, G = window.bentoGear;
   if (!G || !G.look) return;
-  const SECTIONS = [['look', 'Look'], ['text', 'Text'], ['decks', 'Deck list'], ['reviews', 'Reviews'], ['addons', 'Add-ons']];
-  const HINTS = { sumi: 'Plain ink and grey.', washi: 'Warm paper and brown ink.', slate: 'Cool blue-grey.', matcha: 'A soft green tea.',
-    sakura: 'Blossom pink, kept quiet.', fuji: 'Wisteria. A lilac grey.' };
+  // Bento's words in the language picked (window.bentoWords, from helper/i18n.py); the English is the key and the fallback
+  const bt = (s, v) => { s = (globalThis.bentoWords || {})[s] || s; return v ? s.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m) : s; };
+  const SECTIONS = [['look', bt('Look')], ['text', bt('Text')], ['decks', bt('Deck list')], ['reviews', bt('Reviews')], ['addons', bt('Add-ons')]];
+  const HINTS = { sumi: bt('Plain ink and grey.'), washi: bt('Warm paper and brown ink.'), slate: bt('Cool blue-grey.'), matcha: bt('A soft green tea.'),
+    sakura: bt('Blossom pink, kept quiet.'), fuji: bt('Wisteria. A lilac grey.') };
   const sheet = document.createElement('main');
-  sheet.id = 'bento-settings'; sheet.hidden = true; sheet.setAttribute('aria-label', 'Settings');
+  sheet.id = 'bento-settings'; sheet.hidden = true; sheet.setAttribute('aria-label', bt('Settings'));
   document.body.appendChild(sheet);
   let here = 'look', pop = false, hsv = [40, .75, .9], fit = null, night = root.classList.contains('night-mode');
   const mode = () => root.classList.contains('night-mode') ? 'dark' : 'light';
@@ -88,18 +100,18 @@ addEventListener('DOMContentLoaded', () => {
   }
   // the daily goal: Off, or a number of reviews typed in (1 to 999). The Today tile shows it once Settings shuts
   function goal() {
-    const row = el('div', 'ah-pref bs-line'), seg = el('div', 'ah-seg'), label = el('div', 'ah-pref-label', 'Daily goal'), g = G.look.goal;
+    const row = el('div', 'ah-pref bs-line'), seg = el('div', 'ah-seg'), label = el('div', 'ah-pref-label', bt('Daily goal')), g = G.look.goal;
     label.id = 'bs-pref-goal'; row.dataset.k = 'goal';
     seg.setAttribute('role', 'group'); seg.setAttribute('aria-labelledby', label.id);
-    seg.appendChild(btn('Off', !g, () => look('goal', 0))).dataset.v = 'off';
+    seg.appendChild(btn(bt('Off'), !g, () => look('goal', 0))).dataset.v = 'off';
     const n = seg.appendChild(el('input', 'bs-goal'));
     Object.assign(n, { type: 'number', min: 1, max: 999, placeholder: '150', value: g || '' });
-    n.setAttribute('aria-label', 'Reviews a day'); n.classList.toggle('on', !!g); n.dataset.v = 'n';
-    const said = v => v ? `${v} reviews a day, on the Today tile.` : 'Type a number of reviews a day.';
+    n.setAttribute('aria-label', bt('Reviews a day')); n.classList.toggle('on', !!g); n.dataset.v = 'n';
+    const said = v => v ? bt('{n} reviews a day, on the Today tile.', { n: v }) : bt('Type a number of reviews a day.');
     const hint = el('div', 'ah-pref-hint', said(g));
     // empty turns it off; a half-typed or too-big number waits, and leaving the box puts back what's saved
     n.oninput = () => { const v = n.validity.badInput ? null : bentoGoal(n.value);
-      if (v === null) { hint.textContent = 'A whole number from 1 to 999.'; return; }
+      if (v === null) { hint.textContent = bt('A whole number from 1 to 999.'); return; }
       hint.textContent = said(v);
       if (v === G.look.goal) return;
       G.look.goal = v; send({ goal: v }); n.classList.toggle('on', !!v); seg.firstChild.setAttribute('aria-pressed', String(!v)); summaries(); };
@@ -125,22 +137,22 @@ addEventListener('DOMContentLoaded', () => {
     const h = !d ? hsv[0] : mx === r ? 60 * (((g - b) / d) % 6) : mx === g ? 60 * ((b - r) / d + 2) : 60 * ((r - g) / d + 4);
     return [(h + 360) % 360, mx ? d / mx : 0, mx];
   }
-  const accName = k => (G.accents.find(a => a[0] === k) || [, ''])[1];
+  const accName = k => bentoColourName(k, (G.accents.find(a => a[0] === k) || [, ''])[1]);
   function accentHint() {
     if (G.look.accent !== 'custom') return accName(G.look.accent);
-    if (!fit) return 'Your own colour.';
-    return fit.acc === G.look.custom ? 'Your own colour. It reads fine on this page as it is.'
-      : `Your own colour, ${mode() === 'dark' ? 'lightened' : 'darkened'} a touch so it reads on this page.`;
+    if (!fit) return bt('Your own colour.');
+    return fit.acc === G.look.custom ? bt('Your own colour. It reads fine on this page as it is.')
+      : mode() === 'dark' ? bt('Your own colour, lightened a touch so it reads on this page.') : bt('Your own colour, darkened a touch so it reads on this page.');
   }
   let paint = () => {};
   function picker() {
     const p = el('div', 'bs-pop');
-    p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', 'Your own colour');
-    p.innerHTML = `<div class="bs-sv" tabindex="0" role="slider" aria-label="Shade. Arrow keys move it."><i></i></div>
-      <input class="bs-hue" type="range" min="0" max="359" aria-label="Colour">
-      <label class="bs-hexrow">Hex <input class="bs-hex" spellcheck="false" maxlength="7" aria-label="Hex code"></label>
-      <div class="bs-pair"><span><b class="raw"></b>Picked</span><span><b class="used"></b>On this page</span></div>
-      <p class="bs-note" aria-live="polite"></p><div class="bs-done"><button type="button">Done</button></div>`;
+    p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', bt('Your own colour'));
+    p.innerHTML = `<div class="bs-sv" tabindex="0" role="slider" aria-label="${bt('Shade. Arrow keys move it.')}"><i></i></div>
+      <input class="bs-hue" type="range" min="0" max="359" aria-label="${bt('Colour')}">
+      <label class="bs-hexrow">${bt('Hex')} <input class="bs-hex" spellcheck="false" maxlength="7" aria-label="${bt('Hex code')}"></label>
+      <div class="bs-pair"><span><b class="raw"></b>${bt('Picked')}</span><span><b class="used"></b>${bt('On this page')}</span></div>
+      <p class="bs-note" aria-live="polite"></p><div class="bs-done"><button type="button">${bt('Done')}</button></div>`;
     const sv = p.querySelector('.bs-sv'), hue = p.querySelector('.bs-hue'), hx = p.querySelector('.bs-hex');
     paint = () => {
       const raw = hsv2hex(hsv), used = fit && G.look.accent === 'custom' ? fit.acc : raw;
@@ -148,8 +160,8 @@ addEventListener('DOMContentLoaded', () => {
       sv.setAttribute('aria-valuetext', raw); hue.value = Math.round(hsv[0]); hue.style.setProperty('--now', hsv2hex([hsv[0], 1, 1]));
       if (document.activeElement !== hx) hx.value = raw;
       p.querySelector('.raw').style.background = raw; p.querySelector('.used').style.background = used;
-      p.querySelector('.bs-note').textContent = !fit || G.look.accent !== 'custom' ? '' : used === raw ? `${raw}, ${fit.ratio.toFixed(1)}:1. Reads fine as it is.`
-        : `Shown as ${used} here, ${fit.ratio.toFixed(1)}:1, so text in it stays easy to read.`;
+      p.querySelector('.bs-note').textContent = !fit || G.look.accent !== 'custom' ? '' : used === raw ? bt('{hex}, {ratio}:1. Reads fine as it is.', { hex: raw, ratio: fit.ratio.toFixed(1) })
+        : bt('Shown as {hex} here, {ratio}:1, so text in it stays easy to read.', { hex: used, ratio: fit.ratio.toFixed(1) });
       const own = sheet.querySelector('.bs-own');
       sheet.querySelectorAll('.ah-swatches > button, .bs-own').forEach(b => b.setAttribute('aria-pressed', String(b === own && G.look.accent === 'custom')));
       own.style.setProperty('--own', used);
@@ -189,11 +201,11 @@ addEventListener('DOMContentLoaded', () => {
     sheet.querySelector(`[data-s="${id}"]`).focus();
   }
   function draw() {
-    const m = mode(), shown = ['Shown', 'Hidden'], secs = window.sumiSecs, cfg = window.ahCfg;
+    const m = mode(), shown = [bt('Shown'), bt('Hidden')], secs = window.sumiSecs, cfg = window.ahCfg;
     // the box itself stays: a new one would replay its slide-in on every click, and the whole panel twitches
     const box = sheet.querySelector('.bs-wrap') || sheet.appendChild(el('div', 'bs-wrap'));
-    box.innerHTML = `<div class="bs-top"><h1>Settings</h1><button type="button" class="bs-close">Close</button></div><p class="bs-lede">Everything Bento does, in one place. Changes save as you go.</p>
-      <div class="bs-body"><nav class="bs-nav" aria-label="Sections"></nav><div class="bs-main"></div></div>`;
+    box.innerHTML = `<div class="bs-top"><h1>${bt('Settings')}</h1><button type="button" class="bs-close">${bt('Close')}</button></div><p class="bs-lede">${bt('Everything Bento does, in one place. Changes save as you go.')}</p>
+      <div class="bs-body"><nav class="bs-nav" aria-label="${bt('Sections')}"></nav><div class="bs-main"></div></div>`;
     const nav = sheet.querySelector('.bs-nav'), main = sheet.querySelector('.bs-main');
     sheet.querySelector('.bs-close').onclick = () => settings(false);
     SECTIONS.forEach(([id, name]) => { const b = nav.appendChild(el('button', '', name)); b.type = 'button'; b.dataset.s = id;
@@ -202,24 +214,24 @@ addEventListener('DOMContentLoaded', () => {
       b.onclick = () => go(id); });
     summaries();
 
-    // look: light or dark, the colour theme, the accent, motion
-    const lightDark = choice({ k: 'theme', label: 'Light or dark', opts: [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']],
-      hint: { system: 'Follows Windows.', light: 'Always light.', dark: 'Always dark.' } }, G.look.theme, v => look('theme', v));
+    // look: light or dark, the colour theme, the accent, motion. (Bento's language is Anki's own: Preferences > Language)
+    const lightDark = choice({ k: 'theme', label: bt('Light or dark'), opts: [['system', bt('System')], ['light', bt('Light')], ['dark', bt('Dark')]],
+      hint: { system: bt('Follows Windows.'), light: bt('Always light.'), dark: bt('Always dark.') } }, G.look.theme, v => look('theme', v));
     const th = el('div', 'ah-pref'), tiles = el('div', 'bs-themes');
-    th.dataset.k = 'palette'; tiles.setAttribute('role', 'group'); tiles.setAttribute('aria-label', 'Colour theme');
+    th.dataset.k = 'palette'; tiles.setAttribute('role', 'group'); tiles.setAttribute('aria-label', bt('Colour theme'));
     G.palettes.forEach(([k, name, c, hue]) => {
       const t = c[m], b = tiles.appendChild(btn('', k === G.look.palette, () => look('palette', k)));
-      b.dataset.v = k; b.innerHTML = `<span class="tp" style="background:${t.page};color:${t.ink}">Aa<i style="background:${hue || t.soft}"></i></span>${name}`;
+      b.dataset.v = k; b.innerHTML = `<span class="tp" style="background:${t.page};color:${t.ink}">Aa<i style="background:${hue || t.soft}"></i></span>${bentoColourName(k, name)}`;
     });
-    th.append(el('div', 'ah-pref-label', 'Colour theme'), tiles, el('div', 'ah-pref-hint', HINTS[G.look.palette] || ''));
+    th.append(el('div', 'ah-pref-label', bt('Colour theme')), tiles, el('div', 'ah-pref-hint', HINTS[G.look.palette] || ''));
 
     const ac = el('div', 'ah-pref'), sw = el('div', 'ah-swatches');
-    ac.dataset.k = 'accent'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', 'Accent');
-    G.accents.forEach(([k, label, c]) => { const b = sw.appendChild(btn('', k === G.look.accent, () => look('accent', k)));
+    ac.dataset.k = 'accent'; sw.setAttribute('role', 'group'); sw.setAttribute('aria-label', bt('Accent'));
+    G.accents.forEach(([k, label, c]) => { label = bentoColourName(k, label); const b = sw.appendChild(btn('', k === G.look.accent, () => look('accent', k)));
       b.dataset.v = k; b.title = label; b.setAttribute('aria-label', label); b.style.background = c[m]; });
     const wrap = sw.appendChild(el('span', 'bs-ownwrap')), own = wrap.appendChild(el('button', 'bs-own'));
     own.type = 'button'; own.dataset.v = 'custom'; own.setAttribute('aria-pressed', String(G.look.accent === 'custom'));
-    own.setAttribute('aria-label', 'Your own colour'); own.setAttribute('aria-expanded', String(pop)); own.title = 'Your own colour';
+    own.setAttribute('aria-label', bt('Your own colour')); own.setAttribute('aria-expanded', String(pop)); own.title = bt('Your own colour');
     if (fit && G.look.accent === 'custom') own.style.setProperty('--own', fit.acc);
     own.onclick = () => { if (pop) return closePicker(true);
       const now = getComputedStyle(root).getPropertyValue('--acc').trim();
@@ -227,66 +239,66 @@ addEventListener('DOMContentLoaded', () => {
       if (G.look.custom) { G.look.accent = 'custom'; send({ accent: 'custom' }); }
       draw(); sheet.querySelector('.bs-sv').focus(); };
     if (pop) wrap.appendChild(picker());
-    ac.append(el('div', 'ah-pref-label', 'Accent'), sw, el('div', 'ah-pref-hint', accentHint()));
-    const motion = choice({ k: 'motion', label: 'Motion', opts: [['on', 'On'], ['reduced', 'Reduced']],
-      hint: { on: 'Soft fades between screens.', reduced: 'No fades. Pages just appear.' } }, G.look.motion, v => {
+    ac.append(el('div', 'ah-pref-label', bt('Accent')), sw, el('div', 'ah-pref-hint', accentHint()));
+    const motion = choice({ k: 'motion', label: bt('Motion'), opts: [['on', bt('On')], ['reduced', bt('Reduced')]],
+      hint: { on: bt('Soft fades between screens.'), reduced: bt('No fades. Pages just appear.') } }, G.look.motion, v => {
       root.toggleAttribute('data-still', v === 'reduced'); if (v === 'on') root.dataset.played = '';  // motion back on: glides return, but the page's entrance doesn't replay (sumi.css)
       look('motion', v); });
-    const browse = choice({ k: 'browse', label: 'Browse sidebar', opts: [['trim', 'Trim'], ['full', 'Full']],
-      hint: { trim: 'Hides Flags, Card State and Note Types in the Browse window.', full: 'Every group Anki has, Flags and Note Types too.' } },
+    const browse = choice({ k: 'browse', label: bt('Browse sidebar'), opts: [['trim', bt('Trim')], ['full', bt('Full')]],
+      hint: { trim: bt('Hides Flags, Card State and Note Types in the Browse window.'), full: bt('Every group Anki has, Flags and Note Types too.') } },
     G.look.browse || 'trim', v => look('browse', v));
     group('look', [lightDark, th, ac, motion, browse], '', main);
 
     // text: the font everywhere, and how big a card's text shows on the review screen
-    const font = choice({ k: 'font', label: 'Font', opts: [['murecho', 'Murecho'], ['mincho', 'Mincho'], ['system', 'System']],
-      hint: { murecho: 'Rounded and plain. Bento’s own.', mincho: 'A brush-edged serif, like a printed book.', system: 'The one Windows uses.' } },
+    const font = choice({ k: 'font', label: bt('Font'), opts: [['murecho', 'Murecho'], ['mincho', bt('Mincho')], ['system', bt('System')]],
+      hint: { murecho: bt('Rounded and plain. Bento’s own.'), mincho: bt('A brush-edged serif, like a printed book.'), system: bt('The one Windows uses.') } },
     G.look.font, v => look('font', v));
-    const size = choice({ k: 'card_size', label: 'Card text size', opts: [80, 90, 100, 110, 120, 130].map(n => [n, n + '%']),
-      hint: { 100: 'As the card is made.' } }, G.look.card_size, v => look('card_size', v));
-    size.lastChild.textContent = G.look.card_size === 100 ? 'As the card is made.' : `${G.look.card_size}% of the card’s own size. Shows when the next card opens.`;
+    const size = choice({ k: 'card_size', label: bt('Card text size'), opts: [80, 90, 100, 110, 120, 130].map(n => [n, n + '%']),
+      hint: { 100: bt('As the card is made.') } }, G.look.card_size, v => look('card_size', v));
+    size.lastChild.textContent = G.look.card_size === 100 ? bt('As the card is made.') : bt('{n}% of the card’s own size. Shows when the next card opens.', { n: G.look.card_size });
     group('text', [font, size], '', main);
 
     // deck list: ridge.js's own sections, and the JLPT tile on a Japanese deck's page (Bento Helper)
-    const rows = (secs ? secs.rows() : []).map(r => toggle(r[1], r[0] === 'chart' ? 'The heatmap or Momentum chart, over the deck list.' : r[2], r[3], shown,
+    const rows = (secs ? secs.rows() : []).map(r => toggle(r[1], r[0] === 'chart' ? bt('The heatmap or Momentum chart, over the deck list.') : r[2], r[3], shown,
       v => secs.set(r[0], v), r[0]));
-    if (cfg && 'jlpt' in cfg) rows.push(toggle('JLPT levels', 'How many words of each JLPT level you know, on a Japanese deck’s page.',
+    if (cfg && 'jlpt' in cfg) rows.push(toggle(bt('JLPT levels'), bt('How many words of each JLPT level you know, on a Japanese deck’s page.'),
       cfg.jlpt === 'on', shown, v => ah('jlpt', v ? 'on' : 'off'), 'jlpt'));
-    if (cfg && 'nextbest' in cfg) rows.push(toggle('Next best', 'New cards with just one new word, and a Study button to learn them first, on a deck’s page.',
+    if (cfg && 'nextbest' in cfg) rows.push(toggle(bt('Next best'), bt('New cards with just one new word, and a Study button to learn them first, on a deck’s page.'),
       cfg.nextbest !== 'off', shown, v => ah('nextbest', v ? 'on' : 'off'), 'nextbest'));
-    if (cfg && 'leeches' in cfg) rows.push(toggle('Leeches', 'Cards you keep missing, the words you mix them up with, and ways to fix them, on a Japanese deck’s page.',
+    if (cfg && 'leeches' in cfg) rows.push(toggle(bt('Leeches'), bt('Cards you keep missing, the words you mix them up with, and ways to fix them, on a Japanese deck’s page.'),
       cfg.leeches !== 'off', shown, v => ah('leeches', v ? 'on' : 'off'), 'leeches'));
-    group('decks', rows.length ? rows : [el('div', 'ah-pref-hint', 'Nothing to show or hide yet. Turn on Bento Helper to add more here.')], '', main);
+    group('decks', rows.length ? rows : [el('div', 'ah-pref-hint', bt('Nothing to show or hide yet. Turn on Bento Helper to add more here.'))], '', main);
 
     // reviews: the two buttons, and word lookup on the answer side when Bento Helper is on
     const bar = el('div', 'ah-rbar');
     bar.setAttribute('aria-hidden', 'true');
     // the buttons as they run now: a PassFail (Bento's, or the user's own) names them Fail and Pass, else Anki's Again and Good
-    const [no, yes] = G.passfail ? ['Fail', 'Pass'] : ['Again', 'Good'];
+    const [no, yes] = G.passfail ? [bt('Fail'), bt('Pass')] : [bt('Again'), bt('Good')];
     bar.innerHTML = `<span data-ease="1"><em>${no}</em></span><span data-ease="3"><em>${yes}</em></span>`;
-    const rv = el('div', 'ah-pref'); rv.append(el('div', 'ah-pref-label', 'Review buttons'), bar,
-      el('div', 'ah-pref-hint', `${no} and ${yes}, nothing else. Hard and Easy make it too easy to wreck a deck.`));
+    const rv = el('div', 'ah-pref'); rv.append(el('div', 'ah-pref-label', bt('Review buttons')), bar,
+      el('div', 'ah-pref-hint', bt('{no} and {yes}, nothing else. Hard and Easy make it too easy to wreck a deck.', { no, yes })));
     const reading = [];
-    if (cfg) reading.push(choice({ k: 'lookup', label: 'Word lookup', opts: [['on', 'On'], ['off', 'Off']],
-      hint: { on: 'Tap a word on the answer side to look it up.', off: 'Words on the answer side stay plain.' } },
+    if (cfg) reading.push(choice({ k: 'lookup', label: bt('Word lookup'), opts: [['on', bt('On')], ['off', bt('Off')]],
+      hint: { on: bt('Tap a word on the answer side to look it up.'), off: bt('Words on the answer side stay plain.') } },
     cfg.lookup === 'off' ? 'off' : 'on', v => ah('lookup', v)));
-    if (cfg && 'furigana' in cfg) reading.push(choice({ k: 'furigana', label: 'Furigana', opts: [['off', 'Off'], ['smart', 'Smart'], ['all', 'All']],
-      hint: { off: 'No readings.', smart: 'Readings only over kanji you don’t know yet.', all: 'Every reading.' } },
+    if (cfg && 'furigana' in cfg) reading.push(choice({ k: 'furigana', label: bt('Furigana'), opts: [['off', bt('Off')], ['smart', bt('Smart')], ['all', bt('All')]],
+      hint: { off: bt('No readings.'), smart: bt('Readings only over kanji you don’t know yet.'), all: bt('Every reading.') } },
     cfg.furigana, v => ah('furigana', v)));
-    const timer = choice({ k: 'timer', label: 'Answer timer', opts: [['on', 'On'], ['off', 'Off']],
-      hint: { on: 'Shows when the deck’s options turn it on.', off: 'No timer while you review.' } }, G.look.timer, v => look('timer', v));
+    const timer = choice({ k: 'timer', label: bt('Answer timer'), opts: [['on', bt('On')], ['off', bt('Off')]],
+      hint: { on: bt('Shows when the deck’s options turn it on.'), off: bt('No timer while you review.') } }, G.look.timer, v => look('timer', v));
     group('reviews', [rv, goal(), timer, ...reading], '', main);
 
     group('addons', G.mods.map(x => {
-      const row = toggle(x[1], '', x[2], ['On', 'Off'], v => { x[2] = v; x[3] = false; send({ mods: { [x[0]]: v } }); }, x[0]);
+      const row = toggle(x[1], '', x[2], [bt('On'), bt('Off')], v => { x[2] = v; x[3] = false; send({ mods: { [x[0]]: v } }); }, x[0]);
       if (x[3]) {  // on and loaded, with settings of its own: they open in Anki's window, no JSON to edit by hand
         // their own windows are raw next to Bento's, and the defaults are fine: say so on the button
-        const b = btn('Advanced', false, () => { pycmd('bento:modcfg:' + x[0]); });
-        b.removeAttribute('aria-pressed'); b.setAttribute('aria-label', x[1] + ' advanced settings');
+        const b = btn(bt('Advanced'), false, () => { pycmd('bento:modcfg:' + x[0]); });
+        b.removeAttribute('aria-pressed'); b.setAttribute('aria-label', bt('{name} advanced settings', { name: x[1] }));
         row.insertBefore(b, row.lastChild);
       }
       return row;
     }),
-      'A change here needs a restart of Anki. The defaults work fine: Advanced is there if you want to fiddle.', main);
+      bt('A change here needs a restart of Anki. The defaults work fine: Advanced is there if you want to fiddle.'), main);
   }
 
   function settings(on) {

@@ -1,13 +1,18 @@
 """Progress numbers and the deck-screen panel. Pure, no Anki imports."""
 import functools
 import html
+import json
 import os
 import re
 
 try:
     from . import notes
+    from .decks import lang_name
+    from .i18n import t
 except ImportError:  # tests import this folder as top-level modules
     import notes
+    from decks import lang_name
+    from i18n import t
 
 CJK = re.compile("[぀-鿿]")
 KANJI = re.compile("[㐀-鿿]")
@@ -45,7 +50,7 @@ def coverage(known, rank_fn, top=20000):
 
 
 CSS = """<style>
-#ah-stats { max-width: 560px; margin: 24px auto 0; text-align: left; }
+#ah-stats { max-width: 560px; margin: 24px auto 0; text-align: start; }
 .ah-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; }
 .ah-tile { padding: 4px 0; }
 .ah-num { font-size: 24px; font-weight: 400; line-height: 1.2; }
@@ -80,7 +85,7 @@ html:not(.ah-jlpt-off) .ah-what-nojlpt { display: none; }
 /* sheets: a modal <dialog> over the deck page, the Kanji Grid's look */
 .ah-sheet { width: min(760px, calc(100vw - 48px)); max-height: calc(100vh - 2 * clamp(24px, 8vh, 96px)); margin: clamp(24px, 8vh, 96px) auto auto;
   padding: 0; border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 8px; color: inherit;
-  background: var(--page, Canvas); text-align: left; }
+  background: var(--page, Canvas); text-align: start; }
 .ah-sheet::backdrop { background: rgb(0 0 0 / .18); }
 .ah-sheet-in { padding: 22px 24px 24px; }
 .ah-sheet-top { display: flex; align-items: baseline; gap: 10px; padding-bottom: 10px; }
@@ -104,7 +109,7 @@ html:not(.ah-jlpt-off) .ah-what-nojlpt { display: none; }
 .ah-acts { display: flex; gap: 8px; margin-top: 10px; }
 .ah-rare:not([hidden]) { display: contents; }
 .ah-told { margin-top: 8px; font-size: 13px; }
-.ah-told::before { content: "Hook: "; opacity: .6; }
+.ah-told::before { content: "Hook: "; opacity: .6; }  /* in Bento's language: panel_html */
 .ah-tell { margin-top: 12px; }
 .ah-tell textarea { box-sizing: border-box; width: 100%; padding: 8px 10px; border-radius: 6px; font: inherit; font-size: 14px; color: inherit;
   background: transparent; border: 1px solid color-mix(in srgb, currentColor 25%, transparent); resize: vertical; }
@@ -123,7 +128,7 @@ def sheet_html(key, title, sub, body, deck="") -> str:
     e = html.escape
     return (f'<dialog id="ah-sheet-{key}" class="ah-sheet" data-deck="{e(deck)}" onclick="if (event.target === this) this.close()"'
             f' onclose="sessionStorage.removeItem(&#39;ah-sheet&#39;)"><div class="ah-sheet-in"><div class="ah-sheet-top"><b>{e(title)}</b>'
-            f'<span>{e(sub)}</span><form method="dialog"><button class="ah-btn ah-quiet">Close</button></form></div>{body}</div></dialog>')
+            f'<span>{e(sub)}</span><form method="dialog"><button class="ah-btn ah-quiet">{e(t("Close"))}</button></form></div>{body}</div></dialog>')
 
 
 def line_html(title, sub, key, label, opens=None) -> str:
@@ -140,47 +145,52 @@ def panel_html(s) -> str:
     e = html.escape
     week, deck = s["week"], s.get("deck", "")
     # the words you know are the language's, from every deck in it: say so, or a new shared deck reads as wrong numbers
-    tiles = [(f"{s['known']:,}", f"words you know in {e(s['lang'])}" if s.get("lang") else "words you know"), (f"{len(week):,}", "new this week")]
+    tiles = [(f"{s['known']:,}", t("words you know in {lang}", lang=e(lang_name(s["lang"]))) if s.get("lang") else t("words you know")),
+             (f"{len(week):,}", t("new this week"))]
     detail = ""
     if "grammar" in s:  # Japanese: coverage from the frequency list, and grammar points
         gram = s["grammar"]
         gk, gt = sum(g[1] for g in gram), sum(g[2] for g in gram)
         # no frequency list (the public build ships none): no coverage number, rather than one that always reads "–"
-        cov = [] if s["cov"] is None else [(f"{round(s['cov'] * 100)}%", "of the words in everyday text")]
-        tiles = [tiles[0], *cov, (f"{gk}<small> / {gt}</small>", "grammar points")]
+        cov = [] if s["cov"] is None else [(f"{round(s['cov'] * 100)}%", t("of the words in everyday text"))]
+        tiles = [tiles[0], *cov, (f"{gk}<small> / {gt}</small>", t("grammar points"))]
         bars = "".join(
-            f'<div class="ah-bar"><span>{e(lv)}</span><i><b style="width:{round(100 * k / t) if t else 0}%"></b></i><span>{k}/{t}</span></div>'
-            for lv, k, t in gram)
-        detail += f'<div class="ah-tile"><div class="ah-num">{gk}<small> / {gt}</small></div><div class="ah-lbl">Grammar points{gram_where(s.get("gram_deck"))}</div>{bars}</div>'
+            f'<div class="ah-bar"><span>{e(lv)}</span><i><b style="width:{round(100 * k / n) if n else 0}%"></b></i><span>{k}/{n}</span></div>'
+            for lv, k, n in gram)
+        detail += f'<div class="ah-tile"><div class="ah-num">{gk}<small> / {gt}</small></div><div class="ah-lbl">{t("Grammar points")}{gram_where(s.get("gram_deck"))}</div>{bars}</div>'
     out = "".join(f'<div class="ah-tile"><div class="ah-num">{n}</div><div class="ah-lbl">{l}</div></div>' for n, l in tiles)
     if s.get("jlpt"):  # one bar per level, "62% of 2,075"
         pct = lambda k, t: round(100 * k / t) if t else 0
         rows = "".join(
-            f'<div class="ah-bar" title="You know about {pct(k, t)}% of {e(lv)} words"><span>{e(lv)}</span>'
-            f'<i><b style="width:{pct(k, t)}%"></b></i><span>{pct(k, t)}%<small> of {t:,}</small></span></div>'
-            for lv, k, t in s["jlpt"])
-        detail += f'<div class="ah-tile ah-wide"><div class="ah-lbl">JLPT levels</div>{rows}</div>'
+            f'<div class="ah-bar" title="{e(t("You know about {pct}% of {level} words", pct=pct(k, n), level=lv))}"><span>{e(lv)}</span>'
+            f'<i><b style="width:{pct(k, n)}%"></b></i><span>{t("{pct}%<small> of {total}</small>", pct=pct(k, n), total=f"{n:,}")}</span></div>'
+            for lv, k, n in s["jlpt"])
+        detail += f'<div class="ah-tile ah-wide"><div class="ah-lbl">{t("JLPT levels")}</div>{rows}</div>'
     sep = "、" if any(CJK.search(w) for w in week[:30]) else ", "
-    shown = sep.join(e(w) for w in week[:30]) + (f" and {len(week) - 30:,} more" if len(week) > 30 else "")
+    shown = sep.join(e(w) for w in week[:30])
+    if len(week) > 30:
+        shown = t("{words} and {n} more", words=shown, n=f"{len(week) - 30:,}")
     if week:
-        detail += f'<div class="ah-week">New this week ({len(week):,}): {shown}</div>'
+        detail += f'<div class="ah-week">{t("New this week ({n}): {words}", n=f"{len(week):,}", words=shown)}</div>'
     detail += subs_html(s.get("cfg"), s.get("top"))
     lines = next_html(s.get("easy"), s.get("pick") or 20)
     leeches = s.get("leeches") or []
     if leeches:
         worst = " · ".join(e(w) for it in leeches[:3] for w, _, _ in it["words"][:1])
         k = min(len(leeches), LEECH_SHOWN)  # lead with a handful you can finish, not the whole backlog
-        lines += line_html(f"{k} leech{'es' if k != 1 else ''} to work on", f'Worst: <span class="ah-jp">{worst}</span>', "leech", "Fix leeches")
-        lines += sheet_html("leech", "Leeches", "Cards you keep missing · worst first", leech_html(leeches), deck)
+        lines += line_html(t("{n} leech to work on", n=k) if k == 1 else t("{n} leeches to work on", n=k),
+                           t("Worst: {words}", words=f'<span class="ah-jp">{worst}</span>'), "leech", t("Fix leeches"))
+        lines += sheet_html("leech", t("Leeches"), t("Cards you keep missing · worst first"), leech_html(leeches), deck)
     if detail:
-        rest = [x for x, on in (("grammar", "grammar" in s), ("words new this week", week)) if on]
-        say = lambda xs: (", ".join(xs) or "Subdecks").capitalize().replace("Jlpt", "JLPT")
+        rest = [x for x, on in ((t("grammar"), "grammar" in s), (t("words new this week"), week)) if on]
+        say = lambda xs: (lambda x: x[:1].upper() + x[1:])(t(", ").join(xs) or t("Subdecks"))
         what = say(rest)
         if s.get("jlpt"):  # both wordings: JLPT off (prefs.css) shows the one without it, as it hides the JLPT block
-            what = f'<span class="ah-what-jlpt">{say(["JLPT levels"] + rest)}</span><span class="ah-what-nojlpt">{what}</span>'
-        lines += line_html("Progress", what, "progress", "See progress")
-        lines += sheet_html("progress", "Progress", deck.replace("::", " › "), detail, deck)
-    return f'{CSS}<div class="ah-tiles">{out}</div>{lines}'
+            what = f'<span class="ah-what-jlpt">{say([t("JLPT levels")] + rest)}</span><span class="ah-what-nojlpt">{what}</span>'
+        lines += line_html(t("Progress"), what, "progress", t("See progress"))
+        lines += sheet_html("progress", t("Progress"), deck.replace("::", " › "), detail, deck)
+    css = CSS.replace('"Hook: "', json.dumps(t("Hook: "), ensure_ascii=False))
+    return f'{css}<div class="ah-tiles">{out}</div>{lines}'
 
 
 LEECH_SHOWN = 5
@@ -259,9 +269,11 @@ def pair_key(a, b) -> str:
 
 
 # Dismiss folds the pair away and turns into Undo; Python remembers it (the page sends no names)
-DISMISS = ('<button type="button" class="x tappable" onclick="const p = this.closest(&quot;#bento-pair&quot;);'
-           ' const off = p.classList.toggle(&quot;gone&quot;); this.textContent = off ? &quot;Dismissed · Undo&quot; : &quot;Dismiss&quot;;'
-           ' pycmd(off ? &quot;ah:pair:off&quot; : &quot;ah:pair:on&quot;)">Dismiss</button>')
+def dismiss_html():
+    gone, back = (html.escape(json.dumps(x)) for x in (t("Dismissed · Undo"), t("Dismiss")))
+    return ('<button type="button" class="x tappable" onclick="const p = this.closest(&quot;#bento-pair&quot;);'
+            f' const off = p.classList.toggle(&quot;gone&quot;); this.textContent = off ? {gone} : {back};'
+            f' pycmd(off ? &quot;ah:pair:off&quot; : &quot;ah:pair:on&quot;)">{html.escape(t("Dismiss"))}</button>')
 
 
 def pair_html(a, b, hook="", dismiss=False) -> str:
@@ -286,8 +298,8 @@ def pair_html(a, b, hook="", dismiss=False) -> str:
             # the pair sits under the picture: shrink it so a laptop screen shows both without scrolling
             ' #qa > .back:has(#bento-pair:not(.gone)) :is(.pics, .extra, .bento-own) img { max-height: 24vh; }'
             ' #bento-pair.gone .lbl, #bento-pair.gone .row, #bento-pair.gone .hook { display: none; }</style>'
-            f'<div id="bento-pair"><div class="lbl">Don’t mix up</div><div class="row">{word(*a)}<div class="vs">≠</div>{word(*b)}</div>'
-            + (f'<div class="hook">{e(hook)}</div>' if hook else "") + (DISMISS if dismiss else "") +
+            f'<div id="bento-pair"><div class="lbl">{e(t("Don’t mix up"))}</div><div class="row">{word(*a)}<div class="vs">≠</div>{word(*b)}</div>'
+            + (f'<div class="hook">{e(hook)}</div>' if hook else "") + (dismiss_html() if dismiss else "") +
             '</div><script>(p => { const b = document.querySelector("#qa > .back"); b && b.append(p) })'
             '(document.getElementById("bento-pair"))</script>')
 
@@ -302,7 +314,8 @@ def leech_html(items, shown=LEECH_SHOWN) -> str:
         nid, words = int(it["nid"]), it["words"]
         kanji = {k for w, _, _ in words for k in KANJI.findall(w)}
         readings = {r for _, r, _ in words if r}
-        miss = f'<span class="miss">missed {it["lapses"]} time{"s" if it["lapses"] != 1 else ""}</span>'
+        n = it["lapses"]
+        miss = f'<span class="miss">{t("missed {n} time", n=n) if n == 1 else t("missed {n} times", n=n)}</span>'
         rd = lambda r: f'<span class="r">{e(r)}</span>' if r else ""  # a kana word has no reading to show
         head = "".join(  # one line per word on the card; the miss count on the first
             f'<div class="ah-wl"><span class="w">{e(w)}</span>{rd(r)}<span class="m">{e(tidy(m))}</span>{"" if j else miss}</div>'
@@ -312,9 +325,9 @@ def leech_html(items, shown=LEECH_SHOWN) -> str:
                 f'<span class="p">{"".join(f"<mark>{e(c)}</mark>" if c in kanji else e(c) for c in w)}'
                 f'<small>{f"<mark>{e(r)}</mark>" if r in readings else e(r)}{" · " if r else ""}{e(tidy(m))}</small></span>'
                 for w, r, m in it["alike"])
-            like = f'<span class="k">You might mix it up with</span>{pairs}'
+            like = f'<span class="k">{t("You might mix it up with")}</span>{pairs}'
         else:
-            like = '<span class="k">Nothing in this deck shares its kanji or reading.</span>'
+            like = f'<span class="k">{t("Nothing in this deck shares its kanji or reading.")}</span>'
         btn = lambda what, label, cls="": (f'<button class="ah-btn{cls}" onclick="pycmd(\'ah:leech:{what}:{nid}\')">'
                                            f'{label}</button>')
         hint, near = it.get("hint", ""), closest(words[0][0], it["alike"], words[0][1])
@@ -322,25 +335,25 @@ def leech_html(items, shown=LEECH_SHOWN) -> str:
         tell = box = ""
         if hint or near:  # your own hook, shown under the Don't mix up pair on both cards. Empty removes it
             diff = [c for c in KANJI.findall(words[0][0] + near[0]) if not (c in words[0][0] and c in near[0])] if near else []
-            eg = ", ".join(f"{c} = …" for c in dict.fromkeys(diff)) or "a picture, a sound, a sentence"
+            eg = ", ".join(f"{c} = …" for c in dict.fromkeys(diff)) or t("a picture, a sound, a sentence")
             tell = ('<button class="ah-btn ah-quiet" onclick="const t = this.closest(\'.ah-row\').querySelector(\'.ah-tell\');'
-                    f' t.hidden = false; t.querySelector(\'textarea\').focus()">{"Edit hook" if hint else "Add a hook"}</button>')
+                    f' t.hidden = false; t.querySelector(\'textarea\').focus()">{t("Edit hook") if hint else t("Add a hook")}</button>')
             box = (f'<div class="ah-tell" hidden><textarea rows="2" maxlength="{HINT_MAX}" placeholder="{e(eg)}">{e(hint)}</textarea>'
                    f'<div class="ah-acts"><button class="ah-btn" onclick="pycmd(\'ah:leech:hint:{nid}:\' + '
-                   f'encodeURIComponent(this.closest(\'.ah-tell\').querySelector(\'textarea\').value))">Save</button>'
-                   f'<button class="ah-btn ah-quiet" onclick="this.closest(\'.ah-tell\').hidden = true">Cancel</button></div>'
-                   f'<small>A hook to tell them apart. It shows under the Don’t mix up pair on both cards.</small></div>')
-        rare = btn("edit", "Edit card", " ah-quiet") + btn("reset", "Reset", " ah-quiet")
+                   f'encodeURIComponent(this.closest(\'.ah-tell\').querySelector(\'textarea\').value))">{t("Save")}</button>'
+                   f'<button class="ah-btn ah-quiet" onclick="this.closest(\'.ah-tell\').hidden = true">{t("Cancel")}</button></div>'
+                   f'<small>{t("A hook to tell them apart. It shows under the Don’t mix up pair on both cards.")}</small></div>')
+        rare = btn("edit", t("Edit card"), " ah-quiet") + btn("reset", t("Reset"), " ah-quiet")
         if it["alike"] or tell:
-            rare = ('<button class="ah-btn ah-quiet" onclick="this.hidden = true; this.nextElementSibling.hidden = false">More</button>'
+            rare = ('<button class="ah-btn ah-quiet" onclick="this.hidden = true; this.nextElementSibling.hidden = false">' + t("More @button") + '</button>'
                     f'<span class="ah-rare" hidden>{rare}</span>')
-        acts = (btn("study", "Study together") if it["alike"] else "") + tell + rare  # the two you need most, the rest behind More
+        acts = (btn("study", t("Study together")) if it["alike"] else "") + tell + rare  # the two you need most, the rest behind More
         more = " ah-more-row" if i >= shown else ""
         rows.append(f'<div class="ah-row{more}"><div class="ah-word">{head}</div>'
                     f'<div class="ah-alike">{like}</div>{told}<div class="ah-acts">{acts}</div>{box}</div>')
     n = len(items)
     show = ("<div class=\"ah-showall\"><button class=\"ah-btn ah-quiet\" onclick=\"this.closest('.ah-leech')"
-            f".classList.add('ah-open');this.parentNode.remove()\">Show all</button><span>{n:,} in this deck</span></div>") if n > shown else ""
+            f".classList.add('ah-open');this.parentNode.remove()\">{t('Show all')}</button><span>{t('{n} in this deck', n=f'{n:,}')}</span></div>") if n > shown else ""
     return f'<section class="ah-leech">{"".join(rows)}{show}</section>'
 
 
@@ -350,10 +363,11 @@ def next_html(n, pick=20) -> str:
     if not n:
         return ""
     go = "pycmd('ah:nextbest:'+(parseInt(this.previousElementSibling.value)||0))"
-    return (f'<div class="ah-line ah-line-next"><div class="ah-lt"><div>{n:,} easy new card{"s" if n != 1 else ""}</div>'
-            f'<div>Each has just one new word</div></div>'
-            f'<input class="ah-n" type="number" min="1" max="{n}" value="{max(1, min(pick, n))}" aria-label="How many to study">'
-            f'<button class="ah-btn ah-quiet" onclick="{html.escape(go)}">Study</button></div>')
+    head = t("{n} easy new card", n=f"{n:,}") if n == 1 else t("{n} easy new cards", n=f"{n:,}")
+    return (f'<div class="ah-line ah-line-next"><div class="ah-lt"><div>{head}</div>'
+            f'<div>{t("Each has just one new word")}</div></div>'
+            f'<input class="ah-n" type="number" min="1" max="{n}" value="{max(1, min(pick, n))}" aria-label="{html.escape(t("How many to study"))}">'
+            f'<button class="ah-btn ah-quiet" onclick="{html.escape(go)}">{t("Study")}</button></div>')
 
 
 # Saves on change: pycmd('ah:cfg:{"grammar_sub": true}'). Inline handlers, since innerHTML doesn't run <script>.
@@ -369,9 +383,9 @@ def subs_html(cfg, top=None) -> str:
     rows = "".join(
         f'<label class="ah-sub"><input type="checkbox" data-k="{k}_sub" onchange="{SEND}"{" checked" if cfg[k + "_sub"] else ""}>'
         f'<span>{title}</span><span class="ah-path">{where}<input type="text" data-k="{k}_name" value="{e(cfg[k + "_name"])}"'
-        f' aria-label="{title} subdeck name" onchange="{SEND}"></span></label>'
-        for k, title in (("particle", "Particles"), ("grammar", "Grammar")))
-    return f'<details><summary>Subdecks</summary><div class="ah-subs"><div>New cards go to their own subdeck</div>{rows}</div></details>'
+        f' aria-label="{e(t("{kind} subdeck name", kind=title))}" onchange="{SEND}"></span></label>'
+        for k, title in (("particle", t("Particles")), ("grammar", t("Grammar"))))
+    return f'<details><summary>{t("Subdecks")}</summary><div class="ah-subs"><div>{t("New cards go to their own subdeck")}</div>{rows}</div></details>'
 
 
 def gram_where(deck) -> str:
@@ -381,4 +395,4 @@ def gram_where(deck) -> str:
     name, exists = deck
     name = html.escape(name.replace("::", " › "))
     link = f"<a href=\"#\" onclick=\"pycmd('ah:open:grammar');return false\">{name}</a>" if exists else name
-    return f" · in {link} subdeck"
+    return " " + t("· in {link} subdeck", link=link)
