@@ -29,6 +29,7 @@ FOR = {"Japanese": "jmdict.db", "Chinese": "cedict.db", "English": "english.db",
 SIZE_MB = {"jmdict.db": 32, "cedict.db": 18, "english.db": 8, "ko.db": 11, "es.db": 9, "fr.db": 7, "de.db": 9, "it.db": 9,
            "pt.db": 8, "ru.db": 14, "nl.db": 6, "sv.db": 7, "vi.db": 4, "id.db": 2, "tr.db": 3, "pl.db": 11}  # measured 27/12/2026
 _lock = threading.Lock()
+done = []  # called with a file's name once it's down (wikt_db looks for it again at once)
 _busy = set()
 
 
@@ -99,6 +100,8 @@ def ensure(langs, say=lambda text: None, data=DATA, save=SAVE):
                 say(t("Getting the {lang} dictionary ({mb} MB)…", lang=lang, mb=SIZE_MB.get(n, 1)))
                 try:
                     fetch(n, data, save)
+                    for f in done:
+                        f(n)
                     say(t("The {lang} dictionary is ready.", lang=lang))
                 except (OSError, ValueError):
                     say(t("Bento couldn’t get the {lang} dictionary. It’ll try again next time Anki opens.", lang=lang))

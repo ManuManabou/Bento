@@ -10,7 +10,7 @@ except ImportError:  # tests import this folder as top-level modules
 
 LANGS = ("Spanish", "French", "German", "Italian", "Portuguese", "Dutch", "Swedish", "Polish", "Russian")
 PATH = os.path.join(os.path.dirname(__file__), "user_files", "genders.json")
-WORD = re.compile(r"(?<!&)(?:[^\W\d_]|́)+")  # not the name in &nbsp;
+WORD = re.compile(r"(?<![&\w])(?:[^\W\d_]|́)+")  # not the name in &nbsp; (nor its tail, bsp)
 POS = re.compile(r"^===+\s*(Noun|Proper noun|Verb|Adjective|Adverb|Pronoun|Preposition|Conjunction|Interjection|"
                  r"Determiner|Article|Particle|Numeral|Participle|Contraction|Phrase)\s*=+", re.M)
 COLOURED = ("m", "f", "n", "c")  # "mf" and "" (asked, no gender) stay plain
@@ -123,7 +123,7 @@ def colour(html, lang, known, cache):
 
     def one(m, piece):
         w = m.group(0)
-        before = ("".join(said) + piece[:m.start()]).rstrip()
+        before = re.sub(r"&#?\w+;", " ", "".join(said) + piece[:m.start()]).rstrip()  # je&nbsp;bois: je is the word before
         start = not before or before[-1] in ".!?…:\"«»“”¡¿"
         g = look(w, start, "" if start else (WORD.findall(before[-40:]) or [""])[-1])
         return f'<span class="ah-g ah-g-{g}">{w}</span>' if g in COLOURED and key(w) not in known else w

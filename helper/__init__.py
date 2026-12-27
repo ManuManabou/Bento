@@ -148,8 +148,15 @@ def warm(*_):
     if mw.col and not (known.fresh(mw.col) and kanji.fresh(mw.col)):
         QueryOp(parent=mw, op=lambda col: (known.known_words(col), kanji.known_kanji(col)),
                 success=lambda _: None).failure(lambda e: print("bento helper:", e)).run_in_background()
+    if mw.col:  # each deck language's own file into memory now (0.1-0.25 s), not on the first card or tap
+        langs = {l for l in deck_langs(mw.col).values() if l in wikt_db.CODE and wikt_db.have(l)} - _warmed
+        if langs:
+            _warmed.update(langs)  # once each: warm() runs on every card
+            QueryOp(parent=mw, op=lambda col: [wikt_db.ranks(l) for l in langs],
+                    success=lambda _: None).failure(lambda e: print("bento helper:", e)).run_in_background()
 
 
+_warmed = set()  # languages whose file warm() has already loaded
 _WEB_DIR = pathlib.Path(__file__).parent / "web"
 _inlined = {}
 
@@ -203,7 +210,8 @@ _lang = {}  # (collection, top deck) -> (time, target words, known units)
 
 def lang_fresh(col, top):
     hit = _lang.get((id(col), top))
-    return bool(hit) and time.time() - hit[0] < 1800  # ponytail: 30 min, like known.py
+    # ponytail: 30 min, like known.py. A scan made before the language's file was down is stale once it is
+    return bool(hit) and time.time() - hit[0] < 1800 and (hit[3] is not None or not wikt_db.have(hit[4]))
 
 
 def lang_words(col, top):
@@ -213,8 +221,12 @@ def lang_words(col, top):
         lang = lang_of(col, col.decks.id_for_name(top)) or ""
         base = wikt_db.base(lang)
         wikt_db.ranks(lang)  # off the main thread: the file's first use (copied into memory, 0.1-0.5 s) isn't on a card
-        _lang[(id(col), top)] = (time.time(), *known.lang_known(((f, b) for _, f, b in sentence_notes(col, top, "prop:ivl>=21")), base), base)
-    _, targets, units, base = _lang[(id(col), top)]
+        # the whole deck's text, once per scan: "I know this" words count when they're in it (stats_other). Its words
+        # by dictionary form, and the text itself for languages without spaces between words (你好, 학교에, học sinh)
+        text = "\n".join(known.plain(f) for _, f, _ in sentence_notes(col, top, "")).lower()
+        _lang[(id(col), top)] = (time.time(), *known.lang_known(((f, b) for _, f, b in sentence_notes(col, top, "prop:ivl>=21")), base, wikt_db.has_word(lang)),
+                                 base, lang, (known.tokens(text, base), text))
+    _, targets, units, base, _l, _d = _lang[(id(col), top)]
     return targets, units | known.tokens(" ".join(known.user_words(col)), base)
 
 
@@ -287,7 +299,7 @@ def show(res):
 _net_at = 0.0  # when the last Wiktionary look-up went out
 
 
-def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cuts=(), after=""):
+def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cuts=(), after="", before=None):
     card = mw.reviewer.card
     note = card.note()
     # Japanese: JMdict, offline. Chinese: CC-CEDICT, offline. The other setup languages: their own file (wikt_db), offline.
@@ -308,18 +320,23 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cu
             if need and not dicts.have(need):  # not downloaded yet, not a missing word
                 get_dicts(["Japanese"])
                 return show({"surface": surface, "error": t("Bento is getting the Japanese dictionary. Tap the word again in a minute.")})
-            return show({"surface": surface, "error": t("Not in the dictionary. Try tapping a shorter part of the word.")})
+            # a shorter part is only a help in a language written without spaces
+            return show({"surface": surface, "error": t("Not in the dictionary. Try tapping a shorter part of the word.") if kind in ("ja", "zh")
+                         else t("Not in the dictionary.")})
         back = (notes.texts(note) or ("", ""))[1]
+        mine = known.user_words(mw.col)  # "I know this" already: the popup says Known, and a tap takes it back
         # match: the text the read-ahead found (ちょ|ろかった is ちょろかった), what Add to card bolds
         # more: the Wiktionary section the popup links to, when the meanings came from a file (Chinese links by itself)
         more = {"more": lang} if offline else {}
         show({"surface": surface, "match": match, **more,
-              "items": [dict(h, exists=notes.has_row(back, h["word"]), **tag(h["word"])) for h in hits]})
+              "items": [dict(h, exists=notes.has_row(back, h["word"]), known=h["word"] in mine, **tag(h["word"])) for h in hits]})
 
-    if lang == "English" and not english.available():
-        get_dicts(["English"])  # until it's down, Wiktionary answers (in English)
-    if lang in wikt_db.CODE and not wikt_db.available(lang):
-        get_dicts([lang])  # the same for the other languages
+    # until it's down, Wiktionary answers; asked once a session, not on every tap (each would say so in a tooltip)
+    if lang not in _said and (lang == "English" and not english.available() or lang in wikt_db.CODE and not wikt_db.have(lang)):
+        _said.add(lang)
+        get_dicts([lang])
+    q = surface.replace("\u0301", "")  # page titles have no stress marks (the card may show them)
+    net = lambda: gender.after_lookup(q, lang, wiktionary.lookup(q, lang="Chinese" if kind == "zh" else "", hint=lang))
     offline = False
     if kind == "ja":
         # read ahead from the compound the tapped word ends (心|細かった is 心細い), then from the tapped word;
@@ -329,9 +346,19 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cu
         run = lambda: zh  # CC-CEDICT, offline; the popup links to Wiktionary for more
     elif lang == "English" and (en := english.available() and english.lookup(surface)):
         run = lambda: en  # offline and quick, Japanese meanings; a word it lacks goes to Wiktionary below
-    elif kind == "other" and (wd := wikt_db.lookup(surface, lang, after, found=True))[1]:
-        # found as more than the tapped word (Vietnamese học + sinh): the popup's match, what Add to card bolds
-        run, offline = (lambda: wd if wd[0] != surface else wd[1]), True  # meanings, the dictionary form of an inflected word, gender, IPA, frequency
+    elif kind == "other" and wikt_db.have(lang) and len(surface) <= 40:
+        def run():  # off the main thread: a file's first use copies it into memory (0.1-0.25 s)
+            # meanings, the dictionary form of an inflected word, gender, IPA, frequency; found as more or less than the
+            # tapped word (Vietnamese học + sinh, école in l'école): the popup's match, what Add to card bolds
+            global _net_at
+            wd = wikt_db.lookup(surface, lang, after, found=True, before=before)
+            if wd[1]:
+                return wd if wd[0] != surface else wd[1]
+            if time.monotonic() - _net_at < 0.5:  # a word it lacks: Wiktionary, at most two a second, as below
+                return []
+            _net_at = time.monotonic()
+            return net()
+        offline = True
     else:
         # a card's script can call this too: at most two Wiktionary look-ups a second, of a word-sized bit of text
         # ponytail: a fixed gap, a per-minute budget if a script ever hammers it anyway
@@ -342,8 +369,7 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cu
             return show({"surface": surface, "error": t("One moment, then tap again")})
         _net_at = time.monotonic()
         # the deck's language goes first; others stay, in case the name typed in isn't Wiktionary's
-        q = surface.replace("\u0301", "")  # page titles have no stress marks (the card may show them)
-        run = lambda: gender.after_lookup(q, lang, wiktionary.lookup(q, lang="Chinese" if kind == "zh" else "", hint=lang))
+        run = net
     mw.taskman.run_in_background(run, done)
 
 
@@ -372,7 +398,7 @@ def add(d):
         return show({"surface": d["surface"], "error": unsure()})
     s, m = f
     if notes.has_row(note[m], d["word"]):
-        return show({"surface": d["surface"], "error": t("Already on card")})
+        return show({"surface": d["surface"], "error": t("Already on this card")})
     said = as_written(note[s], d["surface"])
     note[m] = notes.add_row(note[m], d["word"], d["reading"], d["meaning"], note[s], said)  # in sentence order
     note[s] = notes.bold_word(note[s], said)
@@ -518,7 +544,8 @@ def reviewer_message(message):
     if message.startswith("ah:lookup:"):
         d = gate.parse(message, "ah:lookup:")
         return lookup(d["surface"], d.get("tail", ""), d.get("bases") or (), d.get("scan") or (), d.get("scan0") or (), d.get("skip") or 0,
-                      d.get("glue") is True, d.get("cuts") or (), str(d.get("after") or "")[:60])
+                      d.get("glue") is True, d.get("cuts") or (), str(d.get("after") or "")[:60],
+                      d["before"][-60:] if isinstance(d.get("before"), str) else None)  # None: not known (a drag, a card script)
     if message == "ah:hinted":  # the tap hint showed: never again in this profile
         return mw.col.set_config(starter.HINTED, True)
     if message.startswith("ah:furi:"):  # readings over a lesson sentence's kanji: read-only, so no click needed
@@ -537,7 +564,7 @@ def reviewer_message(message):
         if gate.GATE.allow():
             undo_last()
         return
-    for prefix in ("ah:add:", "ah:remove:", "ah:new:", "ah:newgram:", "ah:know:", "ah:knowgram:"):
+    for prefix in ("ah:add:", "ah:remove:", "ah:new:", "ah:newgram:", "ah:know:", "ah:unknow:", "ah:knowgram:"):
         if message.startswith(prefix):
             break
     else:
@@ -545,8 +572,8 @@ def reviewer_message(message):
     d = gate.parse(message, prefix)
     if not gate.GATE.allow():  # a note write needs a real click; card scripts can call pycmd too
         if prefix in ("ah:new:", "ah:newgram:"):
-            return new_done(d.get("label") if prefix == "ah:newgram:" else d.get("word"), t("That needs a real click on the button."))
-        return show({"surface": None, "error": t("That needs a real click on the button.")})
+            return new_done(d.get("label") if prefix == "ah:newgram:" else d.get("word"), t("Click the button itself to do that."))
+        return show({"surface": None, "error": t("Click the button itself to do that.")})
     if prefix in ("ah:add:", "ah:new:", "ah:newgram:"):  # this text goes into the note as HTML: a card script could send tags
         d.update({k: html.escape(d[k], quote=False) for k in ("word", "reading", "meaning", "label") if isinstance(d.get(k), str)})
     if prefix == "ah:add:":
@@ -559,6 +586,8 @@ def reviewer_message(message):
         make_new(d, "grammar")
     elif prefix == "ah:know:":  # "I know this"
         known.mark_known(mw.col, d["word"])
+    elif prefix == "ah:unknow:":  # a second tap on Known takes it back
+        known.unmark_known(mw.col, d["word"])
     else:  # "I know this" on a grammar point
         known.mark_known(mw.col, d["label"], grammar.KEY)
 
@@ -623,14 +652,29 @@ def bento_look(text, card, kind):
 
 
 _said = set()  # languages whose missing dictionary was asked for this session
+# both sides of a Chinese, Korean or Russian card: room over each line for the readings the answer adds, so the
+# sentence doesn't drop when they land (Japanese does the same for furigana)
+ROOM = "<style>.e4 .sent { line-height: 2.2; }</style>"
+# Korean breaks a line between words, never inside one (a word too long for the line still wraps)
+KEEP = "<style>.e4 .sent { word-break: keep-all; overflow-wrap: anywhere; }</style>"
+# Vietnamese: a font with all its stacked marks (ộ, ữ), not Japanese ones with a fallback letter by letter
+VI = "<style>.e4 .sent, .e4 .tiles { font-family: \"Segoe UI\", \"Helvetica Neue\", Arial, sans-serif; }</style>"
+room = lambda lang: (ROOM if lang in reading.LANGS else "") + (KEEP if lang == "Korean" else "") + (VI if lang == "Vietnamese" else "")
 
 
 def readings(text, card, kind):
     """Pinyin over Chinese characters, romanisation over Korean and Russian words, gender tints on nouns, not known yet.
     Until the known-words scan is fresh every reading shows, like smart furigana.
     Answer side only, like furigana: on the question a reading or a gender tint would give the answer away."""
-    if not kind.startswith(("review", "preview")) or not kind.endswith("Answer"):
+    if not kind.startswith(("review", "preview")):
         return text
+    if not kind.endswith("Answer"):
+        try:
+            did = card.odid or card.did
+            lang = deck_lang(mw.col, did) or ("Korean" if lang_of(mw.col, did) == "Korean" else None)
+        except Exception:
+            return text
+        return text + room(lang)
     try:
         did = card.odid or card.did
         # the language picked for the deck; a guess only when the script can't be anything else (Korean). A guess of
@@ -639,9 +683,9 @@ def readings(text, card, kind):
         if lang is None:
             lang = "Korean" if lang_of(mw.col, did) == "Korean" else None
         if lang not in reading.LANGS + gender.LANGS:
-            return text
+            return text + room(lang)
         # not downloaded yet: get it, once a session per language (Chinese for pinyin, the others for stress and tints)
-        if lang not in _said and not (reading.DB.is_file() if lang == "Chinese" else wikt_db.available(lang) or lang not in wikt_db.CODE):
+        if lang not in _said and not (reading.DB.is_file() if lang == "Chinese" else wikt_db.have(lang) or lang not in wikt_db.CODE):
             _said.add(lang)
             get_dicts([lang])
         top = lang_deck(mw.col, did)
@@ -656,7 +700,7 @@ def readings(text, card, kind):
                         success=lambda ws: gender.start(ws, lang)).failure(lambda e: print("bento helper:", e)).run_in_background()
         # Chinese: tone graphs for the bold words and the popup's word, drawn on the page (tones.js), never kept in the note
         tones = _js("ahTones", reading.tone_words(text)) + _inline("tones.js") if lang == "Chinese" else ""
-        return reading.annotate(text, lang, known_units) + _inline("reading.css") + tones
+        return reading.annotate(text, lang, known_units) + _inline("reading.css") + tones + room(lang)
     except Exception:
         return text
 
@@ -840,8 +884,13 @@ def stats_other(col):  # read-only, runs in a QueryOp. The same panel for any ot
     top, zh, base = lang_deck(col, did), lang == "Chinese", wikt_db.base(lang)
     targets, units = lang_words(col, top)
     week = set()
-    for _, f, b in sentence_notes(col, top, "introduced:7"):
-        week |= known.lang_targets(f, b)
+    for _, f, b in sentence_notes(col, top, "introduced:7"):  # bebo and beber are one word: by the dictionary form
+        week |= {base(w) for w in known.lang_targets(f, b)} if base else known.lang_targets(f, b)
+    # "I know this" words count too, the ones in this deck's sentences (the marks aren't kept per language)
+    hit = _lang.get((id(col), top)) or ()
+    toks, text = hit[5] if len(hit) > 5 else (set(), "")
+    spaced = lang not in ("Chinese", "Korean", "Vietnamese", "Japanese")  # 학교 is in 학교에, học sinh in two pieces
+    mine = {w for w in known.user_words(col) if (w.lower() in toks if spaced else w.lower() in text)}
     easy = [] if cur["dyn"] else [(nid, f, b) for nid, f, b in sentence_notes(col, cur["name"], "is:new -is:suspended -is:buried")
                                   if len(known.lang_unknown(f, b, units, base)) <= 1]
     # the most common word first, like Japanese's frequency list: Chinese by the ranks in cedict.db, the other
@@ -851,12 +900,13 @@ def stats_other(col):  # read-only, runs in a QueryOp. The same panel for any ot
         miss = 10 ** 9
         easy.sort(key=lambda e: min((rank(w) or miss for w in known.lang_targets(e[1], e[2])), default=miss))
     _easy[:] = [nid for nid, _, _ in easy]
-    out = {"easy": len(easy), "known": len(targets), "week": sorted(week)}
+    out = {"easy": len(easy), "known": len({base(w) for w in targets} | {base(w) for w in mine} if base else targets | mine), "week": sorted(week)}
     if zh:  # HSK readiness: words you know, "I know this" ones too, against the HSK 3.0 lists
         out["hsk"] = progress.jlpt(targets | known.user_words(col), progress.jlpt_words(progress.HSK))
     if lang == "Korean":  # the same against NIKL's learner word list (dictionary forms: 먹었어요 counts as 먹다)
         have = targets | known.user_words(col)
-        said = {"Beginner": t("Beginner words"), "Intermediate": t("Intermediate words"), "Advanced": t("Advanced words")}
+        # short names, like N5 and HSK 1: the list's own Korean ones
+        said = {"Beginner": "초급", "Intermediate": "중급", "Advanced": "고급"}
         out["ko"] = [(said.get(lv, lv), k, n) for lv, k, n in progress.jlpt(have | {base(w) for w in have} if base else have,
                                                                   progress.jlpt_words(progress.KO_LEVELS))]
     return out
@@ -864,10 +914,14 @@ def stats_other(col):  # read-only, runs in a QueryOp. The same panel for any ot
 
 _easy = []  # note ids of the deck on screen's i+1 cards, best first, from the last stats() run
 _home = None  # the deck Study these was pressed in: Next best sends you back there when it runs out
-NEXT = "Next best"
+# the filtered decks' names, in the language Bento is shown in; one made in English before still counts (ours)
+NEXT = lambda: t("Next best")
 
 
-LEECH = "Leech rescue"
+LEECH = lambda: t("Leech rescue")
+ours = lambda name: name in ("Next best", "Leech rescue", NEXT(), LEECH())
+# the deck already made under the English name (before a language change) is reused, not joined by a second one
+named = lambda now, en: next((n for n in (now, en) if mw.col.decks.id_for_name(n)), now)
 
 
 def filtered(name, search, limit, then=None):
@@ -896,11 +950,12 @@ def leech_study(nid):
     """Study together: the leech and its look-alikes, back to back. A suspended leech comes back first."""
     col = mw.col
     alike, cids = _leeches.get(nid, ([], []))
-    did = col.decks.id_for_name(LEECH)
+    name = named(LEECH(), "Leech rescue")
+    did = col.decks.id_for_name(name)
     if did and not col.decks.is_filtered(did):  # filtered() says so; check first so nothing is unsuspended for nothing
-        return filtered(LEECH, "", 0)
+        return filtered(name, "", 0)
     col.sched.unsuspend_cards(cids)  # only the leech cards: a sibling suspended on purpose stays so
-    filtered(LEECH, f"nid:{','.join(map(str, [nid] + alike))}", 100)
+    filtered(name, f"nid:{','.join(map(str, [nid] + alike))}", 100)
 
 
 HINTS = "bentoHints"  # {nid: Tell apart line}, in the collection's config: it syncs, and no note type changes
@@ -993,7 +1048,7 @@ def next_best(n):
 
     # no limit of n: the search already holds just the picked notes, and n counted cards, so a note with two new
     # cards pushed the last picks out
-    filtered(NEXT, f"nid:{','.join(map(str, pick))} is:new", 9999, done)
+    filtered(named(NEXT(), "Next best"), f"nid:{','.join(map(str, pick))} is:new", 9999, done)
 
 
 def back_home(new, old):
@@ -1002,7 +1057,7 @@ def back_home(new, old):
     if new != "overview" or old != "review" or not col:
         return
     cur = col.decks.current()
-    if cur["name"] not in (NEXT, LEECH) or not cur["dyn"] or any(col.sched.counts()):
+    if not ours(cur["name"]) or not cur["dyn"] or any(col.sched.counts()):
         return
     # nothing shows, but a daily limit can hide new or due cards that are still left: keep the deck for tomorrow.
     # Learning cards waiting on a step aren't counted: they go home with the rest and carry on there
@@ -1028,7 +1083,7 @@ gui_hooks.state_did_change.append(back_home)
 def forget_sheet(new_state, _old):
     """An open sheet comes back only after a redraw or Study together's round trip, not hours later: leaving for the
     deck list or a normal review forgets it."""
-    if new_state == "deckBrowser" or (new_state == "review" and mw.col.decks.current()["name"] != LEECH):
+    if new_state == "deckBrowser" or (new_state == "review" and mw.col.decks.current()["name"] not in ("Leech rescue", LEECH())):
         mw.web.eval("try { sessionStorage.removeItem('ah-sheet') } catch (e) {}")  # a page with no storage throws
 
 
@@ -1114,7 +1169,9 @@ def on_browser(browser, content):
         # sample cards: offered on a new Japanese deck that's still empty
         made = _made and dict(_made, samples=len(starter.SAMPLES_FOR.get(_made["lang"], ())) if not n.get(_made["did"]) else 0)
         html += _js("ahSetup", {"decks": [t for t in tops if t[3]], "made": made, "open": _open, "feats": feats,
-                                "level": mw.col.get_config(kanji.LEVEL, "new")})
+                                "level": mw.col.get_config(kanji.LEVEL, "new"),
+                                # each language's own dictionary download, in MB, for the setup's "Downloads once" line
+                                "mb": {l: dicts.SIZE_MB.get(wikt_db.file(l), 0) for l in wikt_db.CODE}})
         html += f'<link rel="stylesheet" href="{WEB}setup.css"><script src="{WEB}langs.js"></script><script src="{WEB}setup.js"></script>'
     global _solo
     _solo = solo
@@ -1222,6 +1279,8 @@ def forget_profile(*_):
     global _armed, _made, _open, _home, _refresh_wait
     _armed = _made = _home = None
     _open = _refresh_wait = False
+    _lang.clear()  # keyed by id(collection): the next profile's collection can get the same id
+    _texts.clear()
     notes.PICKS.clear()  # the next profile's own picks load when it opens
 
 

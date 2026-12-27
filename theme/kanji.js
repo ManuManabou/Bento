@@ -9,7 +9,7 @@
   const NAMES = { m: () => bt('Mature'), y: () => bt('Young'), a: () => bt('Ahead, not studied yet') };
   // kanji.py's list names and row names, shown in the language picked (the data keeps its English keys)
   const LIST = { jlpt: () => bt('JLPT (unofficial)'), grade: () => bt('School grade') };
-  const ROW = n => ({ Other: bt('Other'), 'JuniorHS+': bt('JuniorHS+'), 'Jinmeiyou (regular)': bt('Jinmeiyou (regular)'),
+  const ROW = n => ({ Other: bt('Other'), 'JuniorHS+': bt('Junior high+'), 'Jinmeiyou (regular)': bt('Jinmeiyou (regular)'),
     'Jinmeiyou (variant)': bt('Jinmeiyou (variant)') }[n] || (/^Grade (\d)$/.test(n) ? bt('Grade {n}', { n: n.slice(6) }) : n));
   const CLS = { m: 'kg-m', y: 'kg-y', f: 'kg-f', a: 'kg-a' };
   const chars = s => [...String(s || '')];
@@ -161,7 +161,7 @@
       const key = el('div', 'kg-key');
       [['kg-m', bt('Mature')], ['kg-y', bt('Young')], ['kg-f', bt('Keeps failing')], ['kg-a', bt('Ahead')]].concat(D.ja ? [['kg-j', bt('Known from Japanese')]] : [], lens && group !== 'deck' ? [['kg-x', bt('On the list, not in your deck')]] : []).forEach(([cls, n]) => {
         const i = el('span', 'kg-keyitem');
-        i.append(el('i', 'kg-t kg-sw ' + cls), n);
+        i.append(el('i', 'kg-t kg-sw ' + cls, '字'), n);  // a small tile with a character, like the grid's: an empty box read as a checkbox
         key.append(i);
       });
       wrap.append(key);

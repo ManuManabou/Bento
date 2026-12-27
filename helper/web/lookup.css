@@ -49,13 +49,15 @@ html:not(.ah-furi-off) .e4.back:has(> .lesson) .japanese { line-height: 1.9; }  
    a long label (New card → subdeck) alone on a row trims, its full text on hover */
 .ah-btns { display: flex; flex-wrap: wrap; gap: 6px; }
 .ah-btns.ah-top { margin: 0 0 10px; }
+/* a long meaning scrolls under its buttons: they stay at the popup's foot, never cut off below it */
+.ah-item .ah-btns { position: sticky; bottom: -6px; z-index: 1; padding: 8px 0 6px; margin-bottom: -6px; background: var(--ah-bg); }
 /* .ah-pop in front: Anki's own .fancy button / .isWin button rules outrank a bare class */
-.ah-pop :is(.ah-add, .ah-remove, .ah-new, .ah-know, .ah-jisho, .ah-undo) {
+.ah-pop :is(.ah-add, .ah-remove, .ah-new, .ah-know, .ah-jisho, .ah-undo, .ah-more) {
   font: inherit; box-shadow: none; margin: 0; font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; line-height: 26px;
   display: inline-block; box-sizing: border-box; height: 28px; padding: 0 12px; border-radius: 6px; cursor: pointer; white-space: nowrap; flex: none;
   border: 1px solid var(--ah-rule); background: transparent; color: var(--soft); text-decoration: none; transition: color .15s, border-color .15s, background-color .15s;
 }
-.ah-pop :is(.ah-add, .ah-remove, .ah-new, .ah-know, .ah-jisho, .ah-undo):hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); border-color: var(--soft); }
+.ah-pop :is(.ah-add, .ah-remove, .ah-new, .ah-know, .ah-jisho, .ah-undo, .ah-more):hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); border-color: var(--soft); }
 .ah-pop :is(.ah-add, .ah-remove, .ah-new, .ah-know, .ah-undo):disabled { cursor: default; border-color: var(--line); color: var(--soft); }
 /* after Add to card / New card */
 .ah-done { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0 6px;
@@ -77,5 +79,8 @@ html:not(.ah-furi-off) .e4.back:has(> .lesson) .japanese { line-height: 1.9; }  
 .ah-form { padding: 10px 0 0; font-size: 12px; color: var(--muted); letter-spacing: .02em; }
 .ah-item .ah-of { padding: 2px 0 0; }
 .ah-info { font-size: 12px; color: var(--muted); letter-spacing: .02em; margin-top: 2px; }
-.ah-more { display: block; margin-top: 10px; font-size: 12px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
+/* framed like the popup's other buttons, under the entries */
+.ah-pop .ah-more { margin: 4px 0 10px; }
+/* Known: a second tap takes it back, so it stays a button, in the accent */
+.ah-pop .ah-know.ah-on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 

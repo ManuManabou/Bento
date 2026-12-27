@@ -196,7 +196,7 @@ def welcome(col):
 # (sentence with the word in bold, word, reading, meaning). Our own sentences, everyday N5-N4.
 SAMPLES = (
     ("毎朝コーヒーを<b>飲みます</b>。", "飲む", "のむ", "to drink"),
-    ("駅まで<b>歩いて</b>十分です。", "歩く", "あるく", "to walk"),
+    ("駅まで<b>歩いて</b>10分です。", "歩く", "あるく", "to walk"),  # 十分 would read じゅうぶん, enough
     ("この<b>本</b>はとても面白い。", "本", "ほん", "book"),
     ("明日は<b>雨</b>が降るそうです。", "雨", "あめ", "rain"),
     ("週末は友達と<b>映画</b>を見ました。", "映画", "えいが", "movie; film"),

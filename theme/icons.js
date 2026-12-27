@@ -7,7 +7,7 @@
   // the picker's group headings (icons.json, in English): shown in the language picked. The icon names stay English (tooltips only)
   const group = g => ({ "Study": bt("Study"), "Languages": bt("Languages"), "Japan": bt("Japan"), "China": bt("China"), "Korea": bt("Korea"),
     "Russia": bt("Russia"), "France": bt("France"), "Spain": bt("Spain"), "England": bt("England"), "Germany": bt("Germany"), "Italy": bt("Italy"),
-    "Portugal": bt("Portugal"), "Science and maths": bt("Science and maths"), "Medicine": bt("Medicine"), "People and world": bt("People and world"),
+    "Portugal": bt("Portugal"), "Science and maths": bt("Science and maths"), "Medicine": bt("Medicine"), "People and the world": bt("People and the world"),
     "Life and hobbies": bt("Life and hobbies") })[g] || g;
   const svg = (key, px) => { const i = (window.bentoIconData || {}).icons || {};
     return i[key] ? `<svg viewBox="0 0 24 24" width="${px}" height="${px}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${i[key]}</svg>` : ""; };

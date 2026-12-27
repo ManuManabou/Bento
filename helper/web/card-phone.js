@@ -10,7 +10,8 @@
   if (!jp || !rows || !extra) return;  // an edited template without these parts keeps its plain look
   var LINE = /^(\S+?)\s*[=＝]?\s*[（(]\s*([ぁ-んァ-ヶー・ ]+?)\s*[）)]\s*[=＝:：]?\s*(.*)$/;
   // no reading (other languages): "pomme = apple", same as PLAIN in notes.py
-  var PLAIN = /^([^\s=＝()（）]+)\s+[=＝]()\s+(.+)$/;
+  // a word may be up to four spaced words of letters (đi bộ, se coucher)
+  var PLAIN = /^([^\s=＝()（）]+|[\p{L}\p{M}]+(?: [\p{L}\p{M}]+){1,3})\s+[=＝]()\s+(.+)$/u;
   // a romanised reading (Chinese pinyin, Korean, Russian): "你好 (nǐ hǎo) = hello", same as ROMAN in notes.py
   var ROMAN = /^(\S+?)\s*[（(]\s*([^()（）]+?)\s*[）)]\s*[=＝]\s*(.+)$/;
   var BARE = /^(\S*?[ぁ-んァ-ヶ一-鿿]\S*?)\s*[=＝]\s*(\S.*)$/;
@@ -27,7 +28,7 @@
     var a = document.createElement('a');
     a.href = 'https://jisho.org/search/' + encodeURIComponent(c.textContent.trim());
     a.className = 'lookup';
-    a.title = 'Look up on Jisho';
+    a.title = (globalThis.bentoWords || {})['Look up on Jisho'] || 'Look up on Jisho';  // Bento's language on the desktop
     b.replaceWith(a);
     a.appendChild(b);
   });

@@ -21,6 +21,7 @@ ENDS = "るいうくすつぬぶむぐ"  # dictionary-form endings: 食べ(た) 
 # kept in a file for this profile (user_files/known-<profile>.txt): a sync replaces the whole config table with the
 # newer side's, so a mark made here can be wiped by a device that hadn't seen it. The file puts it back.
 KEY = "bentoKnown:"
+GONE = "bentoUnknown:"  # + word: a mark taken back, in the collection, so a device whose file still has it skips it
 USER = os.path.join(os.path.dirname(__file__), "user_files", "known.txt")  # where they lived before: shared, never synced
 
 
@@ -83,17 +84,19 @@ TOK = re.compile(r"[㐀-鿿]|(?:(?![㐀-鿿])[^\W\d_])+")
 
 def tokens(text: str, base=None) -> set:
     """base: a word's dictionary form (wikt_db.lemma), added beside it, so a known hablo makes hablar known too."""
-    out = set(TOK.findall((text or "").lower()))
+    # stress marks off first (за́втра is one word, not за and втра); Turkish İ as i (lower() gives i and a dot, a split)
+    out = set(TOK.findall((text or "").replace("\u0301", "").replace("İ", "i").lower()))
     return out | {base(w) for w in out} if base else out
 
 
 HAN_WORD = re.compile(r"[㐀-鿿]{1,6}")
 # a word card's first field in a spaced language: one to three words, no sentence marks (casa, la casa, se lever)
 OTHER_SCRIPT = re.compile(r"[\u0400-\u04ff\u1100-\u11ff\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]")  # Cyrillic, Hangul, kana, Han
-SPACED_WORD = re.compile(r"(?:[^\W\d_]|[\u0301'’-])+(?: (?:[^\W\d_]|[\u0301'’-])+){0,2}")
+# one word, or a word and its article (la casa, se lever): three is a short sentence (Ich bin müde)
+SPACED_WORD = re.compile(r"(?:[^\W\d_]|[\u0301'’-])+(?: (?:[^\W\d_]|[\u0301'’-])+)?")
 
 
-def lang_targets(front: str, back: str) -> set:
+def lang_targets(front: str, back: str, has=None) -> set:
     """A note's target words: its bold words and back rows. None, and a short first field is the word itself (a word
     card): 1-6 Han characters, or one to three words; a longer one, or one with sentence marks, is a sentence."""
     out = words_from_fields(front, back)
@@ -102,15 +105,17 @@ def lang_targets(front: str, back: str) -> set:
         return out or {word}
     # "to walk" over 걷다 or гулять is the English side of the card, not the word
     english = word.isascii() and OTHER_SCRIPT.search(plain(back))
+    if has and SPACED_WORD.fullmatch(plain(back).strip()):  # perro over dog, or dog over perro: the side the language knows
+        english = english or not has(word.split()[-1])
     return {word} if not KANJI.search(word) and SPACED_WORD.fullmatch(word) and not english else set()
 
 
-def lang_known(mature, base=None) -> tuple:
+def lang_known(mature, base=None, has=None) -> tuple:
     """mature: [(front, back)] of a deck's mature notes -> (target words, known units). A mature sentence is known all through (A).
     base: see tokens."""
     targets, toks = set(), set()
     for front, back in mature:
-        targets |= lang_targets(front, back)
+        targets |= lang_targets(front, back, has)
         toks |= tokens(plain(front), base)
     return targets, toks
 
@@ -169,12 +174,14 @@ _user = {}  # key -> (collection, time, words): read on every card, so not from 
 # B: "I know this" in the popup (key=grammar.KEY: on a grammar point): the config keys and this profile's file.
 # Reading only joins the two: a write here (at profile open, before Anki's sync) made this side's config the newer
 # one, and the sync then dropped other devices' changes. write_back() puts file words into the config after a sync.
-# ponytail: a word can't be un-known; removing one would mean taking it out of both.
+# unmark_known takes one back out of both.
 def user_words(col, key=KEY) -> frozenset:
     hit = _user.get(key)
     if not hit or hit[0] is not col or time.time() - hit[1] >= 1800:  # 30 min, like known words: picks up synced ones
-        have = {k[len(key):] for k in col.all_config() if k.startswith(key)}
-        hit = _user[key] = (col, time.time(), frozenset(have | _file_words(col, key)))
+        conf = col.all_config()
+        have = {k[len(key):] for k in conf if k.startswith(key)}
+        gone = {k[len(GONE):] for k in conf if k.startswith(GONE)} if key == KEY else set()
+        hit = _user[key] = (col, time.time(), frozenset((have | _file_words(col, key)) - gone))
     return hit[2]
 
 
@@ -182,8 +189,10 @@ def write_back(col):
     """File words the config lacks (a sync wiped them, or the old shared file) go into the config, so they reach
     other devices. Call right after a sync (or at profile open when there is none), never just before one."""
     for key in (KEY, grammar.KEY):
-        have = {k[len(key):] for k in col.all_config() if k.startswith(key)}
-        for w in _file_words(col, key) - have:
+        conf = col.all_config()
+        have = {k[len(key):] for k in conf if k.startswith(key)}
+        gone = {k[len(GONE):] for k in conf if k.startswith(GONE)} if key == KEY else set()
+        for w in _file_words(col, key) - have - gone:
             col.set_config(key + w, True)
         _user.pop(key, None)  # read again, with what the sync brought
 
@@ -193,6 +202,8 @@ def mark_known(col, word, key=KEY):
     if not w:
         return
     col.set_config(key + w, True)
+    if key == KEY and GONE + w in col.all_config():
+        col.remove_config(GONE + w)  # known again, after a take-back
     files = _profile_file(col, key)
     if files:
         try:
@@ -204,6 +215,33 @@ def mark_known(col, word, key=KEY):
     hit = _user.get(key)
     if hit and hit[0] is col:  # counts right away, without reading the collection again
         _user[key] = (col, hit[1], hit[2] | {w})
+
+
+def unmark_known(col, word, key=KEY):
+    """A second tap on Known: out of the config and this profile's file, so write_back can't put it back."""
+    w = word.strip()
+    if not w:
+        return
+    col.remove_config(key + w)
+    if key == KEY:
+        col.set_config(GONE + w, True)  # syncs: another computer's file still lists it, and write_back would add it back
+    files = _profile_file(col, key)
+    if files and os.path.exists(files[1]):
+        try:  # a new file swapped in, so a failed write never empties the list
+            keep = [l for l in _lines_list(files[1]) if l != w]
+            with open(files[1] + ".tmp", "w", encoding="utf-8") as f:
+                f.write("".join(l + "\n" for l in keep))
+            os.replace(files[1] + ".tmp", files[1])
+        except OSError as e:
+            print("bento helper: known words:", e)
+    hit = _user.get(key)
+    if hit and hit[0] is col:
+        _user[key] = (col, hit[1], hit[2] - {w})
+
+
+def _lines_list(path):
+    with open(path, encoding="utf-8") as f:
+        return [l.strip() for l in f if l.strip()]
 
 
 _cache = (0.0, None, set(), set())  # (time, collection, words, grammar labels seen)

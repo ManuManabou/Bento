@@ -19,8 +19,9 @@
     return [
       // the dictionaries download once, only for the language picked (dicts.py SIZE_MB): say so before it starts
       [bt('Tap a word'), k === 'ja' ? bt('Meaning and reading from JMdict. Downloads once, 32 MB')
-        : k === 'zh' ? bt('Meaning from Wiktionary, Chinese entries only. Pinyin downloads once, 5 MB')
-        : l.en === 'English' ? bt('Meaning in Japanese, works offline. Downloads once, 8 MB') : bt('Meaning from Wiktionary'), 'lookup'],
+        : k === 'zh' ? bt('Meaning and pinyin from CC-CEDICT, offline. Downloads once, 18 MB')
+        : l.en === 'English' ? bt('Meaning in Japanese, works offline. Downloads once, 8 MB')
+        : (S.mb || {})[l.en] ? bt('Meaning from Wiktionary, offline. Downloads once, {mb} MB', { mb: S.mb[l.en] }) : bt('Meaning from Wiktionary'), 'lookup'],
       [bt('Furigana'), k === 'ja' ? bt('Readings over kanji you don’t know yet') : null, 'furigana'],
       [bt('JLPT levels'), k === 'ja' ? bt('N5 to N1, from what you know') : null, 'jlpt'],
       [bt('Kanji you know'), k === 'ja' ? bt('No furigana over these') : null, 'level'],
@@ -75,7 +76,7 @@
 
   if (S.made) {  // just made a deck: say so, offer the first card
     root.innerHTML = `<div class="done"><h2>${bt('Your <span class="nm"></span> deck is ready.')}</h2>
-      <p>${bt('Add a sentence with the word you’re learning in bold. When it comes up, tap any word you don’t know to see what it means.')}</p>
+      <p>${bt('Add a sentence with the word you’re learning in bold. When you show the answer, tap any word you don’t know to see what it means.')}</p>
       ${S.made.samples ? `<p>${bt('Or start with {n} sample cards and see how it all works.', { n: S.made.samples })}</p>` : ''}
       <div class="foot"><span></span><div><button type="button" class="btn quiet" data-do="close">${bt('Close')}</button>${S.made.samples
         ? `<button type="button" class="btn quiet" data-do="samples">${bt('Add {n} sample cards', { n: S.made.samples })}</button>` : ''}<button type="button" class="btn go" data-do="add">${bt('Add a card')}</button></div></div></div>`;
@@ -156,7 +157,7 @@
   list.innerHTML = decks.map(([id, n, l, cards, bold]) => `<li data-id="${id}">
       <label class="tk"><input type="checkbox"${l ? ' checked' : ''}><span class="dn">${esc(n)}<small>${cards === 1 ? bt('{n} card', { n: cards.toLocaleString() })
         : bt('{n} cards', { n: cards.toLocaleString() })}</small>
-      ${bold ? '' : `<span class="warn">${bt('No bold words on most cards, so Words you know and Next best can’t count them. Tap a word still works.')}</span>`}</span></label>
+      ${bold ? '' : `<span class="warn">${bt('Most cards have no bold word, so Words you know and Next best can’t count them. Tapping a word still works.')}</span>`}</span></label>
       <select aria-label="${bt('Language of {deck}', { deck: esc(n) })}">${opts(l || '')}</select></li>`).join('');
   const decksOn = () => [...list.children].filter((r) => r.querySelector('input').checked);
   const drawOwn = () => {  // furigana and JLPT only when a ticked deck is Japanese; none ticked means carry on without
@@ -187,7 +188,9 @@
       level: ja ? level : undefined });
   };
 
-  choose(0);
+  // the first language with no deck yet: after Spanish and Russian decks, Japanese again would be a guess against them
+  const have = new Set((S.decks || []).map((d) => d[2]));
+  choose(Math.max(0, LANGS.findIndex((l) => l.kind !== 'other' && !have.has(l.en))));
   drawOwn();
   go(two ? 'q1' : 'ask');
 })();

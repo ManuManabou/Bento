@@ -19,7 +19,11 @@
 .bh .btn.quiet { border-color: var(--h); color: var(--s); }
 .bh .btn.quiet:hover { color: var(--i); border-color: var(--r); }
 .bh :is(.btn, .choice, select, input, .seg button):focus-visible { outline: 1px solid var(--a); outline-offset: 2px; }
-.bh .foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 30px; }
+/* Anki's light theme gives a bare button a drop shadow: hairlines only here, as in dark */
+.bh :is(.btn, .choice, .lang, .seg button) { box-shadow: none; }
+/* the step's buttons stay in view on a short window (Make my deck under 16 languages at Anki's first-run size) */
+.bh .foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; padding: 12px 0;
+  position: sticky; bottom: 0; z-index: 1; background: var(--page, Canvas); }
 .bh .foot > div { display: flex; gap: 10px; }
 
 /* step 1: two big choices */

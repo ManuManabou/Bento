@@ -1,6 +1,6 @@
 # Bento
 
-Bento works out which kanji you already know from your own Anki reviews, and hides the furigana over them, so readings only show where you still need them. Tap a word on the answer side to look it up, or add it to the card. It works with the deck you've already got, and gives Anki a quieter paper-and-ink look. Japanese first, and six more languages too.
+Bento works out which kanji you already know from your own Anki reviews, and hides the furigana over them, so readings only show where you still need them. Tap a word on the answer side to look it up, or add it to the card. It works with the deck you've already got, and gives Anki a quieter paper-and-ink look. Japanese first, and 15 more languages too.
 
 **[Grab the latest release](https://github.com/ManuManabou/Bento/releases/latest)**, download `bento.ankiaddon` (about 15 MB) and double-click it. You'll need Anki 24.11 or newer on a computer. It's tested on Windows. Mac and Linux should work but haven't been tested yet, so let me know how it goes in [Issues](https://github.com/ManuManabou/Bento/issues).
 
@@ -19,7 +19,7 @@ On first run you pick each deck's language. For your own decks Bento remembers t
 
 ## For advanced learners
 
-Already some way into Japanese, or another language? The more you've reviewed, the less help Bento puts in your way, and a tap tells you a lot more than what a word means.
+Already some way into Japanese, or another language? The more you've reviewed, the less Bento gets in your way, and a tap tells you a lot more than what a word means.
 
 ![A newspaper-style sentence with four N1 grammar points: readings only over 未曾有, 不況, 従業員 and 交渉, and a tap on いかん showing the grammar point with its level and the word's frequency](images/grammar-popup.png)
 
@@ -28,12 +28,12 @@ In Japanese:
 - **How a word is built.** Tap a conjugated word and you see its dictionary form and what was done to it: 見た is 見る · past.
 - **How common it is.** Each entry is tagged top 1k, 5k, 10k or 20k, or less common, from a frequency list of everyday Japanese.
 - **Grammar with its level.** New grammar gets a dotted underline. Tap it and you get the point and its JLPT level, like ～いかんで · N1.
-- **Compound verbs and casual spellings.** 追い込まれる reads as one word, and katakana used for effect finds the usual spelling: ツノ finds 角.
+- **Compound verbs and casual spellings.** 追い込まれる reads as one word, and a word written in katakana for effect still finds its usual spelling: ツノ finds 角.
 - **Where you're at.** Each deck's page shows how many words you know and how much everyday text they cover. Next best picks the new cards with just one new word, and the Kanji Grid grouped by JLPT level shows the gaps.
 
-In other languages the pop-up comes from Wiktionary:
+In other languages the pop-up comes from the language's own dictionary, built from Wiktionary. It downloads once and works offline after that:
 
-- **Gender and pronunciation.** Nouns show their gender with the article (el, la, der, die, das) and the IPA. In Spanish, French, German and Russian, nouns you don't know yet are tinted by gender on the card.
+- **Gender and pronunciation.** Nouns show their gender with the article (el, la, der, die, das) and the IPA. In Spanish, French, German, Italian, Portuguese, Dutch, Swedish, Polish and Russian, nouns you don't know yet are tinted by gender on the card.
 - **Readings only where you need them.** Pinyin over Chinese, with the tones in colour, and romanisation over Korean and Russian, only over words you don't know yet.
 - Chinese decks get a Hanzi Grid.
 
@@ -48,7 +48,7 @@ In other languages the pop-up comes from Wiktionary:
 - **Leeches** rounds up the cards you keep missing and helps you sort them out.
 - Pinyin for Chinese, romanisation for Korean and Russian.
 
-Japanese, Chinese, Korean, Russian, Spanish, French and German all work. Japanese lookups work offline. The others use Wiktionary.
+Japanese, Chinese, English, Korean, Russian, Spanish, French, German, Italian, Portuguese, Dutch, Swedish, Vietnamese, Indonesian, Turkish and Polish all have their own dictionary, so lookups work offline. Pick anything else and the pop-up uses Wiktionary online.
 
 ![Cards in Japanese, Chinese, Korean, Russian and Spanish, with a word open on the Spanish one](images/languages.png)
 
@@ -67,7 +67,7 @@ When you start from scratch, Bento makes its own card type:
 - A paper-and-ink look for your decks, reviews, Browse and the editor.
 - Two buttons, Fail and Pass. No more agonising over Hard or Easy.
 - Each deck's page shows how many words you know, how much everyday text that covers, and how many easy new cards are waiting.
-- A heat map of your reviews, with your card count, streak and how your pace is going under it. Pick 3 months, 6 months, a year or the lot.
+- A heatmap of your reviews, with your card count, streak and how your pace is going under it. Pick 3 months, 6 months, a year or the lot.
 
 It only reads your reviews to draw all this. Your cards and scheduling are left alone.
 
@@ -107,7 +107,7 @@ Everything's under **Settings** in the top toolbar: six colour themes, your own 
 
 Bento collects nothing. No accounts, no servers, and your cards and reviews never leave your computer through it.
 
-The one online lookup is Wiktionary, for languages other than Japanese. It sends only the word you tapped. The Jisho button opens jisho.org in your browser.
+Each language's dictionary downloads once from GitHub, the first time you pick that language. After that your lookups stay on your computer. A word that isn't in it goes to Wiktionary, which gets only the word you tapped. The Jisho button opens jisho.org in your browser.
 
 It's free and comes with no warranty, so back up first (**File > Export**). Found a security problem? See [SECURITY.md](SECURITY.md).
 

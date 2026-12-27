@@ -41,6 +41,7 @@ def _where(lang):
 
 
 _seen = {}  # lang -> (when, _where's answer)
+dicts.done.append(lambda name: _seen.clear())  # a download just finished: look again at once, not in 30 s
 
 
 def _conn(lang):
@@ -48,13 +49,26 @@ def _conn(lang):
     return _db(where) if where else None
 
 
+def has_word(lang):
+    """A test of whether a word is in this language's file (an entry or a form), or None without the file."""
+    where = _where(lang)
+    return (lambda w: bool(_rows(where, key(w)) or _of(where, key(w)))) if where else None
+
+
+def have(lang) -> bool:
+    """The file is here: a quick check that never loads it (available() copies it into memory, 0.1-0.25 s)."""
+    return bool(_where(lang))
+
+
 def available(lang) -> bool:
     return _conn(lang) is not None
 
 
 def key(word):
-    """How a word is kept: lower case, no stress marks, ’ as '."""
-    return unicodedata.normalize("NFC", word.replace(STRESS, "").replace("’", "'")).lower()
+    """How a word is kept (tools/build_wikt.py low): lower case, no stress marks, ’ as ', ё as е (texts often leave the
+    dots off: пошел), Turkish İ as i (lower() would give i and a combining dot, so İstasyona found nothing)."""
+    w = unicodedata.normalize("NFC", word.replace(STRESS, "").replace("’", "'")).replace("İ", "i")
+    return w.lower().replace("ё", "е")
 
 
 def ranks(lang) -> dict:
@@ -223,21 +237,36 @@ def _keys(text, lang, after=""):
     w = EDGE.sub("", text.strip())
     if not w:
         return []
-    if lang == "Vietnamese" and after:
-        more = re.findall(r"\w+", after)[:3]
+    if lang == "Vietnamese" and after:  # only up to a comma or full stop: "học, sinh nhật" isn't học sinh
+        more = re.findall(r"\w+", re.split(r"[^\w\s]", after, maxsplit=1)[0])[:3]
         return [" ".join([w] + more[:n]) for n in range(len(more), -1, -1)]
     if lang == "Korean":
         return [w] + [w[:-len(t)] for t in KO_TAIL if w.endswith(t) and len(w) > len(t)]
-    return [w]
+    out = [w]
+    if lang == "Turkish" and "I" in w:  # Işık: a Turkish capital I is ı, which key would read as i
+        out.append(w.replace("I", "ı"))
+    if lang in ("French", "Italian") and re.search(r"\w['’]\w", w):  # l'école, dell'acqua: the word after the elision
+        out.append(re.split(r"['’]", w, maxsplit=1)[1])
+    return out
 
 
-def lookup(text, lang, after="", limit=3, found=False):
+def lookup(text, lang, after="", limit=3, found=False, before=None):
     """Popup items shaped like wiktionary.lookup's (plus form, pos, freq). An inflected word gives its dictionary
     form with a label; a word that is both (como: I eat, and like) gives both, the more common first. [] without the file.
     found: (the text found, hits) instead, since that can be more than the tapped word (học sinh) or less (학교 in 학교에)."""
     if not available(lang):
         return ("", []) if found else []
     r = ranks(lang)
+    # the text before: after a pronoun (Je bois) or as a sentence's first word in the 1st person (Estudio), a verb form
+    # goes first, as gender_of reads it
+    b = (before or "").rstrip()  # None: not known ("" is a sentence's first word)
+    start = before is not None and (not b or b[-1] in ".!?…:\"«»“”¡¿")
+    prev = "" if start else (re.findall(r"(?:[^\W\d_]|\u0301)+", b[-40:]) or [""])[-1]
+    # a pronoun as gender_of reads one: la, una, het are articles first (la casa is a noun), je, eu, ik pronouns
+    where = _where(lang)
+    own = {x[1] for x in _rows(where, key(prev))} if prev else set()
+    art = own & {"det", "article"} or prev and any((_rows(where, key(l)) or (("", ""),))[0][1] == "article" for l, _ in _of(where, key(prev)))
+    pron = "pron" in own and not art
     for raw in _keys(text, lang, after):
         k = key(raw)
         own = _entries(k, lang)
@@ -247,11 +276,15 @@ def lookup(text, lang, after="", limit=3, found=False):
             rows = _entries(key(l), lang) or next((r2 for l2, _ in lemmas(l, lang) if (r2 := _entries(key(l2), lang))), ())
             if rows and all(rows[0][0] != f[0][0][0] for f in hits):
                 # a bare spelling (Swedish och, also a way to write att) comes after the word's own entry
-                hits.append((rows, f"{raw} · {lab}" if lab else raw, bool(own) and not lab))  # as tapped: Häuser
+                # at a sentence's start only over a noun (Estudio español), never over como or que
+                verb = rows[0][1] == "verb" and (pron and "person" in lab or
+                                                  start and "1st person singular" in lab and own and own[0][1] == "noun")
+                hits.append((rows, f"{raw} · {lab}" if lab else raw, bool(own) and not lab, verb, bool(art) and "person" in lab))  # as tapped: Häuser
         if hits:
             # by how common each word is; the tapped word's own entry only when written alike (va is aller's, not VA's)
             alike = {raw, raw.lower(), raw.capitalize()}
-            hits.sort(key=lambda f: 10 ** 9 - 1 if f[2:] and f[2] else
+            # after an article (die Fahrt) a verb's person form goes last: the noun is meant
+            hits.sort(key=lambda f: -1 if f[3:] and f[3] else 10 ** 9 + 1 if f[4:] and f[4] else 10 ** 9 - 1 if f[2:] and f[2] else
                       r.get(key(f[0][0][0]), 10 ** 9) if f[1] or any(x[0] in alike for x in f[0]) else 10 ** 9)
             hits = [_hit(rows, lang, form) for rows, form, *_ in hits[:limit]]
             return (raw, hits) if found else hits

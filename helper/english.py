@@ -4,9 +4,9 @@ import re
 import sqlite3
 
 try:
-    from . import dicts, freq
+    from . import dicts, freq, reading
 except ImportError:  # tests import this folder as top-level modules
-    import dicts, freq
+    import dicts, freq, reading
 
 PATH = dicts.path("english.db")  # downloaded for English decks (dicts.py)
 _db = None
@@ -16,8 +16,8 @@ def _conn(path=None):
     global _db
     if path:
         return sqlite3.connect(path)  # tests only, not cached
-    if _db is None:
-        _db = sqlite3.connect(f"file:{PATH}?mode=ro", uri=True, check_same_thread=False)
+    if _db is None:  # copied into memory and the file closed (reading._db): an open file blocks an update on Windows
+        _db = reading._db(str(PATH))
     return _db
 
 

@@ -42,8 +42,8 @@ addEventListener('DOMContentLoaded', () => {
   // Bento's words in the language picked (window.bentoWords, from helper/i18n.py); the English is the key and the fallback
   const bt = (s, v) => { s = (globalThis.bentoWords || {})[s] || s; return v ? s.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m) : s; };
   const SECTIONS = [['look', bt('Look')], ['text', bt('Text')], ['decks', bt('Deck list')], ['reviews', bt('Reviews')], ['addons', bt('Add-ons')]];
-  const HINTS = { sumi: bt('Plain ink and grey.'), washi: bt('Warm paper and brown ink.'), slate: bt('Cool blue-grey.'), matcha: bt('A soft green tea.'),
-    sakura: bt('Blossom pink, kept quiet.'), fuji: bt('Wisteria. A lilac grey.') };
+  const HINTS = { sumi: bt('Plain ink and grey.'), washi: bt('Warm paper and brown ink.'), slate: bt('Cool blue-grey.'), matcha: bt('A soft tea green.'),
+    sakura: bt('A soft blossom pink.'), fuji: bt('Wisteria. A lilac grey.') };
   const sheet = document.createElement('main');
   sheet.id = 'bento-settings'; sheet.hidden = true; sheet.setAttribute('aria-label', bt('Settings'));
   document.body.appendChild(sheet);
@@ -107,7 +107,7 @@ addEventListener('DOMContentLoaded', () => {
     const n = seg.appendChild(el('input', 'bs-goal'));
     Object.assign(n, { type: 'number', min: 1, max: 999, placeholder: '150', value: g || '' });
     n.setAttribute('aria-label', bt('Reviews a day')); n.classList.toggle('on', !!g); n.dataset.v = 'n';
-    const said = v => v ? bt('{n} reviews a day, on the Today tile.', { n: v }) : bt('Type a number of reviews a day.');
+    const said = v => v ? bt('{n} reviews a day, on the Today tile.', { n: v }) : bt('Type how many reviews a day.');
     const hint = el('div', 'ah-pref-hint', said(g));
     // empty turns it off; a half-typed or too-big number waits, and leaving the box puts back what's saved
     n.oninput = () => { const v = n.validity.badInput ? null : bentoGoal(n.value);
@@ -245,7 +245,7 @@ addEventListener('DOMContentLoaded', () => {
       root.toggleAttribute('data-still', v === 'reduced'); if (v === 'on') root.dataset.played = '';  // motion back on: glides return, but the page's entrance doesn't replay (sumi.css)
       look('motion', v); });
     const browse = choice({ k: 'browse', label: bt('Browse sidebar'), opts: [['trim', bt('Trim')], ['full', bt('Full')]],
-      hint: { trim: bt('Hides Flags, Card State and Note Types in the Browse window.'), full: bt('Every group Anki has, Flags and Note Types too.') } },
+      hint: { trim: bt('Hides Flags, Card State and Note Types in the Browse window.'), full: bt('Shows every group Anki has, Flags and Note Types too.') } },
     G.look.browse || 'trim', v => look('browse', v));
     group('look', [lightDark, th, ac, motion, browse], '', main);
 
@@ -254,8 +254,8 @@ addEventListener('DOMContentLoaded', () => {
       hint: { murecho: bt('Rounded and plain. Bento’s own.'), mincho: bt('A brush-edged serif, like a printed book.'), system: bt('The one Windows uses.') } },
     G.look.font, v => look('font', v));
     const size = choice({ k: 'card_size', label: bt('Card text size'), opts: [80, 90, 100, 110, 120, 130].map(n => [n, n + '%']),
-      hint: { 100: bt('As the card is made.') } }, G.look.card_size, v => look('card_size', v));
-    size.lastChild.textContent = G.look.card_size === 100 ? bt('As the card is made.') : bt('{n}% of the card’s own size. Shows when the next card opens.', { n: G.look.card_size });
+      hint: { 100: bt('The card’s own size.') } }, G.look.card_size, v => look('card_size', v));
+    size.lastChild.textContent = G.look.card_size === 100 ? bt('The card’s own size.') : bt('{n}% of the card’s own size. Shows when the next card opens.', { n: G.look.card_size });
     group('text', [font, size], '', main);
 
     // deck list: ridge.js's own sections, and the JLPT tile on a Japanese deck's page (Bento Helper)
@@ -282,7 +282,7 @@ addEventListener('DOMContentLoaded', () => {
       hint: { on: bt('Tap a word on the answer side to look it up.'), off: bt('Words on the answer side stay plain.') } },
     cfg.lookup === 'off' ? 'off' : 'on', v => ah('lookup', v)));
     if (cfg && 'furigana' in cfg) reading.push(choice({ k: 'furigana', label: bt('Furigana'), opts: [['off', bt('Off')], ['smart', bt('Smart')], ['all', bt('All')]],
-      hint: { off: bt('No readings.'), smart: bt('Readings only over kanji you don’t know yet.'), all: bt('Every reading.') } },
+      hint: { off: bt('No readings.'), smart: bt('Readings only over kanji you don’t know yet.'), all: bt('Readings over every kanji.') } },
     cfg.furigana, v => ah('furigana', v)));
     const timer = choice({ k: 'timer', label: bt('Answer timer'), opts: [['on', bt('On')], ['off', bt('Off')]],
       hint: { on: bt('Shows when the deck’s options turn it on.'), off: bt('No timer while you review.') } }, G.look.timer, v => look('timer', v));
@@ -298,7 +298,7 @@ addEventListener('DOMContentLoaded', () => {
       }
       return row;
     }),
-      bt('A change here needs a restart of Anki. The defaults work fine: Advanced is there if you want to fiddle.'), main);
+      bt('Changes here need an Anki restart. The defaults work fine, but Advanced is there if you want to fiddle.'), main);
   }
 
   function settings(on) {

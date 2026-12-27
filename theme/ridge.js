@@ -235,7 +235,10 @@ window.sumiRidge = (root, data, mini) => {
   const MOM = [], STREAK = [];
   // history before the first day shown is unknown, so warm up as if it looked like the first four weeks
   const seed = DAYS.slice(0, 28).reduce((m, x) => step1(m, x.r), 0);
-  DAYS.reduce(([m, s], x) => { m = step1(m, x.r); s = x.r ? s + 1 : 0; MOM.push(m); STREAK.push(s); return [m, s]; }, [seed, 0]);
+  // the very first review day counts as a usual day (77), not a slow start from nothing: day one read "35, Slipping"
+  let met = false;
+  DAYS.reduce(([m, s], x) => { m = !met && x.r ? Math.max(step1(m, x.r), momOf(1)) : step1(m, x.r); met = met || !!x.r;
+    s = x.r ? s + 1 : 0; MOM.push(m); STREAK.push(s); return [m, s]; }, [seed, 0]);
   let span = null, range = store.get("range", 182), view = store.get("view", "heat"), first = true;
   if (!RANGE[range] && range !== ALL) range = 182;
   if (!["heat", "mom"].includes(view)) view = "heat";
@@ -245,12 +248,14 @@ window.sumiRidge = (root, data, mini) => {
   const on = store.get("stats", true), redraw = v => { store.set("stats", v); const go = () => sumiRidge(root, data, mini);
     return document.startViewTransition && moving() ? document.startViewTransition(go).updateCallbackDone : go(); };
   document.documentElement.classList.toggle("sumi-nostats", !on);
-  const ALLROW = ["stats", bt("Stats block"), bt("The whole block. Hidden, one button brings it back.")];
+  const ALLROW = ["stats", bt("Stats block"), bt("The whole block. If you hide it, one button brings it back.")];
   if (!mini) window.sumiSecs = { rows: () => [[...ALLROW, on]], set: (k, v) => k === "stats" && redraw(v) };
   if (!on) { root._drag?.abort(); root.innerHTML = `<button class="btn" data-show>${bt("Show stats")}</button>`; root.firstChild.onclick = () => redraw(true); return; }
 
   if (mini) {  // the deck overview: just this deck's Days chart, 6 months, no controls
-    root.innerHTML = `<span class="cap">${bt("Last 6 months")}</span><div class="chart heat"><div class="tip" aria-live="polite"></div>
+    // a new deck: one quiet line, not six months of empty squares under rows of zeros
+    const none = !DAYS.some(x => x.r);
+    root.innerHTML = `<span class="cap">${bt("Last 6 months")}</span>${none ? `<p class="cap none">${bt("No reviews yet")}</p>` : ""}<div class="chart heat"${none ? " hidden" : ""}><div class="tip" aria-live="polite"></div>
       <svg tabindex="0" role="img" aria-label="${bt("Cards studied in this deck each day. Use the arrow keys to move between days.")}"></svg></div>
       <div class="ctrl"><span class="grow"></span>${window.sumiKanji ? `<button class="btn" data-kanji>${grid(window.sumiKanji)}</button>` : ""}<button class="btn" data-hide>${bt("Hide stats")}</button></div>`;
     root.querySelector("[data-hide]").onclick = () => redraw(false);
@@ -328,7 +333,7 @@ window.sumiRidge = (root, data, mini) => {
       el(svg, "text", { x: x0, y: ly + 4 }).textContent = bt("Less");
       [1, 2, 3, 4].forEach(v => el(svg, "rect", { x: kx + (v - 1) * 14, y: ly - 5, width: 10, height: 10, rx: 2, class: "h-l" + v }));
       el(svg, "text", { x: kx + 4 * 14 + 4, y: ly + 4 }).textContent = bt("More");
-      el(svg, "text", { x: x0 + per * cell, y: ly + 4, "text-anchor": "end" }).textContent = bt("Best day {n}", { n: num(Math.max(...studied)) });
+      el(svg, "text", { x: x0 + per * cell, y: ly + 4, "text-anchor": "end" }).textContent = bt("Best day: {n}", { n: num(Math.max(...studied)) });
     }
 
     const pts = list.map((x, i) => {
@@ -385,8 +390,8 @@ window.sumiRidge = (root, data, mini) => {
   const FIRST = DAYS.findIndex(x => x.r), USUAL = Math.round(AVG), pNow = DAYS[N - 1].r ? N - 1 : Math.max(0, N - 2);
   const ifToday = Math.round(DAYS[N - 1].r ? step1(MOM[N - 1], DUE[0]?.r || USUAL) : step1(MOM[pNow], USUAL));
   const HELP = {
-    day: () => data.goal ? bt("Reviews done that day. The tick is your goal, {n}.", { n: num(data.goal) })
-      : FIRST < 0 ? bt("Reviews done that day. Once you’ve studied a while, a tick marks your usual day.") : bt("Reviews done that day. The tick is your usual day, {n}.", { n: num(USUAL) }),
+    day: () => data.goal ? bt("Reviews done that day. The line is your goal, {n}.", { n: num(data.goal) })
+      : FIRST < 0 ? bt("Reviews done that day. Once you’ve studied a while, a line marks your usual day.") : bt("Reviews done that day. The line is your usual day, {n}.", { n: num(USUAL) }),
     range: () => bt("Cards in the range the chart shows. The faint bars are the same stretch of time just before, and the line underneath says how the two compare. The coloured bar is the newest."),
     mom: () => FIRST < 0 ? bt("It starts with your first review, then weighs your last couple of weeks against your usual day. Recent days count most. A usual day nudges it up and a big day pushes it more. A day off lets it slide. 70 and up is Strong, under 40 is Slipping.")
       : bt("Your last couple of weeks against your usual {n} a day. Recent days count most. A usual day nudges it up and a big day pushes it more. A day off lets it slide. 70 and up is Strong, under 40 is Slipping.", { n: num(USUAL) }),
@@ -752,7 +757,7 @@ window.sumiStats = (root, data) => {
     bars(q('[data-c="hours"]'), h, bt("Share of reviews by hour of the day. Use the arrow keys to read each hour."),
       [[0, hr(0)], [6, hr(6)], [12, hr(12)], [18, hr(18)]],
       i => `<b>${bt("{a} to {b}", { a: hr(i), b: hr((i + 1) % 24) })}</b><span>${bt("{n}% of your reviews", { n: pct(h[i], all) })}</span>`, peak);
-    q('[data-n="hours"]').innerHTML = all ? bt("Most of your reviews happen around {h}", { h: `<b>${hr(peak)}</b>` }) : bt("No reviews in the last year yet.");
+    q('[data-n="hours"]').innerHTML = all ? bt("Most of your reviews happen around {h}", { h: `<b>${hr(peak)}</b>` }) : bt("No reviews in the last year.");
   }
 
   function coming() {
@@ -777,7 +782,7 @@ window.sumiStats = (root, data) => {
       const [r, again, secs] = win[range];
       return `<tr><td lang="${/[^\x00-\x7f]/.test(name) ? "ja" : "en"}">${esc(name)}</td><td>${num(r)}</td>
         <td>${r ? pct(r - again, r) + "%" : "–"}</td><td>${num(tomorrow)}</td><td>${time(secs)}</td></tr>`;
-    }).join("") || `<tr><td colspan="5">${bt("No reviews in the last year yet.")}</td></tr>`;
+    }).join("") || `<tr><td colspan="5">${bt("No reviews in the last year.")}</td></tr>`;
   }
 
   const byRange = () => { root.querySelectorAll("[data-r]").forEach(b => b.setAttribute("aria-pressed", +b.dataset.r === range));

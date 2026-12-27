@@ -52,7 +52,10 @@ ZOOM = ("<script>(function(){var h=document.documentElement,s=sessionStorage,d=h
         "if(document.getElementById('sumi-stats'))return;"
         "if(b){c=getComputedStyle(b);n=Math.max(n,b.offsetHeight+parseFloat(c.marginTop)+parseFloat(c.marginBottom))}"
         # rounded down, with 2px to spare
-        "var v=Math.floor(1e3*Math.max(.74,Math.min(d?2:1.5,innerWidth/(d?1280:1700),(innerHeight-2)/n)))/1e3,o=parseFloat(h.style.getPropertyValue('--z'))||+s[k]||9;"
+        # wider than its column (680 or 760px and a margin), a window never shrinks the page for its width: only a big one
+        # grows it. Never below 85%: on a small window (900x700) text stays readable, and a tall page scrolls a little
+        "var w=Math.max(innerWidth/(d?1280:1700),Math.min(1,innerWidth/(d?800:880))),"
+        "v=Math.floor(1e3*Math.max(.85,Math.min(d?2:1.5,w,(innerHeight-2)/n)))/1e3,o=parseFloat(h.style.getPropertyValue('--z'))||+s[k]||9;"
         # a new chart range ('range', ridge.js) may grow back, but never past the size the page opened at (z0):
         # 3M then 6M comes back to full size, and a short ALL doesn't blow the page up
         "if(e&&e.type=='range')v=Math.min(v,+h.dataset.z0||v);"

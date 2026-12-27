@@ -563,7 +563,7 @@ function ahCut(prev, piece, next) {
   }
   window.ahUndone = function (ok) {
     var n = pop.querySelector('.ah-done');
-    if (n) n.replaceChildren(el('span', '', ok ? bt('Undone.') : bt('Can’t undo: something else changed since.')));
+    if (n) n.replaceChildren(el('span', '', ok ? bt('Undone.') : bt('Can’t undo. Something else has changed since.')));
     if (ok) pop.querySelectorAll('.ah-new:disabled').forEach(function (b) { b.disabled = false; b.textContent = b.dataset.label; });
   };
   // The card's own word (bold in the sentence): its row on this card, without a lookup. No matching row: look it up.
@@ -683,7 +683,9 @@ function ahCut(prev, piece, next) {
       skip: from ? letters(from).length - letters(c.span).length : 0, glue: !!(c.span && !c.span.ahStart && c.span.ahGlue),
       cuts: from ? cutsOf(from, c.span) : [],
       // the words after a tapped one, so a word of spaced syllables (Vietnamese học sinh) is found whole
-      after: c.span && !JA.test(c.text) ? textFrom(c.span, true).split('\n')[0].slice(0, 60) : '' }));
+      after: c.span && !JA.test(c.text) ? textFrom(c.span, true).split('\n')[0].slice(0, 60) : '',
+      // and the words before it: after a pronoun (Je bois) the verb goes first
+      before: c.span && !JA.test(c.text) ? textBefore(c.span).slice(-60) : null }));  // null: not known (a drag)
   }
   // every start of a dragged text, longest first: the letters up to the first space or mark, at most 16
   function scanText(t) {
@@ -752,6 +754,17 @@ function ahCut(prev, piece, next) {
     f.querySelectorAll('br').forEach(function (x) { x.before('\n'); });
     f.querySelectorAll('div, p').forEach(function (x) { x.after('\n'); });
     return f.textContent;
+  }
+  // the tapped word's line up to it
+  function textBefore(w) {
+    var r = document.createRange();
+    r.setStart(sent, 0);
+    r.setEndBefore(w);
+    var f = r.cloneContents();
+    f.querySelectorAll('rt, rp, .replay-button').forEach(function (x) { x.remove(); });
+    f.querySelectorAll('br').forEach(function (x) { x.before('\n'); });
+    f.querySelectorAll('div, p').forEach(function (x) { x.after('\n'); });
+    return f.textContent.split('\n').pop();
   }
   function letters(w) { return (textFrom(w).match(/^[ぁ-ゖァ-ヺー㐀-鿿々〆ヶ]+/) || [''])[0]; }
   // Kana straight after a tapped word (見|ました), so the dictionary can find 見る
@@ -869,7 +882,8 @@ function ahCut(prev, piece, next) {
       if (form && form.why.length) pop.append(el('div', 'ah-form', form.base + ' · ' + form.why.slice().reverse().join(' + ')));
       res.items.forEach(function (it) {
         var head = wordHead(it.shown || it.word, it.reading);  // shown: Russian with its stress mark
-        if (typeof it.freq === 'number' && it.band) head.append(el('span', 'ah-freq', it.band));  // frequency tag
+        var BAND = { 'top 1k': bt('top 1k'), 'top 5k': bt('top 5k'), 'top 10k': bt('top 10k'), 'top 20k': bt('top 20k'), 'less common': bt('less common') };
+        if (typeof it.freq === 'number' && it.band) head.append(el('span', 'ah-freq', BAND[it.band] || it.band));  // frequency tag
         var b = el('button', 'ah-add', it.exists ? bt('On card') : bt('Add to card'));
         b.disabled = !!it.exists;
         b.onclick = function (e) {
@@ -890,18 +904,19 @@ function ahCut(prev, piece, next) {
           nb.dataset.word = it.word;
           pycmd('ah:new:' + JSON.stringify({ surface: cur.text, word: it.word, reading: it.reading, meaning: it.meaning, particle: !!it.particle }));
         };
-        // I know this: remembered in Python, underline goes at once
-        var kb = el('button', 'ah-know', bt('I know this'));
+        // I know this: remembered in Python, underline goes at once. Known already: says so, and a tap takes it back
+        var kb = el('button', 'ah-know' + (it.known ? ' ah-on' : ''), it.known ? bt('Known') : bt('I know this'));
         kb.onclick = function (e) {
           e.stopPropagation();
-          kb.disabled = true;
-          kb.textContent = bt('Known');
-          if (cur && cur.span) {
+          var was = kb.classList.contains('ah-on');
+          kb.classList.toggle('ah-on', !was);
+          kb.textContent = was ? bt('I know this') : bt('Known');
+          if (!was && cur && cur.span) {
             cur.span.classList.remove('ah-unk');
             var tint = cur.span.closest('.ah-g');
             if (tint) tint.className = '';  // known now: the gender tint goes too
           }
-          pycmd('ah:know:' + JSON.stringify({ word: it.word }));
+          pycmd((was ? 'ah:unknow:' : 'ah:know:') + JSON.stringify({ word: it.word }));
         };
         var item = el('div', 'ah-item');
         item.append(head);
@@ -961,6 +976,8 @@ function ahCut(prev, piece, next) {
     var all = Array.from(sent.querySelectorAll('a.lookup, .ah-w'));
     var note = after.removed ? bt('Removed from this card.') : bt('Added to this card.');
     var hit = all.filter(function (x) { return bare(x) === after.surface; })[0] ||
+      // học sinh, bolded as two word spans: the first one the found text starts at
+      all.filter(function (x) { return x.matches('.ah-w') && (bare(x) + textFrom(x, true)).replace(/\s+/g, ' ').indexOf(after.surface) === 0; })[0] ||
       all.filter(function (x) { return x.matches('a') && bare(x).indexOf(after.surface) >= 0; })[0];
     if (hit && hit.matches('a')) openTarget(hit, note, after.surface);
     else if (hit) { openWord(hit); cur.done = note; finish(); place(); }

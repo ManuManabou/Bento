@@ -63,8 +63,7 @@ CSS = """<style>
 .ah-week { margin-top: 10px; line-height: 1.6; }
 .ah-wide { grid-column: 1 / -1; }
 .ah-wide .ah-bar span:first-child { width: 2em; }
-.ah-hsk .ah-bar span:first-child { width: 4.5em; white-space: nowrap; }
-.ah-ko .ah-bar span:first-child { flex: none; width: 9.5em; white-space: nowrap; }
+.ah-hsk .ah-bar span:first-child, .ah-ko .ah-bar span:first-child { width: 4.5em; white-space: nowrap; }
 .ah-wide .ah-bar span:last-child { width: 7em; text-align: right; }
 #ah-stats details { margin-top: 14px; }
 #ah-stats summary { cursor: pointer; font-size: 12px; opacity: .6; }
@@ -130,7 +129,8 @@ def sheet_html(key, title, sub, body, deck="") -> str:
     """A sheet over the deck page: a native modal <dialog>, so Esc, focus and the backdrop come free. A click on the
     backdrop closes it. sessionStorage remembers it's open, so it comes back when the page redraws (after a Reset)."""
     e = html.escape
-    return (f'<dialog id="ah-sheet-{key}" class="ah-sheet" data-deck="{e(deck)}" onclick="if (event.target === this) this.close()"'
+    # autofocus: the sheet itself takes focus when it opens, so Close doesn't wear a focus ring after a click
+    return (f'<dialog id="ah-sheet-{key}" class="ah-sheet" autofocus tabindex="-1" data-deck="{e(deck)}" onclick="if (event.target === this) this.close()"'
             f' onclose="sessionStorage.removeItem(&#39;ah-sheet&#39;)"><div class="ah-sheet-in"><div class="ah-sheet-top"><b>{e(title)}</b>'
             f'<span>{e(sub)}</span><form method="dialog"><button class="ah-btn ah-quiet">{e(t("Close"))}</button></form></div>{body}</div></dialog>')
 
@@ -168,8 +168,7 @@ def panel_html(s) -> str:
             continue
         pct = lambda k, t: round(100 * k / t) if t else 0
         rows = "".join(
-            # Korean's levels are named "Beginner words": "of Beginner words words" would read wrong
-            f'<div class="ah-bar" title="{e(f"{lv}: {pct(k, n)}%" if key == "ko" else t("You know about {pct}% of {level} words", pct=pct(k, n), level=lv))}"><span>{e(lv)}</span>'
+            f'<div class="ah-bar" title="{e(t("You know about {pct}% of {level} words", pct=pct(k, n), level=lv))}"><span>{e(lv)}</span>'
             f'<i><b style="width:{pct(k, n)}%"></b></i><span>{t("{pct}%<small> of {total}</small>", pct=pct(k, n), total=f"{n:,}")}</span></div>'
             for lv, k, n in s[key])
         detail += f'<div class="ah-tile ah-wide ah-{key}"><div class="ah-lbl">{label}</div>{rows}</div>'
@@ -393,7 +392,7 @@ def subs_html(cfg, top=None) -> str:
         f'<span>{title}</span><span class="ah-path">{where}<input type="text" data-k="{k}_name" value="{e(cfg[k + "_name"])}"'
         f' aria-label="{e(t("{kind} subdeck name", kind=title))}" onchange="{SEND}"></span></label>'
         for k, title in (("particle", t("Particles")), ("grammar", t("Grammar"))))
-    return f'<details><summary>{t("Subdecks")}</summary><div class="ah-subs"><div>{t("New cards go to their own subdeck")}</div>{rows}</div></details>'
+    return f'<details><summary>{t("Subdecks")}</summary><div class="ah-subs"><div>{t("Put new cards in their own subdeck")}</div>{rows}</div></details>'
 
 
 def gram_where(deck) -> str:
@@ -403,4 +402,4 @@ def gram_where(deck) -> str:
     name, exists = deck
     name = html.escape(name.replace("::", " › "))
     link = f"<a href=\"#\" onclick=\"pycmd('ah:open:grammar');return false\">{name}</a>" if exists else name
-    return " " + t("· in {link} subdeck", link=link)
+    return " " + t("· in the {link} subdeck", link=link)

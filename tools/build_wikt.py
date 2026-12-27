@@ -9,8 +9,9 @@ SENSES, KEEP = 3, 200_000  # meanings kept per entry; forms kept only when among
 GENDER = {"masculine": "m", "feminine": "f", "neuter": "n", "common": "c", "common-gender": "c"}  # Swedish says common-gender
 HEAD_G = re.compile(r"(?:^|\s)(m|f|n|c)(?=\s|$|,|\))")  # the head line's first gender: fin m or f is m
 # the tags a label is made of, in the order they're said; anything else (indicative, table names) is left out
-LABEL = ("first-person", "second-person", "third-person", "singular", "plural", "masculine", "feminine", "neuter",
+LABEL = ("first-person", "second-person", "third-person", "masculine", "feminine", "neuter",
          "nominative", "genitive", "dative", "accusative", "instrumental", "prepositional", "locative", "vocative",
+         "singular", "plural",  # genitive plural, as grammars say it
          "definite", "indefinite", "present", "past", "preterite", "imperfect", "perfect", "future", "conditional",
          "subjunctive", "imperative", "infinitive", "participle", "gerund", "comparative", "superlative", "diminutive",
          "formal", "informal", "polite")
@@ -27,9 +28,35 @@ LETTER = re.compile(r"name of the .*letter|letter-case form of|\(the \w+ letter\
 DROP = {"name", "prefix", "suffix", "infix", "interfix", "circumfix", "character", "symbol", "punct", "romanization", "phrase", "proverb"}
 
 
-def LABEL_ANY(tags, order=LABEL):
+# tags said together, joined with "and": 1st and 3rd person, masculine and feminine (English puts gender before number)
+GROUPS = (("first-person", "second-person", "third-person"), ("masculine", "feminine", "neuter"),
+          ("present", "past", "preterite", "imperfect", "perfect", "future", "conditional"))  # hablamos: present and preterite
+CLITIC = {"dative", "accusative"}  # Spanish dármelo, hazlo: the case is the pronoun stuck on the end
+
+
+def _and(xs):
+    return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+
+
+def LABEL_ANY(tags, order=LABEL, clitic=False):
     tags = set(tags)
-    return " ".join(SAY.get(t, t) for t in order if t in tags)
+    pron = clitic and tags & CLITIC and tags & {"infinitive", "gerund", "imperative"}
+    if pron:
+        tags -= CLITIC
+    if "participle" in tags:  # French chantant: present participle, which kaikki also tags gerund
+        tags.discard("gerund")
+    out, done = [], set()
+    for t in order:
+        if t not in tags or t in done:
+            continue
+        grp = next((g for g in GROUPS if t in g), ())
+        have = [x for x in grp if x in tags] or [t]
+        done |= set(have)
+        if grp is GROUPS[0]:
+            out.append(_and([SAY[x].split()[0] for x in have]) + " person")
+        else:
+            out.append(_and([SAY.get(x, x) for x in have]))
+    return " ".join(out) + (" + pronoun" if pron else "")
 
 
 def LABEL_KO(tags):
@@ -49,7 +76,7 @@ def entry(d, code=""):
     # a tap is one word (Vietnamese words are spaced syllables: học sinh); names and affixes are Wiktionary's, online
     if (word.count(" ") > 3 if code == "vi" else " " in word) or d.get("pos") in DROP:
         return None, []
-    label = LABEL_KO if code == "ko" else LABEL_ANY
+    label = LABEL_KO if code == "ko" else lambda tags: LABEL_ANY(tags, clitic=code in ("es", "it", "pt"))
     stressed = next((f["form"] for f in d.get("forms", ()) if "canonical" in (f.get("tags") or ()) and STRESS in f["form"]), "")
     for s in d.get("senses", ()):
         tags = s.get("tags") or ()
@@ -59,7 +86,7 @@ def entry(d, code=""):
                 # Lehrerin is "feminine of Lehrer:in", the gender-neutral spelling: its word is Lehrer
                 to = NEUTRAL.sub("", re.sub(r" (and|or)$", "", (f.get("word") or "").strip()))
                 if to and to != word:
-                    forms.append((word.lower(), to, label(tags), stressed))
+                    forms.append((low(word), to, label(tags), stressed))
             continue
         to = [a["word"] for a in s.get("alt_of") or () if a.get("word") and a["word"] != word]
         if to and set(tags) & OLD:  # Hauß, an old spelling of Haus: the popup shows Haus
@@ -82,14 +109,20 @@ def entry(d, code=""):
         if d.get("pos") == "pron" and ("error-unrecognized-form" in tags or tags & PERSON != own):
             continue
         if f.get("form") and not tags & SKIP and f["form"] != word and " " not in f["form"]:
-            forms.append((f["form"].replace(STRESS, "").lower(), word, label(tags), f["form"] if STRESS in f["form"] else ""))
+            forms.append((low(f["form"].replace(STRESS, "")), word, label(tags), f["form"] if STRESS in f["form"] else ""))
     if not means:  # only an alternative form: it leads to the word it stands for
-        return None, forms + [(word.lower(), a, "alternative form", stressed) for a in alts]
+        return None, forms + [(low(word), a, "alternative form", stressed) for a in alts]
     if not g:  # Russian keeps it on the headword's own form (кни́га: canonical, feminine)
         canon = {t for f in d.get("forms", ()) if "canonical" in (f.get("tags") or ()) for t in f["tags"]}
         g = next((GENDER[t] for t in GENDER if t in canon), "")
     ipa = next((s["ipa"] for s in d.get("sounds", ()) if s.get("ipa")), "")
     return (word, d.get("pos", ""), g, ipa, "; ".join(means[:SENSES]), stressed), forms
+
+
+def low(s):
+    """The key a word is kept under, wikt_db.key's rule: lower case, ё as е (texts often leave the dots off: пошел),
+    Turkish İ as i (lower() would give i and a combining dot)."""
+    return s.replace("İ", "i").lower().replace("ё", "е")
 
 
 def mark(stressed):
@@ -107,7 +140,8 @@ def script(word):
 
 def build(code, src, out, ranks=None, common=None):
     """ranks: {word: rank} for r; common: words whose forms are worth keeping (None: all)."""
-    rows, forms = [], {}
+    rows, forms, marks = [], {}, {}  # marks: every stress seen per key; two different ones and the word gets none
+    common = common and {low(w) for w in common}
     opener = gzip.open if str(src).endswith(".gz") else open
     with opener(src, "rt", encoding="utf-8") as f:
         for line in f:
@@ -116,21 +150,27 @@ def build(code, src, out, ranks=None, common=None):
                 rows.append(row)
             for form, lemma, lab, st in fs:
                 if (common is None or form in common) and script(form) == script(lemma):  # not a romanised я (ja)
+                    if mark(st) is not None:  # руки: ру́ки (plural) and руки́ (genitive): no mark is better than a wrong one
+                        marks.setdefault(form, set()).add(mark(st))
                     forms.setdefault((form, lemma), (lab, st or None))  # the form's own page (first) beats the lemma's table
     if common is not None:  # a word past the most common ones goes to Wiktionary online, unless a kept form needs it
-        need = common | {k[1].lower() for k in forms}
-        rows = [r for r in rows if r[0].lower() in need]
+        need = common | {low(k[1]) for k in forms}
+        rows = [r for r in rows if low(r[0]) in need]
+    for r in rows:  # за́мок and замо́к: one key, two stresses
+        if mark(r[5]) is not None:
+            marks.setdefault(low(r[0]), set()).add(mark(r[5]))
+    sure = lambda w, m: m if len(marks.get(w, ())) < 2 else None
     if os.path.exists(out):
         os.remove(out)
     db = sqlite3.connect(out)
     db.execute("create table e (w text, n int, word text, pos text, g text, ipa text, m text, s int, primary key (w, n)) without rowid")
     db.executemany("insert into e values (?, ?, ?, ?, ?, ?, ?, ?)",
-                   ((r[0].lower(), i, r[0], *r[1:5], mark(r[5])) for i, r in enumerate(rows)))
+                   ((low(r[0]), i, r[0], *r[1:5], sure(low(r[0]), mark(r[5]))) for i, r in enumerate(rows)))
     have = {r[0] for r in rows}
     ranks = dict(ranks or {})
     if code in ("ko", "vi"):  # wordfreq counts pieces: a word goes by them (ponytail: a rough rank, not a counted one)
         for w in have:
-            lw = w.lower()
+            lw = low(w)
             if lw in ranks:
                 continue
             if code == "ko" and lw.endswith("하다") and lw[:-2] in ranks:  # 공부하다 by 공부
@@ -141,11 +181,11 @@ def build(code, src, out, ranks=None, common=None):
                 ranks[lw] = max(ranks[p] for p in lw.split())
     db.execute("create table f (form text, lemma text, label text, s int, primary key (form, lemma)) without rowid")
     is_form = {k[0] for k in forms}  # dies, an alternative form of dieses, itself a form of dieser: kept
-    db.executemany("insert into f values (?, ?, ?, ?)", ((*k, v[0], mark(v[1])) for k, v in forms.items()
-                                                   if (k[1] in have or v[0] == "alternative form" and k[1].lower() in is_form)
-                                                   and (code != "ko" or k[1].lower() in ranks)))  # ko: size
+    db.executemany("insert or ignore into f values (?, ?, ?, ?)", ((*k, v[0], sure(k[0], mark(v[1]))) for k, v in forms.items()
+                                                   if (k[1] in have or v[0] == "alternative form" and low(k[1]) in is_form)
+                                                   and (code != "ko" or low(k[1]) in ranks)))  # ko: size
     db.execute("create table r (w text primary key, r int) without rowid")
-    db.executemany("insert or ignore into r values (?, ?)", ((w.lower(), r) for w, r in ranks.items()))
+    db.executemany("insert or ignore into r values (?, ?)", ((low(w), r) for w, r in sorted(ranks.items(), key=lambda x: x[1])))
     db.commit()
     db.execute("vacuum")
     n = {t: db.execute(f"select count() from {t}").fetchone()[0] for t in ("e", "f", "r")}

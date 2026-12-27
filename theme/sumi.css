@@ -138,7 +138,7 @@ html[data-sumi="overview"] #ah-stats .ah-bar { grid-column: 1 / -1; color: var(-
 html[data-sumi="overview"] #ah-stats .ah-bar small { font-size: 13px; }
 html[data-sumi="overview"] #ah-stats .ah-bar span:first-child { width: 2.2em; }
 html[data-sumi="overview"] #ah-stats .ah-hsk .ah-bar span:first-child { width: 4.5em; white-space: nowrap; }  /* "HSK 7-9" is wider than "N5" */
-html[data-sumi="overview"] #ah-stats .ah-ko .ah-bar span:first-child { width: 9.5em; white-space: nowrap; }  /* "Intermediate words" */
+html[data-sumi="overview"] #ah-stats .ah-ko .ah-bar span:first-child { width: 4.5em; white-space: nowrap; }  /* 초급, like HSK 1 */
 html[data-sumi="overview"] #ah-stats .ah-bar i { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 16%, transparent); }
 /* progress fill in ink; any amount above none shows at least a nub, so 1% doesn't read as empty */
 html[data-sumi="overview"] #ah-stats .ah-bar b { background: var(--ink); }
@@ -169,6 +169,13 @@ html[data-sumi="overview"] #ah-stats .ah-sheet { background: var(--page); color:
 /* dark: lift the sheet off the page and dim the page more, or the two blur together */
 html.night-mode[data-sumi="overview"] #ah-stats .ah-sheet { background: color-mix(in srgb, var(--page), var(--ink) 7%); border-color: var(--rule); }
 html.night-mode[data-sumi="overview"] #ah-stats .ah-sheet::backdrop { background: rgb(0 0 0 / .5); }
+/* light: dim and soften the deck page behind, as Settings does, so its title doesn't read as part of the sheet */
+html[data-sumi="overview"] #ah-stats .ah-sheet::backdrop { backdrop-filter: blur(3px); }
+html:not(.night-mode)[data-sumi="overview"] #ah-stats .ah-sheet::backdrop { background: rgb(0 0 0 / .28); }
+html[data-sumi="overview"] #ah-stats .ah-sheet:focus { outline: none; }  /* the sheet itself takes focus on open, not Close */
+/* the sheet's text at the page's sizes, not 12px at 60% (it read faint and tiny); bars in the soft ink, not solid black */
+html[data-sumi="overview"] #ah-stats .ah-sheet :is(.ah-lbl, .ah-week) { opacity: 1; color: var(--soft); font-size: 14px; }
+html[data-sumi="overview"] #ah-stats .ah-sheet .ah-bar b { background: var(--soft); }
 html[data-sumi="overview"] #ah-stats .ah-sheet-top b { color: var(--ink); font: 300 22px/1.2 var(--ui, inherit); letter-spacing: .02em; text-transform: none; }  /* the same title as Settings and the Kanji Grid */
 html[data-sumi="overview"] #ah-stats .ah-sheet-top span { opacity: 1; color: var(--soft); font-size: 13px; }
 html[data-sumi="overview"] #ah-stats .ah-sheet :is(.ah-week, details) { margin: 0; }
@@ -691,3 +698,5 @@ html[data-sumi] ::-webkit-scrollbar-track { background: transparent !important; 
 html[data-sumi] ::-webkit-scrollbar-thumb { background: var(--rule) !important; background-clip: content-box !important; border: 1px solid transparent !important; border-radius: 4px !important; }
 html[data-sumi] ::-webkit-scrollbar-thumb:hover { background-color: var(--soft) !important; }
 html[data-sumi] ::-webkit-scrollbar-corner { background: transparent !important; }
+/* a deck with no reviews yet: one line in place of the empty chart (ridge.js) */
+html[data-sumi="overview"] .cap.none { display: block; margin: 6px 0 0; color: var(--soft); }

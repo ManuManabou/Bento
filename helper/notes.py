@@ -10,8 +10,9 @@ TAG = re.compile(r"(<[^>]+>)")
 ROW = re.compile(r"^(\S+?)\s*[=＝]?\s*[（(]\s*([ぁ-んァ-ヶー・ ]+?)\s*[）)]\s*[=＝:：]?\s*(.*)$")
 # No reading (Wiktionary) or kana-only word: "word = meaning". Spaces round "=" so notes like "英語：…" don't count.
 # A word may be up to four spaced words of letters (Vietnamese đi bộ, an cư lạc nghiệp; French se coucher), as the
-# offline dictionaries keep them (tools/build_wikt.py)
-PLAIN = re.compile(r"^([^\s=＝()（）]+(?: [^\W\d_]+){0,3})\s+[=＝]()\s+(.+)$")
+# offline dictionaries keep them (tools/build_wikt.py). Several words are letters only, so a note of the user's own
+# ("Tip: remember this = that") stays a note. Same as PLAIN in web/card.js and card-phone.js
+PLAIN = re.compile(r"^([^\s=＝()（）]+|(?:[^\W\d_]|[\u0300-\u036f])+(?: (?:[^\W\d_]|[\u0300-\u036f])+){1,3})\s+[=＝]()\s+(.+)$")  # marks: до́брое у́тро
 # Romanised reading (Chinese pinyin, Korean, Russian): "你好 (nǐ hǎo) = hello". Needs the "=" so "Note (see above)" isn't one.
 ROMAN = re.compile(r"^(\S+?)\s*[（(]\s*([^()（）]+?)\s*[）)]\s*[=＝]\s*(.+)$")
 MEDIA = re.compile(r"<(img|audio|video|svg)|<a\s[^>]*href|\[sound:", re.I)
