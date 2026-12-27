@@ -2,6 +2,13 @@
 // with a None choice. The pick goes to Python as bento:icon:<deck id>:<key> (empty key = none) and is saved in the config's
 // "icons" map. The deck page's title shows the same icon. Data comes from the page head (__init__.py): bentoIcons, bentoIconData.
 (() => {
+  // Bento's words in the language picked (window.bentoWords, from helper/i18n.py); the English is the key and the fallback
+  const bt = (s, v) => { s = (globalThis.bentoWords || {})[s] || s; return v ? s.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m) : s; };
+  // the picker's group headings (icons.json, in English): shown in the language picked. The icon names stay English (tooltips only)
+  const group = g => ({ "Study": bt("Study"), "Languages": bt("Languages"), "Japan": bt("Japan"), "China": bt("China"), "Korea": bt("Korea"),
+    "Russia": bt("Russia"), "France": bt("France"), "Spain": bt("Spain"), "England": bt("England"), "Germany": bt("Germany"), "Italy": bt("Italy"),
+    "Portugal": bt("Portugal"), "Science and maths": bt("Science and maths"), "Medicine": bt("Medicine"), "People and world": bt("People and world"),
+    "Life and hobbies": bt("Life and hobbies") })[g] || g;
   const svg = (key, px) => { const i = (window.bentoIconData || {}).icons || {};
     return i[key] ? `<svg viewBox="0 0 24 24" width="${px}" height="${px}" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${i[key]}</svg>` : ""; };
   const PLUS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
@@ -17,9 +24,9 @@
   function show(slot, did, name) {
     const D = window.bentoIconData, cur = window.bentoIcons[did] || "";
     const box = document.createElement("div");
-    box.className = "sumi-pick"; box.setAttribute("role", "group"); box.setAttribute("aria-label", "Pick an icon");
-    const none = `<button type="button" class="none" data-k="" aria-pressed="${!cur}">None</button>`;
-    box.innerHTML = none + D.groups.map(([g, keys]) => `<p class="gh">${g}</p>` + keys.map(k =>
+    box.className = "sumi-pick"; box.setAttribute("role", "group"); box.setAttribute("aria-label", bt("Pick an icon"));
+    const none = `<button type="button" class="none" data-k="" aria-pressed="${!cur}">${bt("None")}</button>`;
+    box.innerHTML = none + D.groups.map(([g, keys]) => `<p class="gh">${group(g)}</p>` + keys.map(k =>
       `<button type="button" data-k="${k}" title="${D.names[k]}" aria-label="${D.names[k]}" aria-pressed="${cur === k}">${svg(k, 20)}</button>`).join("")).join("");
     slot.appendChild(box);
     // room: it opens below the slot, or above when the window is shorter than that. --z scales it, so measure in screen px
@@ -36,7 +43,7 @@
     const paint = () => { const k = window.bentoIcons[did];
       btn.className = "sumi-icb" + (k && svg(k, 1) ? "" : " empty");
       btn.innerHTML = k && svg(k, 1) ? svg(k, 18) : PLUS;
-      btn.setAttribute("aria-label", (k ? "Change icon for " : "Add an icon for ") + name); };
+      btn.setAttribute("aria-label", k ? bt("Change icon for {name}", { name }) : bt("Add an icon for {name}", { name })); };
     paint();
     btn.onclick = e => {
       e.stopPropagation(); e.preventDefault();

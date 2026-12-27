@@ -3,43 +3,51 @@
 // window.ahSetup = {decks: [[id, name, language, cards, has bold words]], made: {did, lang, samples} | null, open, feats: {lookup, furigana, jlpt}, level}.
 // Talks to Python with pycmd("ah:setup:{...}").
 (() => {
+  // Bento's words in the language picked (window.bentoWords, from helper/i18n.py); the English is the key and the fallback
+  const bt = (s, v) => { s = (globalThis.bentoWords || {})[s] || s; return v ? s.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m) : s; };
   const S = window.ahSetup || {};
   const send = (d) => pycmd('ah:setup:' + JSON.stringify(d));
   const LANGS = window.AH_LANGS;  // langs.js
+  // each language's name in Bento's language, for show only: the English name (l.en) is what goes to Python
+  const NAMES = { Japanese: bt('Japanese'), Chinese: bt('Chinese'), English: bt('English'), Korean: bt('Korean'), Spanish: bt('Spanish'),
+    French: bt('French'), German: bt('German'), Italian: bt('Italian'), Portuguese: bt('Portuguese'), Russian: bt('Russian'), Dutch: bt('Dutch'),
+    Swedish: bt('Swedish'), Vietnamese: bt('Vietnamese'), Indonesian: bt('Indonesian'), Turkish: bt('Turkish'), Polish: bt('Polish'),
+    'Something else': bt('Something else') };
+  const shown = (en) => NAMES[en] || en;
   const gets = (l) => {  // [label, what it does, setting it can be switched off with]
     const k = l.kind, has = (h) => l.help.includes(h);
     return [
       // the dictionaries download once, only for the language picked (dicts.py SIZE_MB): say so before it starts
-      ['Tap a word', k === 'ja' ? 'Meaning and reading from JMdict. Downloads once, 32 MB'
-        : k === 'zh' ? 'Meaning from Wiktionary, Chinese entries only. Pinyin downloads once, 5 MB'
-        : l.en === 'English' ? 'Meaning in Japanese, works offline. Downloads once, 8 MB' : 'Meaning from Wiktionary', 'lookup'],
-      ['Furigana', k === 'ja' ? 'Readings over kanji you don’t know yet' : null, 'furigana'],
-      ['JLPT levels', k === 'ja' ? 'N5 to N1, from what you know' : null, 'jlpt'],
-      ['Kanji you know', k === 'ja' ? 'No furigana over these' : null, 'level'],
-      ['Words you know', 'x'],
-      ['Next best', 'x'],
-      ['Pinyin', has('py') ? 'x' : null],
-      ['Romanisation', has('ro') ? 'x' : null],
-      [has('g') ? 'Gender and IPA' : 'IPA', has('g') || has('ipa') ? 'x' : null],
-      ['Gender colours', has('g') ? 'x' : null],
-      ['Grammar and pitch', k === 'ja' ? 'x' : null],
+      [bt('Tap a word'), k === 'ja' ? bt('Meaning and reading from JMdict. Downloads once, 32 MB')
+        : k === 'zh' ? bt('Meaning from Wiktionary, Chinese entries only. Pinyin downloads once, 5 MB')
+        : l.en === 'English' ? bt('Meaning in Japanese, works offline. Downloads once, 8 MB') : bt('Meaning from Wiktionary'), 'lookup'],
+      [bt('Furigana'), k === 'ja' ? bt('Readings over kanji you don’t know yet') : null, 'furigana'],
+      [bt('JLPT levels'), k === 'ja' ? bt('N5 to N1, from what you know') : null, 'jlpt'],
+      [bt('Kanji you know'), k === 'ja' ? bt('No furigana over these') : null, 'level'],
+      [bt('Words you know'), 'x'],
+      [bt('Next best'), 'x'],
+      [bt('Pinyin'), has('py') ? 'x' : null],
+      [bt('Romanisation'), has('ro') ? 'x' : null],
+      [has('g') ? bt('Gender and IPA') : bt('IPA'), has('g') || has('ipa') ? 'x' : null],
+      [bt('Gender colours'), has('g') ? 'x' : null],
+      [bt('Grammar and pitch'), k === 'ja' ? 'x' : null],
     ].filter(([, v]) => v);
   };
   const F = S.feats || {};
   // the kanji they know already (Japanese): none yet, N5-N4, or N5-N2. kanji.py LEVELS has the same keys
-  const LV = [['new', 'None yet'], ['some', 'N5–N4'], ['advanced', 'Up to N2']];
+  const LV = [['new', bt('None yet')], ['some', 'N5–N4'], ['advanced', bt('Up to N2')]];
   let level = S.level || 'new';
-  const lvSeg = () => `<div class="seg" role="group" aria-label="Kanji you know" data-lv="${level}">${LV.map(([v, t]) =>
+  const lvSeg = () => `<div class="seg" role="group" aria-label="${bt('Kanji you know')}" data-lv="${level}">${LV.map(([v, t]) =>
     `<button type="button" data-v="${v}" aria-pressed="${v === level}">${t}</button>`).join('')}</div>`;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const el = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstChild; };
   // the switchable ones get On / Off, everything else is one "Always on" row
   const seg = (k, on, label) => `<div class="seg" role="group" aria-label="${esc(label || k)}" data-k="${k}" data-v="${on ? 'on' : 'off'}">
-    <button type="button" data-v="on" aria-pressed="${on}">On</button><button type="button" data-v="off" aria-pressed="${!on}">Off</button></div>`;
+    <button type="button" data-v="on" aria-pressed="${on}">${bt('On')}</button><button type="button" data-v="off" aria-pressed="${!on}">${bt('Off')}</button></div>`;
   const rows = (list) => {
     const keep = list.filter(([, , k]) => k), rest = list.filter(([, , k]) => !k).map(([f]) => f);
     return keep.map(([f, v, k]) => `<div class="row"><div><b>${f}</b><span>${v}</span></div>${k === 'level' ? lvSeg() : seg(k, F[k] !== 'off', f)}</div>`).join('')
-      + (rest.length ? `<div class="row"><div><b>${rest.join(', ')}</b></div><span class="always">Always on</span></div>` : '');
+      + (rest.length ? `<div class="row"><div><b>${rest.join(bt(', '))}</b></div><span class="always">${bt('Always on')}</span></div>` : '');
   };
   const feats = (pane) => Object.fromEntries([...pane.querySelectorAll('.seg[data-k]')].map((s) =>
     [s.dataset.k, s.dataset.v === 'on' ? (s.dataset.k === 'furigana' ? (F.furigana && F.furigana !== 'off' ? F.furigana : 'smart') : 'on') : 'off']));
@@ -53,7 +61,7 @@
     return true;
   };
 
-  const root = el('<section class="bh" aria-label="Set up Bento"></section>');
+  const root = el(`<section class="bh" aria-label="${bt('Set up Bento')}"></section>`);
   (document.querySelector('center') || document.body).prepend(root);
   document.body.classList.add('bh-solo');  // setup.css hides everything not on the way to this section
   for (let n = root.parentElement; n; n = n.parentElement) n.classList.add('bh-path');
@@ -66,12 +74,12 @@
   requestAnimationFrame(centre);
 
   if (S.made) {  // just made a deck: say so, offer the first card
-    root.innerHTML = `<div class="done"><h2>Your <span class="nm"></span> deck is ready.</h2>
-      <p>Add a sentence with the word you’re learning in bold. When it comes up, tap any word you don’t know to see what it means.</p>
-      ${S.made.samples ? `<p>Or start with ${S.made.samples} sample cards and see how it all works.</p>` : ''}
-      <div class="foot"><span></span><div><button type="button" class="btn quiet" data-do="close">Close</button>${S.made.samples
-        ? `<button type="button" class="btn quiet" data-do="samples">Add ${S.made.samples} sample cards</button>` : ''}<button type="button" class="btn go" data-do="add">Add a card</button></div></div></div>`;
-    root.querySelector('.nm').textContent = S.made.lang;
+    root.innerHTML = `<div class="done"><h2>${bt('Your <span class="nm"></span> deck is ready.')}</h2>
+      <p>${bt('Add a sentence with the word you’re learning in bold. When it comes up, tap any word you don’t know to see what it means.')}</p>
+      ${S.made.samples ? `<p>${bt('Or start with {n} sample cards and see how it all works.', { n: S.made.samples })}</p>` : ''}
+      <div class="foot"><span></span><div><button type="button" class="btn quiet" data-do="close">${bt('Close')}</button>${S.made.samples
+        ? `<button type="button" class="btn quiet" data-do="samples">${bt('Add {n} sample cards', { n: S.made.samples })}</button>` : ''}<button type="button" class="btn go" data-do="add">${bt('Add a card')}</button></div></div></div>`;
+    root.querySelector('.nm').textContent = shown(S.made.lang);
     root.onclick = (e) => { const b = e.target.closest('[data-do]'); if (b) send({ do: b.dataset.do, did: S.made.did }); };
     return;
   }
@@ -81,30 +89,30 @@
   // there (an import, a Spanish deck added later) can still get its language
   // Create Deck (S.open) wants a new deck: straight to the language, with a way across to their own decks
   const two = decks.length > 0 && !S.open;
-  const step = (n) => S.open ? '' : two ? `<p class="step">Set up Bento · ${n} of 2</p>` : '<p class="step">Set up Bento</p>';
-  const back = two ? '<button type="button" class="btn quiet" data-to="q1">Back</button>' : S.open
-    ? '<button type="button" class="btn quiet" data-do="later">Close</button>' : '<button type="button" class="btn quiet" data-do="later">Not now</button>';
+  const step = (n) => S.open ? '' : two ? `<p class="step">${bt('Set up Bento · {n} of 2', { n })}</p>` : `<p class="step">${bt('Set up Bento')}</p>`;
+  const back = two ? `<button type="button" class="btn quiet" data-to="q1">${bt('Back')}</button>` : S.open
+    ? `<button type="button" class="btn quiet" data-do="later">${bt('Close')}</button>` : `<button type="button" class="btn quiet" data-do="later">${bt('Not now')}</button>`;
   root.innerHTML = `
-    <div class="q1" hidden>${step(1)}<h2>Got Anki cards already?</h2>
+    <div class="q1" hidden>${step(1)}<h2>${bt('Got Anki cards already?')}</h2>
       <div class="choices">
-        <button type="button" class="choice" data-to="ask"><span><strong>No, start me a new deck</strong><span>Pick a language and add your first card.</span></span></button>
-        <button type="button" class="choice" data-to="own"><span><strong>Yes, use my decks</strong><span>Bento works on the cards you’ve got. Nothing about them changes.</span></span></button>
+        <button type="button" class="choice" data-to="ask"><span><strong>${bt('No, start me a new deck')}</strong><span>${bt('Pick a language and add your first card.')}</span></span></button>
+        <button type="button" class="choice" data-to="own"><span><strong>${bt('Yes, use my decks')}</strong><span>${bt('Bento works on the cards you’ve got. Nothing about them changes.')}</span></span></button>
       </div>
-      <p class="aside">Bento’s made for learning languages. Not doing that? Any deck still works, so skip this.</p>
-      <div class="foot"><span></span><button type="button" class="btn quiet" data-do="later">${S.open ? 'Close' : 'Not now'}</button></div></div>
-    <div class="ask" hidden>${step(2)}<h2>Which language?</h2>
-      <div class="langs" aria-label="Languages"></div>
-      <input class="lp-own" type="text" placeholder="Which language?" aria-label="Your language" spellcheck="false" maxlength="40" hidden>
-      <div class="gets"><h3>What you get</h3><div class="list" aria-live="polite"></div></div>
-      <div class="plain"><span>Not learning a language?</span><button type="button" class="btn quiet" data-do="plain">Make a plain deck</button></div>
-      ${S.open && decks.length ? '<div class="plain"><span>Got decks already?</span><button type="button" class="btn quiet" data-to="own">Set up my decks</button></div>' : ''}
-      <div class="foot">${back}<div><button type="button" class="btn quiet" data-do="import">Import a file</button>
-        <button type="button" class="btn go" data-do="make"><span>Make my <span class="nm"></span> deck</span></button></div></div></div>
-    <div class="own" hidden>${step(2)}<h2>Which decks are for learning a language?</h2>
-      <p class="lede">Tick those and pick their language. The rest stay plain decks. Your cards and review history stay as they are.</p>
+      <p class="aside">${bt('Bento’s made for learning languages. Not doing that? Any deck still works, so skip this.')}</p>
+      <div class="foot"><span></span><button type="button" class="btn quiet" data-do="later">${S.open ? bt('Close') : bt('Not now')}</button></div></div>
+    <div class="ask" hidden>${step(2)}<h2>${bt('Which language?')}</h2>
+      <div class="langs" aria-label="${bt('Languages')}"></div>
+      <input class="lp-own" type="text" placeholder="${bt('Which language?')}" aria-label="${bt('Your language')}" spellcheck="false" maxlength="40" hidden>
+      <div class="gets"><h3>${bt('What you get')}</h3><div class="list" aria-live="polite"></div></div>
+      <div class="plain"><span>${bt('Not learning a language?')}</span><button type="button" class="btn quiet" data-do="plain">${bt('Make a plain deck')}</button></div>
+      ${S.open && decks.length ? `<div class="plain"><span>${bt('Got decks already?')}</span><button type="button" class="btn quiet" data-to="own">${bt('Set up my decks')}</button></div>` : ''}
+      <div class="foot">${back}<div><button type="button" class="btn quiet" data-do="import">${bt('Import a file')}</button>
+        <button type="button" class="btn go" data-do="make"><span class="mk"></span></button></div></div></div>
+    <div class="own" hidden>${step(2)}<h2>${bt('Which decks are for learning a language?')}</h2>
+      <p class="lede">${bt('Tick those and pick their language. The rest stay plain decks. Your cards and review history stay as they are.')}</p>
       <ul class="mine"></ul>
-      <div class="gets"><h3>What you get</h3><div class="list"></div></div>
-      <div class="foot">${S.open && !two ? '<button type="button" class="btn quiet" data-to="ask">Back</button>' : back}<button type="button" class="btn go" data-do="use"></button></div></div>`;
+      <div class="gets"><h3>${bt('What you get')}</h3><div class="list"></div></div>
+      <div class="foot">${S.open && !two ? `<button type="button" class="btn quiet" data-to="ask">${bt('Back')}</button>` : back}<button type="button" class="btn go" data-do="use"></button></div></div>`;
   const ask = root.querySelector('.ask'), own = root.querySelector('.own'), q1 = root.querySelector('.q1');
   const go = (t) => {
     [q1, ask, own].forEach((p) => { p.hidden = !p.classList.contains(t); });
@@ -116,10 +124,11 @@
   // --- a new deck: pick the language ---
   const grid = ask.querySelector('.langs'), typed = ask.querySelector('.lp-own');
   grid.innerHTML = LANGS.map((l, i) => `<button type="button" class="btn lang${l.nat ? '' : ' else'}" data-i="${i}" aria-pressed="false">
-    <span class="nat${(l.nat || '').length > 12 ? ' long' : ''}">${l.nat || l.en}</span>${l.nat ? `<small>${l.en}</small>` : ''}</button>`).join('');
+    <span class="nat${(l.nat || '').length > 12 ? ' long' : ''}">${l.nat || shown(l.en)}</span>${l.nat && l.nat !== shown(l.en) ? `<small>${shown(l.en)}</small>` : ''}</button>`).join('');
   let pick = 0;
   const name = () => LANGS[pick].kind === 'other' ? typed.value.trim() : LANGS[pick].en;
-  const draw = () => { ask.querySelector('.nm').textContent = name() || 'new'; };
+  // the whole button line in one go: "Make my new deck" and "Make my English deck" read differently in Japanese
+  const draw = () => { const n = name(); ask.querySelector('.mk').textContent = n ? bt('Make my {lang} deck', { lang: shown(n) }) : bt('Make my new deck'); };
   const choose = (i) => {
     pick = i;
     grid.querySelectorAll('.lang').forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', j === i); });
@@ -140,22 +149,25 @@
 
   // --- their own decks: tick the language ones, each with its language ---
   // ponytail: no "Something else" in the deck's language list; a deck in a language off the list is set up from the new-deck path for now.
-  const opts = (v) => ['<option value="">Pick a language</option>', ...LANGS.filter((l) => l.kind !== 'other').map((l) => l.en),
-    ...(v && !LANGS.some((l) => l.en === v) ? [v] : [])].map((o) => o.startsWith('<') ? o : `<option${o === v ? ' selected' : ''}>${esc(o)}</option>`).join('');
+  const opts = (v) => [`<option value="">${bt('Pick a language')}</option>`, ...LANGS.filter((l) => l.kind !== 'other').map((l) => l.en),
+    ...(v && !LANGS.some((l) => l.en === v) ? [v] : [])].map((o) => o.startsWith('<') ? o
+    : `<option value="${esc(o)}"${o === v ? ' selected' : ''}>${esc(shown(o))}</option>`).join('');
   const list = own.querySelector('.mine');
   list.innerHTML = decks.map(([id, n, l, cards, bold]) => `<li data-id="${id}">
-      <label class="tk"><input type="checkbox"${l ? ' checked' : ''}><span class="dn">${esc(n)}<small>${cards.toLocaleString()} card${cards === 1 ? '' : 's'}</small>
-      ${bold ? '' : '<span class="warn">No bold words on most cards, so Words you know and Next best can’t count them. Tap a word still works.</span>'}</span></label>
-      <select aria-label="Language of ${esc(n)}">${opts(l || '')}</select></li>`).join('');
+      <label class="tk"><input type="checkbox"${l ? ' checked' : ''}><span class="dn">${esc(n)}<small>${cards === 1 ? bt('{n} card', { n: cards.toLocaleString() })
+        : bt('{n} cards', { n: cards.toLocaleString() })}</small>
+      ${bold ? '' : `<span class="warn">${bt('No bold words on most cards, so Words you know and Next best can’t count them. Tap a word still works.')}</span>`}</span></label>
+      <select aria-label="${bt('Language of {deck}', { deck: esc(n) })}">${opts(l || '')}</select></li>`).join('');
   const decksOn = () => [...list.children].filter((r) => r.querySelector('input').checked);
   const drawOwn = () => {  // furigana and JLPT only when a ticked deck is Japanese; none ticked means carry on without
     const on = decksOn(), ja = on.some((r) => r.querySelector('select').value === 'Japanese');
     own.querySelector('.gets').hidden = !on.length;
-    own.querySelector('.list').innerHTML = rows([['Tap a word', 'Meaning in a pop-up, on any card', 'lookup'],
-      ...(ja ? [['Furigana', 'Readings over kanji you don’t know yet', 'furigana'], ['JLPT levels', 'N5 to N1, from what you know', 'jlpt'],
-        ['Kanji you know', 'No furigana over these', 'level']] : []),
-      ['Stats and history']]);
-    own.querySelector('[data-do=use]').textContent = on.length ? `Use ${on.length} deck${on.length === 1 ? '' : 's'}` : 'None of them';
+    own.querySelector('.list').innerHTML = rows([[bt('Tap a word'), bt('Meaning in a pop-up, on any card'), 'lookup'],
+      ...(ja ? [[bt('Furigana'), bt('Readings over kanji you don’t know yet'), 'furigana'], [bt('JLPT levels'), bt('N5 to N1, from what you know'), 'jlpt'],
+        [bt('Kanji you know'), bt('No furigana over these'), 'level']] : []),
+      [bt('Stats and history')]]);
+    own.querySelector('[data-do=use]').textContent = !on.length ? bt('None of them')
+      : on.length === 1 ? bt('Use 1 deck') : bt('Use {n} decks', { n: on.length });
   };
   list.onchange = (e) => {
     if (e.target.tagName === 'SELECT' && e.target.value) e.target.closest('li').querySelector('input').checked = true;  // picking a language ticks the deck

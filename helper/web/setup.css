@@ -1,6 +1,6 @@
 /* First-run setup, a screen of its own: one question at a time. Theme vars come from the Bento theme; fallbacks keep it usable without it. */
 .bh { --i: var(--ink, currentColor); --s: var(--soft, #8a8a8a); --r: var(--rule, #8885); --h: var(--hair, #8883); --a: var(--acc, #c6b28c);
-  width: min(560px, 92vw); margin: 16px auto 24px; text-align: left; font: 400 15px/1.5 var(--ui, inherit); color: var(--i); }
+  width: min(560px, 92vw); margin: 16px auto 24px; text-align: start; font: 400 15px/1.5 var(--ui, inherit); color: var(--i); }
 .bh [hidden] { display: none !important; }
 .bh .step { margin: 0; text-align: center; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--s); }
 .bh h2 { margin: 10px 0 26px; text-align: center; font-size: 30px; line-height: 1.2; font-weight: 500; letter-spacing: -.01em; color: var(--i); }
@@ -25,7 +25,7 @@
 /* step 1: two big choices */
 .bh .choices { border-top: 1px solid var(--h); }
 .bh .choice { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; box-sizing: border-box; padding: 20px 6px;
-  border: 0; border-bottom: 1px solid var(--h); background: transparent; color: var(--i); text-align: left; cursor: pointer; font: inherit; transition: background .15s; }
+  border: 0; border-bottom: 1px solid var(--h); background: transparent; color: var(--i); text-align: start; cursor: pointer; font: inherit; transition: background .15s; }
 .bh .choice:hover { background: color-mix(in srgb, var(--i) 5%, transparent); }
 .bh .choice strong { display: block; font-size: 19px; font-weight: 500; }
 .bh .choice span span { color: var(--s); font-size: 14px; }

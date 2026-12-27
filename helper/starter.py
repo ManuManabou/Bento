@@ -7,8 +7,10 @@ import sys
 
 try:
     from . import decks
+    from .i18n import t
 except ImportError:
     import decks
+    from i18n import t
 
 NAME = "Bento"
 WELCOMED = "bentoWelcomed"  # in the collection's config: one per profile, and it syncs
@@ -232,7 +234,7 @@ def samples(col, did, lang="Japanese") -> int:
     except ImportError:
         from notes import row
     model = col.models.get(note_type(col))
-    pos = col.add_custom_undo_entry("Add Sample Cards")
+    pos = col.add_custom_undo_entry(t("Add Sample Cards"))
     cards = SAMPLES_FOR.get(lang, ())
     for front, word, reading, meaning in cards:
         note = col.new_note(model)

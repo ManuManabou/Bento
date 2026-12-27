@@ -11,6 +11,13 @@ import pathlib
 import threading
 import urllib.request
 
+try:
+    from .decks import lang_name
+    from .i18n import t
+except ImportError:  # tests import this folder as top-level modules
+    from decks import lang_name
+    from i18n import t
+
 HERE = pathlib.Path(__file__).parent
 DATA = HERE / "data"
 SAVE = HERE / "user_files" / "dicts"
@@ -85,19 +92,19 @@ def ensure(langs, say=lambda text: None, data=DATA, save=SAVE):
     def run():
         try:
             for n in names:
-                lang = next(k for k, v in FOR.items() if v == n)
-                say(f"Getting the {lang} dictionary ({SIZE_MB.get(n, 1)} MB)…")
+                lang = lang_name(next(k for k, v in FOR.items() if v == n))
+                say(t("Getting the {lang} dictionary ({mb} MB)…", lang=lang, mb=SIZE_MB.get(n, 1)))
                 try:
                     fetch(n, data, save)
-                    say(f"The {lang} dictionary is ready.")
+                    say(t("The {lang} dictionary is ready.", lang=lang))
                 except (OSError, ValueError):
-                    say(f"Bento couldn’t get the {lang} dictionary. It’ll try again next time Anki opens.")
+                    say(t("Bento couldn’t get the {lang} dictionary. It’ll try again next time Anki opens.", lang=lang))
         finally:
             with _lock:
                 _busy.difference_update(names)
-    t = threading.Thread(target=run, daemon=True)
-    t.start()
-    return t
+    th = threading.Thread(target=run, daemon=True)
+    th.start()
+    return th
 
 
 def busy(name) -> bool:

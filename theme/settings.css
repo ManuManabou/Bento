@@ -31,7 +31,7 @@ html[data-still] #bento-settings, html[data-still] #bento-settings .bs-wrap { tr
 /* the side list: each section's name, and what it's set to now under it */
 #bento-settings .bs-body { display: grid; grid-template-columns: 210px 1fr; column-gap: 40px; align-items: start; }
 #bento-settings .bs-nav { display: flex; flex-direction: column; gap: 4px; }
-#bento-settings .bs-nav button { height: auto; padding: 9px 12px 10px; display: flex; flex-direction: column; gap: 6px; margin: 0; text-align: left;
+#bento-settings .bs-nav button { height: auto; padding: 9px 12px 10px; display: flex; flex-direction: column; gap: 6px; margin: 0; text-align: start;
   background: none; border: 1px solid transparent; border-radius: 6px; box-shadow: none; color: var(--soft); cursor: pointer;
   font: 500 11px/1 var(--ui, inherit); letter-spacing: .14em; text-transform: uppercase; transition: border-color .15s, color .15s; }
 #bento-settings .bs-nav button:hover { color: var(--ink); border-color: var(--hair); }

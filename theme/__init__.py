@@ -72,7 +72,7 @@ mw.addonManager.setWebExports(__name__, r"theme/.*\.(css|svg|woff2|js)")
 # top left on the deck page and the card page, across from the gear: one step back (bento:back)
 BACK_BUTTON = ('<button id="sumi-back" type="button" onclick="pycmd(&quot;bento:back&quot;)">'
                '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" '
-               'stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Back</button>')
+               'stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>')  # + "Back" in the language picked, on_content
 
 # context class -> screen key the CSS uses
 SCREENS = {
@@ -90,6 +90,25 @@ def _json(data):
     return json.dumps(data).replace("</", "<\\/")  # a deck called "</script>" can't end the script early
 
 
+def _i18n():
+    """Bento Helper's word table (helper/i18n.py), or None while it's off."""
+    return getattr(sys.modules.get(__name__.rsplit(".", 1)[0] + ".mods.bento_helper"), "i18n", None)
+
+
+def t(s, **v):
+    """Bento's words in Anki's language (helper/i18n.py). English while Bento Helper is off."""
+    i = _i18n()
+    return i.t(s, **v) if i else s.format(**v) if v else s
+
+
+def _words():
+    """The same words for the page's scripts (bt() in each .js), and which language they're in."""
+    i = _i18n()
+    return (f"window.bentoWords={_json(i.table() if i else {})};window.bentoLang={_json(i.LANG if i else 'en')};"
+            f"document.documentElement.dataset.bentoLang=bentoLang;"
+            f"window.bentoLocale={_json(anki.lang.current_lang.replace('_', '-'))};")  # dates and numbers (ridge.js loc)
+
+
 def on_content(web, ctx):
     if type(ctx).__name__ == "Editor":
         web.css.append(EDITOR_CSS)  # only hides a few buttons; the editor keeps Anki's own look
@@ -100,6 +119,8 @@ def on_content(web, ctx):
         return  # editor, dialogs, card previews: left alone
     web.css.append(CSS)
     web.head += _look_style(_page_css())
+    if screen in ("decks", "overview", "review"):
+        web.head += f"<script>{_words()}</script>"
     if screen in ("decks", "overview"):
         web.js.append(JS)
         web.js.append(ICONS_JS)
@@ -134,7 +155,7 @@ def on_content(web, ctx):
         web.head += (f"<script>(function(){{var h=document.documentElement,l=sessionStorage.sumiPage;if(!l){{{boot}}}"
                      f"else if(l!=='{page}'){{h.dataset.arrive='';{hold}}}sessionStorage.sumiPage='{page}'}})()</script>")
     if screen in ("overview", "review"):
-        web.body += BACK_BUTTON
+        web.body += BACK_BUTTON + html.escape(t("Back")) + "</button>"
     if screen == "review":  # review focus: Esc goes back to the deck page (an open word popup shuts first, lookup.js)
         web.body += ("<script>addEventListener('keydown',function(e){if(e.key==='Escape'&&!e.defaultPrevented"
                      "&&!document.querySelector('.ah-pop:not([hidden])'))pycmd('bento:back')},true)</script>")
@@ -212,7 +233,7 @@ def on_style(web):
         print("sumi congrats:", e)
         data = "null"
     web.eval("(function(){var h=document.documentElement;if(h.dataset.sumi)return;"
-             "h.dataset.sumi='congrats';h.dataset.state='overview';"
+             "h.dataset.sumi='congrats';h.dataset.state='overview';" + _words()
              + ("h.dataset.still='';" if _bento().get("motion") == "reduced" else "")  # Motion: Reduced (sumi.css data-still)
              + (f"window.bentoDeckId='{mw.col.decks.current()['id']}';" if mw.col else "")  # the Kanji Grid opens this deck
              + f"var l=document.createElement('link');l.rel='stylesheet';l.href='{CSS}';document.head.appendChild(l);"
@@ -318,10 +339,10 @@ def on_overview(_overview, content):
     # nothing due: Study Now drops to an outline. The contour lines fill the empty right side (deck page only)
     nodue = "document.documentElement.dataset.nodue='';" if not sum(mw.col.sched.counts()) else ""
     try:  # an old last sync: say so under Study Now, with a Sync button. Nothing when logged out or recent
-        old = mw.pm.sync_auth() and syncguard.note(_last_sync(), time.time())
+        old = mw.pm.sync_auth() and syncguard.note(_last_sync(), time.time(), t=t)
         if old:
             content.table += (f'<div id="bento-sync"><span>{html.escape(old)}</span>'
-                              f'<button type="button" onclick="pycmd(\'bento:sync\')">Sync</button></div>')
+                              f'<button type="button" onclick="pycmd(\'bento:sync\')">{html.escape(t("Sync"))}</button></div>')
     except Exception as e:
         print("bento sync line:", e)
     content.table += (f'<div id="sumi-ridge" class="mini"></div>'
@@ -547,7 +568,7 @@ mw.onStats = _stats
 
 
 def on_links(links, toolbar):
-    links.append(toolbar.create_link("bento:settings", "Settings", _settings, tip="Bento’s settings", id="settings"))
+    links.append(toolbar.create_link("bento:settings", t("Settings"), _settings, tip=t("Bento’s settings"), id="settings"))
 
 
 def _has_settings(key, root):
@@ -648,7 +669,7 @@ def on_js(handled, msg, ctx):
             _set(d)
         except Exception as e:  # say so, and still answer: an unanswered save left Settings dropping every later pick
             print("bento settings:", e)
-            tooltip("Bento couldn’t save that setting.")
+            tooltip(t("Bento couldn’t save that setting."))
         return True, palette.shown(*_look(), theme_manager.night_mode)  # the Settings picker shows the real fitted colour
     if msg.startswith("bento:modcfg:") and type(ctx).__name__ == "DeckBrowser":  # an add-on's own settings window
         name = dict((k, n) for k, _o, n in modlist.MODS).get(msg[13:])
@@ -1013,10 +1034,10 @@ def on_tree(handled, root, stage, _browser):
     # a Shortcuts group just above Today
     if stage != SidebarStage.TODAY:
         return handled
-    group = SidebarItem("Shortcuts", "icons:heart-outline.svg", expanded=True)
+    group = SidebarItem(t("Shortcuts"), "icons:heart-outline.svg", expanded=True)
     for _kind, name in _subs():
         group.add_child(SidebarItem(name.split("::")[-1], "icons:book-outline.svg", search_node=SearchNode(parsable_text=f'"deck:*::{_esc(name)}"')))  # the leading * stays a wildcard
-    group.add_child(SidebarItem("Added this week", "icons:clock-outline.svg", search_node=SearchNode(added_in_days=7)))
+    group.add_child(SidebarItem(t("Added this week"), "icons:clock-outline.svg", search_node=SearchNode(added_in_days=7)))
     root.add_child(group)
     return handled
 

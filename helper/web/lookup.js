@@ -163,6 +163,8 @@ function ahCut(prev, piece, next) {
 // Bento Helper: tap a word (or drag over text) in the sentence on the answer side to look it up.
 // + Add puts it on the note.
 (function () {
+  // Bento's words in the language picked (window.bentoWords, from helper/i18n.py); the English is the key and the fallback
+  const bt = (s, v) => { s = (globalThis.bentoWords || {})[s] || s; return v ? s.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m) : s; };
   var sent = document.querySelector('.e4.back .sent');
   if (!sent || sent.dataset.ah || !(window.Intl && Intl.Segmenter)) return;
   sent.dataset.ah = '1';
@@ -377,7 +379,7 @@ function ahCut(prev, piece, next) {
   // first answer in this profile: say once that the words can be tapped (Python sets ahHint until it's shown)
   if (window.ahHint && sent.querySelector('.ah-w')) {
     window.ahHint = false;
-    var hint = el('p', 'ah-hint', 'Tap any word you don’t know. You can add it to the card from there.');
+    var hint = el('p', 'ah-hint', bt('Tap any word you don’t know. You can add it to the card from there.'));
     (sent.closest('.japanese') || sent).after(hint);
     sent.addEventListener('click', function () { hint.remove(); }, { once: true });
     pycmd('ah:hinted');
@@ -463,7 +465,7 @@ function ahCut(prev, piece, next) {
   document.body.append(pop);
   var cur = null;  // {text, rect(), span}
   var subs = window.ahSubs || {};  // subdeck names from Python, null when not routed
-  function newLabel(sub) { return 'New card' + (sub ? ' → ' + sub : ''); }
+  function newLabel(sub) { return sub ? bt('New card → {sub}', { sub: sub }) : bt('New card'); }
 
   function el(tag, cls, text) {
     var e = document.createElement(tag);
@@ -516,7 +518,7 @@ function ahCut(prev, piece, next) {
     if (cur.link && !pop.querySelector('.ah-jisho')) {
       var j = el('a', 'ah-jisho', 'Jisho');
       j.href = cur.link;
-      j.title = 'Look up on Jisho';
+      j.title = bt('Look up on Jisho');
       var last = pop.querySelector('.ah-item:last-child .ah-btns');
       if (last) last.append(j); else pop.append(btns(j));
     }
@@ -536,11 +538,11 @@ function ahCut(prev, piece, next) {
     if (cur.done && !pop.querySelector('.ah-done')) pop.append(doneNote(cur.done));
   }
   function removeButton(surface, words) {
-    var x = el('button', 'ah-remove', 'Remove from card');
+    var x = el('button', 'ah-remove', bt('Remove from card'));
     x.onclick = function (e) {
       e.stopPropagation();
       x.disabled = true;
-      x.textContent = 'Removing…';
+      x.textContent = bt('Removing…');
       window.ahAfter = { surface: surface, t: Date.now(), removed: true };
       cur.text = surface;  // so an error from Python lands in this popup
       pycmd('ah:remove:' + JSON.stringify({ surface: surface, words: words }));
@@ -549,7 +551,7 @@ function ahCut(prev, piece, next) {
   }
   // After Add to card, Remove from card or New card. Python undoes it only while it's still the last change.
   function doneNote(what) {
-    var n = el('div', 'ah-done'), u = el('button', 'ah-undo', 'Undo');
+    var n = el('div', 'ah-done'), u = el('button', 'ah-undo', bt('Undo'));
     n.append(el('span', '', what), u);
     u.onclick = function (e) {
       e.stopPropagation();
@@ -561,7 +563,7 @@ function ahCut(prev, piece, next) {
   }
   window.ahUndone = function (ok) {
     var n = pop.querySelector('.ah-done');
-    if (n) n.replaceChildren(el('span', '', ok ? 'Undone.' : "Can’t undo: something else changed since."));
+    if (n) n.replaceChildren(el('span', '', ok ? bt('Undone.') : bt('Can’t undo: something else changed since.')));
     if (ok) pop.querySelectorAll('.ah-new:disabled').forEach(function (b) { b.disabled = false; b.textContent = b.dataset.label; });
   };
   // The card's own word (bold in the sentence): its row on this card, without a lookup. No matching row: look it up.
@@ -668,7 +670,7 @@ function ahCut(prev, piece, next) {
     close();
     cur = c;
     if (c.span) c.span.classList.add('ah-on');
-    pop.replaceChildren.apply(pop, gramNodes(c).concat(el('div', 'ah-msg', 'Looking up…')));
+    pop.replaceChildren.apply(pop, gramNodes(c).concat(el('div', 'ah-msg', bt('Looking up…'))));
     pop.hidden = false;
     finish();
     place();
@@ -707,12 +709,12 @@ function ahCut(prev, piece, next) {
   function gramNodes(c) {
     return ((c && (c.gram || (c.span && c.span.ahGram))) || []).filter(function (g) { return !g.known; }).map(function (g) {
       var head = el('div', 'ah-head');
-      head.append(el('span', 'ah-word', g.label), el('span', 'ah-freq ah-gtag', 'grammar · ' + g.level));
-      var kb = el('button', 'ah-know', 'I know this');
+      head.append(el('span', 'ah-word', g.label), el('span', 'ah-freq ah-gtag', bt('grammar · {level}', { level: g.level })));
+      var kb = el('button', 'ah-know', bt('I know this'));
       kb.onclick = function (e) {
         e.stopPropagation();
         kb.disabled = true;
-        kb.textContent = 'Known';
+        kb.textContent = bt('Known');
         g.known = true;
         sent.querySelectorAll('.ah-gram').forEach(function (w) {
           if (w.ahGram.every(function (x) { return x.known; })) w.classList.remove('ah-gram');
@@ -728,7 +730,7 @@ function ahCut(prev, piece, next) {
       nb.onclick = function (e) {
         e.stopPropagation();
         nb.disabled = true;
-        nb.textContent = 'Making…';
+        nb.textContent = bt('Making…');
         var match = (c.gramText || (c.span && c.span.ahGramText) || {})[g.label] || c.text;
         pycmd('ah:newgram:' + JSON.stringify({ label: g.label, meaning: g.meaning, match: match }));
       };
@@ -866,12 +868,12 @@ function ahCut(prev, piece, next) {
       res.items.forEach(function (it) {
         var head = wordHead(it.word, it.reading);
         if (typeof it.freq === 'number' && it.band) head.append(el('span', 'ah-freq', it.band));  // frequency tag
-        var b = el('button', 'ah-add', it.exists ? 'On card' : 'Add to card');
+        var b = el('button', 'ah-add', it.exists ? bt('On card') : bt('Add to card'));
         b.disabled = !!it.exists;
         b.onclick = function (e) {
           e.stopPropagation();
           b.disabled = true;
-          b.textContent = 'Adding…';
+          b.textContent = bt('Adding…');
           // the card redraws with the new row: the next run opens this word again with the Added note
           window.ahAfter = { surface: cur.text, t: Date.now() };
           pycmd('ah:add:' + JSON.stringify({ surface: cur.text, word: it.word, reading: it.reading, meaning: it.meaning }));
@@ -882,16 +884,16 @@ function ahCut(prev, piece, next) {
         nb.onclick = function (e) {
           e.stopPropagation();
           nb.disabled = true;
-          nb.textContent = 'Making…';
+          nb.textContent = bt('Making…');
           nb.dataset.word = it.word;
           pycmd('ah:new:' + JSON.stringify({ surface: cur.text, word: it.word, reading: it.reading, meaning: it.meaning, particle: !!it.particle }));
         };
         // I know this: remembered in Python, underline goes at once
-        var kb = el('button', 'ah-know', 'I know this');
+        var kb = el('button', 'ah-know', bt('I know this'));
         kb.onclick = function (e) {
           e.stopPropagation();
           kb.disabled = true;
-          kb.textContent = 'Known';
+          kb.textContent = bt('Known');
           if (cur && cur.span) {
             cur.span.classList.remove('ah-unk');
             var tint = cur.span.closest('.ah-g');
@@ -904,7 +906,8 @@ function ahCut(prev, piece, next) {
         // das · neuter · [haʊ̯s] (from Wiktionary, when it has them)
         // the gender word wears its card tint, so the pop-up is the colour legend
         var g = { masculine: 'm', feminine: 'f', neuter: 'n', common: 'c' }[it.gender];
-        var bits = [it.article, it.gender && el('span', g ? 'ah-g ah-g-' + g : '', it.gender), it.ipa].filter(Boolean);
+        var said = { masculine: bt('masculine'), feminine: bt('feminine'), neuter: bt('neuter'), common: bt('common') }[it.gender] || it.gender;
+        var bits = [it.article, it.gender && el('span', g ? 'ah-g ah-g-' + g : '', said), it.ipa].filter(Boolean);
         if (bits.length) {
           var info = el('div', 'ah-info');
           bits.forEach(function (x, i) { info.append(i ? ' · ' : '', x); });
@@ -923,12 +926,12 @@ function ahCut(prev, piece, next) {
   window.ahNewDone = function (r) {
     pop.querySelectorAll('.ah-new').forEach(function (b) {
       if (b.dataset.word !== r.word) return;
-      b.textContent = r.ok ? 'Card made' : r.error || 'Couldn’t make the card. Try again.';
+      b.textContent = r.ok ? bt('Card made') : r.error || bt('Couldn’t make the card. Try again.');
       b.title = r.ok ? '' : b.textContent;
       b.disabled = r.ok;  // on error the button stays clickable to retry
     });
     if (r.ok && cur) {
-      cur.done = 'Added to ' + (r.deck || 'a new card') + '.';
+      cur.done = r.deck ? bt('Added to {deck}.', { deck: r.deck }) : bt('Added to a new card.');
       var old = pop.querySelector('.ah-done');
       if (old) old.remove();
       finish();
@@ -943,7 +946,7 @@ function ahCut(prev, piece, next) {
   window.ahAfter = null;
   if (after && Date.now() - after.t < 10000) {
     var all = Array.from(sent.querySelectorAll('a.lookup, .ah-w'));
-    var note = after.removed ? 'Removed from this card.' : 'Added to this card.';
+    var note = after.removed ? bt('Removed from this card.') : bt('Added to this card.');
     var hit = all.filter(function (x) { return bare(x) === after.surface; })[0] ||
       all.filter(function (x) { return x.matches('a') && bare(x).indexOf(after.surface) >= 0; })[0];
     if (hit && hit.matches('a')) openTarget(hit, note, after.surface);
