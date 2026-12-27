@@ -62,12 +62,18 @@
 .bh .mine { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--h); }
 .bh .mine li { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--h); }
 .bh .tk { flex: 1; display: flex; align-items: flex-start; gap: 14px; cursor: pointer; }
-.bh .tk input { width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--a); flex: none; }
+/* Bento's own tick box and dropdown, not Windows' (the same as the deck page's subdeck ticks) */
+.bh .tk input { appearance: none; width: 16px; height: 16px; margin: 4px 0 0; flex: none; border: 1px solid var(--r); border-radius: 3px;
+  background: transparent center / 12px no-repeat; cursor: pointer; transition: border-color .15s; }
+.bh .tk input:hover { border-color: var(--s); }
+.bh .tk input:checked { border-color: var(--a); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E"); }
 .bh .mine .dn { font-size: 16px; color: var(--i); }
 .bh .mine small { display: block; color: var(--s); font-size: 13px; }
 .bh .mine .warn { display: block; margin-top: 2px; color: var(--a); font-size: 13px; line-height: 1.45; }
-.bh .mine select { flex: none; height: 38px; padding: 0 10px; border: 1px solid var(--r); border-radius: 6px;
-  background: var(--page, var(--canvas, Canvas)); color: var(--i); font: 400 14px var(--ui, inherit); }
+.bh .mine select { flex: none; appearance: none; height: 28px; padding: 0 28px 0 10px; border: 1px solid var(--r); border-radius: 6px; cursor: pointer;
+  background: var(--page, var(--canvas, Canvas)) right 9px center / 10px no-repeat; color: var(--i); font: 400 13px var(--ui, inherit);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23999' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
+.bh .mine select:hover { border-color: var(--s); }
 
 /* its own screen: on the way down to .bh, everything else on the deck list stays hidden */
 body.bh-solo .bh-path > :not(.bh-path):not(.bh) { display: none !important; }

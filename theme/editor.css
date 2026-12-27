@@ -31,3 +31,7 @@ body { background: var(--b-page); color: var(--b-ink); font-family: "Murecho", "
 .editor-toolbar .label-button { font: 500 11px/1 "Murecho", "Yu Gothic UI", sans-serif; letter-spacing: .12em; text-transform: uppercase;
   border: 1px solid var(--b-hair) !important; border-radius: 6px !important; margin-right: 4px; }
 .editor-toolbar .label-button:hover { border-color: var(--b-soft) !important; }
+
+/* Tags: the same small soft label as Front and Back (Anki draws it at 15px). It stays at the window's foot, under the
+   fields' scroll area, as in Anki */
+.note-editor > .collapse-label { font-size: 12px !important; color: var(--b-soft); }

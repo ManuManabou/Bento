@@ -76,8 +76,9 @@
   const decks = S.decks || [];
   // they might have cards: ask that first. Also when opened again later (Create Deck), so a deck that's already
   // there (an import, a Spanish deck added later) can still get its language
-  const two = decks.length > 0;
-  const step = (n) => two ? `<p class="step">Set up Bento · ${n} of 2</p>` : '<p class="step">Set up Bento</p>';
+  // Create Deck (S.open) wants a new deck: straight to the language, with a way across to their own decks
+  const two = decks.length > 0 && !S.open;
+  const step = (n) => S.open ? '' : two ? `<p class="step">Set up Bento · ${n} of 2</p>` : '<p class="step">Set up Bento</p>';
   const back = two ? '<button type="button" class="btn quiet" data-to="q1">Back</button>' : S.open
     ? '<button type="button" class="btn quiet" data-do="later">Close</button>' : '<button type="button" class="btn quiet" data-do="later">Not now</button>';
   root.innerHTML = `
@@ -93,13 +94,14 @@
       <input class="lp-own" type="text" placeholder="Which language?" aria-label="Your language" spellcheck="false" maxlength="40" hidden>
       <div class="gets"><h3>What you get</h3><div class="list" aria-live="polite"></div></div>
       <div class="plain"><span>Not learning a language?</span><button type="button" class="btn quiet" data-do="plain">Make a plain deck</button></div>
+      ${S.open && decks.length ? '<div class="plain"><span>Got decks already?</span><button type="button" class="btn quiet" data-to="own">Set up my decks</button></div>' : ''}
       <div class="foot">${back}<div><button type="button" class="btn quiet" data-do="import">Import a file</button>
         <button type="button" class="btn go" data-do="make"><span>Make my <span class="nm"></span> deck</span></button></div></div></div>
     <div class="own" hidden>${step(2)}<h2>Which decks are for learning a language?</h2>
       <p class="lede">Tick those and pick their language. The rest stay plain decks. Your cards and review history stay as they are.</p>
       <ul class="mine"></ul>
       <div class="gets"><h3>What you get</h3><div class="list"></div></div>
-      <div class="foot">${back}<button type="button" class="btn go" data-do="use"></button></div></div>`;
+      <div class="foot">${S.open && !two ? '<button type="button" class="btn quiet" data-to="ask">Back</button>' : back}<button type="button" class="btn go" data-do="use"></button></div></div>`;
   const ask = root.querySelector('.ask'), own = root.querySelector('.own'), q1 = root.querySelector('.q1');
   const go = (t) => {
     [q1, ask, own].forEach((p) => { p.hidden = !p.classList.contains(t); });

@@ -22,11 +22,13 @@
 .e4 {
   box-sizing: border-box;
   min-height: calc(90vh / var(--card-z, 1));  /* sumi zooms #qa by --card-z: a bigger card size must not overflow */
-  padding: 40px 24px;
+  /* the sentence sits at the same height on both sides (not centred): the answer flows in under it, so nothing jumps
+     when it shows (it sat ~145px higher on the back, 27/12/2026). card.js fit() shrinks the answer first */
+  padding: var(--e4-top, clamp(24px, 18vh, 180px)) 24px 40px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
 }
 .e4 .japanese {
   display: flex;
@@ -58,8 +60,8 @@
 .e4 .japanese b { white-space: nowrap; }  /* the card's word stays whole (the phrase breaker split 追い|抜き) */
 .card b { font-weight: 700; color: var(--accent); }
 
-/* Front: bigger sentence, short accent line below it */
-.e4.front .japanese { font-size: 60px; max-width: min(1500px, 94vw); }
+/* Front: the sentence, short accent line below it. The same size as the back's, so a long one wraps the same way */
+.e4.front .japanese { font-size: clamp(34px, 7.5vh, 60px); max-width: min(1500px, 94vw); }
 .e4.front::after { content: ""; width: 48px; height: 3px; margin-top: 40px; background: var(--accent); border-radius: 2px; opacity: .8; }
 
 /* Jisho link on the target word */
@@ -122,8 +124,7 @@ a.lookup:focus-visible, .e4 .replay-button:focus-visible {
 
 /* Calm back (13/12/2026, "Calm text"): the sentence leads; the word line and picture step back by size,
    so the whole card fits above Pass on a laptop without scrolling */
-.e4.back .japanese { font-size: 56px; max-width: min(1500px, 94vw); }
-.e4.back { padding-block: 24px; }
+.e4.back .japanese { font-size: clamp(34px, 7.5vh, 60px); max-width: min(1500px, 94vw); }
 .e4 table.rows { display: block; width: auto; margin: 26px auto 0; border: 0; text-align: center; }
 .e4 .rows tbody { display: block; }
 .e4 .rows tr { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; column-gap: 18px; padding: 4px 0; }
@@ -173,7 +174,6 @@ a.lookup:focus-visible, .e4 .replay-button:focus-visible {
 
 /* the back sizes itself to the window: full size on a tall one, smaller on a short one */
 @media (min-width: 601px) {
-  .e4.back .japanese { font-size: clamp(32px, 6vh, 56px); }
   .e4.back .lesson { margin-top: clamp(18px, 5vh, 48px); padding-block: clamp(14px, 3.8vh, 36px); }
   .e4.back .tiles { margin-top: clamp(18px, 5vh, 48px); }
   .e4.back .tiles .lesson { margin-top: 0; }
@@ -204,3 +204,29 @@ a.lookup:focus-visible, .e4 .replay-button:focus-visible {
   .bento-own .q { font-size: 32px; }
   .bento-own .a { font-size: 19px; }
 }
+
+/* a mined card's words (27/12/2026): one quiet dictionary line each, word · reading · meaning, in three lined-up
+   columns. No box and no WORD label: the sentence leads, the boxes outweighed it */
+.e4 .tiles.dict { display: grid; grid-template-columns: auto auto minmax(0, 1fr); grid-auto-flow: row; align-items: baseline;
+  column-gap: 16px; row-gap: 6px; width: fit-content; max-width: min(1000px, 92vw); margin-top: clamp(18px, 4.5vh, 40px); text-align: left; }
+.e4 .tiles.dict :is(.lesson, .pat) { display: contents; text-align: left; }
+.e4 .tiles.dict .label { display: none; }
+.e4 .tiles.dict .pat b { justify-self: end; font-size: clamp(22px, 3.6vh, 30px); font-weight: 500; line-height: 1.3; }
+.e4 .tiles.dict .pat .read { display: block; margin: 0; font-size: clamp(15px, 2.3vh, 19px); color: var(--soft); white-space: nowrap; }
+.e4 .tiles.dict .mean { margin: 0; font-size: clamp(18px, 2.9vh, 24px); line-height: 1.35; color: var(--muted); }
+.e4.back .tiles.dict { animation: e4-in .45s .12s cubic-bezier(.2, .7, .2, 1) both; }
+.e4.back.side .tiles.dict { width: fit-content; grid-template-columns: auto auto minmax(0, 1fr); }
+/* the card is that one word (影響 over えいきょう): its line would say it twice, so only the meaning shows */
+.e4 .only-mean { margin-top: clamp(18px, 4.5vh, 40px); max-width: min(1000px, 92vw); font-size: clamp(22px, 3.8vh, 32px); line-height: 1.4; color: var(--ink); }
+.e4 .only-mean .read { display: block; margin-bottom: 4px; font-size: .62em; letter-spacing: .04em; color: var(--soft); }
+.e4.back .only-mean { animation: e4-in .45s .12s cubic-bezier(.2, .7, .2, 1) both; }
+@media (max-width: 600px) {
+  .e4 { --e4-top: 24px; }
+  /* narrow: each word stays one compact line, so three of them don't push Pass off the window */
+  .e4 .tiles.dict { column-gap: 10px; row-gap: 4px; max-width: 94vw; margin-top: 20px; }
+  .e4 .tiles.dict .pat b { font-size: 21px; }
+  .e4 .tiles.dict .pat .read { font-size: 14px; }
+  .e4 .tiles.dict .mean { font-size: 17px; }
+  .e4 .only-mean { margin-top: 20px; font-size: 21px; }
+}
+@media (prefers-reduced-motion: reduce) { .e4.back :is(.tiles.dict, .only-mean) { animation: none; } }

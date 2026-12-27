@@ -20,15 +20,15 @@ SECTION_KEYS = ("chart", "row")  # ridge.js SECTIONS
 
 
 def prefs(old, new):
-    """The deck page's own picks (ridge.js store), checked: range in days, view, the stats block, sections, the fold.
+    """The deck page's own picks (ridge.js store), checked: range in days, view, the stats block, sections, the fold, the chart folded to one line.
     Anything else is dropped, so a page script can't write junk into the config."""
-    out = {k: v for k, v in (old if isinstance(old, dict) else {}).items() if k in ("range", "view", "stats", "sections", "fold")}
+    out = {k: v for k, v in (old if isinstance(old, dict) else {}).items() if k in ("range", "view", "stats", "sections", "fold", "chartfold")}
     for k, v in (new if isinstance(new, dict) else {}).items():
         if k == "range" and type(v) is int and 1 <= v <= 9999:
             out[k] = v
         elif k == "view" and v in ("heat", "mom"):
             out[k] = v
-        elif k in ("stats", "fold") and type(v) is bool:
+        elif k in ("stats", "fold", "chartfold") and type(v) is bool:
             out[k] = v
         elif k == "sections" and isinstance(v, dict):
             out[k] = {s: b for s, b in v.items() if s in SECTION_KEYS and type(b) is bool}
