@@ -3,7 +3,11 @@ import os
 import pathlib
 
 PATH = os.path.join(os.path.dirname(__file__), "data", "freq_ja.txt")
-JMDICT = os.path.join(os.path.dirname(__file__), "data", "jmdict.db")
+try:
+    from . import dicts
+except ImportError:  # tests import this folder as top-level modules
+    import dicts
+JMDICT = str(dicts.path("jmdict.db"))
 _ranks = None
 
 

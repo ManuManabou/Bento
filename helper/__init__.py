@@ -20,7 +20,7 @@ from aqt.qt import QEvent, QObject, Qt
 from aqt.reviewer import Reviewer
 
 from . import fit, gate
-from . import decks, english, freq, grammar, jmdict, kanji, known, gender, notes, progress, reading, starter, wiktionary
+from . import decks, dicts, english, freq, grammar, jmdict, kanji, known, gender, notes, progress, reading, starter, wiktionary
 
 mw.addonManager.setWebExports(__name__, r"web/.*")
 WEB = f"/_addons/{mw.addonManager.addonFromModule(__name__)}/web/"
@@ -51,6 +51,24 @@ def deck_langs(col):
 
 def set_langs(col, picks):
     decks.set_langs(col, picks)
+    get_dicts(picks.values())
+
+
+def get_dicts(langs):
+    """Download the dictionaries these languages need and don't have yet (dicts.py), saying so in a tooltip."""
+    say = lambda text: mw.taskman.run_on_main(lambda: tooltip(text, period=5000))
+    try:
+        dicts.ensure([l for l in langs if l], say)
+    except Exception as e:  # never in the way of picking a language
+        print("bento helper dicts:", e)
+
+
+def _dicts_on_open(*_):
+    """An update ships without the dictionaries: get the ones this profile's languages need."""
+    try:
+        get_dicts(deck_langs(mw.col).values())
+    except Exception as e:
+        print("bento helper dicts:", e)
 
 
 def lang_home(col, did=None):
@@ -270,13 +288,17 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cu
         except Exception:
             return show({"surface": surface, "error": "Couldn’t look that up. Tap the word again in a moment."})
         if not hits:
-            if kind == "ja" and not pathlib.Path(jmdict.PATH).is_file():  # a broken install, not a missing word
-                return show({"surface": surface, "error": "Bento’s dictionary isn’t installed. Install Bento again to get it back."})
+            need = "jmdict.db" if kind == "ja" else None
+            if need and not dicts.have(need):  # not downloaded yet, not a missing word
+                get_dicts(["Japanese"])
+                return show({"surface": surface, "error": "Bento is getting the Japanese dictionary. Tap the word again in a minute."})
             return show({"surface": surface, "error": "Not in the dictionary. Try tapping a shorter part of the word."})
         back = (notes.texts(note) or ("", ""))[1]
         # match: the text the read-ahead found (ちょ|ろかった is ちょろかった), what Add to card bolds
         show({"surface": surface, "match": match, "items": [dict(h, exists=notes.has_row(back, h["word"]), **tag(h["word"])) for h in hits]})
 
+    if lang == "English" and not english.available():
+        get_dicts(["English"])  # until it's down, Wiktionary answers (in English)
     if kind == "ja":
         # read ahead from the compound the tapped word ends (心|細かった is 心細い), then from the tapped word;
         # the old tail-and-forms guess for a drag or when both find nothing
@@ -583,9 +605,9 @@ def readings(text, card, kind):
             lang = "Korean" if lang_of(mw.col, did) == "Korean" else None
         if lang not in reading.LANGS + gender.LANGS:
             return text
-        if lang == "Chinese" and not reading.DB.is_file() and not _said:  # a broken install: say why pinyin is gone, once
+        if lang == "Chinese" and not reading.DB.is_file() and not _said:  # not downloaded yet: get it, once a session
             _said.append(1)
-            tooltip("Bento’s Chinese dictionary isn’t installed, so pinyin is off. Install Bento again to get it back.", period=6000)
+            get_dicts(["Chinese"])
         top = lang_deck(mw.col, did)
         known_units = lang_words(mw.col, top)[1] if lang_fresh(mw.col, top) else set()
         if lang in gender.LANGS:  # first, so Russian romanisation sits inside the tint
@@ -614,6 +636,7 @@ def _load_fields(*_):
 
 gui_hooks.profile_did_open.append(_load_fields)
 gui_hooks.profile_did_open.append(warm)
+gui_hooks.profile_did_open.append(_dicts_on_open)
 
 
 _refresh_wait = False  # the note type refresh waits for the sync Anki runs when a profile opens
@@ -1030,7 +1053,7 @@ def on_browser(browser, content):
             tops.append([d.id, d.name, lang_of(mw.col, d.id), n.get(d.id, 0), decks.has_targets(s)])
         feats = {k: cfg().get(k, decks.DEFAULTS[k]) for k in decks.CHOICES}
         # sample cards: offered on a new Japanese deck that's still empty
-        made = _made and dict(_made, samples=len(starter.SAMPLES) if _made["lang"] == "Japanese" and not n.get(_made["did"]) else 0)
+        made = _made and dict(_made, samples=len(starter.SAMPLES_FOR.get(_made["lang"], ())) if not n.get(_made["did"]) else 0)
         html += _js("ahSetup", {"decks": [t for t in tops if t[3]], "made": made, "open": _open, "feats": feats,
                                 "level": mw.col.get_config(kanji.LEVEL, "new")})
         html += f'<link rel="stylesheet" href="{WEB}setup.css"><script src="{WEB}langs.js"></script><script src="{WEB}setup.js"></script>'
@@ -1095,7 +1118,7 @@ def setup(d):
         return aqt.dialogs.open("AddCards", mw)
     elif do == "samples" and _made:  # a few cards to try it on, then the deck's page with Study now
         did = _made["did"]
-        starter.samples(col, did)
+        starter.samples(col, did, _made["lang"])
         _made = None
         col.decks.select(did)
         return mw.moveToState("overview")

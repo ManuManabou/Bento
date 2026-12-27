@@ -2,7 +2,12 @@
 annotate() rewrites card HTML text only: never inside tags, script, style, textarea or an existing <ruby>."""
 import functools, pathlib, re, sqlite3, unicodedata
 
-DB = pathlib.Path(__file__).parent / "data" / "cedict.db"
+try:
+    from . import dicts
+except ImportError:  # tests import this folder as top-level modules
+    import dicts
+
+DB = dicts.path("cedict.db")  # downloaded for Chinese decks (dicts.py)
 # whole skip blocks first (their insides may hold "<" or ruby), then single tags
 PART = re.compile(r"(<(script|style|textarea|ruby)\b.*?</\2\s*>|<[^>]*>)", re.S | re.I)
 HAN = re.compile(r"([㐀-鿿豈-﫿]+)")  # CJK Extension A + main block, then compatibility ideographs

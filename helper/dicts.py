@@ -1,0 +1,104 @@
+"""The big dictionaries come down one language at a time, only for the languages someone picks (Manu, 27/12/2026).
+
+The public package ships without them and data/dicts.json (written by tools/sync.py) names each file, its sha256 and
+size. They download from the "dictionaries" GitHub release into user_files/dicts/, which an update keeps (core/shim.py).
+A copy in data/ wins: the repo and the private build still carry them.
+"""
+import hashlib
+import json
+import os
+import pathlib
+import threading
+import urllib.request
+
+HERE = pathlib.Path(__file__).parent
+DATA = HERE / "data"
+SAVE = HERE / "user_files" / "dicts"
+URL = os.environ.get("BENTO_DICT_URL") or "https://github.com/ManuManabou/Bento/releases/download/dictionaries/"
+# the languages with a file of their own; every other language looks words up on Wiktionary
+FOR = {"Japanese": "jmdict.db", "Chinese": "cedict.db", "English": "english.db"}
+SIZE_MB = {"jmdict.db": 32, "cedict.db": 5, "english.db": 8}
+_lock = threading.Lock()
+_busy = set()
+
+
+def manifest(data=DATA):
+    try:
+        return json.loads((data / "dicts.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def path(name, data=DATA, save=SAVE) -> pathlib.Path:
+    """Where name is, or will be once it's down: data/ when it ships there, else its user_files copy."""
+    if (data / name).is_file():
+        return data / name
+    entry = manifest(data).get(name)
+    return save / entry["file"] if entry else data / name
+
+
+def have(name, data=DATA, save=SAVE) -> bool:
+    return path(name, data, save).is_file()
+
+
+def missing(langs, data=DATA, save=SAVE) -> list:
+    """The files these languages need that aren't here yet, each once."""
+    out = []
+    for lang in langs:
+        name = FOR.get(lang)
+        if name and name not in out and not have(name, data, save):
+            out.append(name)
+    return out
+
+
+def fetch(name, data=DATA, save=SAVE, url=None, opener=urllib.request.urlopen):
+    """Download name, check its sha256, then move it into place (a broken download never counts as there).
+    Older copies of it go. Raises OSError or ValueError."""
+    entry = manifest(data)[name]
+    save.mkdir(parents=True, exist_ok=True)
+    part, h = save / (entry["file"] + ".part"), hashlib.sha256()
+    req = urllib.request.Request((url or URL) + entry["file"], headers={"User-Agent": "bento"})
+    with opener(req, timeout=60) as r, open(part, "wb") as f:
+        while chunk := r.read(1 << 16):
+            h.update(chunk)
+            f.write(chunk)
+    if h.hexdigest() != entry["sha256"]:
+        part.unlink(missing_ok=True)
+        raise ValueError(f"{name}: the download didn't match")
+    os.replace(part, save / entry["file"])
+    stem = name.rsplit(".", 1)[0] + "-"
+    for old in save.glob(stem + "*"):
+        if old.name != entry["file"]:
+            old.unlink(missing_ok=True)
+
+
+def ensure(langs, say=lambda text: None, data=DATA, save=SAVE):
+    """Download what these languages still need, one file after another, off the main thread.
+    say: a short line for the person (called from the download thread: the caller moves it to the main thread)."""
+    names = [n for n in missing(langs, data, save) if n in manifest(data)]
+    with _lock:
+        names = [n for n in names if n not in _busy]
+        _busy.update(names)
+    if not names:
+        return None
+
+    def run():
+        try:
+            for n in names:
+                lang = next(k for k, v in FOR.items() if v == n)
+                say(f"Getting the {lang} dictionary ({SIZE_MB.get(n, 1)} MB)…")
+                try:
+                    fetch(n, data, save)
+                    say(f"The {lang} dictionary is ready.")
+                except (OSError, ValueError):
+                    say(f"Bento couldn’t get the {lang} dictionary. It’ll try again next time Anki opens.")
+        finally:
+            with _lock:
+                _busy.difference_update(names)
+    t = threading.Thread(target=run, daemon=True)
+    t.start()
+    return t
+
+
+def busy(name) -> bool:
+    return name in _busy

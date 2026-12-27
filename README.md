@@ -141,7 +141,7 @@ Anki names an add-on after the first part of its module name, so `core/shim.py` 
 
 **Then build.** `tools/sync.py` packs the add-ons installed in your own Anki. It only reads them.
 
-- `python tools/sync.py` makes the public build, `dist/bento.ankiaddon`.
+- `python tools/sync.py` makes the public build, `dist/bento.ankiaddon`. It leaves the dictionaries out: Bento downloads each one only for the languages someone picks. They go in `dist/dictionaries/`, named by their hash, ready to upload to the `dictionaries` release.
 - `python tools/sync.py --private` is the maintainer's own build, so you won't need it. It keeps personal settings and copies the build to a synced folder, so other computers update themselves. It also writes those settings into `mods/*/config.json`, which shouldn't be committed.
 
 AnkiWeb updates don't reach the bundle on their own. Build again when an add-on updates.
