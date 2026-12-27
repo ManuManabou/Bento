@@ -136,6 +136,8 @@ Anki names an add-on after the first part of its module name, so `core/shim.py` 
 6. `python -X utf8 -I tools/build_cedict.py <the .gz> helper/data/cedict.db`
 7. For word frequency, get the Global CSV from https://jiten.moe/frequency-dictionaries
 8. `python -X utf8 -I tools/build_freq.py <frequency_list_global.csv> helper/data/freq_ja.txt`
+9. For English with Japanese meanings, put EJDict's `src/a.txt`–`z.txt` (https://github.com/kujirahand/EJDict) in `<folder>/ejdict/` and ECDICT's `ecdict.csv` (https://github.com/skywind3000/ECDICT) in `<folder>/`
+10. `python -X utf8 -I tools/build_english.py <folder>`
 
 **Then build.** `tools/sync.py` packs the add-ons installed in your own Anki. It only reads them.
 

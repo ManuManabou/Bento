@@ -20,7 +20,7 @@ from aqt.qt import QEvent, QObject, Qt
 from aqt.reviewer import Reviewer
 
 from . import fit, gate
-from . import decks, freq, grammar, jmdict, kanji, known, gender, notes, progress, reading, starter, wiktionary
+from . import decks, english, freq, grammar, jmdict, kanji, known, gender, notes, progress, reading, starter, wiktionary
 
 mw.addonManager.setWebExports(__name__, r"web/.*")
 WEB = f"/_addons/{mw.addonManager.addonFromModule(__name__)}/web/"
@@ -281,6 +281,8 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cu
         # read ahead from the compound the tapped word ends (心|細かった is 心細い), then from the tapped word;
         # the old tail-and-forms guess for a drag or when both find nothing
         run = lambda: jmdict.tap_lookup(surface, tail, bases, scan, scan0, skip, glue, rank=freq.table(), cuts=cuts)
+    elif lang == "English" and (en := english.available() and english.lookup(surface)):
+        run = lambda: en  # offline and quick, Japanese meanings; a word it lacks goes to Wiktionary below
     else:
         # a card's script can call this too: at most two Wiktionary look-ups a second, of a word-sized bit of text
         # ponytail: a fixed gap, a per-minute budget if a script ever hammers it anyway
