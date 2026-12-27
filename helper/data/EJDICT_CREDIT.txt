@@ -1,0 +1,5 @@
+english.db's Japanese meanings come from EJDict-hand by kujirahand:
+https://github.com/kujirahand/EJDict
+
+EJDict is public domain (CC0 1.0 Universal). english.db keeps each word's
+meanings and pronunciation, built by tools/build_english.py.

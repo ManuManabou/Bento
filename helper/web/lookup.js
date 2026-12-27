@@ -617,9 +617,44 @@ function ahCut(prev, piece, next) {
   // docked, centred, just above Fail/Pass: the sentence you're reading stays in view (it covered the rest of it, 27/12/2026).
   // When the sentence itself runs down into that spot, above the sentence instead, if there's room
   // When neither fits (a long sentence), right under the sentence, shorter, its readings scrolling inside
+  // A tall window: the card and the pop-up under its word lines go to the middle together, so nothing sits at the top
+  // with a gap to the pop-up at the bottom (Manu's pick B, 27/12/2026). The card stays moved until the next card.
+  var GAP = 32;
+  function centre(h) {
+    var e4 = document.querySelector('.e4.back');
+    if (!e4) return null;
+    // where the card is right now, mid-slide too (a second place() lands while it moves); z: Settings > Text's zoom
+    var t = getComputedStyle(e4).transform, z = e4.getBoundingClientRect().height / e4.offsetHeight || 1;
+    var was = (t && t !== 'none' ? new DOMMatrixReadOnly(t).m42 : 0) * z, top = Infinity, bottom = -Infinity;
+    Array.from(e4.children).forEach(function (c) {
+      var b = c.getBoundingClientRect();
+      if (b.height && getComputedStyle(c).display !== 'none') { top = Math.min(top, b.top - was); bottom = Math.max(bottom, b.bottom - was); }
+    });
+    var block = bottom - top + GAP + h;
+    if (!isFinite(block) || block > innerHeight - 24) {  // too tall: the docking below, from where the card really is
+      e4.style.transition = e4.style.transform = e4.style.minHeight = '';
+      e4.dataset.shift = 0;
+      return null;
+    }
+    var shift = Math.max(0, Math.round((innerHeight - block) / 2 - top));
+    if (e4.dataset.shift != shift) {
+      e4.style.transition = matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : 'transform .3s cubic-bezier(.2, .7, .2, 1)';
+      e4.style.transform = shift ? 'translateY(' + shift / z + 'px)' : '';
+      // the same amount off its height (card.css: 90vh), so the moved card doesn't hang below the window with a scroll bar
+      e4.style.minHeight = shift ? 'calc(90vh / var(--card-z, 1) - ' + shift / z + 'px)' : '';
+      e4.dataset.shift = shift;
+    }
+    return bottom + shift + GAP;
+  }
   function place() {
     pop.style.maxHeight = '';
-    var r = cur.rect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    var w = pop.offsetWidth, h = pop.offsetHeight, below = centre(h);
+    if (below !== null) {
+      pop.style.left = Math.max(8, (innerWidth - w) / 2) + scrollX + 'px';
+      pop.style.top = below + scrollY + 'px';
+      return;
+    }
+    var r = cur.rect();
     var line = (cur.span && cur.span.closest('.sent')) || document.querySelector('.e4 .sent'), sr = line ? line.getBoundingClientRect() : r;
     var sb = Math.max(sr.bottom, r.bottom), st = Math.min(sr.top, r.top), top = innerHeight - h - 12, room = innerHeight - 12 - (sb + 8);
     if (top < sb + 8) {
