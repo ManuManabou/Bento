@@ -1,0 +1,13 @@
+/* A fitted deck's own card in Bento's frame (notes.shared, after card.css): the deck's layout and fields, Bento's type,
+   ink and paper. The sentence (shared.js) reads at a size you can tap; the deck's own
+   colours give way to the accent (card.css .card b) and its play buttons are thin rings (card.css .replay-button) */
+/* top-anchored at one height on both sides: a word card's word stays put when the answer shows */
+.e4.bento-shared { width: 100%; justify-content: flex-start; padding-top: clamp(24px, 11vh, 120px); padding-bottom: 16px; }
+.bento-shared .sent { display: inline-block; max-width: min(1100px, 94vw); font-size: clamp(26px, 4.6vh, 40px); line-height: 1.5; color: var(--ink); }
+.bento-shared .sent ruby rt { font-size: .42em; color: var(--soft); }
+.bento-shared a:not(.replay-button) { color: var(--accent); }
+.bento-shared .replay-button { margin: 6px 6px 0; }
+.bento-shared img { max-height: 28vh; border-radius: 6px; }
+.bento-shared .bento-row { font-size: .8em; color: var(--soft); }
+.bento-shared .sent.long { font-size: clamp(19px, 3vh, 24px); }
+@media (max-width: 600px) { .bento-shared .sent:not(.long) { font-size: 26px; } }

@@ -543,7 +543,11 @@ def bento_look(text, card, kind):
         tmpl = nt["tmpls"][card.ord]
         if (card.ord or "typeans" in text or nt["type"] == 1
                 or not notes.safe_to_redraw(card.note(), tmpl["qfmt"], tmpl["afmt"])):  # a field would go missing
-            # their layout stays; Anki's stock look gets Bento's type and colours, a deck's own CSS is left alone
+            # their layout stays. A deck Bento knows the sentence field of (fit) gets its frame and the tap look-up
+            # (shared.js marks the sentence); else Anki's stock look gets Bento's type, a deck's own CSS is left alone
+            if fit.pair(mw.col, nt["id"]):
+                return (f"{notes.shared(text, back, lang)}<style>{CARD_CSS}</style>{_inline('shared.css')}"
+                        + _js("ahSentText", notes.sentence_letters(card.note())) + _inline("shared.js"))
             return f"{notes.skin(text, lang)}<style>{CARD_CSS}</style>" if notes.stock_css(nt.get("css")) else text
         # each side as its own template shows it: the front's {{kanji:Front}} must not get the back's readings.
         # The back also shows the front's fields through {{FrontSide}}, so its own filters win over the front's
@@ -980,7 +984,7 @@ def on_overview(overview, content):
             return
         if "leeches" in res and not mw.col.decks.is_filtered(mw.col.decks.current()["id"]):
             save_pairs(deck, res["leeches"])
-        page = progress.panel_html(dict(res, pick=cfg().get("next_pick"), cfg=cfg() if ja else None, gram_deck=where, top=top, deck=deck))
+        page = progress.panel_html(dict(res, pick=cfg().get("next_pick"), cfg=cfg() if ja else None, gram_deck=where, top=top, deck=deck, lang=lang))
         if page != old:
             _last[key] = page
             save_last()

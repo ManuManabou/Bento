@@ -1,4 +1,5 @@
 """Edit note fields: add a word row to Back, bold a word in Front. No Anki imports, so it's testable."""
+import html
 import math
 import re
 import unicodedata
@@ -374,6 +375,20 @@ def skin(text, lang=""):
     attr = f' lang="{tag}"' if tag else ""
     out = f'<div class="bento-own"{attr}><div class="q">{q}</div>'
     return out + (f'<hr id=answer><div class="a">{a}</div></div>' if sep else "</div>")
+
+
+def shared(text, back, lang=""):
+    """A fitted deck's own card (Bento knows its sentence field but can't redraw it: Kaishi's word, sentence, readings
+    and notes): its layout and every field kept, inside Bento's card frame, centred. shared.js finds the sentence."""
+    tag = LANG_TAG.get(lang)
+    attr = f' lang="{tag}"' if tag else ""
+    return f'<div class="e4 {"back" if back else "front"} bento-shared"{attr}>{text}</div>'
+
+
+def sentence_letters(note):
+    """The sentence field's letters only (no tags, readings, sounds or spaces), for shared.js to find it on the card."""
+    f = fields(note)
+    return re.sub(r"\s+", "", html.unescape(_bare(SOUND.sub("", note[f[0]] or "")))) if f else ""
 
 
 HALF = re.compile(r"[\uff61-\uff9f]+")  # half-width katakana and its marks (ﾎﾝﾄ, ｡, ｰ)
