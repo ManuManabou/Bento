@@ -132,7 +132,8 @@ def tone_words(html, db_path=None):
     """The bold words on a card, with their numbered pinyin, for tone graphs: [{"w", "p"}], each word once.
     A bold run that isn't one word gets its pieces' readings (你好吗); one with a character the dictionary lacks: none."""
     out, seen = [], set()
-    for m in BOLD.finditer(html or ""):
+    html = re.sub(r"<(script|style)\b.*?</\1\s*>", "", html or "", flags=re.S | re.I)  # a card's own script can hold <b>
+    for m in BOLD.finditer(html):
         w = RT.sub("", m.group(2)).strip()
         if not w or w in seen or not HAN.fullmatch(w):
             continue

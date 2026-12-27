@@ -138,7 +138,7 @@
     if (!meaning) {
       var j = i + 1;
       while (j < lines.length && plain(lines[j]) && !text(lines[j])) j++;
-      if (j < lines.length && plain(lines[j]) && !LINE.test(text(lines[j])) && !PLAIN.test(text(lines[j]))) {
+      if (j < lines.length && plain(lines[j]) && !LINE.test(text(lines[j])) && !PLAIN.test(text(lines[j])) && !ROMAN.test(text(lines[j]))) {
         meaning = text(lines[j]);
         drop(lines[j]);
       }

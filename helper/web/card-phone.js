@@ -11,6 +11,8 @@
   var LINE = /^(\S+?)\s*[=＝]?\s*[（(]\s*([ぁ-んァ-ヶー・ ]+?)\s*[）)]\s*[=＝:：]?\s*(.*)$/;
   // no reading (other languages): "pomme = apple", same as PLAIN in notes.py
   var PLAIN = /^([^\s=＝()（）]+)\s+[=＝]()\s+(.+)$/;
+  // a romanised reading (Chinese pinyin, Korean, Russian): "你好 (nǐ hǎo) = hello", same as ROMAN in notes.py
+  var ROMAN = /^(\S+?)\s*[（(]\s*([^()（）]+?)\s*[）)]\s*[=＝]\s*(.+)$/;
   var BARE = /^(\S*?[ぁ-んァ-ヶ一-鿿]\S*?)\s*[=＝]\s*(\S.*)$/;
 
   // Bold words in the sentence open Jisho (ruby readings ignored).
@@ -222,7 +224,7 @@
   // "word （reading）= meaning" lines become rows
   for (var i = 0; i < lines.length; i++) {
     if (!plain(lines[i]) || isTl(lines[i])) continue;
-    var m = text(lines[i]).match(LINE) || text(lines[i]).match(PLAIN);
+    var m = text(lines[i]).match(LINE) || text(lines[i]).match(PLAIN) || text(lines[i]).match(ROMAN);
     if (!m) {  // "word=meaning" with no reading and no spaces: a row with the reading left empty
       var b = text(lines[i]).match(BARE);
       if (!b) continue;
@@ -237,7 +239,7 @@
     if (!meaning) {
       var j = i + 1;
       while (j < lines.length && plain(lines[j]) && !text(lines[j])) j++;
-      if (j < lines.length && plain(lines[j]) && !isTl(lines[j]) && !LINE.test(text(lines[j])) && !PLAIN.test(text(lines[j]))) {
+      if (j < lines.length && plain(lines[j]) && !isTl(lines[j]) && !LINE.test(text(lines[j])) && !PLAIN.test(text(lines[j])) && !ROMAN.test(text(lines[j]))) {
         meaning = text(lines[j]);
         drop(lines[j]);
       }

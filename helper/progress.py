@@ -62,7 +62,7 @@ CSS = """<style>
 .ah-week { margin-top: 10px; line-height: 1.6; }
 .ah-wide { grid-column: 1 / -1; }
 .ah-wide .ah-bar span:first-child { width: 2em; }
-.ah-hsk .ah-bar span:first-child { width: 4.5em; }
+.ah-hsk .ah-bar span:first-child { width: 4.5em; white-space: nowrap; }
 .ah-wide .ah-bar span:last-child { width: 7em; text-align: right; }
 #ah-stats details { margin-top: 14px; }
 #ah-stats summary { cursor: pointer; font-size: 12px; opacity: .6; }
