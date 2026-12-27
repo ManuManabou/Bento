@@ -206,10 +206,26 @@ SAMPLES = (
     ("先生に<b>質問</b>があります。", "質問", "しつもん", "question"),
     ("今日は<b>早く</b>寝ます。", "早い", "はやい", "early"),
 )
+# The same for a new English deck, for Japanese speakers: everyday A1-A2 sentences of our own, meanings in Japanese
+EN_SAMPLES = (
+    ("I drink <b>coffee</b> every morning.", "coffee", "", "コーヒー"),
+    ("We <b>walked</b> to the station.", "walk", "", "歩く"),
+    ("This <b>book</b> is really interesting.", "book", "", "本"),
+    ("It might <b>rain</b> tomorrow.", "rain", "", "雨が降る；雨"),
+    ("Can I <b>open</b> the window?", "open", "", "開ける"),
+    ("She <b>bought</b> new shoes yesterday.", "buy", "", "買う"),
+    ("The train is <b>late</b> again.", "late", "", "遅れた、遅い"),
+    ("I'm <b>learning</b> English every day.", "learn", "", "学ぶ、習う"),
+    ("It's a bit <b>hot</b> in here.", "hot", "", "暑い、熱い"),
+    ("Let's <b>meet</b> at the café.", "meet", "", "会う"),
+    ("He <b>forgot</b> his umbrella.", "forget", "", "忘れる"),
+    ("Could you <b>help</b> me?", "help", "", "手伝う、助ける"),
+)
+SAMPLES_FOR = {"Japanese": SAMPLES, "English": EN_SAMPLES}
 SAMPLE_TAG = "bento-sample"
 
 
-def samples(col, did) -> int:
+def samples(col, did, lang="Japanese") -> int:
     """The starter cards into deck did, as one undo step, tagged so they're easy to find and delete."""
     try:
         from .notes import row
@@ -217,10 +233,11 @@ def samples(col, did) -> int:
         from notes import row
     model = col.models.get(note_type(col))
     pos = col.add_custom_undo_entry("Add Sample Cards")
-    for front, word, reading, meaning in SAMPLES:
+    cards = SAMPLES_FOR.get(lang, ())
+    for front, word, reading, meaning in cards:
         note = col.new_note(model)
         note["Front"], note["Back"] = front, row(word, reading, meaning)
         note.tags = [SAMPLE_TAG]
         col.add_note(note, did)
     col.merge_undo_entries(pos)
-    return len(SAMPLES)
+    return len(cards)

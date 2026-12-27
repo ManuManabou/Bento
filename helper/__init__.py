@@ -1053,7 +1053,7 @@ def on_browser(browser, content):
             tops.append([d.id, d.name, lang_of(mw.col, d.id), n.get(d.id, 0), decks.has_targets(s)])
         feats = {k: cfg().get(k, decks.DEFAULTS[k]) for k in decks.CHOICES}
         # sample cards: offered on a new Japanese deck that's still empty
-        made = _made and dict(_made, samples=len(starter.SAMPLES) if _made["lang"] == "Japanese" and not n.get(_made["did"]) else 0)
+        made = _made and dict(_made, samples=len(starter.SAMPLES_FOR.get(_made["lang"], ())) if not n.get(_made["did"]) else 0)
         html += _js("ahSetup", {"decks": [t for t in tops if t[3]], "made": made, "open": _open, "feats": feats,
                                 "level": mw.col.get_config(kanji.LEVEL, "new")})
         html += f'<link rel="stylesheet" href="{WEB}setup.css"><script src="{WEB}langs.js"></script><script src="{WEB}setup.js"></script>'
@@ -1118,7 +1118,7 @@ def setup(d):
         return aqt.dialogs.open("AddCards", mw)
     elif do == "samples" and _made:  # a few cards to try it on, then the deck's page with Study now
         did = _made["did"]
-        starter.samples(col, did)
+        starter.samples(col, did, _made["lang"])
         _made = None
         col.decks.select(did)
         return mw.moveToState("overview")
