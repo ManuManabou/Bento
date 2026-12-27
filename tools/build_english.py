@@ -29,6 +29,7 @@ def ejdict_rows(folder):
                 ipa = re.search(r"【([^】]*)】", meaning)
                 ipa = ipa.group(1).split("|")[0].strip() if ipa else ""
                 meaning = re.sub(r"【[^】]*】", "", meaning).replace("『", "").replace("』", "")
+                meaning = re.sub(r"《[^》]{4,}》", "", meaning)  # usage notes (《方向・場所を表す副詞[句]を伴って》) crowd a pop-up; 《自》《名》 stay
                 meaning = " / ".join(s.strip() for s in meaning.split(" / ") if s.strip())
                 for word in head.split(","):  # "colour, color\tmeaning": both spellings share it
                     if word.strip():
