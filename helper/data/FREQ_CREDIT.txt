@@ -7,3 +7,8 @@ Jiten's frequency lists are licensed under Creative Commons Attribution-ShareAli
 (https://creativecommons.org/licenses/by-sa/4.0/). freq_ja.txt keeps only the 50,000
 most common words and their written forms, in rank order, and is shared under the same
 licence. Built by tools/build_freq.py.
+
+The Chinese ranks in cedict.db come from wordfreq (https://github.com/rspeer/wordfreq), version 3.1.1, by
+Robyn Speer. Its data is licensed under Creative Commons Attribution-ShareAlike 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/). Only the order of the 50,000 most common words is kept.
+Built by tools/build_freq.py --wordfreq zh.

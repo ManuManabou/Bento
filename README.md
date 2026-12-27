@@ -132,8 +132,8 @@ Anki names an add-on after the first part of its module name, so `core/shim.py` 
 2. `python -X utf8 -I tools/build_jmdict.py <JMdict_e.gz> helper/data/jmdict.db`
 3. For pitch accent, get `accents.txt` from https://github.com/mifunetoshiro/kanjium (in `data/source_files/raw/`)
 4. `python -X utf8 -I tools/build_pitch.py <accents.txt> helper/data/jmdict.db`
-5. For pinyin, get `cedict_1_0_ts_utf-8_mdbg.txt.gz` from https://www.mdbg.net/chinese/dictionary?page=cc-cedict
-6. `python -X utf8 -I tools/build_cedict.py <the .gz> helper/data/cedict.db`
+5. For Chinese, get `cedict_1_0_ts_utf-8_mdbg.txt.gz` from https://www.mdbg.net/chinese/dictionary?page=cc-cedict, and the word frequency list with `pip install wordfreq`, then `python -X utf8 tools/build_freq.py --wordfreq zh freq_zh.txt`
+6. `python -X utf8 -I tools/build_cedict.py <the .gz> helper/data/cedict.db freq_zh.txt`
 7. For word frequency, get the Global CSV from https://jiten.moe/frequency-dictionaries
 8. `python -X utf8 -I tools/build_freq.py <frequency_list_global.csv> helper/data/freq_ja.txt`
 9. For English with Japanese meanings, put EJDict's `src/a.txt`–`z.txt` (https://github.com/kujirahand/EJDict) in `<folder>/ejdict/` and ECDICT's `ecdict.csv` (https://github.com/skywind3000/ECDICT) in `<folder>/`

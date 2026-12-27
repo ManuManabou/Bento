@@ -24,7 +24,7 @@ SAVE = HERE / "user_files" / "dicts"
 URL = os.environ.get("BENTO_DICT_URL") or "https://github.com/ManuManabou/Bento/releases/download/dictionaries/"
 # the languages with a file of their own; every other language looks words up on Wiktionary
 FOR = {"Japanese": "jmdict.db", "Chinese": "cedict.db", "English": "english.db"}
-SIZE_MB = {"jmdict.db": 32, "cedict.db": 5, "english.db": 8}
+SIZE_MB = {"jmdict.db": 32, "cedict.db": 18, "english.db": 8}
 _lock = threading.Lock()
 _busy = set()
 
