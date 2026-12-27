@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} va yana {n} ta",
  "{zone} · {n} if you study today": "{zone} · bugun o‘qisangiz {n}",
  "{zone} · {n} if you study tomorrow": "{zone} · ertaga o‘qisangiz {n}",
- "· in {link} subdeck": "· «{link}» quyi to‘plamiga"
+ "· in {link} subdeck": "· «{link}» quyi to‘plamiga",
+ "Korean word levels": "Koreyscha so‘z darajalari",
+ "Beginner words": "Boshlang‘ich daraja so‘zlari",
+ "Intermediate words": "O‘rta daraja so‘zlari",
+ "Advanced words": "Yuqori daraja so‘zlari"
 }

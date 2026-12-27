@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} ja {n} muuta",
  "{zone} · {n} if you study today": "{zone} · {n}, jos opiskelet tänään",
  "{zone} · {n} if you study tomorrow": "{zone} · {n}, jos opiskelet huomenna",
- "· in {link} subdeck": "· alipakassa {link}"
+ "· in {link} subdeck": "· alipakassa {link}",
+ "Korean word levels": "Korean sanojen tasot",
+ "Beginner words": "Alkeistason sanat",
+ "Intermediate words": "Keskitason sanat",
+ "Advanced words": "Edistyneen tason sanat"
 }

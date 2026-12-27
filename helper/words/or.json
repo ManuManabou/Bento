@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} ଓ ଆଉ {n}ଟି",
  "{zone} · {n} if you study today": "{zone} · ଆଜି ପଢ଼ିଲେ {n}",
  "{zone} · {n} if you study tomorrow": "{zone} · ଆସନ୍ତାକାଲି ପଢ଼ିଲେ {n}",
- "· in {link} subdeck": "· {link} ଉପଡେକ୍‌ରେ"
+ "· in {link} subdeck": "· {link} ଉପଡେକ୍‌ରେ",
+ "Korean word levels": "କୋରିଆନ୍ ଶବ୍ଦ ସ୍ତର",
+ "Beginner words": "ପ୍ରାରମ୍ଭିକ ସ୍ତରର ଶବ୍ଦ",
+ "Intermediate words": "ମଧ୍ୟମ ସ୍ତରର ଶବ୍ଦ",
+ "Advanced words": "ଉନ୍ନତ ସ୍ତରର ଶବ୍ଦ"
 }

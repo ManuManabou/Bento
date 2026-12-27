@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} .e {n} drata",
  "{zone} · {n} if you study today": "{zone} · {n} va'o lo nu do tadni ca lo cabdei",
  "{zone} · {n} if you study tomorrow": "{zone} · {n} va'o lo nu do tadni ca lo bavlamdei",
- "· in {link} subdeck": "· bu'u lo cmalu karda gunma be zoi gy.{link}.gy"
+ "· in {link} subdeck": "· bu'u lo cmalu karda gunma be zoi gy.{link}.gy",
+ "Korean word levels": "lo ni ckaji be lo valsi be bau la xanguke",
+ "Beginner words": "lo cfari valsi",
+ "Intermediate words": "lo mijyselsau valsi",
+ "Advanced words": "lo certu valsi"
 }

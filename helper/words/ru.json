@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} и ещё {n}",
  "{zone} · {n} if you study today": "{zone} · {n}, если заняться сегодня",
  "{zone} · {n} if you study tomorrow": "{zone} · {n}, если заняться завтра",
- "· in {link} subdeck": "· в подколоду «{link}»"
+ "· in {link} subdeck": "· в подколоду «{link}»",
+ "Korean word levels": "Уровни корейских слов",
+ "Beginner words": "Слова начального уровня",
+ "Intermediate words": "Слова среднего уровня",
+ "Advanced words": "Слова продвинутого уровня"
 }

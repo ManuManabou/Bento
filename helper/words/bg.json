@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} и още {n}",
  "{zone} · {n} if you study today": "{zone} · {n}, ако учите днес",
  "{zone} · {n} if you study tomorrow": "{zone} · {n}, ако учите утре",
- "· in {link} subdeck": "· в подтесте „{link}“"
+ "· in {link} subdeck": "· в подтесте „{link}“",
+ "Korean word levels": "Нива на корейските думи",
+ "Beginner words": "Думи за начинаещи",
+ "Intermediate words": "Думи за средно ниво",
+ "Advanced words": "Думи за напреднали"
 }

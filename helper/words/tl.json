@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} at {n} pa",
  "{zone} · {n} if you study today": "{zone} · {n} kung mag-aaral ka ngayon",
  "{zone} · {n} if you study tomorrow": "{zone} · {n} kung mag-aaral ka bukas",
- "· in {link} subdeck": "· sa subdeck na {link}"
+ "· in {link} subdeck": "· sa subdeck na {link}",
+ "Korean word levels": "Mga antas ng salitang Koreano",
+ "Beginner words": "Mga salita para sa baguhan",
+ "Intermediate words": "Mga salitang katamtaman",
+ "Advanced words": "Mga salitang mataas na antas"
 }

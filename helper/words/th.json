@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} และอีก {n} คำ",
  "{zone} · {n} if you study today": "{zone} · {n} ถ้าเรียนวันนี้",
  "{zone} · {n} if you study tomorrow": "{zone} · {n} ถ้าเรียนพรุ่งนี้",
- "· in {link} subdeck": "· ในสำรับย่อย {link}"
+ "· in {link} subdeck": "· ในสำรับย่อย {link}",
+ "Korean word levels": "ระดับคำศัพท์ภาษาเกาหลี",
+ "Beginner words": "คำศัพท์ระดับต้น",
+ "Intermediate words": "คำศัพท์ระดับกลาง",
+ "Advanced words": "คำศัพท์ระดับสูง"
 }

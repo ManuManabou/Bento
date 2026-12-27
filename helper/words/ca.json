@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} i {n} més",
  "{zone} · {n} if you study today": "{zone} · {n} si estudieu avui",
  "{zone} · {n} if you study tomorrow": "{zone} · {n} si estudieu demà",
- "· in {link} subdeck": "· a la subbaralla {link}"
+ "· in {link} subdeck": "· a la subbaralla {link}",
+ "Korean word levels": "Nivells de paraules coreanes",
+ "Beginner words": "Paraules de nivell inicial",
+ "Intermediate words": "Paraules de nivell intermedi",
+ "Advanced words": "Paraules de nivell avançat"
 }

@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} és még {n}",
  "{zone} · {n} if you study today": "{zone} · {n}, ha ma tanul",
  "{zone} · {n} if you study tomorrow": "{zone} · {n}, ha holnap tanul",
- "· in {link} subdeck": "· a(z) {link} alpakliban"
+ "· in {link} subdeck": "· a(z) {link} alpakliban",
+ "Korean word levels": "Koreai szószintek",
+ "Beginner words": "Kezdő szavak",
+ "Intermediate words": "Középhaladó szavak",
+ "Advanced words": "Haladó szavak"
 }

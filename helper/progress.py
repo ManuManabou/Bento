@@ -18,6 +18,7 @@ CJK = re.compile("[぀-鿿]")
 KANJI = re.compile("[㐀-鿿]")
 JLPT = os.path.join(os.path.dirname(__file__), "data", "jlpt.tsv")  # built by tools/build_jlpt.py
 HSK = os.path.join(os.path.dirname(__file__), "data", "hsk.tsv")  # the same shape, built by tools/build_hsk.py
+KO_LEVELS = os.path.join(os.path.dirname(__file__), "data", "ko_levels.tsv")  # and NIKL's Korean list, tools/build_nikl.py
 
 
 @functools.lru_cache(maxsize=None)
@@ -63,6 +64,7 @@ CSS = """<style>
 .ah-wide { grid-column: 1 / -1; }
 .ah-wide .ah-bar span:first-child { width: 2em; }
 .ah-hsk .ah-bar span:first-child { width: 4.5em; white-space: nowrap; }
+.ah-ko .ah-bar span:first-child { flex: none; width: 9.5em; white-space: nowrap; }
 .ah-wide .ah-bar span:last-child { width: 7em; text-align: right; }
 #ah-stats details { margin-top: 14px; }
 #ah-stats summary { cursor: pointer; font-size: 12px; opacity: .6; }
@@ -161,7 +163,7 @@ def panel_html(s) -> str:
             for lv, k, n in gram)
         detail += f'<div class="ah-tile"><div class="ah-num">{gk}<small> / {gt}</small></div><div class="ah-lbl">{t("Grammar points")}{gram_where(s.get("gram_deck"))}</div>{bars}</div>'
     out = "".join(f'<div class="ah-tile"><div class="ah-num">{n}</div><div class="ah-lbl">{l}</div></div>' for n, l in tiles)
-    for key, label in (("jlpt", t("JLPT levels")), ("hsk", t("HSK levels"))):  # one bar per level, "62% of 2,075"
+    for key, label in (("jlpt", t("JLPT levels")), ("hsk", t("HSK levels")), ("ko", t("Korean word levels"))):  # one bar per level, "62% of 2,075"
         if not s.get(key):
             continue
         pct = lambda k, t: round(100 * k / t) if t else 0
@@ -186,7 +188,8 @@ def panel_html(s) -> str:
                            t("Worst: {words}", words=f'<span class="ah-jp">{worst}</span>'), "leech", t("Fix leeches"))
         lines += sheet_html("leech", t("Leeches"), t("Cards you keep missing · worst first"), leech_html(leeches), deck)
     if detail:
-        rest = [x for x, on in ((t("HSK levels"), s.get("hsk")), (t("grammar"), "grammar" in s), (t("words new this week"), week)) if on]
+        rest = [x for x, on in ((t("HSK levels"), s.get("hsk")), (t("Korean word levels"), s.get("ko")), (t("grammar"), "grammar" in s),
+                                (t("words new this week"), week)) if on]
         say = lambda xs: (lambda x: x[:1].upper() + x[1:])(t(", ").join(xs) or t("Subdecks"))
         what = say(rest)
         if s.get("jlpt"):  # both wordings: JLPT off (prefs.css) shows the one without it, as it hides the JLPT block

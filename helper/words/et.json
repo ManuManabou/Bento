@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} ja veel {n}",
  "{zone} · {n} if you study today": "{zone} · {n}, kui õpid täna",
  "{zone} · {n} if you study tomorrow": "{zone} · {n}, kui õpid homme",
- "· in {link} subdeck": "· alampakis {link}"
+ "· in {link} subdeck": "· alampakis {link}",
+ "Korean word levels": "Korea sõnade tasemed",
+ "Beginner words": "Algtaseme sõnad",
+ "Intermediate words": "Kesktaseme sõnad",
+ "Advanced words": "Kõrgtaseme sõnad"
 }

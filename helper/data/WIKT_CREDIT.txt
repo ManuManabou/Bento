@@ -1,0 +1,13 @@
+ko.db, es.db, fr.db, de.db, it.db, pt.db, ru.db, nl.db, sv.db, vi.db, id.db, tr.db and pl.db are built from
+English Wiktionary, by way of the machine-readable extracts at kaikki.org (Tatu Ylonen, Wiktextract:
+https://kaikki.org/dictionary/, files downloaded 27 December 2026).
+
+Wiktionary's text is licensed under Creative Commons Attribution-ShareAlike 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/); see https://en.wiktionary.org for its many authors.
+Each file is a reworked copy (each word's part of speech, gender, pronunciation, first meanings, Russian stress,
+and which dictionary form an inflected word comes from), built by tools/build_wikt.py, and is shared under the
+same licence.
+
+Their frequency ranks come from wordfreq by Robyn Speer (https://github.com/rspeer/wordfreq), version 3.1.1,
+whose word lists are licensed under Creative Commons Attribution-ShareAlike 4.0. Each file keeps only the rank
+of its language's 50,000 most common words. See FREQ_CREDIT.txt.

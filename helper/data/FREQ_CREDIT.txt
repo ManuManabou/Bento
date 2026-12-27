@@ -12,3 +12,6 @@ The Chinese ranks in cedict.db come from wordfreq (https://github.com/rspeer/wor
 Robyn Speer. Its data is licensed under Creative Commons Attribution-ShareAlike 4.0
 (https://creativecommons.org/licenses/by-sa/4.0/). Only the order of the 50,000 most common words is kept.
 Built by tools/build_freq.py --wordfreq zh.
+
+The ranks in the other languages' files (ko.db, es.db and the rest, see WIKT_CREDIT.txt) come from the same
+wordfreq lists, the 50,000 most common words of each language. Built by tools/build_wikt.py.

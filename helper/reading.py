@@ -198,13 +198,23 @@ def _words(text, lang, known, left="", right=""):
     """Romanisation over each word not known yet (key: lower case, no stress marks). left, right: the same word's
     letters just across a tag (<b>날씨</b>가 is one word, 날씨가, as the known list has it)."""
     fn = ko_rr if lang == "Korean" else ru_latin
+    shown = _stress() if lang == "Russian" else (lambda w: w)  # Russian: the word with its stress mark (за́втра)
     def one(m):
         w = m.group(0)
         full = (left if m.start() == 0 else "") + w + (right if m.end() == len(text) else "")
         if {full.lower().replace("́", ""), w.lower().replace("́", "")} & known:  # the whole word, or this piece on its own
             return w
-        return f'<ruby class="ah-ro">{w}<rt>{fn(w)}</rt></ruby>'
+        return f'<ruby class="ah-ro">{shown(w)}<rt>{fn(w)}</rt></ruby>'
     return WORD[lang].sub(one, text)
+
+
+def _stress():
+    """wikt_db.stressed, imported late (wikt_db reads its file through this module)."""
+    try:
+        from . import wikt_db
+    except ImportError:  # tests import this folder as top-level modules
+        import wikt_db
+    return wikt_db.stressed
 
 
 def annotate(html, lang, known, db_path=None):

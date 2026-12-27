@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} և ևս {n}",
  "{zone} · {n} if you study today": "{zone} · {n}, եթե այսօր սովորեք",
  "{zone} · {n} if you study tomorrow": "{zone} · {n}, եթե վաղը սովորեք",
- "· in {link} subdeck": "· {link} ենթակապուկում"
+ "· in {link} subdeck": "· {link} ենթակապուկում",
+ "Korean word levels": "Կորեերեն բառերի մակարդակներ",
+ "Beginner words": "Սկսնակի բառեր",
+ "Intermediate words": "Միջին մակարդակի բառեր",
+ "Advanced words": "Առաջադեմ մակարդակի բառեր"
 }

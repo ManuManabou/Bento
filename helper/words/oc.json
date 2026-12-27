@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} e {n} de mai",
  "{zone} · {n} if you study today": "{zone} · {n} s’estudiatz uèi",
  "{zone} · {n} if you study tomorrow": "{zone} · {n} s’estudiatz deman",
- "· in {link} subdeck": "· dins lo sospaquet {link}"
+ "· in {link} subdeck": "· dins lo sospaquet {link}",
+ "Korean word levels": "Nivèls de mots coreans",
+ "Beginner words": "Mots de nivèl debutant",
+ "Intermediate words": "Mots de nivèl intermediari",
+ "Advanced words": "Mots de nivèl avançat"
 }

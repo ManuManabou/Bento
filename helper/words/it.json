@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} e altre {n}",
  "{zone} · {n} if you study today": "{zone} · {n} se studi oggi",
  "{zone} · {n} if you study tomorrow": "{zone} · {n} se studi domani",
- "· in {link} subdeck": "· nel sottomazzo {link}"
+ "· in {link} subdeck": "· nel sottomazzo {link}",
+ "Korean word levels": "Livelli delle parole coreane",
+ "Beginner words": "Parole di livello base",
+ "Intermediate words": "Parole di livello intermedio",
+ "Advanced words": "Parole di livello avanzato"
 }

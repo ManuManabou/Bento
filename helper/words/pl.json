@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} i jeszcze {n}",
  "{zone} · {n} if you study today": "{zone} · {n}, jeśli pouczysz się dzisiaj",
  "{zone} · {n} if you study tomorrow": "{zone} · {n}, jeśli pouczysz się jutro",
- "· in {link} subdeck": "· w podtalii {link}"
+ "· in {link} subdeck": "· w podtalii {link}",
+ "Korean word levels": "Poziomy słów koreańskich",
+ "Beginner words": "Słowa dla początkujących",
+ "Intermediate words": "Słowa na poziomie średnim",
+ "Advanced words": "Słowa dla zaawansowanych"
 }

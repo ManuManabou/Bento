@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words}等另外{n}个",
  "{zone} · {n} if you study today": "{zone} · 今天学习则为{n}",
  "{zone} · {n} if you study tomorrow": "{zone} · 明天学习则为{n}",
- "· in {link} subdeck": "· 在子牌组“{link}”中"
+ "· in {link} subdeck": "· 在子牌组“{link}”中",
+ "Korean word levels": "韩语词汇等级",
+ "Beginner words": "初级词汇",
+ "Intermediate words": "中级词汇",
+ "Advanced words": "高级词汇"
 }

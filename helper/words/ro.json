@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} și încă {n}",
  "{zone} · {n} if you study today": "{zone} · {n} dacă studiezi azi",
  "{zone} · {n} if you study tomorrow": "{zone} · {n} dacă studiezi mâine",
- "· in {link} subdeck": "· în subpachetul {link}"
+ "· in {link} subdeck": "· în subpachetul {link}",
+ "Korean word levels": "Niveluri de cuvinte coreene",
+ "Beginner words": "Cuvinte pentru începători",
+ "Intermediate words": "Cuvinte de nivel mediu",
+ "Advanced words": "Cuvinte de nivel avansat"
 }

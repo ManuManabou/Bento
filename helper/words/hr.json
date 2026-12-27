@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} i još {n}",
  "{zone} · {n} if you study today": "{zone} · {n} ako danas učite",
  "{zone} · {n} if you study tomorrow": "{zone} · {n} ako sutra učite",
- "· in {link} subdeck": "· u podšpilu {link}"
+ "· in {link} subdeck": "· u podšpilu {link}",
+ "Korean word levels": "Razine korejskih riječi",
+ "Beginner words": "Riječi za početnike",
+ "Intermediate words": "Riječi srednje razine",
+ "Advanced words": "Riječi napredne razine"
 }

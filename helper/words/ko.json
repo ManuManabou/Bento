@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} 외 {n}개",
  "{zone} · {n} if you study today": "{zone} · 오늘 학습하면 {n}",
  "{zone} · {n} if you study tomorrow": "{zone} · 내일 학습하면 {n}",
- "· in {link} subdeck": "· {link} 하위 덱에 있음"
+ "· in {link} subdeck": "· {link} 하위 덱에 있음",
+ "Korean word levels": "한국어 어휘 등급",
+ "Beginner words": "초급 어휘",
+ "Intermediate words": "중급 어휘",
+ "Advanced words": "고급 어휘"
 }

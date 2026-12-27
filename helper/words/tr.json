@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} ve {n} tane daha",
  "{zone} · {n} if you study today": "{zone} · bugün çalışırsanız {n}",
  "{zone} · {n} if you study tomorrow": "{zone} · yarın çalışırsanız {n}",
- "· in {link} subdeck": "· {link} alt destesinde"
+ "· in {link} subdeck": "· {link} alt destesinde",
+ "Korean word levels": "Korece kelime seviyeleri",
+ "Beginner words": "Başlangıç seviyesi kelimeler",
+ "Intermediate words": "Orta seviye kelimeler",
+ "Advanced words": "İleri seviye kelimeler"
 }

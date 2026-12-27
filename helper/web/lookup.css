@@ -75,6 +75,7 @@ html:not(.ah-furi-off) .e4.back:has(> .lesson) .japanese { line-height: 1.9; }  
 
 /* the dictionary form the tapped word came from, and how: 持つ · て-form + ていく + stem */
 .ah-form { padding: 10px 0 0; font-size: 12px; color: var(--muted); letter-spacing: .02em; }
+.ah-item .ah-of { padding: 2px 0 0; }
 .ah-info { font-size: 12px; color: var(--muted); letter-spacing: .02em; margin-top: 2px; }
 .ah-more { display: block; margin-top: 10px; font-size: 12px; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 

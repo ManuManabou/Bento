@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} en nog {n}",
  "{zone} · {n} if you study today": "{zone} · {n} as jy vandag studeer",
  "{zone} · {n} if you study tomorrow": "{zone} · {n} as jy môre studeer",
- "· in {link} subdeck": "· in {link}-subdek"
+ "· in {link} subdeck": "· in {link}-subdek",
+ "Korean word levels": "Koreaanse woordvlakke",
+ "Beginner words": "Beginnerwoorde",
+ "Intermediate words": "Intermediêre woorde",
+ "Advanced words": "Gevorderde woorde"
 }

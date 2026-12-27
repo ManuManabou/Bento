@@ -20,7 +20,7 @@ from aqt.qt import QEvent, QObject, Qt
 from aqt.reviewer import Reviewer
 
 from . import fit, gate, i18n
-from . import decks, dicts, english, freq, grammar, jmdict, kanji, known, gender, notes, progress, reading, starter, wiktionary
+from . import decks, dicts, english, freq, grammar, jmdict, kanji, known, gender, notes, progress, reading, starter, wiktionary, wikt_db
 from .i18n import t
 
 mw.addonManager.setWebExports(__name__, r"web/.*")
@@ -209,9 +209,11 @@ def lang_fresh(col, top):
 def lang_words(col, top):
     """(target words, known units) for a language's deck (see lang_deck). Words marked "I know this" count right away."""
     if not lang_fresh(col, top):
-        _lang[(id(col), top)] = (time.time(), *known.lang_known((f, b) for _, f, b in sentence_notes(col, top, "prop:ivl>=21")))
-    _, targets, units = _lang[(id(col), top)]
-    return targets, units | known.tokens(" ".join(known.user_words(col)))
+        # a word's dictionary form counts too (the language's file, wikt_db): a known hablo makes hablamos known
+        base = wikt_db.base(lang_of(col, col.decks.id_for_name(top)) or "")
+        _lang[(id(col), top)] = (time.time(), *known.lang_known(((f, b) for _, f, b in sentence_notes(col, top, "prop:ivl>=21")), base), base)
+    _, targets, units, base = _lang[(id(col), top)]
+    return targets, units | known.tokens(" ".join(known.user_words(col)), base)
 
 
 def _lang_bg(top):
@@ -283,10 +285,11 @@ def show(res):
 _net_at = 0.0  # when the last Wiktionary look-up went out
 
 
-def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cuts=()):
+def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cuts=(), after=""):
     card = mw.reviewer.card
     note = card.note()
-    # Japanese: JMdict, offline. Chinese: CC-CEDICT, offline. Anything else, or a word CC-CEDICT lacks: Wiktionary. Han alone goes by the card's deck (see wiktionary.pick).
+    # Japanese: JMdict, offline. Chinese: CC-CEDICT, offline. The other setup languages: their own file (wikt_db), offline.
+    # Anything else, or a word those lack: Wiktionary. Han alone goes by the card's deck (see wiktionary.pick).
     did = card.odid or card.did
     kind, lang = wiktionary.pick(surface, japanese(mw.col, did)), lang_of(mw.col, did) or ""
     tag = freq.tag if kind == "ja" else (lambda w: {"freq": r, "band": freq.band(r)} if (r := reading.zh_ranks().get(w)) else {}) \
@@ -306,10 +309,16 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cu
             return show({"surface": surface, "error": t("Not in the dictionary. Try tapping a shorter part of the word.")})
         back = (notes.texts(note) or ("", ""))[1]
         # match: the text the read-ahead found (ちょ|ろかった is ちょろかった), what Add to card bolds
-        show({"surface": surface, "match": match, "items": [dict(h, exists=notes.has_row(back, h["word"]), **tag(h["word"])) for h in hits]})
+        # more: the Wiktionary section the popup links to, when the meanings came from a file (Chinese links by itself)
+        more = {"more": lang} if offline else {}
+        show({"surface": surface, "match": match, **more,
+              "items": [dict(h, exists=notes.has_row(back, h["word"]), **tag(h["word"])) for h in hits]})
 
     if lang == "English" and not english.available():
         get_dicts(["English"])  # until it's down, Wiktionary answers (in English)
+    if lang in wikt_db.CODE and not wikt_db.available(lang):
+        get_dicts([lang])  # the same for the other languages
+    offline = False
     if kind == "ja":
         # read ahead from the compound the tapped word ends (心|細かった is 心細い), then from the tapped word;
         # the old tail-and-forms guess for a drag or when both find nothing
@@ -318,6 +327,8 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cu
         run = lambda: zh  # CC-CEDICT, offline; the popup links to Wiktionary for more
     elif lang == "English" and (en := english.available() and english.lookup(surface)):
         run = lambda: en  # offline and quick, Japanese meanings; a word it lacks goes to Wiktionary below
+    elif kind == "other" and (wd := wikt_db.lookup(surface, lang, after)):
+        run, offline = (lambda: wd), True  # meanings, the dictionary form of an inflected word, gender, IPA, frequency
     else:
         # a card's script can call this too: at most two Wiktionary look-ups a second, of a word-sized bit of text
         # ponytail: a fixed gap, a per-minute budget if a script ever hammers it anyway
@@ -328,8 +339,14 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cu
             return show({"surface": surface, "error": t("One moment, then tap again")})
         _net_at = time.monotonic()
         # the deck's language goes first; others stay, in case the name typed in isn't Wiktionary's
-        run = lambda: gender.after_lookup(surface, lang, wiktionary.lookup(surface, lang="Chinese" if kind == "zh" else "", hint=lang))
+        q = surface.replace("\u0301", "")  # page titles have no stress marks (the card may show them)
+        run = lambda: gender.after_lookup(q, lang, wiktionary.lookup(q, lang="Chinese" if kind == "zh" else "", hint=lang))
     mw.taskman.run_in_background(run, done)
+
+
+def as_written(text, surface):
+    """The tapped word as the note has it: Russian cards show stress marks (за́втра) the note itself may not have."""
+    return surface.replace("\u0301", "") if "\u0301" in surface and "\u0301" not in text else surface
 
 
 def unsure():  # a function, so it reads in the language picked now, not at import
@@ -353,8 +370,9 @@ def add(d):
     s, m = f
     if notes.has_row(note[m], d["word"]):
         return show({"surface": d["surface"], "error": t("Already on card")})
-    note[m] = notes.add_row(note[m], d["word"], d["reading"], d["meaning"], note[s], d["surface"])  # in sentence order
-    note[s] = notes.bold_word(note[s], d["surface"])
+    said = as_written(note[s], d["surface"])
+    note[m] = notes.add_row(note[m], d["word"], d["reading"], d["meaning"], note[s], said)  # in sentence order
+    note[s] = notes.bold_word(note[s], said)
     # Undoable; the reviewer redraws the answer by itself when note text changes.
     update_note(parent=mw, note=note).success(remember).run_in_background()
 
@@ -365,7 +383,7 @@ def remove(d):
     if not f:
         return show({"surface": d["surface"], "error": unsure()})
     s, m = f
-    front, back = notes.remove_focus(note[s], note[m], d["surface"], d.get("words") or ())
+    front, back = notes.remove_focus(note[s], note[m], as_written(note[s], d["surface"]), d.get("words") or ())
     if front == note[s]:
         return show({"surface": d["surface"], "error": t("Couldn’t find that word in the sentence")})
     note[s], note[m] = front, back
@@ -408,7 +426,7 @@ def make_new(d, kind=None):
     if kind == "grammar":
         note[s], note[m] = notes.gram_note_fields(old[s], old[m], d["match"], d["label"], d["meaning"])
     else:
-        note[s], note[m] = notes.new_note_fields(old[s], old[m], d["surface"], d["word"], d["reading"], d["meaning"])
+        note[s], note[m] = notes.new_note_fields(old[s], old[m], as_written(old[s], d["surface"]), d["word"], d["reading"], d["meaning"])
         kind = "particle" if d.get("particle") else None
     for f in ("Audio", "Screenshot"):
         if f in note and f in old:
@@ -497,7 +515,7 @@ def reviewer_message(message):
     if message.startswith("ah:lookup:"):
         d = gate.parse(message, "ah:lookup:")
         return lookup(d["surface"], d.get("tail", ""), d.get("bases") or (), d.get("scan") or (), d.get("scan0") or (), d.get("skip") or 0,
-                      d.get("glue") is True, d.get("cuts") or ())
+                      d.get("glue") is True, d.get("cuts") or (), str(d.get("after") or "")[:60])
     if message == "ah:hinted":  # the tap hint showed: never again in this profile
         return mw.col.set_config(starter.HINTED, True)
     if message.startswith("ah:furi:"):  # readings over a lesson sentence's kanji: read-only, so no click needed
@@ -624,7 +642,13 @@ def readings(text, card, kind):
             get_dicts(["Chinese"])
         top = lang_deck(mw.col, did)
         known_units = lang_words(mw.col, top)[1] if lang_fresh(mw.col, top) else set()
-        if lang in gender.LANGS:  # first, so Russian romanisation sits inside the tint
+        if lang == "Russian" and not wikt_db.available(lang) and not _said:  # stress marks need its file: get it, once a session
+            _said.append(1)
+            get_dicts([lang])
+        if lang in gender.LANGS and wikt_db.available(lang):  # the language's own file knows every noun: no Wiktionary fill
+            g = gender.genders(lang)
+            text = gender.colour(text, lang, known_units, lambda w: wikt_db.gender_of(w, lang) or g.get(gender.key(w), ""))
+        elif lang in gender.LANGS:  # first, so Russian romanisation sits inside the tint
             text = gender.colour(text, lang, known_units, gender.genders(lang))
             if cfg()["lookup"] != "off" and gender.claim(top, lang):  # lookup off: no Wiktionary calls at all  # the deck's bold words, found off the main thread, then a slow fill
                 QueryOp(parent=mw, op=lambda col: [notes._text(notes.READING.sub("", m.group(2))).strip() for _, f, _ in sentence_notes(col, top, "") for m in known.BOLD.finditer(f)],
@@ -811,20 +835,29 @@ def stats_other(col):  # read-only, runs in a QueryOp. The same panel for any ot
     home = col.db.scalar("select odid from cards where did = ? and odid group by odid order by count() desc limit 1",
                          cur["id"]) if cur["dyn"] else None
     did = home if home and col.decks.have(home) else cur["id"]
-    top, zh = lang_deck(col, did), lang_of(col, did) == "Chinese"
+    lang = lang_of(col, did) or ""
+    top, zh, base = lang_deck(col, did), lang == "Chinese", wikt_db.base(lang)
     targets, units = lang_words(col, top)
     week = set()
     for _, f, b in sentence_notes(col, top, "introduced:7"):
         week |= known.lang_targets(f, b)
     easy = [] if cur["dyn"] else [(nid, f, b) for nid, f, b in sentence_notes(col, cur["name"], "is:new -is:suspended -is:buried")
-                                  if len(known.lang_unknown(f, b, units)) <= 1]
-    if zh:  # Chinese: the most common word first, by the ranks in cedict.db (like Japanese's frequency list)
-        vocab, miss = reading.zh_ranks(), 10 ** 9
-        easy.sort(key=lambda e: min((vocab.get(w) or miss for w in known.lang_targets(e[1], e[2])), default=miss))
+                                  if len(known.lang_unknown(f, b, units, base)) <= 1]
+    # the most common word first, like Japanese's frequency list: Chinese by the ranks in cedict.db, the other
+    # languages by their own file's (an inflected target by its dictionary form's rank)
+    rank = reading.zh_ranks().get if zh else (lambda w: wikt_db.rank(w, lang)) if base else None
+    if rank:
+        miss = 10 ** 9
+        easy.sort(key=lambda e: min((rank(w) or miss for w in known.lang_targets(e[1], e[2])), default=miss))
     _easy[:] = [nid for nid, _, _ in easy]
     out = {"easy": len(easy), "known": len(targets), "week": sorted(week)}
     if zh:  # HSK readiness: words you know, "I know this" ones too, against the HSK 3.0 lists
         out["hsk"] = progress.jlpt(targets | known.user_words(col), progress.jlpt_words(progress.HSK))
+    if lang == "Korean":  # the same against NIKL's learner word list (dictionary forms: 먹었어요 counts as 먹다)
+        have = targets | known.user_words(col)
+        said = {"Beginner": t("Beginner words"), "Intermediate": t("Intermediate words"), "Advanced": t("Advanced words")}
+        out["ko"] = [(said.get(lv, lv), k, n) for lv, k, n in progress.jlpt(have | {base(w) for w in have} if base else have,
+                                                                  progress.jlpt_words(progress.KO_LEVELS))]
     return out
 
 

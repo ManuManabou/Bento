@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} och {n} till",
  "{zone} · {n} if you study today": "{zone} · {n} om du studerar idag",
  "{zone} · {n} if you study tomorrow": "{zone} · {n} om du studerar imorgon",
- "· in {link} subdeck": "· i underkortleken {link}"
+ "· in {link} subdeck": "· i underkortleken {link}",
+ "Korean word levels": "Koreanska ordnivåer",
+ "Beginner words": "Ord för nybörjare",
+ "Intermediate words": "Ord på mellannivå",
+ "Advanced words": "Ord på avancerad nivå"
 }

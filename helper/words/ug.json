@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} ۋە يەنە {n}",
  "{zone} · {n} if you study today": "{zone} · بۈگۈن ئۆگەنسىڭىز {n}",
  "{zone} · {n} if you study tomorrow": "{zone} · ئەتە ئۆگەنسىڭىز {n}",
- "· in {link} subdeck": "· {link} تارماق دەستىسىدە"
+ "· in {link} subdeck": "· {link} تارماق دەستىسىدە",
+ "Korean word levels": "كورېيە سۆزلۈك دەرىجىلىرى",
+ "Beginner words": "باشلانغۇچ سۆزلەر",
+ "Intermediate words": "ئوتتۇرا دەرىجىلىك سۆزلەر",
+ "Advanced words": "ئىلغار دەرىجىلىك سۆزلەر"
 }

@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} in še {n}",
  "{zone} · {n} if you study today": "{zone} · {n}, če se učite danes",
  "{zone} · {n} if you study tomorrow": "{zone} · {n}, če se učite jutri",
- "· in {link} subdeck": "· v podkompletu {link}"
+ "· in {link} subdeck": "· v podkompletu {link}",
+ "Korean word levels": "Ravni korejskih besed",
+ "Beginner words": "Besede za začetnike",
+ "Intermediate words": "Besede srednje ravni",
+ "Advanced words": "Besede napredne ravni"
 }

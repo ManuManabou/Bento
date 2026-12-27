@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} ועוד {n}",
  "{zone} · {n} if you study today": "{zone} · {n} אם תלמדו היום",
  "{zone} · {n} if you study tomorrow": "{zone} · {n} אם תלמדו מחר",
- "· in {link} subdeck": "· בתת־חפיסה {link}"
+ "· in {link} subdeck": "· בתת־חפיסה {link}",
+ "Korean word levels": "רמות מילים בקוריאנית",
+ "Beginner words": "מילים למתחילים",
+ "Intermediate words": "מילים ברמה בינונית",
+ "Advanced words": "מילים למתקדמים"
 }

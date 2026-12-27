@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words}ほか{n}語",
  "{zone} · {n} if you study today": "{zone} · 今日学習すると{n}",
  "{zone} · {n} if you study tomorrow": "{zone} · 明日学習すると{n}",
- "· in {link} subdeck": "· サブデッキ「{link}」に追加"
+ "· in {link} subdeck": "· サブデッキ「{link}」に追加",
+ "Korean word levels": "韓国語の語彙レベル",
+ "Beginner words": "初級の語彙",
+ "Intermediate words": "中級の語彙",
+ "Advanced words": "上級の語彙"
 }

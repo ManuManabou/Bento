@@ -22,9 +22,12 @@ HERE = pathlib.Path(__file__).parent
 DATA = HERE / "data"
 SAVE = HERE / "user_files" / "dicts"
 URL = os.environ.get("BENTO_DICT_URL") or "https://github.com/ManuManabou/Bento/releases/download/dictionaries/"
-# the languages with a file of their own; every other language looks words up on Wiktionary
-FOR = {"Japanese": "jmdict.db", "Chinese": "cedict.db", "English": "english.db"}
-SIZE_MB = {"jmdict.db": 32, "cedict.db": 18, "english.db": 8}
+# the languages with a file of their own; any other language (one typed in) looks words up on Wiktionary
+FOR = {"Japanese": "jmdict.db", "Chinese": "cedict.db", "English": "english.db", "Korean": "ko.db", "Spanish": "es.db",
+       "French": "fr.db", "German": "de.db", "Italian": "it.db", "Portuguese": "pt.db", "Russian": "ru.db", "Dutch": "nl.db",
+       "Swedish": "sv.db", "Vietnamese": "vi.db", "Indonesian": "id.db", "Turkish": "tr.db", "Polish": "pl.db"}
+SIZE_MB = {"jmdict.db": 32, "cedict.db": 18, "english.db": 8, "ko.db": 11, "es.db": 9, "fr.db": 7, "de.db": 9, "it.db": 9,
+           "pt.db": 8, "ru.db": 14, "nl.db": 6, "sv.db": 7, "vi.db": 4, "id.db": 2, "tr.db": 3, "pl.db": 11}  # measured 27/12/2026
 _lock = threading.Lock()
 _busy = set()
 

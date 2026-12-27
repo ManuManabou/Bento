@@ -681,7 +681,9 @@ function ahCut(prev, piece, next) {
     pycmd('ah:lookup:' + JSON.stringify({ surface: c.text, tail: c.tail || '', bases: (c.bases || []).map(function (b) { return b.base; }).slice(0, 6),
       scan: c.span ? scanFrom(c.span) : dragJa ? scanText(c.text) : [], scan0: from ? scanFrom(from, c.span) : [],
       skip: from ? letters(from).length - letters(c.span).length : 0, glue: !!(c.span && !c.span.ahStart && c.span.ahGlue),
-      cuts: from ? cutsOf(from, c.span) : [] }));
+      cuts: from ? cutsOf(from, c.span) : [],
+      // the words after a tapped one, so a word of spaced syllables (Vietnamese học sinh) is found whole
+      after: c.span && !JA.test(c.text) ? textFrom(c.span, true).split('\n')[0].slice(0, 60) : '' }));
   }
   // every start of a dragged text, longest first: the letters up to the first space or mark, at most 16
   function scanText(t) {
@@ -866,7 +868,7 @@ function ahCut(prev, piece, next) {
       res.items.some(function (it) { return (form = (cur.bases || []).filter(function (b) { return b.base === it.word; })[0]); });
       if (form && form.why.length) pop.append(el('div', 'ah-form', form.base + ' · ' + form.why.slice().reverse().join(' + ')));
       res.items.forEach(function (it) {
-        var head = wordHead(it.word, it.reading);
+        var head = wordHead(it.shown || it.word, it.reading);  // shown: Russian with its stress mark
         if (typeof it.freq === 'number' && it.band) head.append(el('span', 'ah-freq', it.band));  // frequency tag
         var b = el('button', 'ah-add', it.exists ? bt('On card') : bt('Add to card'));
         b.disabled = !!it.exists;
@@ -903,6 +905,8 @@ function ahCut(prev, piece, next) {
         };
         var item = el('div', 'ah-item');
         item.append(head);
+        // an inflected word: what it is, under its dictionary form (hablo · 1st person singular present)
+        if (it.form) item.append(el('div', 'ah-form ah-of', it.form));
         // Chinese: the word's tone graph, as it is said (tones.js, on Chinese cards)
         if (it.py && window.ahTone) item.append(ahTone.node(it.word, it.py));
         // das · neuter · [haʊ̯s] (from Wiktionary, when it has them)
@@ -918,10 +922,11 @@ function ahCut(prev, piece, next) {
         item.append(el('div', 'ah-mean', it.meaning), btns(b, nb, kb));
         pop.append(item);
       });
-      // Chinese meanings come from CC-CEDICT, offline: Wiktionary has the rest (opens in the browser)
-      if (res.items.length && res.items[0].py) {
+      // meanings from a file (CC-CEDICT, or another language's own): Wiktionary has the rest (opens in the browser)
+      var sec = res.more || (res.items.length && res.items[0].py ? 'Chinese' : '');
+      if (res.items.length && sec) {
         var more = el('a', 'ah-more', bt('More on Wiktionary'));
-        more.href = 'https://en.wiktionary.org/wiki/' + encodeURIComponent(res.items[0].word) + '#Chinese';
+        more.href = 'https://en.wiktionary.org/wiki/' + encodeURIComponent(res.items[0].word) + '#' + encodeURIComponent(sec);
         pop.append(more);
       }
       pickable(pop.querySelectorAll('.ah-item'));

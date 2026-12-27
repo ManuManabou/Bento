@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} og {n} mere",
  "{zone} · {n} if you study today": "{zone} · {n}, hvis du studerer i dag",
  "{zone} · {n} if you study tomorrow": "{zone} · {n}, hvis du studerer i morgen",
- "· in {link} subdeck": "· i underbunken {link}"
+ "· in {link} subdeck": "· i underbunken {link}",
+ "Korean word levels": "Koreanske ordniveauer",
+ "Beginner words": "Ord for begyndere",
+ "Intermediate words": "Ord på mellemniveau",
+ "Advanced words": "Ord for øvede"
 }

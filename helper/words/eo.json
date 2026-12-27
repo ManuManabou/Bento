@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} kaj {n} pliaj",
  "{zone} · {n} if you study today": "{zone} · {n}, se vi studos hodiaŭ",
  "{zone} · {n} if you study tomorrow": "{zone} · {n}, se vi studos morgaŭ",
- "· in {link} subdeck": "· en la subkartaro {link}"
+ "· in {link} subdeck": "· en la subkartaro {link}",
+ "Korean word levels": "Niveloj de koreaj vortoj",
+ "Beginner words": "Komencantaj vortoj",
+ "Intermediate words": "Meznivelaj vortoj",
+ "Advanced words": "Progresintaj vortoj"
 }

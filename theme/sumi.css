@@ -138,6 +138,7 @@ html[data-sumi="overview"] #ah-stats .ah-bar { grid-column: 1 / -1; color: var(-
 html[data-sumi="overview"] #ah-stats .ah-bar small { font-size: 13px; }
 html[data-sumi="overview"] #ah-stats .ah-bar span:first-child { width: 2.2em; }
 html[data-sumi="overview"] #ah-stats .ah-hsk .ah-bar span:first-child { width: 4.5em; white-space: nowrap; }  /* "HSK 7-9" is wider than "N5" */
+html[data-sumi="overview"] #ah-stats .ah-ko .ah-bar span:first-child { width: 9.5em; white-space: nowrap; }  /* "Intermediate words" */
 html[data-sumi="overview"] #ah-stats .ah-bar i { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--ink) 16%, transparent); }
 /* progress fill in ink; any amount above none shows at least a nub, so 1% doesn't read as empty */
 html[data-sumi="overview"] #ah-stats .ah-bar b { background: var(--ink); }

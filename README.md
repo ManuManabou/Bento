@@ -138,6 +138,9 @@ Anki names an add-on after the first part of its module name, so `core/shim.py` 
 8. `python -X utf8 -I tools/build_freq.py <frequency_list_global.csv> helper/data/freq_ja.txt`
 9. For English with Japanese meanings, put EJDict's `src/a.txt`–`z.txt` (https://github.com/kujirahand/EJDict) in `<folder>/ejdict/` and ECDICT's `ecdict.csv` (https://github.com/skywind3000/ECDICT) in `<folder>/`
 10. `python -X utf8 -I tools/build_english.py <folder>`
+11. For the other languages, get each one's `kaikki.org-dictionary-<Language>.jsonl.gz` from https://kaikki.org/dictionary/ (Korean, Spanish, French, German, Italian, Portuguese, Russian, Dutch, Swedish, Vietnamese, Indonesian, Turkish, Polish), with wordfreq installed as in step 5
+12. `python -X utf8 tools/build_wikt.py <code> <the .jsonl.gz> helper/data/<code>.db` for each (codes: `ko es fr de it pt ru nl sv vi id tr pl`)
+13. For the Korean word levels, get `한국어 학습용 어휘 목록.txt` from https://www.korean.go.kr/front_eng/down/down_02V.do?etc_seq=70, then `python -X utf8 -I tools/build_nikl.py <the .txt> helper/data/ko_levels.tsv` (already in the repo)
 
 **Then build.** `tools/sync.py` packs the add-ons installed in your own Anki. It only reads them.
 

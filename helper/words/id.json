@@ -540,5 +540,9 @@
 "{words} and {n} more": "{words} dan {n} lainnya",
 "{zone} · {n} if you study today": "{zone} · {n} kalau kamu belajar hari ini",
 "{zone} · {n} if you study tomorrow": "{zone} · {n} kalau kamu belajar besok",
-"· in {link} subdeck": "· di subdek {link}"
+"· in {link} subdeck": "· di subdek {link}",
+"Korean word levels": "Tingkat kata bahasa Korea",
+"Beginner words": "Kata tingkat pemula",
+"Intermediate words": "Kata tingkat menengah",
+"Advanced words": "Kata tingkat mahir"
 }

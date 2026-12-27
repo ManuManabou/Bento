@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} και {n} ακόμα",
  "{zone} · {n} if you study today": "{zone} · {n} αν μελετήσετε σήμερα",
  "{zone} · {n} if you study tomorrow": "{zone} · {n} αν μελετήσετε αύριο",
- "· in {link} subdeck": "· στην υποτράπουλα {link}"
+ "· in {link} subdeck": "· στην υποτράπουλα {link}",
+ "Korean word levels": "Επίπεδα κορεατικών λέξεων",
+ "Beginner words": "Λέξεις αρχαρίων",
+ "Intermediate words": "Λέξεις μέσου επιπέδου",
+ "Advanced words": "Λέξεις προχωρημένου επιπέδου"
 }

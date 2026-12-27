@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} và {n} từ nữa",
  "{zone} · {n} if you study today": "{zone} · {n} nếu học hôm nay",
  "{zone} · {n} if you study tomorrow": "{zone} · {n} nếu học ngày mai",
- "· in {link} subdeck": "· trong bộ con {link}"
+ "· in {link} subdeck": "· trong bộ con {link}",
+ "Korean word levels": "Cấp độ từ vựng tiếng Hàn",
+ "Beginner words": "Từ vựng sơ cấp",
+ "Intermediate words": "Từ vựng trung cấp",
+ "Advanced words": "Từ vựng cao cấp"
 }

@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} و{n} أخرى",
  "{zone} · {n} if you study today": "{zone} · {n} إذا درست اليوم",
  "{zone} · {n} if you study tomorrow": "{zone} · {n} إذا درست غدًا",
- "· in {link} subdeck": "· في الرزمة الفرعية {link}"
+ "· in {link} subdeck": "· في الرزمة الفرعية {link}",
+ "Korean word levels": "مستويات الكلمات الكورية",
+ "Beginner words": "كلمات المبتدئين",
+ "Intermediate words": "كلمات المستوى المتوسط",
+ "Advanced words": "كلمات المستوى المتقدم"
 }

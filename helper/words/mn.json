@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} болон бусад {n}",
  "{zone} · {n} if you study today": "{zone} · өнөөдөр судалбал {n}",
  "{zone} · {n} if you study tomorrow": "{zone} · маргааш судалбал {n}",
- "· in {link} subdeck": "· «{link}» дэд багцад"
+ "· in {link} subdeck": "· «{link}» дэд багцад",
+ "Korean word levels": "Солонгос үгийн түвшин",
+ "Beginner words": "Анхан шатны үг",
+ "Intermediate words": "Дунд шатны үг",
+ "Advanced words": "Ахисан шатны үг"
 }

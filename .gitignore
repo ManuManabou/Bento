@@ -61,3 +61,4 @@ tools/mark_lessons.py
 tools/mark_phrases.js
 
 helper/data/english.db
+helper/data/[a-z][a-z].db

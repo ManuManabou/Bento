@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} a další: {n}",
  "{zone} · {n} if you study today": "{zone} · {n}, pokud budete studovat dnes",
  "{zone} · {n} if you study tomorrow": "{zone} · {n}, pokud budete studovat zítra",
- "· in {link} subdeck": "· v podbalíčku {link}"
+ "· in {link} subdeck": "· v podbalíčku {link}",
+ "Korean word levels": "Úrovně korejských slov",
+ "Beginner words": "Slova pro začátečníky",
+ "Intermediate words": "Slova pro středně pokročilé",
+ "Advanced words": "Slova pro pokročilé"
 }

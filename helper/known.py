@@ -81,34 +81,41 @@ def frontier(target_ranks, pct=0.1, min_n=30) -> int:
 TOK = re.compile(r"[㐀-鿿]|(?:(?![㐀-鿿])[^\W\d_])+")
 
 
-def tokens(text: str) -> set:
-    return set(TOK.findall((text or "").lower()))
+def tokens(text: str, base=None) -> set:
+    """base: a word's dictionary form (wikt_db.lemma), added beside it, so a known hablo makes hablar known too."""
+    out = set(TOK.findall((text or "").lower()))
+    return out | {base(w) for w in out} if base else out
 
 
 HAN_WORD = re.compile(r"[㐀-鿿]{1,6}")
+# a word card's first field in a spaced language: one to three words, no sentence marks (casa, la casa, se lever)
+SPACED_WORD = re.compile(r"(?:[^\W\d_]|[\u0301'’-])+(?: (?:[^\W\d_]|[\u0301'’-])+){0,2}")
 
 
 def lang_targets(front: str, back: str) -> set:
-    """A note's target words: its bold words and back rows. None, and a first field of 1-6 Han characters is the word
-    itself (a Chinese word card); a longer one is a sentence, not a word."""
+    """A note's target words: its bold words and back rows. None, and a short first field is the word itself (a word
+    card): 1-6 Han characters, or one to three words; a longer one, or one with sentence marks, is a sentence."""
     out = words_from_fields(front, back)
     word = plain(front).strip()
-    return out or ({word} if HAN_WORD.fullmatch(word) else set())
+    return out or ({word} if HAN_WORD.fullmatch(word) or (not KANJI.search(word) and SPACED_WORD.fullmatch(word)) else set())
 
 
-def lang_known(mature) -> tuple:
-    """mature: [(front, back)] of a deck's mature notes -> (target words, known units). A mature sentence is known all through (A)."""
+def lang_known(mature, base=None) -> tuple:
+    """mature: [(front, back)] of a deck's mature notes -> (target words, known units). A mature sentence is known all through (A).
+    base: see tokens."""
     targets, toks = set(), set()
     for front, back in mature:
         targets |= lang_targets(front, back)
-        toks |= tokens(plain(front))
+        toks |= tokens(plain(front), base)
     return targets, toks
 
 
-def lang_unknown(front: str, back: str, toks) -> set:
-    """New words on a card: bold targets with an unknown unit, plus unknown units in the rest of the sentence."""
-    targets = {w for w in words_from_fields(front, back) if not tokens(w) <= toks}
-    return targets | (tokens(plain(BOLD.sub(" ", front or ""))) - toks)
+def lang_unknown(front: str, back: str, toks, base=None) -> set:
+    """New words on a card: bold targets with an unknown unit, plus unknown units in the rest of the sentence.
+    base: a unit whose dictionary form is known is known (hablamos, once hablar is)."""
+    new = lambda u: u not in toks and not (base and base(u) in toks)
+    targets = {w for w in words_from_fields(front, back) if any(map(new, tokens(w)))}
+    return targets | {u for u in tokens(plain(BOLD.sub(" ", front or ""))) if new(u)}
 
 
 def _lines(path) -> set:

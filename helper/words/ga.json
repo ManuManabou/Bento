@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} agus {n} eile",
  "{zone} · {n} if you study today": "{zone} · {n} má dhéanann tú staidéar inniu",
  "{zone} · {n} if you study tomorrow": "{zone} · {n} má dhéanann tú staidéar amárach",
- "· in {link} subdeck": "· i bhfophaca {link}"
+ "· in {link} subdeck": "· i bhfophaca {link}",
+ "Korean word levels": "Leibhéil focal Cóiréise",
+ "Beginner words": "Focail do thosaitheoirí",
+ "Intermediate words": "Focail mheánleibhéil",
+ "Advanced words": "Focail ardleibhéil"
 }

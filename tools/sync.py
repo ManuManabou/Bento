@@ -81,7 +81,9 @@ def sync(src_root, clean=True):
 
 # built from downloads, not in git (README: Build the offline dictionary). Without them every Japanese tap finds
 # nothing and Chinese gets no pinyin, so a package without them is no package
-NEEDED = ("mods/bento_helper/data/jmdict.db", "mods/bento_helper/data/cedict.db", "mods/bento_helper/data/english.db")
+NEEDED = ("mods/bento_helper/data/jmdict.db", "mods/bento_helper/data/cedict.db", "mods/bento_helper/data/english.db",
+          # the other setup languages (tools/build_wikt.py, helper/wikt_db.py)
+          *(f"mods/bento_helper/data/{c}.db" for c in "ko es fr de it pt ru nl sv vi id tr pl".split()))
 # the public package leaves them out: each downloads only for the languages picked (helper/dicts.py), from the
 # "dictionaries" GitHub release. The private build keeps them in, so your own computers never wait on a download
 DICTS = "mods/bento_helper/data/"

@@ -1,0 +1,7 @@
+ko_levels.tsv lists Korean words by level (Beginner, Intermediate, Advanced). It is built from the National
+Institute of Korean Language's learner word list (국립국어원, 한국어 학습용 어휘 목록, 5,965 words graded A, B and C):
+https://www.korean.go.kr/front_eng/down/down_02V.do?etc_seq=70 (downloaded 27 December 2026).
+
+The list is published under the Korea Open Government Licence (공공누리, KOGL) Type 1, which allows reuse,
+including changes and commercial use, with the source credited. ko_levels.tsv keeps each word (without its
+homograph number) and its grade, built by tools/build_nikl.py. It is not an official TOPIK list.

@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} און נאָך {n}",
  "{zone} · {n} if you study today": "{zone} · {n} אויב איר לערנט זיך הײַנט",
  "{zone} · {n} if you study tomorrow": "{zone} · {n} אויב איר לערנט זיך מאָרגן",
- "· in {link} subdeck": "· אינעם אונטערדעק {link}"
+ "· in {link} subdeck": "· אינעם אונטערדעק {link}",
+ "Korean word levels": "קאָרעיִשע ווערטער־שטאַפּלען",
+ "Beginner words": "ווערטער פֿאַר אָנהייבער",
+ "Intermediate words": "ווערטער אויף מיטלן שטאַפּל",
+ "Advanced words": "ווערטער פֿאַר אַוואַנסירטע"
 }

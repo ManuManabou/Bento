@@ -113,13 +113,15 @@ def after_lookup(word, lang, hits):
 
 
 def colour(html, lang, known, cache):
-    """Card HTML with each cached noun not in known wrapped in <span class="ah-g ah-g-m">. Text only, as reading.annotate."""
+    """Card HTML with each cached noun not in known wrapped in <span class="ah-g ah-g-m">. Text only, as reading.annotate.
+    cache: {key: gender}, or a function of the key (the language's own file, wikt_db.gender_of)."""
     if lang not in LANGS or not cache:
         return html
+    look = cache if callable(cache) else lambda w: cache.get(key(w))  # the file's look-up wants the word as written (Morgen, not morgen)
 
     def one(m):
         w = m.group(0)
-        g = cache.get(key(w))
+        g = look(w)
         return f'<span class="ah-g ah-g-{g}">{w}</span>' if g in COLOURED and key(w) not in known else w
     out, last = [], 0
     for m in reading.PART.finditer(html):

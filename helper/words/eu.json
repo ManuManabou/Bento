@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} eta beste {n}",
  "{zone} · {n} if you study today": "{zone} · {n} gaur ikasten baduzu",
  "{zone} · {n} if you study tomorrow": "{zone} · {n} bihar ikasten baduzu",
- "· in {link} subdeck": "· {link} azpisortan"
+ "· in {link} subdeck": "· {link} azpisortan",
+ "Korean word levels": "Koreerazko hitzen mailak",
+ "Beginner words": "Hasierako mailako hitzak",
+ "Intermediate words": "Maila ertaineko hitzak",
+ "Advanced words": "Maila aurreratuko hitzak"
 }

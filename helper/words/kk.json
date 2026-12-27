@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} және тағы {n}",
  "{zone} · {n} if you study today": "{zone} · бүгін оқысаңыз {n}",
  "{zone} · {n} if you study tomorrow": "{zone} · ертең оқысаңыз {n}",
- "· in {link} subdeck": "· «{link}» ішкі колодасына"
+ "· in {link} subdeck": "· «{link}» ішкі колодасына",
+ "Korean word levels": "Корей сөздерінің деңгейлері",
+ "Beginner words": "Бастауыш деңгей сөздері",
+ "Intermediate words": "Орта деңгей сөздері",
+ "Advanced words": "Жоғары деңгей сөздері"
 }

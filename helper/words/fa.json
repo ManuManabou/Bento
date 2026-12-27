@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} و {n} مورد دیگر",
  "{zone} · {n} if you study today": "{zone} · {n} اگر امروز مطالعه کنید",
  "{zone} · {n} if you study tomorrow": "{zone} · {n} اگر فردا مطالعه کنید",
- "· in {link} subdeck": "· در زیردسته {link}"
+ "· in {link} subdeck": "· در زیردسته {link}",
+ "Korean word levels": "سطح‌های واژگان کره‌ای",
+ "Beginner words": "واژه‌های سطح مبتدی",
+ "Intermediate words": "واژه‌های سطح متوسط",
+ "Advanced words": "واژه‌های سطح پیشرفته"
 }

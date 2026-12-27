@@ -540,5 +540,9 @@
  "{words} and {n} more": "{words} et alia {n}",
  "{zone} · {n} if you study today": "{zone} · {n} si hodie studes",
  "{zone} · {n} if you study tomorrow": "{zone} · {n} si cras studebis",
- "· in {link} subdeck": "· in subfasciculo {link}"
+ "· in {link} subdeck": "· in subfasciculo {link}",
+ "Korean word levels": "Gradus verborum Coreanorum",
+ "Beginner words": "Verba tironum",
+ "Intermediate words": "Verba media",
+ "Advanced words": "Verba provectorum"
 }
