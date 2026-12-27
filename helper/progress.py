@@ -139,7 +139,8 @@ def panel_html(s) -> str:
     """The deck page: a few numbers, then one line per feature. The detail (bars, word lists, leeches) is in sheets."""
     e = html.escape
     week, deck = s["week"], s.get("deck", "")
-    tiles = [(f"{s['known']:,}", "words you know"), (f"{len(week):,}", "new this week")]
+    # the words you know are the language's, from every deck in it: say so, or a new shared deck reads as wrong numbers
+    tiles = [(f"{s['known']:,}", f"words you know in {e(s['lang'])}" if s.get("lang") else "words you know"), (f"{len(week):,}", "new this week")]
     detail = ""
     if "grammar" in s:  # Japanese: coverage from the frequency list, and grammar points
         gram = s["grammar"]

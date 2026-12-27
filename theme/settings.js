@@ -74,13 +74,15 @@ addEventListener('DOMContentLoaded', () => {
     return row;
   }
   function toggle(name, say, on, words, flip, k) {
-    const row = el('div', 'ah-pref ah-flip'), text = el('div'), word = on ? words[0] : words[1];
+    const row = el('div', 'ah-pref ah-flip'), text = el('div');
     text.appendChild(el('div', 'ah-flip-name', name));
     if (say) text.appendChild(el('div', 'ah-pref-hint', say));
     row.appendChild(text);
-    const b = btn(word, on, () => flip(!on));
-    b.setAttribute('aria-label', name + ': ' + word);
-    row.appendChild(b);
+    // a pair (Shown | Hidden), like every other row: one lone button didn't say if it was the state or the action
+    const seg = el('div', 'ah-seg');
+    seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', name);
+    words.forEach((w, i) => { const b = seg.appendChild(btn(w, on === !i, () => on === !i || flip(!i))); b.dataset.v = i ? 'off' : 'on'; });
+    row.appendChild(seg);
     if (k) row.dataset.k = k;
     return row;
   }

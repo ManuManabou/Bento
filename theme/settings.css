@@ -6,11 +6,13 @@
 body.in-settings { overflow: hidden; }
 #bento-settings { --ahp-acc: var(--acc); --ahp-line: var(--hair); --ahp-ink: var(--ink); --ahp-soft: var(--soft);
   position: fixed; inset: 0; z-index: 70; display: grid; place-items: start center; padding: clamp(24px, 10vh, 120px) 24px 24px; box-sizing: border-box;
-  background: rgb(0 0 0 / .24);  /* the bars above and below dim the same (sumi.css data-quiet) */
+  background: rgb(0 0 0 / .5);  /* the bars above and below dim the same (sumi.css data-quiet) */
   color: var(--ink); font: 14px/1.45 var(--ui, inherit); transition: opacity .2s ease, display .2s allow-discrete; }
 #bento-settings[hidden] { display: none; opacity: 0; }
 @starting-style { #bento-settings { opacity: 0; } #bento-settings .bs-wrap { transform: translateY(6px); } }
-#bento-settings .bs-wrap { width: 100%; max-width: 860px; max-height: 100%; overflow: auto; padding: 22px 24px 24px; box-sizing: border-box;
+/* one height for every section (Look is the tallest), so switching tabs never moves the sheet's edge */
+html:not(.night-mode) #bento-settings { background: rgb(0 0 0 / .3); }
+#bento-settings .bs-wrap { width: 100%; max-width: 860px; height: min(600px, 100%); max-height: 100%; overflow: auto; padding: 22px 24px 24px; box-sizing: border-box;
   background: var(--page); border: 1px solid var(--hair); border-radius: 8px;
   transition: transform .24s cubic-bezier(.22, 1, .36, 1); }
 html[data-still] #bento-settings, html[data-still] #bento-settings .bs-wrap { transition: none; }
@@ -61,7 +63,9 @@ html[data-still] #bento-settings, html[data-still] #bento-settings .bs-wrap { tr
 #bento-settings .ah-seg button, #bento-settings .ah-flip > button { flex: 1; font: inherit; font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase;
   line-height: 1; box-sizing: border-box; height: 28px; padding: 0 12px; margin: 0; border-radius: 6px; border: 1px solid var(--rule); background: transparent;
   color: var(--soft); cursor: pointer; }
-#bento-settings .ah-flip > button { flex: none; width: 84px; }
+#bento-settings .ah-flip > .ah-seg { flex: none; }
+#bento-settings .ah-flip > button { flex: none; }  /* Advanced, beside an add-on's On | Off */
+#bento-settings .ah-flip > .ah-seg button { flex: none; min-width: 76px; }
 /* card text size: six steps, so narrower buttons */
 #bento-settings [data-k="card_size"] .ah-seg button { min-width: 54px; padding: 0 8px; }
 /* daily goal: Off, then a number box drawn like its neighbour button; a goal set gives it the accent border */
@@ -73,6 +77,8 @@ html[data-still] #bento-settings, html[data-still] #bento-settings .bs-wrap { tr
 #bento-settings .ah-seg button:hover, #bento-settings .ah-flip > button:hover { color: var(--ink); }
 #bento-settings button[aria-pressed="true"] { border-color: var(--acc); color: var(--ink); }
 #bento-settings button:focus-visible { outline: 1px solid var(--acc) !important; outline-offset: 2px; }  /* !important: Anki sets button { outline: none !important } */
+/* a picked tile with focus: its own border shows the focus (ink), no second ring round it that read as a stuck focus ring */
+#bento-settings :is(button[aria-pressed="true"], .bs-nav button[aria-current]):focus-visible { outline: none !important; border-color: var(--ink); }
 
 /* colour theme: a tile each, a small square of its page and ink over the name */
 #bento-settings .bs-themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

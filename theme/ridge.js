@@ -427,14 +427,14 @@ window.sumiRidge = (root, data, mini) => {
     mom: `<svg viewBox="0 0 90 26"><line x1="0" x2="90" y1="${24 - 22 * .7}" y2="${24 - 22 * .7}" class="g-dash"/><line x1="0" x2="90" y1="${24 - 22 * .4}" y2="${24 - 22 * .4}" class="g-dash"/>
       <polyline class="g-line line"/><circle cx="90" cy="0" r="2.8" class="g-acc dot f-ease"/></svg>`,
   };
-  root.innerHTML = `<div class="ctrl"><nav class="range views" aria-label="Chart">${[["heat", "Heatmap"], ["mom", "Momentum"]].map(([v, t]) =>
+  root.innerHTML = `<div class="ctrl"><button class="btn" data-chart aria-controls="sumi-heat"></button><nav class="range views" aria-label="Chart">${[["heat", "Heatmap"], ["mom", "Momentum"]].map(([v, t]) =>
       `<button class="btn" data-v="${v}">${t}</button>`).join("")}</nav>
       ${rangeNav(true)}<button class="btn" data-custom aria-expanded="false" aria-controls="sumi-custom">Custom</button><span class="grow"></span>
       ${window.sumiKanji ? `<button class="btn" data-kanji>${window.sumiKanji}</button>` : ""}<button class="btn ico" data-stats aria-label="All stats" title="All stats">${CHEVRON}</button></div>
     <div class="custom" id="sumi-custom" hidden><label>From <input class="from" spellcheck="false" placeholder="1 Sept 2025"></label>
       <label>To <input class="to" spellcheck="false" placeholder="7 Dec 2026"></label><button class="btn" data-go>Show</button>
       <span class="note">Or drag across the chart.</span></div>
-    <div class="chart heat"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
+    <div class="chart heat" id="sumi-heat"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Cards studied each day, one ink drop per day. Use the arrow keys to move between days."></svg></div>
     <div class="chart mom"><div class="tip" aria-live="polite"></div><svg tabindex="0" role="img"
       aria-label="Your study momentum each day. Use the left and right arrow keys to read each day."></svg>
@@ -452,6 +452,14 @@ window.sumiRidge = (root, data, mini) => {
   // .anim lets a toggled section fold in (sumi.css). Only for the fold: left on, a chart shown by the view switch would fold in too
   let foldT; const folding = () => { root.classList.add("anim"); clearTimeout(foldT); foldT = setTimeout(() => root.classList.remove("anim"), 400); };
   sync();
+  // the chart folds away to the one row of numbers, so the deck list fits one screen; one button brings it back (remembered)
+  let folded = store.get("chartfold", true) === true;
+  const fold = (v, glide) => {
+    folded = v; store.set("chartfold", v); if (glide) folding();
+    root.classList.toggle("folded", v);
+    const b = q("[data-chart]"); b.setAttribute("aria-expanded", !v); b.textContent = v ? "Show chart" : "Hide chart";
+    if (!v && !first) showView(); if (glide) refit();
+  };
   // one chart slot: the Days / Momentum toggle picks which one shows
   function showView(fade) {
     root.querySelectorAll("[data-v]").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === view));
@@ -558,6 +566,7 @@ window.sumiRidge = (root, data, mini) => {
   function act(t) {
     const b = t.closest("button"), d = b ? b.dataset : {};
     if (d.r && (+d.r !== range || span)) { span = null; range = +d.r; store.set("range", range); draw(); paint(); paintRow(shown); refit(); return; }
+    if ("chart" in d) return fold(!folded, true);
     if ("clear" in d) return setSpan(null);
     if ("custom" in d) return openCustom(cust.hidden);
     if ("go" in d) return go();
@@ -619,6 +628,7 @@ window.sumiRidge = (root, data, mini) => {
   draw();
   paint();
   showView();
+  fold(folded);
   paintRow(N - 1, true);
 };
 
@@ -777,6 +787,7 @@ function openStats() {
     opening = false;
   });
 }
+window.sumiOpenStats = openStats;  // the toolbar's Stats tab (theme/__init__.py _stats)
 async function closeStats() {
   const page = document.getElementById("sumi-stats");
   if (!page) return;
@@ -893,14 +904,14 @@ window.sumiCongrats = (D, tries = 0) => {
   const lede = D.empty && en ? "No cards in here yet." : !en ? esc(T.lede) : D.n ? `Done for today. <b>${plural(D.n, "card", "cards")}</b> in ${mins}, ${D.pct}% right.` : "Nothing left for today.";
   const head = en ? ["The week ahead", `<b>${plural(total, "card", "cards")}</b>${total ? ` · busiest ${strip(label(busiest))}` : ""}`]
     : [esc(T.week), `<b>${esc(T.total)}</b>`];
-  const max = Math.max(...A, 1), W = 760, H = 140, x = i => (i + .5) * W / 7, h = c => Math.round(c / max * 112);
+  const max = Math.max(...A, 12), W = 760, H = 140, x = i => (i + .5) * W / 7, h = c => Math.round(c / max * 112);
   const hill = curve([[-60, H], [x(0), H], ...A.map((c, i) => [x(i + 1), H - h(c)]), [W + 60, H]]);
   const days = A.map((c, i) => `<div class="d" style="--i:${i + 1}">${c ? `<b>${n(c)}</b><i style="height:${h(c)}px"></i>` : ""}<span class="lab">${label(i + 1)}</span></div>`).join("");
   const box = document.createElement("div");
   box.id = "sumi-done";
   box.innerHTML = `<h1 class="name${D.empty ? " empty" : ""}" style="--fs:${Math.round(Math.min(96, Math.max(40, W / (.56 * D.name.length))))}px">${esc(D.name)}</h1>
     <p class="lede">${lede}</p>
-    <div class="acts">${D.kanji ? `<button type="button" data-kanji>${D.kanji}</button>` : ""}<button type="button" data-cmd="bento:deckpage">Deck page</button><button type="button" data-cmd="decks">${en ? "Back to decks" : esc(T.decks)}</button></div>
+    <div class="acts">${D.next ? `<button type="button" class="go" data-cmd="bento:nextdeck:${+D.next[0]}">${en ? `Next deck · ${esc(D.next[1])}` : `${esc(D.next[1])} ›`}</button>` : ""}${D.kanji ? `<button type="button" data-kanji>${D.kanji}</button>` : ""}<button type="button" data-cmd="bento:deckpage">Deck page</button></div>
     <section class="week"${D.empty ? " hidden" : ""}><div class="hd"><span>${head[0]}</span><span>${head[1]}</span></div>
       <div class="plot"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">
         <defs><linearGradient id="sumi-hill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="currentColor" stop-opacity=".11"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></linearGradient>

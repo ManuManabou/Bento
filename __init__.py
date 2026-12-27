@@ -177,11 +177,19 @@ def _version():
 
 def show_status():
     names = {"theme": "Theme", "again_good": "Review buttons", **{k: n for k, _, n in modlist.MODS}}
-    lines = [f"{names.get(key, key)}: {s.splitlines()[0]}" for key, s in status.items()]
+    # only what isn't running gets a line; the rest is one sentence, not "loaded" six times
+    odd = [f"{names.get(key, key)}: {s.splitlines()[0]}" for key, s in status.items() if s != "loaded"]
+    ok = sum(s == "loaded" for s in status.values())
+    said = (f"All {ok} parts are running." if not odd else "\n".join(odd) + (f"\n\nThe other {ok} are running." if ok else ""))
     v = _version()
     box = QMessageBox(mw)
     box.setWindowTitle("Bento")
-    box.setText((f"Bento {v}\n\n" if v else "") + "\n".join(lines) + "\n\nFull errors: load_log.txt in the Bento folder.")
+    box.setText((f"Bento {v}\n\n" if v else "") + said + ("\n\nFull errors: load_log.txt in the Bento folder." if odd else ""))
+    theme = __import__("sys").modules.get(__name__ + ".theme")
+    try:  # Bento's own dialog look, not Qt's white box with a blue focus ring
+        box.setStyleSheet(theme._qss(theme.QSS))
+    except Exception:
+        pass
     show = box.addButton("Show file", QMessageBox.ButtonRole.ActionRole)  # new users don't know where the Bento folder is
     box.addButton(QMessageBox.StandardButton.Ok)
     box.exec()

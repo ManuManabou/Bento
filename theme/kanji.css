@@ -1,9 +1,10 @@
 /* Kanji Grid sheet (kanji.js). Same layer, blur and settle-in as Settings; colours come from the theme tokens so light mode and the accent follow. */
 body.in-kanji { overflow: hidden; }
 #bento-kanji { position: fixed; inset: 0; z-index: 70; display: grid; place-items: start center; padding: clamp(24px, 8vh, 96px) 24px 24px; box-sizing: border-box;
-  background: rgb(0 0 0 / .24);  /* the bars above and below dim the same (sumi.css data-quiet) */
+  background: rgb(0 0 0 / .5);  /* the bars above and below dim the same (sumi.css data-quiet); the deck list's chart no longer shows through */
   color: var(--ink); font: 14px/1.45 var(--ui, inherit); transition: opacity .2s ease, display .2s allow-discrete; }
 #bento-kanji[hidden] { display: none; opacity: 0; }
+html:not(.night-mode) #bento-kanji { background: rgb(0 0 0 / .3); }
 @starting-style { #bento-kanji { opacity: 0; } #bento-kanji .kg-wrap { transform: translateY(6px); } }
 #bento-kanji .kg-wrap { width: 100%; max-width: 980px; max-height: 100%; overflow: auto; padding: 22px 24px 24px; box-sizing: border-box;
   background: var(--page); border: 1px solid var(--hair); border-radius: 8px;
@@ -19,6 +20,7 @@ html[data-still] #bento-kanji, html[data-still] #bento-kanji .kg-wrap { transiti
 #bento-kanji .kg-btn:hover { color: var(--ink); }
 #bento-kanji button:focus-visible { outline: 1px solid var(--acc) !important; outline-offset: 2px; }  /* !important: Anki sets button { outline: none !important } */
 #bento-kanji .kg-btn[aria-pressed="true"] { border-color: var(--acc); color: var(--ink); }
+#bento-kanji .kg-btn:focus-visible { outline: none !important; border-color: var(--ink); color: var(--ink); }  /* its own border shows the focus: one ring, not two */
 #bento-kanji .kg-ctl .kg-btn[data-f="lens"][aria-pressed="true"] { background: color-mix(in srgb, var(--acc) 12%, transparent); }
 #bento-kanji .kg-fold, #bento-kanji .kg-worst > .kg-btn { margin-top: 10px; }
 
@@ -44,8 +46,9 @@ html[data-still] #bento-kanji, html[data-still] #bento-kanji .kg-wrap { transiti
 #bento-kanji .kg-grid { display: flex; flex-wrap: wrap; gap: 4px; }
 #bento-kanji .kg-t { position: relative; display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 38px; height: 38px; padding: 0; margin: 0;
   border-radius: 4px; border: 1px solid transparent; font: 400 20px/1 var(--jp, var(--ui, inherit)); color: var(--ink); cursor: pointer; background: transparent; }
-#bento-kanji .kg-t.kg-m { background: color-mix(in srgb, var(--ink) 28%, transparent); }
-#bento-kanji .kg-t.kg-y { background: color-mix(in srgb, var(--ink) 7%, transparent); border-color: color-mix(in srgb, var(--ink) 20%, transparent); }
+/* mature: a soft fill; young: an outline only. Two greys this close read as one wall */
+#bento-kanji .kg-t.kg-m { background: color-mix(in srgb, var(--ink) 17%, transparent); }
+#bento-kanji .kg-t.kg-y { background: none; border-color: color-mix(in srgb, var(--ink) 38%, transparent); }
 #bento-kanji .kg-t.kg-f { border-color: var(--acc); color: var(--acc); }
 #bento-kanji .kg-t.kg-a { border: 1px dashed var(--soft); color: var(--soft); }
 #bento-kanji .kg-t.kg-x { border: 1px dotted var(--rule); color: var(--soft); opacity: .6;
@@ -57,7 +60,7 @@ html[data-still] #bento-kanji, html[data-still] #bento-kanji .kg-wrap { transiti
 #bento-kanji .kg-t.kg-big { width: 56px; height: 56px; font-size: 30px; }
 #bento-kanji .kg-t.kg-big[data-n]::after { font-size: 11px; right: 3px; bottom: 2px; }
 #bento-kanji .kg-t.kg-sw { width: 16px; height: 16px; cursor: default; flex: none; }
-#bento-kanji .kg-t.kg-sw.kg-y, #bento-kanji .kg-t.kg-sw.kg-m { border-color: var(--rule); }
+#bento-kanji .kg-t.kg-sw.kg-m { border-color: var(--rule); }  /* the key swatch needs an edge to show on the page */
 #bento-kanji .kg-t.kg-sw.kg-x { opacity: 1; }
 
 /* failing strip */

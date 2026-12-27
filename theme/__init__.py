@@ -52,7 +52,7 @@ ZOOM = ("<script>(function(){var h=document.documentElement,s=sessionStorage,d=h
         "if(document.getElementById('sumi-stats'))return;"
         "if(b){c=getComputedStyle(b);n=Math.max(n,b.offsetHeight+parseFloat(c.marginTop)+parseFloat(c.marginBottom))}"
         # rounded down, with 2px to spare
-        "var v=Math.floor(1e3*Math.max(.8,Math.min(d?2:1.5,innerWidth/(d?1280:1700),(innerHeight-2)/n)))/1e3,o=parseFloat(h.style.getPropertyValue('--z'))||+s[k]||9;"
+        "var v=Math.floor(1e3*Math.max(.74,Math.min(d?2:1.5,innerWidth/(d?1280:1700),(innerHeight-2)/n)))/1e3,o=parseFloat(h.style.getPropertyValue('--z'))||+s[k]||9;"
         # a new chart range ('range', ridge.js) may grow back, but never past the size the page opened at (z0):
         # 3M then 6M comes back to full size, and a short ALL doesn't blow the page up
         "if(e&&e.type=='range')v=Math.min(v,+h.dataset.z0||v);"
@@ -120,6 +120,9 @@ def on_content(web, ctx):
         if _open:  # Settings was clicked on another screen: open it as soon as the deck list is up
             _open.clear()
             web.head += "<script>window.bentoOpen=1</script>"
+        if _stats_open:  # the same for Stats: the deck list opens straight into its stats view (on_decks)
+            _stats_open.clear()
+            web.head += "<script>window.bentoStatsOpen=1</script>"
     if screen in ("decks", "overview", "review"):
         web.head += CORNER_ZOOM
         web.head += _gear(screen)
@@ -132,6 +135,9 @@ def on_content(web, ctx):
                      f"else if(l!=='{page}'){{h.dataset.arrive='';{hold}}}sessionStorage.sumiPage='{page}'}})()</script>")
     if screen in ("overview", "review"):
         web.body += BACK_BUTTON
+    if screen == "review":  # review focus: Esc goes back to the deck page (an open word popup shuts first, lookup.js)
+        web.body += ("<script>addEventListener('keydown',function(e){if(e.key==='Escape'&&!e.defaultPrevented"
+                     "&&!document.querySelector('.ah-pop:not([hidden])'))pycmd('bento:back')},true)</script>")
     if screen == "reviewbar":  # MORE drops Anki's text triangle (▼ on Windows, ▾ elsewhere)
         web.body = web.body.replace(" ▼", "").replace(" ▾", "")
     if screen == "reviewbar" and _bento().get("timer") == "off":  # sumi.css hides Anki's answer timer (#time)
@@ -180,7 +186,14 @@ def _congrats():
         has_kanji = ""
     # never had a card: nothing to cross off. Not a filtered deck: its answered cards go back home, so it's often empty
     empty = not deck.get("dyn") and not col.db.scalar(f"select 1 from cards where {cards} limit 1")
-    return {"kanji": has_kanji, "empty": empty,
+    try:  # Next deck: the first deck in Anki's order with cards waiting, not this one or its subdecks
+        mine = set(col.decks.deck_and_child_ids(deck["id"]))
+        nxt = next(([n.deck_id, n.name] for n in col.sched.deck_due_tree().children
+                    if n.deck_id not in mine and n.new_count + n.learn_count + n.review_count), None)
+    except Exception as e:
+        print("sumi next deck:", e)
+        nxt = None
+    return {"kanji": has_kanji, "empty": empty, "next": nxt,
         "name": deck["name"].split("::")[-1], "lang": anki.lang.current_lang.replace("_", "-"),
         "t0": col.sched.day_cutoff - 86400, "n": n, "secs": secs, "pct": round(100 * right / n) if n else 0, "ahead": ahead,
         "tr": {"custom": tr.actions_custom_study(), "decks": tr.actions_decks(), "week": tr.statistics_future_due_title(),
@@ -209,12 +222,24 @@ def on_style(web):
              "document.head.appendChild(t);"
              f"var s=document.createElement('script');s.src='{JS}';s.onload=function(){{sumiCongrats({data})}};"
              "document.head.appendChild(s)})()")
+    try:  # done for today: Options and Description go from the bottom bar, Custom study stays (sumi.css data-done)
+        mw.bottomWeb.eval("document.documentElement.dataset.done=''")
+    except Exception:
+        pass
 
 
 def on_state(new, _old):
     global _page_for
     if new != "overview":
         _page_for = None
+    # review focus: the top bar goes while you review (the card and Fail/Pass only), back on any other screen
+    try:
+        if new == "review":
+            mw.toolbarWeb.hide()
+        elif _old == "review":
+            mw.toolbarWeb.show()
+    except Exception:
+        pass
     # the toolbar isn't redrawn between screens, so tell it where we are (for the active-link dash)
     try:
         mw.toolbar.web.eval(f"document.documentElement.dataset.state='{_key(new)}'")
@@ -246,7 +271,8 @@ def on_decks(_browser, content):
         print("sumi kanji grid:", e)
         has_kanji = '""'
     content.stats += (f'<div id="sumi-ridge"></div>'
-                      f'<script>window.sumiKanji={has_kanji};sumiRidge(document.getElementById("sumi-ridge"), {data});sumiContours();sumiFold()</script>')
+                      f'<script>window.sumiKanji={has_kanji};sumiRidge(document.getElementById("sumi-ridge"), {data});sumiContours();sumiFold();'
+                      f'window.bentoStatsOpen&&(window.bentoStatsOpen=0,sumiOpenStats())</script>')
 
 
 SYNCED = "bentoSynced"  # our own last sync time (ms), kept with the profile
@@ -501,6 +527,25 @@ def _settings():
         mw.moveToState("deckBrowser")
 
 
+_stats_open = []  # set when Stats is clicked away from the deck list
+_anki_stats = mw.onStats
+
+
+def _stats():
+    """The Stats tab (and T): Bento's own stats view over the deck list, not Anki's window. Shift still opens Anki's."""
+    from aqt.utils import KeyboardModifiersPressed
+    if KeyboardModifiersPressed().shift:
+        return _anki_stats()
+    if mw.state == "deckBrowser":
+        mw.web.eval("window.sumiOpenStats&&sumiOpenStats()")
+    else:
+        _stats_open.append(1)
+        mw.moveToState("deckBrowser")
+
+
+mw.onStats = _stats
+
+
 def on_links(links, toolbar):
     links.append(toolbar.create_link("bento:settings", "Settings", _settings, tip="Bento’s settings", id="settings"))
 
@@ -572,6 +617,13 @@ def on_js(handled, msg, ctx):
         global _page_for
         _page_for = mw.col.decks.get_current_id()
         mw.overview.refresh()
+        return True, None
+    if msg.startswith("bento:nextdeck:") and type(ctx).__name__ == "Overview":  # Done for today's Next deck: straight into its cards
+        did = msg[15:]
+        if did.isdigit() and mw.col.decks.get(int(did), default=False):
+            mw.col.decks.set_current(int(did))
+            mw.col.startTimebox()
+            mw.moveToState("review")
         return True, None
     if msg == "bento:back":  # a card goes back to its deck page, the deck page to the deck list
         mw.moveToState("overview" if mw.state == "review" else "deckBrowser")
@@ -714,6 +766,26 @@ def _open_node(self, node, ctx):
 
 if _render_node:
     DeckBrowser._render_deck_node = _open_node
+
+_set_deck = getattr(DeckBrowser, "set_current_deck", None)
+
+
+def _open_deck(self, deck_id):
+    """A deck clicked in the list: with cards waiting it opens on its first card (its deck page is Back, or Esc, from
+    there); with nothing waiting, on its deck page as before."""
+    try:
+        mw.col.decks.set_current(deck_id)
+        if sum(mw.col.sched.counts()):
+            mw.col.startTimebox()
+            mw.moveToState("review")
+            return
+    except Exception as e:  # any doubt: Anki's own way, the deck page
+        print("sumi open deck:", e)
+    _set_deck(self, deck_id)
+
+
+if _set_deck:
+    DeckBrowser.set_current_deck = _open_deck
 _study_stats()
 
 
@@ -771,8 +843,11 @@ QTableView { background: $page; alternate-background-color: $line; color: $ink; 
 QHeaderView, QHeaderView::section { background: $bg; color: $soft; border: none; }
 QHeaderView::section { border-bottom: 1px solid $hair; border-right: 1px solid $line; padding: 6px 8px; }
 QLineEdit, QComboBox { background: $bg; color: $ink; border: 1px solid $hair; border-radius: 6px; padding: 4px 8px; }
-QLineEdit:focus, QComboBox:focus { border-color: $acc; }
+QLineEdit:focus, QComboBox:focus { border-color: $acc; outline: 0; }
 QComboBox QLineEdit { border: none; padding: 0; background: transparent; }
+QComboBox::drop-down { border: none; width: 22px; background: transparent; }
+QComboBox::down-arrow { image: none; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-top: 5px solid $soft; }
+QComboBox QAbstractItemView { background: $page; color: $ink; border: 1px solid $hair; selection-background-color: $sel; selection-color: $ink; outline: 0; }
 QMenuBar { background: $bg; color: $soft; }
 QMenuBar::item { background: transparent; padding: 4px 10px; }
 QMenuBar::item:selected { background: $line; color: $ink; }
@@ -840,6 +915,21 @@ def _load_tints(*_):
 
 def on_browse(browser):
     browser.setStyleSheet(_qss(QSS))
+    try:  # the Cards / Notes switch: Anki paints it as a blue pill; the page's quiet line colour and 6px corners instead
+        from aqt.switch import Switch
+        c = palette.qt_colours(*_look())
+        for sw in browser.findChildren(Switch):
+            sw._left_color = sw._right_color = {"light": c["hair"], "dark": c["hair"]}
+            sw._path_radius = min(getattr(sw, "_path_radius", 6), 6)
+            sw.update()
+    except Exception as e:
+        print("sumi browse switch:", e)
+    if not (mw.pm.profile or {}).get("editorGeom"):  # first open: Anki's 766x532 cut the columns; a laptop-sized window
+        try:
+            a = browser.screen().availableGeometry()
+            browser.resize(min(1280, int(a.width() * .9)), min(820, int(a.height() * .9)))
+        except Exception as e:
+            print("sumi browse size:", e)
     try:
         browser.sidebar.setStyleSheet(browser.sidebar.styleSheet() + _qss(TREE_QSS))
         browser.table._view.verticalHeader().setDefaultSectionSize(28)
