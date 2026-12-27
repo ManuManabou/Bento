@@ -314,6 +314,7 @@ html[data-sumi] .ah-freq { border: 0; padding: 0; font-size: 12px; letter-spacin
 html[data-sumi] .ah-pop :is(.ah-add, .ah-remove, .ah-new, .ah-know, .ah-jisho, .ah-undo) { margin: 0; border-color: var(--rule); color: var(--soft); transition: color .15s, border-color .15s, background-color .15s; }
 html[data-sumi] .ah-pop :is(.ah-add, .ah-remove, .ah-new, .ah-know, .ah-jisho, .ah-undo):hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); border-color: var(--soft); }
 html[data-sumi] .ah-pop :is(.ah-add, .ah-remove, .ah-new, .ah-know, .ah-undo):disabled { border-color: var(--hair); }
+html[data-sumi] .ah-pop .ah-know.ah-on { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }  /* Known, in the accent, as in lookup.css */
 
 /* ---------- outlined buttons with line icons ---------- */
 html[data-sumi] #study, html[data-sumi="reviewbar"] button[data-ease] {

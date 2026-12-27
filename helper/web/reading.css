@@ -2,6 +2,7 @@
 ruby.ah-py rt { font-size: .5em; font-weight: 400; letter-spacing: .02em; position: relative; top: -.2em; }  /* air over the hanzi (6px at the card size); never bold under a bold word */
 ruby.ah-py rt .ah-k { visibility: hidden; }  /* known: hidden, not removed, so the line doesn't jump */
 ruby.ah-ro rt { font-size: .45em; letter-spacing: .02em; color: var(--muted, #6b6b66); position: relative; top: -.15em; }  /* air over the word */
+ruby.ah-ro.ah-ko rt { top: -.4em; }  /* hangul fills the em box to its top: more lift, the same 5px of air as Russian */
 .ah-py { --t1: #b8460b; --t2: #0b7a55; --t3: #0b5fa5; --t4: #a3437c; }
 .night_mode .ah-py, .nightMode .ah-py { --t1: #ff9a66; --t2: #4fd1a1; --t3: #7cb8ff; --t4: #f0a0d0; }
 /* the tone hues mixed into the card's soft ink: still told apart, but calm on the page, not candy (27/12/2026) */

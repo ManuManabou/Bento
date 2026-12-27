@@ -25,6 +25,8 @@
 .bh .foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 18px; padding: 12px 0;
   position: sticky; bottom: 0; z-index: 1; background: var(--page, Canvas); }
 .bh .foot > div { display: flex; gap: 10px; }
+/* step 2's long lists: a hairline over the buttons, so rows scrolling under them read as tucked away, not cut */
+.bh :is(.ask, .own) .foot { border-top: 1px solid var(--h); }
 
 /* step 1: two big choices */
 .bh .choices { border-top: 1px solid var(--h); }
@@ -82,6 +84,16 @@
 /* its own screen: on the way down to .bh, everything else on the deck list stays hidden */
 body.bh-solo .bh-path > :not(.bh-path):not(.bh) { display: none !important; }
 
+/* a short window (1280x820 and below): step 2 tightens so it still fits on one screen at the 85% zoom floor */
+@media (max-height: 900px) {
+  .bh { margin: 8px auto 12px; }
+  .bh h2 { margin: 6px 0 16px; }
+  .bh .lang { min-height: 52px; padding: 6px; }
+  .bh .gets { margin-top: 14px; }
+  .bh .row { min-height: 40px; padding: 4px 0; }
+  .bh .plain { margin-top: 12px; }
+  .bh .foot { margin-top: 10px; padding: 10px 0; }
+}
 @media (prefers-reduced-motion: reduce) { .bh * { transition: none !important; } }
 html body.bh-solo { zoom: min(var(--z, 1), 1.25) !important; }  /* the deck list's zoom goes up to 2x for deck rows; this screen tops out lower */
 /* the theme's contour lines fill the gutter right of the deck list's column at the deck list's zoom; here, right of this column at this zoom */
