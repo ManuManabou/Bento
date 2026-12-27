@@ -286,10 +286,11 @@ _net_at = 0.0  # when the last Wiktionary look-up went out
 def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cuts=()):
     card = mw.reviewer.card
     note = card.note()
-    # Japanese: JMdict, offline. Chinese and anything else: Wiktionary. Han alone goes by the card's deck (see wiktionary.pick).
+    # Japanese: JMdict, offline. Chinese: CC-CEDICT, offline. Anything else, or a word CC-CEDICT lacks: Wiktionary. Han alone goes by the card's deck (see wiktionary.pick).
     did = card.odid or card.did
     kind, lang = wiktionary.pick(surface, japanese(mw.col, did)), lang_of(mw.col, did) or ""
-    tag = freq.tag if kind == "ja" else (lambda w: {})  # the frequency list is Japanese
+    tag = freq.tag if kind == "ja" else (lambda w: {"freq": r, "band": freq.band(r)} if (r := reading.zh_ranks().get(w)) else {}) \
+        if kind == "zh" else (lambda w: {})  # frequency: Japanese's list, Chinese's ranks in cedict.db
 
     def done(fut):
         try:
@@ -313,6 +314,8 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cu
         # read ahead from the compound the tapped word ends (心|細かった is 心細い), then from the tapped word;
         # the old tail-and-forms guess for a drag or when both find nothing
         run = lambda: jmdict.tap_lookup(surface, tail, bases, scan, scan0, skip, glue, rank=freq.table(), cuts=cuts)
+    elif kind == "zh" and (zh := reading.zh_lookup(surface)):
+        run = lambda: zh  # CC-CEDICT, offline; the popup links to Wiktionary for more
     elif lang == "English" and (en := english.available() and english.lookup(surface)):
         run = lambda: en  # offline and quick, Japanese meanings; a word it lacks goes to Wiktionary below
     else:

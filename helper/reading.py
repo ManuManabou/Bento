@@ -81,6 +81,77 @@ def _zh(text, known, db):
     return "".join(out)
 
 
+def _has(db, table, col=None):
+    cols = [r[1] for r in db.execute(f"pragma table_info({table})")]  # an older cedict.db has only p (w, p)
+    return bool(cols) and (col is None or col in cols)
+
+
+def zh_lookup(surface, db_path=None, cap=4):
+    """The popup, offline: the longest CC-CEDICT word the surface starts with, as written (學習 stays 學習).
+    [{word, reading (tone marks), meaning, py (numbered)}], everyday readings before names. [] without meanings."""
+    path = pathlib.Path(db_path or DB)
+    if not path.is_file():
+        return []
+    db = _db(str(path))
+    if not _has(db, "m"):
+        return []
+    for n in range(min(LONG, len(surface)), 0, -1):
+        w = surface[:n]
+        rows = db.execute("select p, m from m where s = ? union all select p, m from m where t = ?", (w, w)).fetchall()
+        if rows:
+            rows.sort(key=lambda r: r[0] != r[0].lower())  # stable: file order within each
+            return [{"word": w, "reading": " ".join(mark(s)[0] for s in p.split()), "meaning": m, "py": p.lower()}
+                    for p, m in rows[:cap]]
+    return []
+
+
+def zh_pinyin(word, db_path=None):
+    """Numbered pinyin of a word (the reading Bento shows over it), or None."""
+    path = pathlib.Path(db_path or DB)
+    if not path.is_file():
+        return None
+    row = _db(str(path)).execute("select p from p where w = ?", (word,)).fetchone()
+    return row[0] if row else None
+
+
+@functools.lru_cache(maxsize=2)
+def zh_ranks(db_path=None):
+    """{word: frequency rank} (1 = most common), both scripts. {} with no ranks (an older cedict.db)."""
+    path = pathlib.Path(db_path or DB)
+    if not path.is_file():
+        return {}
+    db = _db(str(path))
+    return dict(db.execute("select w, r from p where r is not null")) if _has(db, "p", "r") else {}
+
+
+BOLD = re.compile(r"<(b|strong)\b[^>]*>(.*?)</\1\s*>", re.I | re.S)
+RT = re.compile(r"<rt\b.*?</rt>|<rp\b.*?</rp>|<[^>]*>", re.I | re.S)
+
+
+def tone_words(html, db_path=None):
+    """The bold words on a card, with their numbered pinyin, for tone graphs: [{"w", "p"}], each word once.
+    A bold run that isn't one word gets its pieces' readings (你好吗); one with a character the dictionary lacks: none."""
+    out, seen = [], set()
+    for m in BOLD.finditer(html or ""):
+        w = RT.sub("", m.group(2)).strip()
+        if not w or w in seen or not HAN.fullmatch(w):
+            continue
+        seen.add(w)
+        syl, i = [], 0
+        while i < len(w):
+            for n in range(min(LONG, len(w) - i), 0, -1):
+                p = zh_pinyin(w[i:i + n], db_path)
+                if p:
+                    break
+            if not p:
+                break
+            syl.append(p)
+            i += n
+        if i == len(w):
+            out.append({"w": w, "p": " ".join(syl)})
+    return out
+
+
 def ko_rr(word):
     """Hangul -> Revised Romanisation with the sound changes between syllables: 한국어 -> hangugeo, 신라 -> silla.
     ponytail: no palatalisation (같이 gachi comes out gati) and no hyphens; a dictionary fixes both."""
