@@ -85,11 +85,22 @@ def tokens(text: str) -> set:
     return set(TOK.findall((text or "").lower()))
 
 
+HAN_WORD = re.compile(r"[㐀-鿿]{1,6}")
+
+
+def lang_targets(front: str, back: str) -> set:
+    """A note's target words: its bold words and back rows. None, and a first field of 1-6 Han characters is the word
+    itself (a Chinese word card); a longer one is a sentence, not a word."""
+    out = words_from_fields(front, back)
+    word = plain(front).strip()
+    return out or ({word} if HAN_WORD.fullmatch(word) else set())
+
+
 def lang_known(mature) -> tuple:
     """mature: [(front, back)] of a deck's mature notes -> (target words, known units). A mature sentence is known all through (A)."""
     targets, toks = set(), set()
     for front, back in mature:
-        targets |= words_from_fields(front, back)
+        targets |= lang_targets(front, back)
         toks |= tokens(plain(front))
     return targets, toks
 

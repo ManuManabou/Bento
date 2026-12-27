@@ -810,15 +810,22 @@ def stats_other(col):  # read-only, runs in a QueryOp. The same panel for any ot
     # a filtered deck counts its cards' home deck: on its own it held only the few cards pulled in ("4 words you know")
     home = col.db.scalar("select odid from cards where did = ? and odid group by odid order by count() desc limit 1",
                          cur["id"]) if cur["dyn"] else None
-    top = lang_deck(col, home if home and col.decks.have(home) else cur["id"])
+    did = home if home and col.decks.have(home) else cur["id"]
+    top, zh = lang_deck(col, did), lang_of(col, did) == "Chinese"
     targets, units = lang_words(col, top)
     week = set()
     for _, f, b in sentence_notes(col, top, "introduced:7"):
-        week |= known.words_from_fields(f, b)
-    easy = [] if cur["dyn"] else [nid for nid, f, b in sentence_notes(col, cur["name"], "is:new -is:suspended -is:buried")
+        week |= known.lang_targets(f, b)
+    easy = [] if cur["dyn"] else [(nid, f, b) for nid, f, b in sentence_notes(col, cur["name"], "is:new -is:suspended -is:buried")
                                   if len(known.lang_unknown(f, b, units)) <= 1]
-    _easy[:] = easy
-    return {"easy": len(easy), "known": len(targets), "week": sorted(week)}
+    if zh:  # Chinese: the most common word first, by the ranks in cedict.db (like Japanese's frequency list)
+        vocab, miss = reading.zh_ranks(), 10 ** 9
+        easy.sort(key=lambda e: min((vocab.get(w) or miss for w in known.lang_targets(e[1], e[2])), default=miss))
+    _easy[:] = [nid for nid, _, _ in easy]
+    out = {"easy": len(easy), "known": len(targets), "week": sorted(week)}
+    if zh:  # HSK readiness: words you know, "I know this" ones too, against the HSK 3.0 lists
+        out["hsk"] = progress.jlpt(targets | known.user_words(col), progress.jlpt_words(progress.HSK))
+    return out
 
 
 _easy = []  # note ids of the deck on screen's i+1 cards, best first, from the last stats() run

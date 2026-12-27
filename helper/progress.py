@@ -17,11 +17,12 @@ except ImportError:  # tests import this folder as top-level modules
 CJK = re.compile("[぀-鿿]")
 KANJI = re.compile("[㐀-鿿]")
 JLPT = os.path.join(os.path.dirname(__file__), "data", "jlpt.tsv")  # built by tools/build_jlpt.py
+HSK = os.path.join(os.path.dirname(__file__), "data", "hsk.tsv")  # the same shape, built by tools/build_hsk.py
 
 
 @functools.lru_cache(maxsize=None)
 def jlpt_words(path=JLPT):
-    """[(level, (form, form…)), …] from jlpt.tsv, N5 first."""
+    """[(level, (form, form…)), …] from jlpt.tsv, N5 first (or hsk.tsv, HSK 1 first)."""
     try:
         f = open(path, encoding="utf-8")
     except OSError:  # missing list (a broken install): no JLPT bars, rather than a dead deck page
@@ -61,6 +62,7 @@ CSS = """<style>
 .ah-week { margin-top: 10px; line-height: 1.6; }
 .ah-wide { grid-column: 1 / -1; }
 .ah-wide .ah-bar span:first-child { width: 2em; }
+.ah-hsk .ah-bar span:first-child { width: 4.5em; }
 .ah-wide .ah-bar span:last-child { width: 7em; text-align: right; }
 #ah-stats details { margin-top: 14px; }
 #ah-stats summary { cursor: pointer; font-size: 12px; opacity: .6; }
@@ -159,13 +161,15 @@ def panel_html(s) -> str:
             for lv, k, n in gram)
         detail += f'<div class="ah-tile"><div class="ah-num">{gk}<small> / {gt}</small></div><div class="ah-lbl">{t("Grammar points")}{gram_where(s.get("gram_deck"))}</div>{bars}</div>'
     out = "".join(f'<div class="ah-tile"><div class="ah-num">{n}</div><div class="ah-lbl">{l}</div></div>' for n, l in tiles)
-    if s.get("jlpt"):  # one bar per level, "62% of 2,075"
+    for key, label in (("jlpt", t("JLPT levels")), ("hsk", t("HSK levels"))):  # one bar per level, "62% of 2,075"
+        if not s.get(key):
+            continue
         pct = lambda k, t: round(100 * k / t) if t else 0
         rows = "".join(
             f'<div class="ah-bar" title="{e(t("You know about {pct}% of {level} words", pct=pct(k, n), level=lv))}"><span>{e(lv)}</span>'
             f'<i><b style="width:{pct(k, n)}%"></b></i><span>{t("{pct}%<small> of {total}</small>", pct=pct(k, n), total=f"{n:,}")}</span></div>'
-            for lv, k, n in s["jlpt"])
-        detail += f'<div class="ah-tile ah-wide"><div class="ah-lbl">{t("JLPT levels")}</div>{rows}</div>'
+            for lv, k, n in s[key])
+        detail += f'<div class="ah-tile ah-wide ah-{key}"><div class="ah-lbl">{label}</div>{rows}</div>'
     sep = "、" if any(CJK.search(w) for w in week[:30]) else ", "
     shown = sep.join(e(w) for w in week[:30])
     if len(week) > 30:
@@ -182,7 +186,7 @@ def panel_html(s) -> str:
                            t("Worst: {words}", words=f'<span class="ah-jp">{worst}</span>'), "leech", t("Fix leeches"))
         lines += sheet_html("leech", t("Leeches"), t("Cards you keep missing · worst first"), leech_html(leeches), deck)
     if detail:
-        rest = [x for x, on in ((t("grammar"), "grammar" in s), (t("words new this week"), week)) if on]
+        rest = [x for x, on in ((t("HSK levels"), s.get("hsk")), (t("grammar"), "grammar" in s), (t("words new this week"), week)) if on]
         say = lambda xs: (lambda x: x[:1].upper() + x[1:])(t(", ").join(xs) or t("Subdecks"))
         what = say(rest)
         if s.get("jlpt"):  # both wordings: JLPT off (prefs.css) shows the one without it, as it hides the JLPT block
