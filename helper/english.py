@@ -4,11 +4,11 @@ import re
 import sqlite3
 
 try:
-    from . import freq
+    from . import dicts, freq
 except ImportError:  # tests import this folder as top-level modules
-    import freq
+    import dicts, freq
 
-PATH = pathlib.Path(__file__).parent / "data" / "english.db"
+PATH = dicts.path("english.db")  # downloaded for English decks (dicts.py)
 _db = None
 
 

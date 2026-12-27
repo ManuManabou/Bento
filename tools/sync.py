@@ -6,6 +6,7 @@ The default is the public package: each add-on's default settings, and only data
 --private keeps your own settings, and builds dist/bento-private.ankiaddon instead,
 so it can't be mistaken for the public one. It writes your settings into mods/*/config.json: don't commit those.
 """
+import hashlib
 import json
 import os
 import shutil
@@ -80,7 +81,30 @@ def sync(src_root, clean=True):
 
 # built from downloads, not in git (README: Build the offline dictionary). Without them every Japanese tap finds
 # nothing and Chinese gets no pinyin, so a package without them is no package
-NEEDED = ("mods/bento_helper/data/jmdict.db", "mods/bento_helper/data/cedict.db")
+NEEDED = ("mods/bento_helper/data/jmdict.db", "mods/bento_helper/data/cedict.db", "mods/bento_helper/data/english.db")
+# the public package leaves them out: each downloads only for the languages picked (helper/dicts.py), from the
+# "dictionaries" GitHub release. The private build keeps them in, so your own computers never wait on a download
+DICTS = "mods/bento_helper/data/"
+
+
+def dict_files(out_dir):
+    """data/dicts.json (name -> the file to download, its sha256 and size) and a copy of each named by its hash in
+    out_dir, ready to upload to the dictionaries release. A rebuilt dictionary gets a new name, so an older package
+    still finds the file it knows."""
+    entries = {}
+    os.makedirs(out_dir, exist_ok=True)
+    for need in NEEDED:
+        src = os.path.join(ROOT, need)
+        with open(src, "rb") as f:
+            sha = hashlib.file_digest(f, "sha256").hexdigest()
+        name = os.path.basename(need)
+        file = f"{name.rsplit('.', 1)[0]}-{sha[:10]}.db"
+        entries[name] = {"file": file, "sha256": sha, "size": os.path.getsize(src)}
+        if not os.path.isfile(os.path.join(out_dir, file)):
+            shutil.copyfile(src, os.path.join(out_dir, file))
+    with open(os.path.join(ROOT, DICTS, "dicts.json"), "w", encoding="utf-8") as f:
+        json.dump(entries, f, indent=1)
+    return entries
 
 
 def build(clean=True, stamp=None):
@@ -97,6 +121,8 @@ def build(clean=True, stamp=None):
     if old:
         sys.exit("Not built: jmdict.db is an old build. Rebuild it (README: Build the offline dictionary).")
     os.makedirs(os.path.join(ROOT, "dist"), exist_ok=True)
+    dict_files(os.path.join(ROOT, "dist", "dictionaries"))
+    leave_out = {os.path.normpath(os.path.join(ROOT, p)) for p in NEEDED} if clean else set()
     out = os.path.join(ROOT, "dist", "bento.ankiaddon" if clean else "bento-private.ankiaddon")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         for part in PARTS:
@@ -108,6 +134,8 @@ def build(clean=True, stamp=None):
                     if f in NOT_IN_PACKAGE or f.endswith(".pyc"):
                         continue
                     full = os.path.join(here, f)
+                    if os.path.normpath(full) in leave_out:
+                        continue
                     z.write(full, os.path.relpath(full, ROOT).replace(os.sep, "/"))
         z.write(os.path.join(ROOT, "LICENSE"), "LICENSE")
         if stamp is not None:  # the build time: Bento on the other computer installs it when it's newer

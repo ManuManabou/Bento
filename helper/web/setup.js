@@ -9,7 +9,10 @@
   const gets = (l) => {  // [label, what it does, setting it can be switched off with]
     const k = l.kind, has = (h) => l.help.includes(h);
     return [
-      ['Tap a word', k === 'ja' ? 'Meaning and reading from JMdict' : k === 'zh' ? 'Meaning from Wiktionary, Chinese entries only' : 'Meaning from Wiktionary', 'lookup'],
+      // the dictionaries download once, only for the language picked (dicts.py SIZE_MB): say so before it starts
+      ['Tap a word', k === 'ja' ? 'Meaning and reading from JMdict. Downloads once, 32 MB'
+        : k === 'zh' ? 'Meaning from Wiktionary, Chinese entries only. Pinyin downloads once, 5 MB'
+        : l.en === 'English' ? 'Meaning in Japanese, works offline. Downloads once, 8 MB' : 'Meaning from Wiktionary', 'lookup'],
       ['Furigana', k === 'ja' ? 'Readings over kanji you don’t know yet' : null, 'furigana'],
       ['JLPT levels', k === 'ja' ? 'N5 to N1, from what you know' : null, 'jlpt'],
       ['Kanji you know', k === 'ja' ? 'No furigana over these' : null, 'level'],

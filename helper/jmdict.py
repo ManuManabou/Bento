@@ -1,7 +1,12 @@
 """Offline Japanese lookup in addon/data/jmdict.db (built by tools/build_jmdict.py). Results: [{word, reading, meaning, particle?, pitch?}]."""
 import os, pathlib, re, sqlite3
 
-PATH = os.path.join(os.path.dirname(__file__), "data", "jmdict.db")
+try:
+    from . import dicts
+except ImportError:  # tests import this folder as top-level modules
+    import dicts
+
+PATH = str(dicts.path("jmdict.db"))  # downloaded for Japanese decks (dicts.py)
 SQL = ("select coalesce(k.word, k.key), coalesce(k.reading, k.key), e.meaning, e.prt from k join e on e.id = k.id"
        " where k.key = ? order by k.rank, k.id limit ?")
 
