@@ -114,17 +114,26 @@ def after_lookup(word, lang, hits):
 
 def colour(html, lang, known, cache):
     """Card HTML with each cached noun not in known wrapped in <span class="ah-g ah-g-m">. Text only, as reading.annotate.
-    cache: {key: gender}, or a function of the key (the language's own file, wikt_db.gender_of)."""
+    cache: {key: gender}, or a function of (word as written, starts a sentence) (the language's own file, wikt_db.gender_of)."""
     if lang not in LANGS or not cache:
         return html
-    look = cache if callable(cache) else lambda w: cache.get(key(w))  # the file's look-up wants the word as written (Morgen, not morgen)
+    look = cache if callable(cache) else lambda w, start: cache.get(key(w))
+    said = []  # the text so far, outside tags: does a word start a sentence?
 
-    def one(m):
+    def one(m, piece):
         w = m.group(0)
-        g = look(w)
+        before = ("".join(said) + piece[:m.start()]).rstrip()
+        g = look(w, not before or before[-1] in ".!?…:\"«»“”¡¿")
         return f'<span class="ah-g ah-g-{g}">{w}</span>' if g in COLOURED and key(w) not in known else w
+
+    def text(piece):
+        out = WORD.sub(lambda m: one(m, piece), piece)
+        said.append(piece)
+        return out
     out, last = [], 0
     for m in reading.PART.finditer(html):
-        out += [WORD.sub(one, html[last:m.start()]), m.group(1)]
+        out += [text(html[last:m.start()]), m.group(1)]
+        if m.group(1).lower().startswith(("<br", "<div", "<p", "</div", "</p")):
+            said.append(".")  # a new line starts a sentence too
         last = m.end()
-    return "".join(out + [WORD.sub(one, html[last:])])
+    return "".join(out + [text(html[last:])])

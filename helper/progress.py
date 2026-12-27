@@ -168,7 +168,8 @@ def panel_html(s) -> str:
             continue
         pct = lambda k, t: round(100 * k / t) if t else 0
         rows = "".join(
-            f'<div class="ah-bar" title="{e(t("You know about {pct}% of {level} words", pct=pct(k, n), level=lv))}"><span>{e(lv)}</span>'
+            # Korean's levels are named "Beginner words": "of Beginner words words" would read wrong
+            f'<div class="ah-bar" title="{e(f"{lv}: {pct(k, n)}%" if key == "ko" else t("You know about {pct}% of {level} words", pct=pct(k, n), level=lv))}"><span>{e(lv)}</span>'
             f'<i><b style="width:{pct(k, n)}%"></b></i><span>{t("{pct}%<small> of {total}</small>", pct=pct(k, n), total=f"{n:,}")}</span></div>'
             for lv, k, n in s[key])
         detail += f'<div class="ah-tile ah-wide ah-{key}"><div class="ah-lbl">{label}</div>{rows}</div>'

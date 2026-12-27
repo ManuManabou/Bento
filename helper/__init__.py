@@ -327,8 +327,9 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cu
         run = lambda: zh  # CC-CEDICT, offline; the popup links to Wiktionary for more
     elif lang == "English" and (en := english.available() and english.lookup(surface)):
         run = lambda: en  # offline and quick, Japanese meanings; a word it lacks goes to Wiktionary below
-    elif kind == "other" and (wd := wikt_db.lookup(surface, lang, after)):
-        run, offline = (lambda: wd), True  # meanings, the dictionary form of an inflected word, gender, IPA, frequency
+    elif kind == "other" and (wd := wikt_db.lookup(surface, lang, after, found=True))[1]:
+        # found as more than the tapped word (Vietnamese học + sinh): the popup's match, what Add to card bolds
+        run, offline = (lambda: wd if wd[0] != surface else wd[1]), True  # meanings, the dictionary form of an inflected word, gender, IPA, frequency
     else:
         # a card's script can call this too: at most two Wiktionary look-ups a second, of a word-sized bit of text
         # ponytail: a fixed gap, a per-minute budget if a script ever hammers it anyway
@@ -346,7 +347,7 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cu
 
 def as_written(text, surface):
     """The tapped word as the note has it: Russian cards show stress marks (за́втра) the note itself may not have."""
-    return surface.replace("\u0301", "") if "\u0301" in surface and "\u0301" not in text else surface
+    return surface.replace("\u0301", "") if "\u0301" in surface and surface not in notes._text(text) else surface
 
 
 def unsure():  # a function, so it reads in the language picked now, not at import
@@ -647,7 +648,7 @@ def readings(text, card, kind):
             get_dicts([lang])
         if lang in gender.LANGS and wikt_db.available(lang):  # the language's own file knows every noun: no Wiktionary fill
             g = gender.genders(lang)
-            text = gender.colour(text, lang, known_units, lambda w: wikt_db.gender_of(w, lang) or g.get(gender.key(w), ""))
+            text = gender.colour(text, lang, known_units, lambda w, start: wikt_db.gender_of(w, lang, start) or g.get(gender.key(w), ""))
         elif lang in gender.LANGS:  # first, so Russian romanisation sits inside the tint
             text = gender.colour(text, lang, known_units, gender.genders(lang))
             if cfg()["lookup"] != "off" and gender.claim(top, lang):  # lookup off: no Wiktionary calls at all  # the deck's bold words, found off the main thread, then a slow fill

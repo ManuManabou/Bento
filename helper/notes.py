@@ -9,8 +9,9 @@ TAG = re.compile(r"(<[^>]+>)")
 # Same shape as LINE in the card template (back.html): "word (reading) = meaning"
 ROW = re.compile(r"^(\S+?)\s*[=＝]?\s*[（(]\s*([ぁ-んァ-ヶー・ ]+?)\s*[）)]\s*[=＝:：]?\s*(.*)$")
 # No reading (Wiktionary) or kana-only word: "word = meaning". Spaces round "=" so notes like "英語：…" don't count.
-# A word may be two or three spaced words of letters (Vietnamese đi bộ, French se coucher)
-PLAIN = re.compile(r"^([^\s=＝()（）]+(?: [^\W\d_]+){0,2})\s+[=＝]()\s+(.+)$")
+# A word may be up to four spaced words of letters (Vietnamese đi bộ, an cư lạc nghiệp; French se coucher), as the
+# offline dictionaries keep them (tools/build_wikt.py)
+PLAIN = re.compile(r"^([^\s=＝()（）]+(?: [^\W\d_]+){0,3})\s+[=＝]()\s+(.+)$")
 # Romanised reading (Chinese pinyin, Korean, Russian): "你好 (nǐ hǎo) = hello". Needs the "=" so "Note (see above)" isn't one.
 ROMAN = re.compile(r"^(\S+?)\s*[（(]\s*([^()（）]+?)\s*[）)]\s*[=＝]\s*(.+)$")
 MEDIA = re.compile(r"<(img|audio|video|svg)|<a\s[^>]*href|\[sound:", re.I)

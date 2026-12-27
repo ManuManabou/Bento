@@ -2,7 +2,7 @@
 and wordfreq, CC BY-SA 4.0, see data/WIKT_CREDIT.txt). Meanings, part of speech, gender, IPA, the dictionary form of
 an inflected word (hablo -> hablar, 1st person singular present), Russian stress and word frequency.
 No file (an older package, or not downloaded yet): every function answers empty, and the popup goes to Wiktionary."""
-import functools, re, unicodedata
+import functools, re, time, unicodedata
 
 try:
     from . import dicts, freq, wiktionary
@@ -27,10 +27,20 @@ def file(lang):
 
 def _where(lang):
     """The file's path as a string, or "" when it isn't here (yet): the caches below go by it, so a download that
-    finishes mid-session is picked up."""
+    finishes mid-session is picked up. Worked out at most every 30 s: a deck scan asks for it per word, and on the
+    public layout dicts.path reads dicts.json each time (13,000 words took 6 s)."""
+    hit = _seen.get(lang)
+    if hit and time.monotonic() - hit[0] < 30 and lang not in _paths:
+        return hit[1]
     name = file(lang)
     path = name and (_paths.get(lang) or dicts.path(name))
-    return str(path) if path and path.is_file() else ""
+    where = str(path) if path and path.is_file() else ""
+    if lang not in _paths:  # a test's own file is never remembered past the test
+        _seen[lang] = (time.monotonic(), where)
+    return where
+
+
+_seen = {}  # lang -> (when, _where's answer)
 
 
 def _conn(lang):
@@ -79,7 +89,8 @@ def _lemma(where, k):
 
 def base(lang):
     """lemma for this language, for known.tokens, or None without the file."""
-    return (lambda w: lemma(w, lang)) if available(lang) else None
+    where = _where(lang)
+    return (lambda w: _lemma(where, key(w))) if where else None
 
 
 def rank(word, lang):
@@ -97,19 +108,52 @@ def _rows(where, k):
     return tuple(_db(where).execute("select word, pos, g, ipa, m, s from e where w = ? order by n", (k,))) if where else ()
 
 
-def gender_of(word, lang):
-    """m, f, n or c for a word that is only a noun, "" otherwise: the card's gender tint, without asking Wiktionary.
-    Only a noun: Spanish de is also the letter's name (a feminine noun), and must not tint in every sentence. Written
-    as on the card first: German Zeit is the noun, zeit the preposition."""
-    k, r = key(word), ranks(lang)
-    noun = lambda rows: bool(rows) and all(x[1] == "noun" for x in rows)
-    # a form of a common word that isn't a noun reads as that: ha is haber's (not the hectare), son is ser's.
-    # ponytail: "common" is the top 2,000; casa stays a house though casar (rank 8,771) has a casa too
-    if any(not noun(_entries(key(l), lang)) and r.get(key(l), 10 ** 9) <= 2000 for l, _ in lemmas(k, lang)):
+def gender_of(word, lang, start=False):
+    """m, f, n or c for a word whose main entry is a noun, "" otherwise: the card's gender tint, without asking
+    Wiktionary (letter names, like Spanish de's, are left out of the file, so de doesn't tint every sentence). Written
+    as on the card first: German Zeit is the noun, zeit the preposition. start: the word begins a sentence, so its
+    capital says nothing (Heute, Morgen there are the adverbs)."""
+    where, k = _where(lang), key(word)
+    if len(k) < 3 or not where:  # г (год's abbreviation), qu (que cut short): too short to be sure
         return ""
-    rows = _entries(k, lang) or _entries(lemma(k, lang), lang)
-    rows = [x for x in rows if x[0] == word] or rows
-    return rows[0][2] if noun(rows) else ""
+    r, noun = _ranks(where), lambda rows: bool(rows) and all(x[1] == "noun" for x in rows)
+    of = _db(where).execute("select lemma, label from f where form = ?", (k,)).fetchall()
+    # a verb form of a very common verb reads as that: ha is haber's (not the hectare), fait faire's, quero querer's.
+    # ponytail: "very common" is the top 300; huis (huizen, 1,384) and Tag (tagen, 608) stay nouns, and a gerund with
+    # a gender is the noun itself (das Leben)
+    if any(VERBISH.intersection(lab.split()) and not GENDER_OF.keys() & set(lab.split())
+           and r.get(key(l), 10 ** 9) <= 300 and not noun(_rows(where, key(l))) for l, lab in of):
+        return ""
+    def main(l):  # the lemma's main part of speech, as written (cette is ce's, the determiner, not CE's)
+        rows = _rows(where, key(l))
+        return ([x for x in rows if x[0] == l] or rows or [("", "")])[0][1]
+    if any(main(l) in FUNCTION for l, _ in of):
+        return ""  # une, mina, cette: forms of un, min and ce (a, my, this) first
+    rows = _rows(where, k)
+    if rows:
+        if start:  # Heute or heute? Only a word that is nothing but a noun (Kaffee) tints there
+            return rows[0][2] if noun(rows) else ""
+        rows = [x for x in rows if x[0] == word] or rows  # as written: German Zeit, not zeit
+        if any(x[1] in NOT_NOUN for x in rows):  # pas, ska, meer: mostly the adverb, verb or pronoun
+            return ""
+        return rows[0][2] if rows[0][1] == "noun" else ""  # the main entry (Tag is also "hello", maison also "homemade")
+    # no entry of its own: profesora is a feminine form of profesor, casas a plural of casa. Every word it could come
+    # from must be a noun (были is быть's, not быль's), and a lower-case German word is no noun's form (anderen)
+    nouns = [(l, lab) for l, lab in of if main(l) == "noun" and not (l[:1].isupper() and word[:1].islower())]
+    # ponytail: a rare verb doesn't count (casas is casa's, though casar has a casas too): top 2,000 does
+    if not nouns or any(main(l) != "noun" and r.get(key(l), 10 ** 9) <= 2000 for l, _ in of):
+        return ""
+    if r.get(k, 10 ** 9) * 20 < r.get(key(nouns[0][0]), 10 ** 9):  # nei (in the) is far more common than neo (a mole)
+        return ""
+    l, lab = nouns[0]
+    return next((GENDER_OF[g] for g in GENDER_OF if g in lab), "") or _rows(where, key(l))[0][2]
+
+
+GENDER_OF = {"masculine": "m", "feminine": "f", "neuter": "n"}
+VERBISH = {"person", "participle", "infinitive", "gerund", "imperative", "past", "present", "preterite", "imperfect",
+           "subjunctive", "future", "conditional"}
+FUNCTION = {"det", "article", "pron", "prep", "conj", "particle", "num", "contraction", "postp"}
+NOT_NOUN = FUNCTION | {"adv", "verb", "aux"}
 
 
 def stressed(word, lang="Russian"):
@@ -168,21 +212,25 @@ def _keys(text, lang, after=""):
     return [w]
 
 
-def lookup(text, lang, after="", limit=3):
+def lookup(text, lang, after="", limit=3, found=False):
     """Popup items shaped like wiktionary.lookup's (plus form, pos, freq). An inflected word gives its dictionary
-    form with a label; a word that is both (como: I eat, and like) gives both, the more common first. [] without the file."""
+    form with a label; a word that is both (como: I eat, and like) gives both, the more common first. [] without the file.
+    found: (the text found, hits) instead, since that can be more than the tapped word (học sinh) or less (학교 in 학교에)."""
     if not available(lang):
-        return []
+        return ("", []) if found else []
     r = ranks(lang)
     for raw in _keys(text, lang, after):
         k = key(raw)
         own = _entries(k, lang)
-        found = [(own, "")] if own else []
+        hits = [(own, "")] if own else []
         for l, lab in lemmas(k, lang):
             rows = _entries(key(l), lang)
-            if rows and all(rows[0][0] != f[0][0][0] for f in found):
-                found.append((rows, f"{raw} · {lab}" if lab else raw))  # as tapped: Häuser, not häuser
-        if found:
-            found.sort(key=lambda f: r.get(key(f[0][0][0]), 10 ** 9))
-            return [_hit(rows, lang, form) for rows, form in found[:limit]]
-    return []
+            if rows and all(rows[0][0] != f[0][0][0] for f in hits):
+                hits.append((rows, f"{raw} · {lab}" if lab else raw))  # as tapped: Häuser, not häuser
+        if hits:
+            # by how common each word is; the tapped word's own entry only when written alike (va is aller's, not VA's)
+            alike = {raw, raw.lower(), raw.capitalize()}
+            hits.sort(key=lambda f: r.get(key(f[0][0][0]), 10 ** 9) if f[1] or any(x[0] in alike for x in f[0]) else 10 ** 9)
+            hits = [_hit(rows, lang, form) for rows, form in hits[:limit]]
+            return (raw, hits) if found else hits
+    return ("", []) if found else []

@@ -89,6 +89,7 @@ def tokens(text: str, base=None) -> set:
 
 HAN_WORD = re.compile(r"[㐀-鿿]{1,6}")
 # a word card's first field in a spaced language: one to three words, no sentence marks (casa, la casa, se lever)
+OTHER_SCRIPT = re.compile(r"[\u0400-\u04ff\u1100-\u11ff\u3040-\u30ff\u4e00-\u9fff\uac00-\ud7af]")  # Cyrillic, Hangul, kana, Han
 SPACED_WORD = re.compile(r"(?:[^\W\d_]|[\u0301'’-])+(?: (?:[^\W\d_]|[\u0301'’-])+){0,2}")
 
 
@@ -97,7 +98,11 @@ def lang_targets(front: str, back: str) -> set:
     card): 1-6 Han characters, or one to three words; a longer one, or one with sentence marks, is a sentence."""
     out = words_from_fields(front, back)
     word = plain(front).strip()
-    return out or ({word} if HAN_WORD.fullmatch(word) or (not KANJI.search(word) and SPACED_WORD.fullmatch(word)) else set())
+    if out or HAN_WORD.fullmatch(word):
+        return out or {word}
+    # "to walk" over 걷다 or гулять is the English side of the card, not the word
+    english = word.isascii() and OTHER_SCRIPT.search(plain(back))
+    return {word} if not KANJI.search(word) and SPACED_WORD.fullmatch(word) and not english else set()
 
 
 def lang_known(mature, base=None) -> tuple:

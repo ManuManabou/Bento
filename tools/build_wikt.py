@@ -6,7 +6,8 @@ Run: python -X utf8 tools/build_wikt.py <code> <the .jsonl.gz> [out.db]   (needs
 import gzip, json, os, re, sqlite3, sys, unicodedata
 
 SENSES, KEEP = 3, 200_000  # meanings kept per entry; forms kept only when among this many most common words
-GENDER = {"masculine": "m", "feminine": "f", "neuter": "n", "common": "c"}
+GENDER = {"masculine": "m", "feminine": "f", "neuter": "n", "common": "c", "common-gender": "c"}  # Swedish says common-gender
+HEAD_G = re.compile(r"(?:^|\s)(m|f|n|c)(?=\s|$|,|\))")  # the head line's first gender: fin m or f is m
 # the tags a label is made of, in the order they're said; anything else (indicative, table names) is left out
 LABEL = ("first-person", "second-person", "third-person", "singular", "plural", "masculine", "feminine", "neuter",
          "nominative", "genitive", "dative", "accusative", "instrumental", "prepositional", "locative", "vocative",
@@ -18,6 +19,9 @@ SKIP = {"romanization", "table-tags", "inflection-template", "class", "canonical
         "obsolete", "archaic", "dialectal", "misspelling", "abbreviation"}
 STRESS = "\u0301"
 OLD = {"obsolete", "archaic", "dated", "misspelling", "nonstandard", "rare"}
+# a pronoun's or article's table lists the other persons (du, ihr, Sie under ich): not forms of it
+NO_TABLE = {"pron", "det", "article", "num", "particle", "conj", "prep", "postp", "intj", "adv", "contraction"}
+LETTER = re.compile(r"name of the .*letter|letter-case form of|^Audio\b", re.I)  # a, the letter's name; recording notes
 DROP = {"name", "prefix", "suffix", "infix", "interfix", "circumfix", "character", "symbol", "punct", "romanization", "phrase", "proverb"}
 
 
@@ -39,7 +43,7 @@ def gloss(sense):
 
 def entry(d, code=""):
     """(lemma row or None, [(form, lemma, label, stressed form or "")]) for one kaikki line."""
-    word, forms, means, g = d.get("word", ""), [], [], ""
+    word, forms, means, alts, g = d.get("word", ""), [], [], [], ""
     # a tap is one word (Vietnamese words are spaced syllables: học sinh); names and affixes are Wiktionary's, online
     if (word.count(" ") > 3 if code == "vi" else " " in word) or d.get("pos") in DROP:
         return None, []
@@ -49,21 +53,30 @@ def entry(d, code=""):
         tags = s.get("tags") or ()
         if s.get("form_of") and "form-of" in tags:
             for f in s["form_of"]:
-                if f.get("word") and f["word"] != word:
-                    forms.append((word.lower(), f["word"], label(tags), stressed))
+                # ho is "of avere and (obsolete) havere": kaikki reads the lemma as "avere and"
+                to = re.sub(r" (and|or)$", "", (f.get("word") or "").strip())
+                if to and to != word:
+                    forms.append((word.lower(), to, label(tags), stressed))
             continue
-        if s.get("alt_of") and set(tags) & OLD:  # Hauß, an old spelling of Haus: the popup shows Haus
+        if s.get("alt_of"):  # sono, an alternative form of suono: a pointer, not a meaning (old spellings: dropped)
+            if not set(tags) & OLD:
+                alts += [a["word"] for a in s["alt_of"] if a.get("word") and a["word"] != word]
             continue
         m = gloss(s)
+        if LETTER.search(m):
+            continue
         if m and m not in means:
             means.append(m)
-        g = g or next((GENDER[t] for t in tags if t in GENDER), "")
-    for f in d.get("forms", ()):  # the lemma's own table: forms that may have no page of their own
+        if not g:  # kaikki sorts the tags, so fin (m or f) would read f: the head line keeps Wiktionary's order
+            said = [GENDER[t] for t in tags if t in GENDER]
+            head = " ".join(h.get("expansion", "") for h in d.get("head_templates", ())[:1]).replace(word, " ", 1)
+            g = (HEAD_G.findall(head) or said)[0] if len(set(said)) > 1 else (said[0] if said else "")
+    for f in () if d.get("pos") in NO_TABLE else d.get("forms", ()):  # the lemma's own table: forms with no page of their own
         tags = set(f.get("tags") or ())
         if f.get("form") and not tags & SKIP and f["form"] != word and " " not in f["form"]:
             forms.append((f["form"].replace(STRESS, "").lower(), word, label(tags), f["form"] if STRESS in f["form"] else ""))
-    if not means:
-        return None, forms
+    if not means:  # only an alternative form: it leads to the word it stands for
+        return None, forms + [(word.lower(), a, "alternative form", stressed) for a in alts]
     if not g:  # Russian keeps it on the headword's own form (кни́га: canonical, feminine)
         canon = {t for f in d.get("forms", ()) if "canonical" in (f.get("tags") or ()) for t in f["tags"]}
         g = next((GENDER[t] for t in GENDER if t in canon), "")
@@ -74,7 +87,7 @@ def entry(d, code=""):
 def mark(stressed):
     """Where a stressed form's mark sits, as the index of its vowel in the plain word (за́втра: 1), or None.
     A position, not a second copy of the word: Russian's file is 3 MB smaller."""
-    i = (stressed or "").find(STRESS)
+    i = (stressed or "").replace("\u0300", "").find(STRESS)  # a grave (secondary stress) before it would shift it
     return i - 1 if i > 0 else None
 
 
