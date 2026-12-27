@@ -903,6 +903,8 @@ function ahCut(prev, piece, next) {
         };
         var item = el('div', 'ah-item');
         item.append(head);
+        // Chinese: the word's tone graph, as it is said (tones.js, on Chinese cards)
+        if (it.py && window.ahTone) item.append(ahTone.node(it.word, it.py));
         // das · neuter · [haʊ̯s] (from Wiktionary, when it has them)
         // the gender word wears its card tint, so the pop-up is the colour legend
         var g = { masculine: 'm', feminine: 'f', neuter: 'n', common: 'c' }[it.gender];
@@ -916,6 +918,12 @@ function ahCut(prev, piece, next) {
         item.append(el('div', 'ah-mean', it.meaning), btns(b, nb, kb));
         pop.append(item);
       });
+      // Chinese meanings come from CC-CEDICT, offline: Wiktionary has the rest (opens in the browser)
+      if (res.items.length && res.items[0].py) {
+        var more = el('a', 'ah-more', bt('More on Wiktionary'));
+        more.href = 'https://en.wiktionary.org/wiki/' + encodeURIComponent(res.items[0].word) + '#Chinese';
+        pop.append(more);
+      }
       pickable(pop.querySelectorAll('.ah-item'));
     }
     finish();

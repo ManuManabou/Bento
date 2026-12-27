@@ -629,7 +629,9 @@ def readings(text, card, kind):
             if cfg()["lookup"] != "off" and gender.claim(top, lang):  # lookup off: no Wiktionary calls at all  # the deck's bold words, found off the main thread, then a slow fill
                 QueryOp(parent=mw, op=lambda col: [notes._text(notes.READING.sub("", m.group(2))).strip() for _, f, _ in sentence_notes(col, top, "") for m in known.BOLD.finditer(f)],
                         success=lambda ws: gender.start(ws, lang)).failure(lambda e: print("bento helper:", e)).run_in_background()
-        return reading.annotate(text, lang, known_units) + _inline("reading.css")
+        # Chinese: tone graphs for the bold words and the popup's word, drawn on the page (tones.js), never kept in the note
+        tones = _js("ahTones", reading.tone_words(text)) + _inline("tones.js") if lang == "Chinese" else ""
+        return reading.annotate(text, lang, known_units) + _inline("reading.css") + tones
     except Exception:
         return text
 

@@ -8,6 +8,8 @@
   var LINE = /^(\S+?)\s*[=＝]?\s*[（(]\s*([ぁ-んァ-ヶー・ ]+?)\s*[）)]\s*[=＝:：]?\s*(.*)$/;
   // no reading (other languages): "pomme = apple", same as PLAIN in notes.py
   var PLAIN = /^([^\s=＝()（）]+)\s+[=＝]()\s+(.+)$/;
+  // a romanised reading (Chinese pinyin, Korean, Russian): "你好 (nǐ hǎo) = hello", same as ROMAN in notes.py
+  var ROMAN = /^(\S+?)\s*[（(]\s*([^()（）]+?)\s*[）)]\s*[=＝]\s*(.+)$/;
 
   // Bold words in the sentence open Jisho (ruby readings ignored).
   // Touching bolds (<b>眺</b><b>め</b>) count as one word.
@@ -130,7 +132,7 @@
   // "word （reading）= meaning" lines become rows
   for (var i = 0; i < lines.length; i++) {
     if (!plain(lines[i])) continue;
-    var m = text(lines[i]).match(LINE) || text(lines[i]).match(PLAIN);
+    var m = text(lines[i]).match(LINE) || text(lines[i]).match(PLAIN) || text(lines[i]).match(ROMAN);
     if (!m) continue;
     var meaning = m[3];
     if (!meaning) {
