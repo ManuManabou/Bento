@@ -34,3 +34,4 @@ svg.ah-tone text.ah-sandhi { text-decoration: underline dotted; }
 .ah-tones .ah-tw { margin-top: 0; }
 .ah-tw-w { font-size: 22px; color: var(--ink, inherit); }
 .ah-pop .ah-tw { justify-content: flex-start; margin: 6px 0 4px; }
+.e4 .tiles.dict .ah-tw { grid-column: 1 / -1; justify-content: flex-start; margin: 0 0 10px; }  /* the word line is a 3-column grid: the graph gets its own row under it */
