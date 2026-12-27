@@ -30,7 +30,7 @@ RU = dict(zip("абвгдеёжзийклмнопрстуфхцчшщъыьэю�
               "a b v g d e yo zh z i y k l m n o p r s t u f kh ts ch sh shch - y - e yu ya".replace("-", "").split(" ")))
 
 
-@functools.lru_cache(maxsize=4)
+@functools.lru_cache(maxsize=24)  # one per dictionary (dicts.FOR) with room: 4 made five languages reload in turn
 def _db(path):
     """The dictionary copied into memory (about 5 MB) and the file closed again: an open file would stop Windows
     from deleting the add-on folder, so installing an update with Anki open would fail."""

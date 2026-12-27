@@ -210,7 +210,9 @@ def lang_words(col, top):
     """(target words, known units) for a language's deck (see lang_deck). Words marked "I know this" count right away."""
     if not lang_fresh(col, top):
         # a word's dictionary form counts too (the language's file, wikt_db): a known hablo makes hablamos known
-        base = wikt_db.base(lang_of(col, col.decks.id_for_name(top)) or "")
+        lang = lang_of(col, col.decks.id_for_name(top)) or ""
+        base = wikt_db.base(lang)
+        wikt_db.ranks(lang)  # off the main thread: the file's first use (copied into memory, 0.1-0.5 s) isn't on a card
         _lang[(id(col), top)] = (time.time(), *known.lang_known(((f, b) for _, f, b in sentence_notes(col, top, "prop:ivl>=21")), base), base)
     _, targets, units, base = _lang[(id(col), top)]
     return targets, units | known.tokens(" ".join(known.user_words(col)), base)
@@ -620,7 +622,7 @@ def bento_look(text, card, kind):
     return f"<style>{CARD_CSS}</style>{html}" + (_inline("card.js") if back else "")
 
 
-_said = []  # the missing-dictionary note was shown this session
+_said = set()  # languages whose missing dictionary was asked for this session
 
 
 def readings(text, card, kind):
@@ -638,14 +640,12 @@ def readings(text, card, kind):
             lang = "Korean" if lang_of(mw.col, did) == "Korean" else None
         if lang not in reading.LANGS + gender.LANGS:
             return text
-        if lang == "Chinese" and not reading.DB.is_file() and not _said:  # not downloaded yet: get it, once a session
-            _said.append(1)
-            get_dicts(["Chinese"])
+        # not downloaded yet: get it, once a session per language (Chinese for pinyin, the others for stress and tints)
+        if lang not in _said and not (reading.DB.is_file() if lang == "Chinese" else wikt_db.available(lang) or lang not in wikt_db.CODE):
+            _said.add(lang)
+            get_dicts([lang])
         top = lang_deck(mw.col, did)
         known_units = lang_words(mw.col, top)[1] if lang_fresh(mw.col, top) else set()
-        if lang == "Russian" and not wikt_db.available(lang) and not _said:  # stress marks need its file: get it, once a session
-            _said.append(1)
-            get_dicts([lang])
         if lang in gender.LANGS and wikt_db.available(lang):  # the language's own file knows every noun: no Wiktionary fill
             g = gender.genders(lang)
             text = gender.colour(text, lang, known_units, lambda w, start: wikt_db.gender_of(w, lang, start) or g.get(gender.key(w), ""))
