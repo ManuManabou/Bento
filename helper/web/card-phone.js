@@ -312,9 +312,21 @@
   Array.from(rows.rows).sort(function (a, b) { return at(a) - at(b); }).forEach(function (tr) { tr.parentNode.appendChild(tr); });
   // a mined card: each word row becomes a tile under the sentence, side by side (one word: full width). A card with a
   // grammar or note tile too gets them as well, the same as card.js on the computer (容疑 kept the old row)
+  // the card is just that word (影響 with えいきょう over it): its line would repeat the word and reading, so only the meaning shows
+  var bare = function (s) { return s.replace(/[\s。、.!?！？「」]/g, ''); };
+  if (rows.rows.length === 1 && rows.rows[0].cells.length === 3 && bare(said) && bare(said) === bare(rows.rows[0].cells[0].textContent)) {
+    var only = document.createElement('div');
+    only.className = 'only-mean';
+    only.textContent = rows.rows[0].cells[2].textContent.trim().replace(/[;,]\s*$/, '');
+    // its reading stays, small over the meaning, unless furigana already shows it on the word
+    var rd1 = rows.rows[0].cells[1].textContent.trim();
+    if (rd1 && !jp.querySelector('rt')) only.insertAdjacentHTML('afterbegin', '<span class="read">' + esc(rd1) + '</span>');
+    rows.rows[0].remove();
+    rows.after(only);
+  }
   if (rows.rows.length) {
     var wrap = document.createElement('div');
-    wrap.className = 'tiles';
+    wrap.className = 'tiles dict';  // one quiet line per word (card-phone.css), not a boxed tile
     Array.from(rows.rows).forEach(function (r) {
       if (r.cells.length !== 3) return;
       var w = r.cells[0].textContent.trim(), rd = r.cells[1].textContent.trim();

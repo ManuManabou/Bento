@@ -45,11 +45,13 @@ html[data-sumi] .card { --accent: var(--acc); --muted: var(--soft); }
 .e4 {
   box-sizing: border-box;
   min-height: 90vh;
-  padding: 40px 24px;
+  /* the sentence sits at the same height on both sides (not centred): the answer flows in under it, so nothing jumps
+     when it shows (27/12/2026) */
+  padding: clamp(24px, 18vh, 180px) 24px 40px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
 }
 .e4 .japanese {
   display: flex;
@@ -135,6 +137,21 @@ a.lookup, .e4 .gram { -webkit-tap-highlight-color: transparent; }
 .e4 :is(.lesson, .lesson-en) em { font-style: normal; white-space: nowrap; color: var(--accent); border-bottom: 2px solid var(--accent); padding-bottom: 1px; }
 .e4.back .lesson, .e4.back .lesson-en { animation: e4-in .45s .12s cubic-bezier(.2, .7, .2, 1) both; }
 @media (prefers-reduced-motion: reduce) { .e4.back .lesson, .e4.back .lesson-en { animation: none; } }
+/* a mined card's words (27/12/2026): one quiet dictionary line each, word · reading · meaning, in three lined-up
+   columns. No box and no WORD label: the sentence leads, the boxes outweighed it */
+.e4 .tiles.dict { display: grid; grid-template-columns: auto auto minmax(0, 1fr); grid-auto-flow: row; align-items: baseline;
+  column-gap: 16px; row-gap: 6px; width: fit-content; max-width: min(1000px, 92vw); margin-top: clamp(18px, 4.5vh, 40px); text-align: left; }
+.e4 .tiles.dict :is(.lesson, .pat) { display: contents; text-align: left; }
+.e4 .tiles.dict .label { display: none; }
+.e4 .tiles.dict .pat b { justify-self: end; font-size: clamp(22px, 3.6vh, 30px); font-weight: 500; line-height: 1.3; }
+.e4 .tiles.dict .pat .read { display: block; margin: 0; font-size: clamp(15px, 2.3vh, 19px); color: var(--soft); white-space: nowrap; }
+.e4 .tiles.dict .mean { margin: 0; font-size: clamp(18px, 2.9vh, 24px); line-height: 1.35; color: var(--muted); }
+.e4.back .tiles.dict { animation: e4-in .45s .12s cubic-bezier(.2, .7, .2, 1) both; }
+/* the card is that one word (影響 over えいきょう): its line would say it twice, so only the meaning shows */
+.e4 .only-mean { margin-top: clamp(18px, 4.5vh, 40px); max-width: min(1000px, 92vw); font-size: clamp(22px, 3.8vh, 32px); line-height: 1.4; color: var(--ink); }
+.e4 .only-mean .read { display: block; margin-bottom: 4px; font-size: .62em; letter-spacing: .04em; color: var(--soft); }
+.e4.back .only-mean { animation: e4-in .45s .12s cubic-bezier(.2, .7, .2, 1) both; }
+@media (prefers-reduced-motion: reduce) { .e4.back :is(.tiles.dict, .only-mean) { animation: none; } }
 
 @media (max-width: 600px) {
   .e4 .lesson { margin-top: 24px; padding: 20px 20px; min-width: 0; width: 100%; }
@@ -144,6 +161,12 @@ a.lookup, .e4 .gram { -webkit-tap-highlight-color: transparent; }
   .e4 .lesson .mean { font-size: 20px; }
   .e4 .lesson .ex { font-size: 17px; }
   .e4 .lesson-en { margin-top: 24px; font-size: 21px; }
+  /* each word stays one compact line, so three of them don't push the answer buttons off the screen */
+  .e4 .tiles.dict { column-gap: 10px; row-gap: 4px; width: fit-content; max-width: 100%; margin-top: 20px; }
+  .e4 .tiles.dict .pat b { font-size: 21px; }
+  .e4 .tiles.dict .pat .read { font-size: 14px; }
+  .e4 .tiles.dict .mean { font-size: 17px; }
+  .e4 .only-mean { margin-top: 20px; font-size: 21px; }
   /* sized to the screen, so a phone line holds a whole phrase */
   .e4 { padding: 28px 16px; }
   .e4 .japanese { font-size: clamp(22px, 7vw, 30px); line-height: 1.45; gap: 12px; }

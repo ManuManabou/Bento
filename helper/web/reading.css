@@ -1,17 +1,15 @@
 /* Readings over words not known yet: pinyin (tone marks stay, so colour is never the only cue), romanisation. */
-ruby.ah-py rt { font-size: .5em; letter-spacing: .02em; }
+ruby.ah-py rt { font-size: .5em; font-weight: 400; letter-spacing: .02em; position: relative; top: -.2em; }  /* air over the hanzi (6px at the card size); never bold under a bold word */
 ruby.ah-py rt .ah-k { visibility: hidden; }  /* known: hidden, not removed, so the line doesn't jump */
 ruby.ah-ro rt { font-size: .45em; letter-spacing: .02em; color: var(--muted, #6b6b66); }
-.ah-t1 { color: #b8460b; }
-.ah-t2 { color: #0b7a55; }
-.ah-t3 { color: #0b5fa5; }
-.ah-t4 { color: #a3437c; }
+.ah-py { --t1: #b8460b; --t2: #0b7a55; --t3: #0b5fa5; --t4: #a3437c; }
+.night_mode .ah-py, .nightMode .ah-py { --t1: #ff9a66; --t2: #4fd1a1; --t3: #7cb8ff; --t4: #f0a0d0; }
+/* the tone hues mixed into the card's soft ink: still told apart, but calm on the page, not candy (27/12/2026) */
+.ah-t1 { color: color-mix(in srgb, var(--t1, #b8460b) 50%, var(--soft, #6b6b66)); }
+.ah-t2 { color: color-mix(in srgb, var(--t2, #0b7a55) 50%, var(--soft, #6b6b66)); }
+.ah-t3 { color: color-mix(in srgb, var(--t3, #0b5fa5) 50%, var(--soft, #6b6b66)); }
+.ah-t4 { color: color-mix(in srgb, var(--t4, #a3437c) 50%, var(--soft, #6b6b66)); }
 .ah-t5 { color: var(--soft, #6b6b66); }
-.night_mode .ah-t1, .nightMode .ah-t1 { color: #ff9a66; }
-.night_mode .ah-t2, .nightMode .ah-t2 { color: #4fd1a1; }
-.night_mode .ah-t3, .nightMode .ah-t3 { color: #7cb8ff; }
-.night_mode .ah-t4, .nightMode .ah-t4 { color: #f0a0d0; }
-.night_mode .ah-t5, .nightMode .ah-t5 { color: var(--soft, #96968f); }
 /* Gender tints on nouns not known yet: Okabe-Ito hues (colour-blind safe), darkened or lightened to read on Sumi.
    A bold target keeps its accent and gets a gender line under it instead. */
 .ah-g-m, .ah-g-c { --g: #00795c; }

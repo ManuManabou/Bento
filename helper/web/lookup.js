@@ -312,6 +312,11 @@ function ahCut(prev, piece, next) {
       if (/^[ぁ-ゖァ-ヶー]{1,2}$/.test(t)) return;
       if (!knownWord(w, t)) w.classList.add('ah-unk');
     });
+    // most words new (a long N1 sentence): a line under nearly every word says nothing and read like spellcheck, so
+    // they go. A hover still shows the word can be tapped (lookup.css)
+    // (out of the words that can be marked: one- and two-kana words never are)
+    var all = [].filter.call(sent.querySelectorAll('.ah-w'), function (w) { return units || !/^[ぁ-ゖァ-ヶー]{1,2}$/.test(w.textContent); }).length;
+    sent.classList.toggle('ah-dense', sent.querySelectorAll('.ah-w.ah-unk').length > all / 2);
   })();
 
   // grammar: dotted line under grammar not yet met on a mature card (needs window.ahGrammar from Python).
@@ -609,19 +614,20 @@ function ahCut(prev, piece, next) {
     }, 1600);
   }
   pop.addEventListener('mouseleave', function () { if (cur && cur.done) autoClose(); });
-  // under the word, unless that runs off the screen or covers the word tile / meaning table: then above it
+  // docked, centred, just above Fail/Pass: the sentence you're reading stays in view (it covered the rest of it, 27/12/2026).
+  // When the sentence itself runs down into that spot, above the sentence instead, if there's room
+  // When neither fits (a long sentence), right under the sentence, shorter, its readings scrolling inside
   function place() {
+    pop.style.maxHeight = '';
     var r = cur.rect(), w = pop.offsetWidth, h = pop.offsetHeight;
-    var left = Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8));
-    var line = (cur.span && cur.span.closest('.sent')) || document.querySelector('.e4 .sent'), st = line ? Math.min(r.top, line.getBoundingClientRect().top) : r.top;
-    var top = r.bottom + 10, above = st - h - 10;  // above the whole sentence, never over its first line
-    var rows = [].find.call(document.querySelectorAll('.tiles, .lesson, .rows'), function (e) { return e.offsetHeight; }),  // the word tile, or the meaning table (an empty one stays on tile cards)
-        rr = rows && !(cur.span && rows.contains(cur.span)) && rows.getBoundingClientRect();
-    var covers = rr && rr.top < top + h && rr.bottom > top && rr.left < left + w && rr.right > left;
-    // above the word when it fits (the gap shrinks to 4px first); else under it, over the tile for a moment. Never off beside it
-    if ((top + h > innerHeight - 8 || covers) && (above >= 8 || covers && st - h - 4 >= 4)) top = Math.max(4, above);
-    pop.style.left = left + scrollX + 'px';
-    pop.style.top = Math.max(4, Math.min(top, innerHeight - h - 8)) + scrollY + 'px';
+    var line = (cur.span && cur.span.closest('.sent')) || document.querySelector('.e4 .sent'), sr = line ? line.getBoundingClientRect() : r;
+    var sb = Math.max(sr.bottom, r.bottom), st = Math.min(sr.top, r.top), top = innerHeight - h - 12, room = innerHeight - 12 - (sb + 8);
+    if (top < sb + 8) {
+      if (st - h - 12 >= 4) top = st - h - 12;
+      else if (room >= 140) { top = sb + 8; pop.style.maxHeight = room + 'px'; }
+    }
+    pop.style.left = Math.max(8, (innerWidth - w) / 2) + scrollX + 'px';
+    pop.style.top = Math.max(4, top) + scrollY + 'px';
   }
   function open(c) {
     close();
@@ -811,7 +817,13 @@ function ahCut(prev, piece, next) {
       window.ahAfter = null;  // Add to card failed: nothing to undo after a redraw
       pop.replaceChildren.apply(pop, gramNodes(cur).concat(el('div', 'ah-msg', res.error)));
     } else {
-      pop.replaceChildren.apply(pop, gramNodes(cur));
+      // a grammar point that is also the word listed (～ざるを得ない and ざるを得ない): its meaning shows once, on the word
+      var said = res.items.map(function (it) { return it.word; });
+      pop.replaceChildren.apply(pop, gramNodes(cur).map(function (g) {
+        var m = g.querySelector('.ah-mean');
+        if (m && said.indexOf(g.querySelector('.ah-word').textContent.replace(/^[～〜~]/, '')) >= 0) m.remove();
+        return g;
+      }));
       // which form this is: 持つ · て-form + ていく + stem
       var form;  // of the first entry listed: 行っちゃった is 行く (listed first), not 行う
       res.items.some(function (it) { return (form = (cur.bases || []).filter(function (b) { return b.base === it.word; })[0]); });

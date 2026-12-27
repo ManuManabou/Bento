@@ -213,9 +213,22 @@
   // unseen, for the tap popup: it finds the card's own words in them. A card with a grammar or note tile too gets its
   // word tiles above it (容疑 with the わ note kept the old row, 20/12/2026)
   var shown = Array.from(rows.rows).filter(function (r) { return r.style.display !== 'none' && r.cells.length === 3; });
+  // the card is just that word (影響 with えいきょう over it): its line would repeat the word and reading, so only the meaning shows
+  var bare = function (s) { return s.replace(/[\s。、.!?！？「」]/g, ''); };
+  if (shown.length === 1 && bare(said) && bare(said) === bare(shown[0].cells[0].textContent)) {
+    var only = document.createElement('div');
+    only.className = 'only-mean';
+    only.textContent = shown[0].cells[2].textContent.trim().replace(/[;,]\s*$/, '');
+    // its reading stays, small over the meaning, unless furigana already shows it on the word
+    var rd1 = shown[0].cells[1].textContent.trim();
+    if (rd1 && !jp.querySelector('rt')) only.insertAdjacentHTML('afterbegin', '<span class="read">' + esc(rd1) + '</span>');
+    shown[0].style.display = 'none';
+    rows.after(only);
+    shown = [];
+  }
   if (shown.length) {
     var wrap = document.createElement('div');
-    wrap.className = 'tiles';
+    wrap.className = 'tiles dict';  // one quiet line per word (card.css), not a boxed tile
     shown.forEach(function (r) {
       var w = r.cells[0].textContent.trim(), rd = r.cells[1].textContent.trim();
       wrap.appendChild(tileEl('Word', '<b>' + esc(w) + '</b>' + (rd ? '<span class="read">' + esc(rd) + '</span>' : ''),
@@ -228,17 +241,26 @@
   else if (Array.from(rows.rows).every(function (r) { return r.style.display === 'none'; })) rows.style.display = 'none';  // only the vocab word's unseen row
   if (blank.test(extra.textContent) && !extra.querySelector('img,svg,audio,video')) extra.remove();
 
-  // the card fits the window it is in: when the stack runs past the bottom, the picture moves beside the words,
-  // and if that isn't enough the whole card steps down in size (never under 70%: then it scrolls)
+  // the card fits the window it is in. The sentence stays where the question had it for as long as it can: first the
+  // answer under it steps down in size (to 70%), then the picture moves beside the words, then the sentence moves up,
+  // and only then does the whole card step down (never under 70%: then it scrolls)
   function over() {
     return [].some.call(card.children, function (c) { return c.offsetHeight && c.getBoundingClientRect().bottom + scrollY > innerHeight; });
   }
   function fit() {
+    var rest = [].filter.call(card.children, function (c) { return c !== jp; });
     card.classList.remove('side');
-    card.style.zoom = card.style.minHeight = '';
+    card.style.zoom = card.style.minHeight = card.style.paddingTop = '';
+    rest.forEach(function (c) { c.style.zoom = ''; });
     if (innerWidth <= 600 || !over()) return;
+    for (var z = .95; z >= .7 && over(); z -= .05) rest.forEach(function (c) { c.style.zoom = z; });
+    if (!over()) return;
+    rest.forEach(function (c) { c.style.zoom = ''; });
     if (innerWidth >= 900 && card.querySelector('.extra img')) card.classList.add('side');
-    for (var z = .95; z >= .7 && over(); z -= .05) {
+    for (z = .95; z >= .7 && over(); z -= .05) rest.forEach(function (c) { c.style.zoom = z; });
+    if (!over()) return;
+    card.style.paddingTop = '24px';
+    for (z = .95; z >= .7 && over(); z -= .05) {
       card.style.zoom = z;
       card.style.minHeight = 'calc(90vh / var(--card-z, 1) / ' + z + ')';
     }
