@@ -108,16 +108,16 @@ def _rows(where, k):
     return tuple(_db(where).execute("select word, pos, g, ipa, m, s from e where w = ? order by n", (k,))) if where else ()
 
 
-def gender_of(word, lang, start=False):
+def gender_of(word, lang, start=False, prev=""):
     """m, f, n or c for a word whose main entry is a noun, "" otherwise: the card's gender tint, without asking
     Wiktionary (letter names, like Spanish de's, are left out of the file, so de doesn't tint every sentence). Written
     as on the card first: German Zeit is the noun, zeit the preposition. start: the word begins a sentence, so its
-    capital says nothing (Heute, Morgen there are the adverbs)."""
+    capital says nothing (Heute, Morgen there are the adverbs). prev: the word before it, if any."""
     where, k = _where(lang), key(word)
     if len(k) < 3 or not where:  # г (год's abbreviation), qu (que cut short): too short to be sure
         return ""
     r, noun = _ranks(where), lambda rows: bool(rows) and all(x[1] == "noun" for x in rows)
-    of = _db(where).execute("select lemma, label from f where form = ?", (k,)).fetchall()
+    of = _of(where, k)
     # a verb form of a very common verb reads as that: ha is haber's (not the hectare), fait faire's, quero querer's.
     # ponytail: "very common" is the top 300; huis (huizen, 1,384) and Tag (tagen, 608) stay nouns, and a gerund with
     # a gender is the noun itself (das Leben)
@@ -127,8 +127,19 @@ def gender_of(word, lang, start=False):
     def main(l):  # the lemma's main part of speech, as written (cette is ce's, the determiner, not CE's)
         rows = _rows(where, key(l))
         return ([x for x in rows if x[0] == l] or rows or [("", "")])[0][1]
-    if any(main(l) in FUNCTION for l, _ in of):
-        return ""  # une, mina, cette: forms of un, min and ce (a, my, this) first
+    if any(main(l) in FUNCTION or any(main(l2) in FUNCTION for l2, _ in _of(where, key(l))) for l, _ in of):
+        return ""  # une, mina, cette: forms of un, min and ce (a, my, this); mis: of mi, itself mío's
+    # also a verb's person form (bebo, bois, estudio, gosto): the verb when it is the more common word, starts the
+    # sentence ("Estudio español", I study) or follows a pronoun (Je bois, Eu gosto, Ik werk). Ranks alone can't
+    # tell: Dutch boeken is also the books, so it ranks high
+    verbs = [r.get(key(l), 10 ** 9) for l, lab in of if "person" in lab and main(l) == "verb"]
+    # the word before: an article (de, una, la, which are un's and le's) makes it a noun; a pronoun (je, eu, ik) a verb.
+    # Its dictionary form counts only as an article: ik's table rows point at haar and jouw (possessives)
+    own = {x[1] for x in _rows(where, key(prev))} if prev else set()
+    art = own & {"det", "article"} or prev and any(main(l) == "article" for l, _ in _of(where, key(prev)))
+    pron = "pron" in own and not art
+    if verbs and not art and (start or pron or min(verbs) < r.get(k, 10 ** 9)):  # una pregunta: a noun
+        return ""
     rows = _rows(where, k)
     if rows:
         if start:  # Heute or heute? Only a word that is nothing but a noun (Kaffee) tints there
@@ -139,14 +150,22 @@ def gender_of(word, lang, start=False):
         return rows[0][2] if rows[0][1] == "noun" else ""  # the main entry (Tag is also "hello", maison also "homemade")
     # no entry of its own: profesora is a feminine form of profesor, casas a plural of casa. Every word it could come
     # from must be a noun (были is быть's, not быль's), and a lower-case German word is no noun's form (anderen)
-    nouns = [(l, lab) for l, lab in of if main(l) == "noun" and not (l[:1].isupper() and word[:1].islower())]
+    nouns = [(l, lab) for l, lab in of if main(l) == "noun" and not VERBISH.intersection(lab.split())
+             and not (l[:1].isupper() and word[:1].islower())]  # lär is lära's present: the verb, not the noun
     # ponytail: a rare verb doesn't count (casas is casa's, though casar has a casas too): top 2,000 does
     if not nouns or any(main(l) != "noun" and r.get(key(l), 10 ** 9) <= 2000 for l, _ in of):
         return ""
     if r.get(k, 10 ** 9) * 20 < r.get(key(nouns[0][0]), 10 ** 9):  # nei (in the) is far more common than neo (a mole)
         return ""
     l, lab = nouns[0]
+    if any("person" in b and main(a) == "verb" and r.get(key(a), 10 ** 9) < r.get(key(l), 10 ** 9) for a, b in of):
+        return ""  # piove: piovere's, not the rare plural of piova
     return next((GENDER_OF[g] for g in GENDER_OF if g in lab), "") or _rows(where, key(l))[0][2]
+
+
+@functools.lru_cache(maxsize=8192)
+def _of(where, k):
+    return tuple(_db(where).execute("select lemma, label from f where form = ?", (k,))) if where else ()
 
 
 GENDER_OF = {"masculine": "m", "feminine": "f", "neuter": "n"}
@@ -224,13 +243,16 @@ def lookup(text, lang, after="", limit=3, found=False):
         own = _entries(k, lang)
         hits = [(own, "")] if own else []
         for l, lab in lemmas(k, lang):
-            rows = _entries(key(l), lang)
+            # dies → dieses → dieser: an alternative form of a form, one step more
+            rows = _entries(key(l), lang) or next((r2 for l2, _ in lemmas(l, lang) if (r2 := _entries(key(l2), lang))), ())
             if rows and all(rows[0][0] != f[0][0][0] for f in hits):
-                hits.append((rows, f"{raw} · {lab}" if lab else raw))  # as tapped: Häuser, not häuser
+                # a bare spelling (Swedish och, also a way to write att) comes after the word's own entry
+                hits.append((rows, f"{raw} · {lab}" if lab else raw, bool(own) and not lab))  # as tapped: Häuser
         if hits:
             # by how common each word is; the tapped word's own entry only when written alike (va is aller's, not VA's)
             alike = {raw, raw.lower(), raw.capitalize()}
-            hits.sort(key=lambda f: r.get(key(f[0][0][0]), 10 ** 9) if f[1] or any(x[0] in alike for x in f[0]) else 10 ** 9)
-            hits = [_hit(rows, lang, form) for rows, form in hits[:limit]]
+            hits.sort(key=lambda f: 10 ** 9 - 1 if f[2:] and f[2] else
+                      r.get(key(f[0][0][0]), 10 ** 9) if f[1] or any(x[0] in alike for x in f[0]) else 10 ** 9)
+            hits = [_hit(rows, lang, form) for rows, form, *_ in hits[:limit]]
             return (raw, hits) if found else hits
     return ("", []) if found else []

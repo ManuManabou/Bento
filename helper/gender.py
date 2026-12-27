@@ -114,16 +114,18 @@ def after_lookup(word, lang, hits):
 
 def colour(html, lang, known, cache):
     """Card HTML with each cached noun not in known wrapped in <span class="ah-g ah-g-m">. Text only, as reading.annotate.
-    cache: {key: gender}, or a function of (word as written, starts a sentence) (the language's own file, wikt_db.gender_of)."""
+    cache: {key: gender}, or a function of (word as written, starts a sentence, the word before) (the language's own
+    file, wikt_db.gender_of)."""
     if lang not in LANGS or not cache:
         return html
-    look = cache if callable(cache) else lambda w, start: cache.get(key(w))
+    look = cache if callable(cache) else lambda w, start, prev: cache.get(key(w))
     said = []  # the text so far, outside tags: does a word start a sentence?
 
     def one(m, piece):
         w = m.group(0)
         before = ("".join(said) + piece[:m.start()]).rstrip()
-        g = look(w, not before or before[-1] in ".!?…:\"«»“”¡¿")
+        start = not before or before[-1] in ".!?…:\"«»“”¡¿"
+        g = look(w, start, "" if start else (WORD.findall(before[-40:]) or [""])[-1])
         return f'<span class="ah-g ah-g-{g}">{w}</span>' if g in COLOURED and key(w) not in known else w
 
     def text(piece):

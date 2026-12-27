@@ -19,9 +19,11 @@ SKIP = {"romanization", "table-tags", "inflection-template", "class", "canonical
         "obsolete", "archaic", "dialectal", "misspelling", "abbreviation"}
 STRESS = "\u0301"
 OLD = {"obsolete", "archaic", "dated", "misspelling", "nonstandard", "rare"}
-# a pronoun's or article's table lists the other persons (du, ihr, Sie under ich): not forms of it
-NO_TABLE = {"pron", "det", "article", "num", "particle", "conj", "prep", "postp", "intj", "adv", "contraction"}
-LETTER = re.compile(r"name of the .*letter|letter-case form of|^Audio\b", re.I)  # a, the letter's name; recording notes
+# a pronoun's table lists the other persons too (er, sie under ich): only its own person's forms are its (mich, mir).
+# The cases of этот (эта, этой) and dieser are its own, so the table stays
+PERSON = {"first-person", "second-person", "third-person"}
+NEUTRAL = re.compile(r"[:*_]in(nen)?$")  # Lehrer:in, German's gender-neutral spelling: its forms are Lehrer's
+LETTER = re.compile(r"name of the .*letter|letter-case form of|\(the \w+ letter\b|^Audio\b", re.I)  # eta (the Greek letter)  # a, the letter's name; recording notes
 DROP = {"name", "prefix", "suffix", "infix", "interfix", "circumfix", "character", "symbol", "punct", "romanization", "phrase", "proverb"}
 
 
@@ -43,7 +45,7 @@ def gloss(sense):
 
 def entry(d, code=""):
     """(lemma row or None, [(form, lemma, label, stressed form or "")]) for one kaikki line."""
-    word, forms, means, alts, g = d.get("word", ""), [], [], [], ""
+    word, forms, means, alts, g = NEUTRAL.sub("", d.get("word", "")), [], [], [], ""
     # a tap is one word (Vietnamese words are spaced syllables: học sinh); names and affixes are Wiktionary's, online
     if (word.count(" ") > 3 if code == "vi" else " " in word) or d.get("pos") in DROP:
         return None, []
@@ -54,14 +56,17 @@ def entry(d, code=""):
         if s.get("form_of") and "form-of" in tags:
             for f in s["form_of"]:
                 # ho is "of avere and (obsolete) havere": kaikki reads the lemma as "avere and"
-                to = re.sub(r" (and|or)$", "", (f.get("word") or "").strip())
+                # Lehrerin is "feminine of Lehrer:in", the gender-neutral spelling: its word is Lehrer
+                to = NEUTRAL.sub("", re.sub(r" (and|or)$", "", (f.get("word") or "").strip()))
                 if to and to != word:
                     forms.append((word.lower(), to, label(tags), stressed))
             continue
-        if s.get("alt_of"):  # sono, an alternative form of suono: a pointer, not a meaning (old spellings: dropped)
-            if not set(tags) & OLD:
-                alts += [a["word"] for a in s["alt_of"] if a.get("word") and a["word"] != word]
+        to = [a["word"] for a in s.get("alt_of") or () if a.get("word") and a["word"] != word]
+        if to and set(tags) & OLD:  # Hauß, an old spelling of Haus: the popup shows Haus
             continue
+        if to and " " not in to[0]:  # sono, an alternative form of suono: a pointer, not a meaning
+            alts += to
+            continue  # (della, "contraction of di la; of the": a meaning of its own)
         m = gloss(s)
         if LETTER.search(m):
             continue
@@ -71,8 +76,11 @@ def entry(d, code=""):
             said = [GENDER[t] for t in tags if t in GENDER]
             head = " ".join(h.get("expansion", "") for h in d.get("head_templates", ())[:1]).replace(word, " ", 1)
             g = (HEAD_G.findall(head) or said)[0] if len(set(said)) > 1 else (said[0] if said else "")
-    for f in () if d.get("pos") in NO_TABLE else d.get("forms", ()):  # the lemma's own table: forms with no page of their own
+    own = next((set(f.get("tags") or ()) & PERSON for f in d.get("forms", ()) if f.get("form") == word), set())
+    for f in d.get("forms", ()):  # the lemma's own table: forms with no page of their own
         tags = set(f.get("tags") or ())
+        if d.get("pos") == "pron" and ("error-unrecognized-form" in tags or tags & PERSON != own):
+            continue
         if f.get("form") and not tags & SKIP and f["form"] != word and " " not in f["form"]:
             forms.append((f["form"].replace(STRESS, "").lower(), word, label(tags), f["form"] if STRESS in f["form"] else ""))
     if not means:  # only an alternative form: it leads to the word it stands for
@@ -132,8 +140,10 @@ def build(code, src, out, ranks=None, common=None):
             elif code == "vi" and " " in lw and all(p in ranks for p in lw.split()):  # học sinh by its rarer syllable
                 ranks[lw] = max(ranks[p] for p in lw.split())
     db.execute("create table f (form text, lemma text, label text, s int, primary key (form, lemma)) without rowid")
+    is_form = {k[0] for k in forms}  # dies, an alternative form of dieses, itself a form of dieser: kept
     db.executemany("insert into f values (?, ?, ?, ?)", ((*k, v[0], mark(v[1])) for k, v in forms.items()
-                                                   if k[1] in have and (code != "ko" or k[1].lower() in ranks)))  # ko: size
+                                                   if (k[1] in have or v[0] == "alternative form" and k[1].lower() in is_form)
+                                                   and (code != "ko" or k[1].lower() in ranks)))  # ko: size
     db.execute("create table r (w text primary key, r int) without rowid")
     db.executemany("insert or ignore into r values (?, ?)", ((w.lower(), r) for w, r in ranks.items()))
     db.commit()

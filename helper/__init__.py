@@ -648,7 +648,7 @@ def readings(text, card, kind):
         known_units = lang_words(mw.col, top)[1] if lang_fresh(mw.col, top) else set()
         if lang in gender.LANGS and wikt_db.available(lang):  # the language's own file knows every noun: no Wiktionary fill
             g = gender.genders(lang)
-            text = gender.colour(text, lang, known_units, lambda w, start: wikt_db.gender_of(w, lang, start) or g.get(gender.key(w), ""))
+            text = gender.colour(text, lang, known_units, lambda w, start, prev: wikt_db.gender_of(w, lang, start, prev) or g.get(gender.key(w), ""))
         elif lang in gender.LANGS:  # first, so Russian romanisation sits inside the tint
             text = gender.colour(text, lang, known_units, gender.genders(lang))
             if cfg()["lookup"] != "off" and gender.claim(top, lang):  # lookup off: no Wiktionary calls at all  # the deck's bold words, found off the main thread, then a slow fill
