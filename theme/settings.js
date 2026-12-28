@@ -285,7 +285,8 @@ addEventListener('DOMContentLoaded', () => {
         hint: { heat: bt('A square a day, darker the more you did.'), mom: bt('One line for how steady you’ve been.') } }, secs.view(), v => secs.setView(v)));
       const cells = secs.cells(), nums = el('div', 'ah-pref'), set = el('div', 'ah-seg bs-multi');
       nums.dataset.k = 'cells'; set.setAttribute('role', 'group'); set.setAttribute('aria-labelledby', 'bs-pref-cells');
-      [['day', bt('Cards')], ['range', bt('Range')], ['mom', bt('Momentum')], ['streak', bt('Streak')]].forEach(([k, n]) => {
+      [['day', bt('Cards')], ['range', bt('Range')], ['mom', bt('Momentum')], ['streak', bt('Streak')],
+        ['ahead', bt('Coming up')], ['right', bt('Answered right')], ['time', bt('Time')], ['newc', bt('New cards')]].forEach(([k, n]) => {
         set.appendChild(btn(n, cells[k], () => secs.setCell(k, !cells[k]))).dataset.v = k; });
       const label = el('div', 'ah-pref-label', bt('Numbers under the chart')); label.id = 'bs-pref-cells';
       nums.append(label, set, el('div', 'ah-pref-hint', Object.values(cells).some(Boolean) ? bt('Tap one to show or hide it.') : bt('All hidden, so the row goes too.')));

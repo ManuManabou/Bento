@@ -184,6 +184,22 @@ function rowData(days, mom, i, c) {
     all: { n: upto, frac: all ? upto / all : 0, sub: c.first < 0 ? bt("No reviews yet")
       : live ? since(days[c.first].d) : bt("by {date}", { date: long(x.d) }) } };
 }
+// the second row for day i: Coming up (always from today), Answered right and New cards over the 7 days to i, Time on day i.
+// Imported reviews (ext) have no answers or times, so % right and seconds a card leave them out. Usual: the last year's
+function moreData(days, due, i) {
+  const sum = (a, f) => a.reduce((s, x) => s + f(x), 0), asked = x => x.r - (x.ext || 0), year = days.slice(-365);
+  const wk = days.slice(Math.max(0, i - 6), i + 1), x = days[i];
+  const pc = a => { const n = sum(a, asked); return n ? Math.round(100 * (1 - sum(a, d => d.again) / n)) : null; };
+  const timed = year.filter(d => d.secs > 0), perCard = sum(timed, d => d.secs) / Math.max(1, sum(timed, asked));
+  const from = year.findIndex(d => d.r), span = from < 0 ? 0 : year.length - from, next = due.slice(0, 7).map(d => d.r);
+  return {
+    ahead: { n: next[0] || 0, mins: Math.round((next[0] || 0) * perCard / 60), week: next.reduce((a, b) => a + b, 0), bars: next },
+    right: { n: pc(wk), usual: pc(year), line: wk.map(d => pc([d])) },
+    time: { n: Math.round(x.secs / 60), usual: Math.round(sum(timed, d => d.secs) / Math.max(1, timed.length) / 60),
+      per: asked(x) && x.secs ? Math.round(x.secs / asked(x)) : 0, bars: days.slice(Math.max(0, i - 13), i + 1).map(d => d.secs) },
+    newc: { n: sum(wk, d => d.fresh), usual: span ? Math.round(7 * sum(year, d => d.fresh) / span) : 0, bars: wk.map(d => d.fresh) } };
+}
+window.sumiMoreData = moreData;
 window.sumiDaySay = daySay; window.sumiStreakAt = streakAt; window.sumiLevels = levels; window.sumiParseDay = parseDay;
 window.sumiLevelOf = (counts, rs) => rs.map(levels(counts)); window.sumiYearWeeks = yearWeeks; window.sumiRowData = rowData;
 // Momentum, 0 to 100: your recent pace against your usual. Pace is cards a day with older days counting less (it halves
@@ -396,14 +412,25 @@ window.sumiRidge = (root, data, mini) => {
     mom: () => FIRST < 0 ? bt("It starts with your first review, then weighs your last couple of weeks against your usual day. Recent days count most. A usual day nudges it up and a big day pushes it more. A day off lets it slide. 70 and up is Strong, under 40 is Slipping.")
       : bt("Your last couple of weeks against your usual {n} a day. Recent days count most. A usual day nudges it up and a big day pushes it more. A day off lets it slide. 70 and up is Strong, under 40 is Slipping.", { n: num(USUAL) }),
     streak: () => bt("Days in a row with at least one review. Today doesn’t break it until it’s over."),
+    ahead: () => bt("Cards due each of the next 7 days, tomorrow first. The minutes use your usual time a card."),
+    right: () => bt("Reviews you got right over the last 7 days, against your usual. Below your usual for a while? Add fewer new cards."),
+    time: () => bt("Minutes studied that day. The bars are the last 2 weeks."),
+    newc: () => bt("New cards first studied over the last 7 days, against your usual week."),
   };
   const CELLS = [["day", bt("Cards")], ["range", ""], ["mom", bt("Momentum")], ["streak", bt("Streak")]];
-  const rowHTML = () => `<div class="fhead"><span class="fwhen"></span><span class="grow"></span><span>${bt("Point at a day on the chart to see it here")}</span></div>
-    <div class="frow">${CELLS.map(([k, cap]) => `<div class="fc" data-k="${k}">
+  const CELLS2 = [["ahead", bt("Coming up")], ["right", bt("Answered right")], ["time", bt("Time")], ["newc", bt("New cards")]];
+  const cellsHTML = list => list.map(([k, cap]) => `<div class="fc" data-k="${k}">
       <span class="cap help" tabindex="0" aria-describedby="sumi-h-${k}">${cap}</span><span class="hcard" role="tooltip" id="sumi-h-${k}">${HELP[k]()}</span>
-      <b><span data-n>0</span><small></small></b><div class="fg" aria-hidden="true">${SKEL[k] || ""}</div><p data-s></p></div>`).join("")}</div>`;
-  // numbers count to the new value (260 ms, ease-out); reduced motion sets them at once
-  const count = (e, to, now) => { const from = +e.dataset.v || 0; e.dataset.v = to; cancelAnimationFrame(e._raf);
+      <b><span data-n>0</span><small></small></b><div class="fg" aria-hidden="true">${SKEL[k] || ""}</div><p data-s></p></div>`).join("");
+  const rowHTML = () => `<div class="fhead"><span class="fwhen"></span><span class="grow"></span><span>${bt("Point at a day on the chart to see it here")}</span></div>
+    <div class="frow">${cellsHTML(CELLS)}</div><div class="frow frow2">${cellsHTML(CELLS2)}</div>`;
+  // small bar strips for the second row: one bar a day, an empty day a faint stub, bar `acc` in the accent
+  const bars = (vs, acc) => { const k = vs.length, p = 90 / k, w = p * .7, top = Math.max(1, ...vs), f = v => +v.toFixed(2);
+    return `<svg viewBox="0 0 90 26">${vs.map((v, j) => { const h = v ? Math.max(2, 26 * v / top) : 2;
+      return `<rect x="${f(j * p + (p - w) / 2)}" y="${f(26 - h)}" width="${f(w)}" height="${f(h)}" rx="1" class="${j === acc ? "g-acc" : v ? "g-ink" : "g-miss"}"/>`; }).join("")}</svg>`; };
+  // numbers count to the new value (260 ms, ease-out); reduced motion sets them at once. No number (null) shows a dash
+  const count = (e, to, now) => { if (to == null) { cancelAnimationFrame(e._raf); e.dataset.v = 0; e.textContent = "–"; return; }
+    const from = +e.dataset.v || 0; e.dataset.v = to; cancelAnimationFrame(e._raf);
     if (now || from === to || !moving()) { e.textContent = num(to); return; }
     const t0 = performance.now(), step = t => { const p = Math.max(0, Math.min(1, (t - t0) / 260))  /* a slow redraw (All time) hands a frame time from before t0 */, k = 1 - (1 - p) ** 3;
       e.textContent = num(Math.round(from + (to - from) * k)); if (p < 1) e._raf = requestAnimationFrame(step); };
@@ -414,10 +441,10 @@ window.sumiRidge = (root, data, mini) => {
     clearTimeout(backT); shown = i;
     if (!q(".frow")) return;  // stats hidden since this was drawn: a new goal from Settings has no row to paint
     const R = rowData(DAYS, MOM, i, { avg: AVG, waiting: data.due_today, goal: data.goal, longest: data.longest, current: data.current,
-      first: FIRST, done: DAYS[N - 1].r > 0, momNow: MOM[pNow], ifToday }), row = q(".frow"), $ = k => row.querySelector(`[data-k="${k}"]`);
+      first: FIRST, done: DAYS[N - 1].r > 0, momNow: MOM[pNow], ifToday }), $ = k => q(`.fsec [data-k="${k}"]`);
     const set = (k, n, unit, sub, g) => { const c = $(k); count(c.querySelector("[data-n]"), n, now); c.querySelector("small").textContent = unit;
       c.querySelector("[data-s]").innerHTML = sub; if (g) g(c.querySelector(".fg")); };
-    row.classList.toggle("past", !R.live); q(".fhead").classList.toggle("past", !R.live);
+    root.querySelectorAll(".frow").forEach(r => r.classList.toggle("past", !R.live)); q(".fhead").classList.toggle("past", !R.live);
     q(".fwhen").innerHTML = R.live ? "" :`${DAYS[i].d.toLocaleDateString(loc(), { weekday: "short", day: "numeric", month: "short", year: "numeric" })}<button class="btn" data-today>${bt("Back to today")}</button>`;
     // Cards: a bar against twice the usual day (or goal), a tick at it
     set("day", R.day.n, data.goal ? `/ ${num(data.goal)}` : "", R.day.sub, g => {
@@ -443,6 +470,19 @@ window.sumiRidge = (root, data, mini) => {
     // Streak: the last 14 days as squares, today a gold outline until studied
     set("streak", R.streak.n, R.streak.n === 1 ? bt("day") : bt("days"), R.streak.sub, g => {
       g.innerHTML = `<svg viewBox="0 0 90 10">${R.streak.last.map((x, j) => `<rect x="${j * 6.5}" y="1" width="5" height="8" rx="1" class="${x.today ? (x.r ? "g-acc" : "g-accw") : x.r ? "g-ink" : "g-miss"}"/>`).join("")}</svg>`; });
+    // the second row. Coming up is always from today; the rest follow the day pointed at
+    const M = moreData(DAYS, DUE, i), A = M.ahead, P = M.right, T = M.time, W7 = M.newc;
+    set("ahead", A.n, bt("tomorrow"), [A.n ? (A.mins ? bt("about {n} min at your pace", { n: num(A.mins) }) : bt("under a minute at your pace")) : bt("Nothing due tomorrow"),
+      bt("{n} in the next 7 days", { n: num(A.week) })].join(" · "), g => { g.innerHTML = bars(A.bars, 0); });
+    set("right", P.n, P.n == null ? "" : "%", P.n == null ? bt("No reviews in these 7 days") : P.usual == null ? "" : `${bt("usual {n}%", { n: P.usual })} · ${
+      P.n - P.usual >= 3 ? bt("above usual") : P.usual - P.n >= 3 ? bt("below usual") : bt("steady")}`, g => {
+      const pts = P.line.map((v, j) => [v, j * 90 / Math.max(1, P.line.length - 1)]).filter(([v]) => v != null);
+      const lo = Math.max(0, Math.min(P.usual ?? 100, ...pts.map(([v]) => v)) - 5), y = v => (24 - 22 * (v - lo) / Math.max(1, 100 - lo)).toFixed(1), end = pts[pts.length - 1];
+      g.innerHTML = `<svg viewBox="0 0 90 26">${P.usual == null ? "" : `<line x1="0" x2="90" y1="${y(P.usual)}" y2="${y(P.usual)}" class="g-dash"/>`}${pts.length > 1
+        ? `<polyline class="g-line" points="${pts.map(([v, px]) => `${px.toFixed(1)},${y(v)}`).join(" ")}"/>` : ""}${end ? `<circle cx="${end[1].toFixed(1)}" cy="${y(end[0])}" r="2.4" class="g-acc"/>` : ""}</svg>`; });
+    set("time", T.n, bt("min"), [T.usual && bt("usual {n} min", { n: num(T.usual) }), T.per && bt("{n} s a card", { n: T.per })].filter(Boolean).join(" · "),
+      g => { g.innerHTML = bars(T.bars, -1); });
+    set("newc", W7.n, R.live ? bt("this week") : bt("that week"), bt("usual {n} a week", { n: num(W7.usual) }), g => { g.innerHTML = bars(W7.bars, -1); });
   }
   // the graphics that move rather than redraw: a bar, a tick, the momentum dot
   const SKEL = {
@@ -471,10 +511,11 @@ window.sumiRidge = (root, data, mini) => {
   const saved = store.get("sections", {}), secs = Object.fromEntries(SECTIONS().map(([k]) => [k, saved[k] ?? true]));  // an old "mom" key is dropped
   // with every section off the control row goes too (no-all), so nothing is left behind
   // each number under the chart on its own too (Settings' Home); with all four off the row itself goes
-  const cells = Object.assign({ day: true, range: true, mom: true, streak: true }, store.get("cells", {}));
+  const cells = Object.assign(Object.fromEntries([...CELLS, ...CELLS2].map(([k]) => [k, true])), store.get("cells", {}));
+  // each row as wide as its shown numbers; a row with none shown goes
   const sync = () => { SECTIONS().forEach(([k]) => root.classList.toggle("no-" + k, !secs[k])); root.classList.toggle("no-all", SECTIONS().every(([k]) => !secs[k]));
     root.querySelectorAll(".frow .fc").forEach(c => { c.hidden = cells[c.dataset.k] === false; });
-    root.style.setProperty("--cells", Math.max(1, Object.values(cells).filter(Boolean).length)); };
+    root.querySelectorAll(".frow").forEach(r => { const n = r.querySelectorAll(".fc:not([hidden])").length; r.hidden = !n; r.style.setProperty("--cells", Math.max(1, n)); }); };
   const setSec = (k, v) => { secs[k] = v; folding(); store.set("sections", secs); sync(); if (k === "chart") showView(); };
   window.sumiSecs = { rows: () => [...SECTIONS().map(([k, n, say]) => [k, n, say, secs[k]]), [...ALLROW, true]],
     set: (k, v) => k === "stats" ? redraw(v) : k in secs && setSec(k, v),

@@ -17,7 +17,7 @@ def goal_of(v):
 
 
 SECTION_KEYS = ("chart", "row")  # ridge.js SECTIONS
-CELL_KEYS = ("day", "range", "mom", "streak")  # ridge.js CELLS: the numbers under the chart, each shown or hidden in Settings
+CELL_KEYS = ("day", "range", "mom", "streak", "ahead", "right", "time", "newc")  # ridge.js CELLS: the numbers under the chart, each shown or hidden in Settings
 
 
 def prefs(old, new):

@@ -153,7 +153,8 @@ html[data-still] #bento-settings .bs-pop { animation: none; }
 /* a row that waits on another one (Underline new words with Word lookup off): there, but greyed and still */
 #bento-settings .bs-dim { opacity: .45; }
 #bento-settings .bs-dim button { cursor: default; }
-/* Home's four numbers: one tile each, any mix picked */
-#bento-settings .bs-multi button { flex: 1; }
+/* Home's numbers under the chart: one tile each, any mix picked */
+#bento-settings .bs-multi { display: grid; grid-template-columns: repeat(4, 1fr); }  /* two rows of four, as on the deck list */
+#bento-settings .bs-multi button { min-width: 0; }
 /* Known after and Page size: five short picks, kept on one line */
 #bento-settings [data-k="known"] .ah-seg button, #bento-settings [data-k="page"] .ah-seg button { min-width: 0; padding: 0 10px; white-space: nowrap; }

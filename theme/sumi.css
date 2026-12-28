@@ -534,6 +534,8 @@ html[data-still] #sumi-ridge :is(.f-ease, .hcard) { transition: none; }
 /* a narrow window: two rows of two */
 @media (max-width: 899px) { #sumi-ridge .frow { grid-template-columns: repeat(min(2, var(--cells, 4)), 1fr); row-gap: 24px; } }
 #sumi-ridge .frow .fc[hidden] { display: none; }  /* a number hidden in Settings' Home (ridge.js cells) */
+#sumi-ridge .frow2 { margin-top: 22px; }  /* the second row: Coming up, Answered right, Time, New cards */
+#sumi-ridge .frow[hidden] { display: none; }
 /* wide windows: the panel grows with the window, from 680px at 1120 to 880px at about 1400, the chart and row with it */
 @media (min-width: 1120px) {
   html[data-sumi="decks"] center > br { display: none; }
