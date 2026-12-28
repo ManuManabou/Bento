@@ -159,7 +159,7 @@ def panel_html(s) -> str:
         cov = [] if s["cov"] is None else [(f"{round(s['cov'] * 100)}%", t("of the words in everyday text"))]
         tiles = [tiles[0], *cov, (f"{gk}<small> / {gt}</small>", t("grammar points"))]
         bars = "".join(
-            f'<div class="ah-bar"><span>{e(lv)}</span><i><b style="width:{round(100 * k / n) if n else 0}%"></b></i><span>{k}/{n}</span></div>'
+            f'<div class="ah-bar"><span>{e(lv)}</span><i><b style="width:{round(100 * k / n) if n else 0}%"></b></i><span>{t("{n} of {total} @grammar", n=k, total=n)}</span></div>'
             for lv, k, n in gram)
         detail += f'<div class="ah-tile"><div class="ah-num">{gk}<small> / {gt}</small></div><div class="ah-lbl">{t("Grammar points")}{gram_where(s.get("gram_deck"))}</div>{bars}</div>'
     out = "".join(f'<div class="ah-tile"><div class="ah-num">{n}</div><div class="ah-lbl">{l}</div></div>' for n, l in tiles)

@@ -90,6 +90,8 @@ html[data-sumi="overview"] center > table b { font-weight: 400; font-size: 18px;
 /* band: one line of what's waiting with Study Now at its end, then the stats in two even ledger columns, the chart under both */
 html[data-sumi="overview"] body > center { width: 760px; margin: 0 auto; padding-top: 30px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 64px; text-align: start; }
 html[data-sumi="overview"] h3 { grid-column: 1 / -1; font: 400 30px/1.1 var(--ui); letter-spacing: -.01em; margin: 0 0 24px; }
+/* a sheet open over the deck page (Progress, Leeches, Kanji Grid): its title would peek out half-cut above the sheet */
+html[data-sumi="overview"]:has(#ah-stats .ah-sheet[open], #bento-kanji:not([hidden])) h3 { visibility: hidden; }
 html[data-sumi="overview"] body > center > p { grid-column: 1 / -1; margin: 0; }  /* deck description: full width, gone when empty */
 /* the deck's own description (a shared deck's blurb): its own full-width line above the numbers, never a cell in their
    two columns. It can sit inside the study hours wrapper, which steps aside (display: contents), hence no > here */
@@ -176,6 +178,8 @@ html[data-sumi="overview"] #ah-stats .ah-sheet:focus { outline: none; }  /* the 
 /* the sheet's text at the page's sizes, not 12px at 60% (it read faint and tiny); bars in the soft ink, not solid black */
 html[data-sumi="overview"] #ah-stats .ah-sheet :is(.ah-lbl, .ah-week) { opacity: 1; color: var(--soft); font-size: 14px; }
 html[data-sumi="overview"] #ah-stats .ah-sheet .ah-bar b { background: var(--soft); }
+/* the number on the right stays one line: 0%（672語中） wrapped in two */
+html[data-sumi="overview"] #ah-stats .ah-sheet .ah-bar span:last-child { white-space: nowrap; font-variant-numeric: tabular-nums; }
 html[data-sumi="overview"] #ah-stats .ah-sheet-top b { color: var(--ink); font: 300 22px/1.2 var(--ui, inherit); letter-spacing: .02em; text-transform: none; }  /* the same title as Settings and the Kanji Grid */
 html[data-sumi="overview"] #ah-stats .ah-sheet-top span { opacity: 1; color: var(--soft); font-size: 13px; }
 html[data-sumi="overview"] #ah-stats .ah-sheet :is(.ah-week, details) { margin: 0; }
@@ -216,6 +220,8 @@ html[data-sumi="overview"] body { padding-bottom: 28px; }
 html[data-sumi="overview"] #sumi-ridge.mini .chart { margin-top: 12px; }
 html[data-sumi="overview"] #sumi-ridge.mini .tip { position: absolute; top: -27px; right: 0; left: auto !important; height: auto; margin: 0; padding: 0; border: 0;
   background: none; flex-direction: row; gap: 8px; font-size: 13px; }
+/* right to left: "Last 6 months" sits on the right, so the day line goes to the left */
+html[data-sumi="overview"] #sumi-ridge.mini .tip:dir(rtl) { right: auto; left: 0 !important; }
 /* 等高線 contour lines (ridge.js): fill the empty gutter right of the column, less a 48px breath, and fade out before the content and the top.
    They hang off <html>, not the zoomed body, so the column width is scaled here instead */
 #sumi-contours { position: fixed; right: 0; bottom: 0; width: calc((100vw - var(--col) * var(--z)) / 2 - 48px); height: 100vh; pointer-events: none;
@@ -394,7 +400,7 @@ html[data-played] body, html[data-played] *, html[data-played] *::before, html[d
 
 /* shared by the deck list chart (#sumi-ridge) and the All stats page (.sumi-stats) */
 :is(#sumi-ridge, .sumi-stats) { position: relative; text-align: start; color: var(--ink); font: 400 14px/1.6 var(--ui); }
-:is(#sumi-ridge, .sumi-stats) svg { display: block; width: 100%; height: auto; overflow: visible; }
+:is(#sumi-ridge, .sumi-stats) svg { display: block; width: 100%; height: auto; overflow: visible; direction: ltr; }  /* time runs left to right in every language: labels anchor the same way */
 :is(#sumi-ridge, .sumi-stats) svg text { font-family: var(--ui); font-size: 13px; fill: var(--soft); font-variant-numeric: tabular-nums; }
 :is(#sumi-ridge, .sumi-stats) svg[tabindex] { outline: none; cursor: crosshair; }
 :is(#sumi-ridge, .sumi-stats) :is(button, select, svg, summary):focus-visible { outline: 1px solid var(--acc); outline-offset: 4px; border-radius: 4px; }
@@ -518,7 +524,7 @@ html[data-sumi="decks"] #sumi-ridge.no-all > .ctrl { display: none; opacity: 0; 
 #sumi-ridge .g-base { fill: var(--hair); }
 #sumi-ridge .g-ink { fill: var(--ink); opacity: .85; }
 #sumi-ridge .g-acc { fill: var(--acc); }
-#sumi-ridge .g-accw { fill: none; stroke: var(--acc); }
+#sumi-ridge .g-accw { fill: var(--hair); }  /* today, not studied yet: an open day, marked by the accent bar under it (ridge.js). Hollow read as a 0, a pale fill as half done, a ring as hollow again */
 #sumi-ridge .g-ghost { fill: var(--hair); }
 #sumi-ridge .g-out { fill: none; stroke: var(--ink); stroke-width: 1; opacity: .7; }
 #sumi-ridge .fg svg.pt :is(.g-ink, .g-acc):not(.sel) { opacity: .3; }  /* a day pointed at: its bar stays, the rest fade */

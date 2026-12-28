@@ -176,7 +176,7 @@ function rowData(days, mom, i, c) {
   const long = d => new Date(d).toLocaleDateString(loc(), { day: "numeric", month: "short", year: "numeric" });
   return { live,
     day: { n: x.r, mark, top: Math.max(2 * mark, x.r), sub: !live ? daySay(x.r, avg) : c.waiting ? bt("of {n} waiting", { n: num(c.waiting) }) : bt("Nothing waiting") },
-    mom: { n: m, zone: c.first < 0 ? bt("Starts with your first review") : zone(m), ifToday: live && c.first >= 0 && c.ifToday > m ? c.ifToday : 0, when: c.done ? "tomorrow" : "today", seg },
+    mom: { n: m, zone: c.first < 0 ? bt("Starts with your first review") : zone(m), ifToday: live && c.first >= 0 && c.ifToday > m ? c.ifToday : 0, when: c.done ? "tomorrow" : "today", seg, none: c.first < 0 },
     // no reviews yet: 0, not the 1 the maths falls back on
     usual: { n: c.first < 0 ? 0 : avg, pct: pct(on, year.length - year.findIndex(d => d.r)), none: c.first < 0 },
     streak: { n: live ? c.current : streakAt(days, i, false), sub: bt("longest {n}", { n: num(c.longest) }),
@@ -465,11 +465,15 @@ window.sumiRidge = (root, data, mini) => {
     const ifNum = { zone: R.mom.zone, n: `<span class="acc">${R.mom.ifToday}</span>` };
     set("mom", R.mom.n, "", !R.mom.ifToday ? R.mom.zone : R.mom.when === "tomorrow" ? bt("{zone} · {n} if you study tomorrow", ifNum) : bt("{zone} · {n} if you study today", ifNum), g => {
       const y = v => 24 - 22 * v / 100, n = R.mom.seg.length;
-      g.querySelector(".line").setAttribute("points", R.mom.seg.map((v, j) => `${(n > 1 ? j * 90 / (n - 1) : 90).toFixed(1)},${y(v).toFixed(1)}`).join(" "));
+      // no reviews yet: only the two dashed marks. A flat line to a dot at 0 read as a full bar
+      g.querySelector(".line").setAttribute("points", R.mom.none ? "" : R.mom.seg.map((v, j) => `${(n > 1 ? j * 90 / (n - 1) : 90).toFixed(1)},${y(v).toFixed(1)}`).join(" "));
+      g.querySelector(".dot").style.visibility = R.mom.none ? "hidden" : "";
       g.querySelector(".dot").style.transform = `translateY(${y(R.mom.n)}px)`; });
     // Streak: the last 14 days as squares, today a gold outline until studied
     set("streak", R.streak.n, R.streak.n === 1 ? bt("day") : bt("days"), R.streak.sub, g => {
-      g.innerHTML = `<svg viewBox="0 0 90 10">${R.streak.last.map((x, j) => `<rect x="${j * 6.5}" y="1" width="5" height="8" rx="1" class="${x.today ? (x.r ? "g-acc" : "g-accw") : x.r ? "g-ink" : "g-miss"}"/>`).join("")}</svg>`; });
+      g.innerHTML = `<svg viewBox="0 0 90 10">${R.streak.last.map((x, j) => `<rect x="${j * 6.5}" y="1" width="5" height="8" rx="1" class="${x.today ? (x.r ? "g-acc" : "g-accw") : x.r ? "g-ink" : "g-miss"}"/>`
+        // today, not studied yet: an open day with an accent bar under it (svg overflow shows it), like a text cursor
+        + (x.today && !x.r ? `<rect x="${j * 6.5}" y="10.2" width="5" height="1.8" rx=".9" class="g-acc"/>` : "")).join("")}</svg>`; });
     // the second row. Coming up is always from today; the rest follow the day pointed at
     const M = moreData(DAYS, DUE, i), A = M.ahead, P = M.right, T = M.time, W7 = M.newc;
     set("ahead", A.n, bt("tomorrow"), [A.n ? (A.mins ? bt("about {n} min at your pace", { n: num(A.mins) }) : bt("under a minute at your pace")) : bt("Nothing due tomorrow"),

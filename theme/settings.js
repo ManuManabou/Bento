@@ -14,7 +14,8 @@ window.bentoSummary = function (id, gear, secs, cfg) {
   const look = gear.look || {}, name = (list, k) => bentoColourName(k, ((Array.isArray(list) ? list : []).find(x => x[0] === k) || [])[1]);
   if (id === 'look') return [name(gear.palettes, look.palette) || bt('Sumi'), look.accent === 'custom' ? bt('Your own colour') : name(gear.accents, look.accent) || bt('Brass'),
     { system: bt('System'), light: bt('Light'), dark: bt('Dark') }[look.theme] || bt('System')].join(' · ');
-  const shown = r => bt('{n} of {total} shown', { n: r.filter(Boolean).length, total: r.length });
+  // "6 of 6 on", as Readings says it: "6 of 6 shown" read as decks, while the deck list folds some away
+  const shown = r => bt('{n} of {total} on', { n: r.filter(Boolean).length, total: r.length });
   cfg = cfg || {};
   if (id === 'text') return [{ mincho: bt('Mincho'), system: bt('System') }[look.font] || 'Murecho', `${look.card_size || 100}%`,
     typeof look.page === 'number' && bt('page {n}%', { n: look.page })].filter(Boolean).join(' · ');

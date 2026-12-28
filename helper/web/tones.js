@@ -66,7 +66,10 @@
       esc(said.map(function (s) { return mark(s.syl); }).join(' ')) + '">' + g + '</svg>';
   }
 
+  // one syllable: no graph (null). A lone contour over two bare rails read as a stray row of dots, and the
+  // pinyin beside the word already gives the tone (shū)
   function node(chars, py) {
+    if (spoken(chars, py).length < 2) return null;
     var d = document.createElement('div');
     d.className = 'ah-tw';
     d.innerHTML = svg(chars, py);
@@ -78,7 +81,9 @@
     var words = window.ahTones || [], box = null;
     words.forEach(function (it) {
       var tile = Array.from(document.querySelectorAll('.tiles .lesson .pat b')).find(function (b) { return b.textContent.trim() === it.w; });
-      if (tile) { tile.closest('.lesson').appendChild(node(it.w, it.p)); return; }
+      var one = node(it.w, it.p);
+      if (!one) return;  // one syllable: no graph, and no empty row under the sentence either
+      if (tile) { tile.closest('.lesson').appendChild(one); return; }
       if (!box) {
         var sent = document.querySelector('.e4.back .japanese') || Array.from(document.querySelectorAll('b, strong')).find(function (b) {
           var c = b.cloneNode(true);
@@ -91,7 +96,6 @@
         box.className = 'ah-tones';
         block.after(box);
       }
-      var one = node(it.w, it.p);
       one.insertAdjacentHTML('afterbegin', '<span class="ah-tw-w">' + esc(it.w) + '</span>');
       box.appendChild(one);
     });

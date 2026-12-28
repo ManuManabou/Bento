@@ -623,7 +623,8 @@ function ahCut(prev, piece, next) {
   // A tall window: the card and the pop-up under its word lines go to the middle together, so nothing sits at the top
   // with a gap to the pop-up at the bottom (Manu's pick B, 27/12/2026). The card stays moved until the next card.
   var GAP = 32;
-  function centre(h) {
+  // dry: only whether a pop-up this tall fits in the middle, nothing moved
+  function centre(h, dry) {
     var e4 = document.querySelector('.e4.back');
     if (!e4) return null;
     // where the card is right now, mid-slide too (a second place() lands while it moves); z: Settings > Text's zoom
@@ -634,24 +635,30 @@ function ahCut(prev, piece, next) {
       if (b.height && getComputedStyle(c).display !== 'none') { top = Math.min(top, b.top - was); bottom = Math.max(bottom, b.bottom - was); }
     });
     var block = bottom - top + GAP + h;
+    if (dry) return isFinite(block) && block <= innerHeight - 24;
     if (!isFinite(block) || block > innerHeight - 24) {  // too tall: the docking below, from where the card really is
       e4.style.transition = e4.style.transform = e4.style.minHeight = '';
       e4.dataset.shift = 0;
       return null;
     }
-    var shift = Math.max(0, Math.round((innerHeight - block) / 2 - top));
+    // up as well as down: a card that sits low with a tall pop-up (a tone graph, two entries) moves up so both fit
+    var shift = Math.round((innerHeight - block) / 2 - top);
     if (e4.dataset.shift != shift) {
       e4.style.transition = matchMedia('(prefers-reduced-motion: reduce)').matches ? '' : 'transform .3s cubic-bezier(.2, .7, .2, 1)';
       e4.style.transform = shift ? 'translateY(' + shift / z + 'px)' : '';
       // the same amount off its height (card.css: 90vh), so the moved card doesn't hang below the window with a scroll bar
-      e4.style.minHeight = shift ? 'calc(90vh / var(--card-z, 1) - ' + shift / z + 'px)' : '';
+      e4.style.minHeight = shift > 0 ? 'calc(90vh / var(--card-z, 1) - ' + shift / z + 'px)' : '';
       e4.dataset.shift = shift;
     }
     return bottom + shift + GAP;
   }
   function place() {
     pop.style.maxHeight = '';
-    var w = pop.offsetWidth, h = pop.offsetHeight, below = centre(h);
+    var w = pop.offsetWidth, h = pop.offsetHeight, full = pop.scrollHeight + h - pop.clientHeight;
+    // in the middle the whole pop-up shows when it fits: the 45vh cap (lookup.css) is for the docked one, and it cut
+    // Korean 저는's second entry through its buttons
+    if (full > h && centre(full, true)) { pop.style.maxHeight = 'none'; h = full; }
+    var below = centre(h);
     if (below !== null) {
       pop.style.left = Math.max(8, (innerWidth - w) / 2) + scrollX + 'px';
       pop.style.top = below + scrollY + 'px';
@@ -924,7 +931,8 @@ function ahCut(prev, piece, next) {
         // an inflected word: what it is, under its dictionary form (hablo · 1st person singular present)
         if (it.form) item.append(el('div', 'ah-form ah-of', it.form));
         // Chinese: the word's tone graph, as it is said (tones.js, on Chinese cards)
-        if (it.py && window.ahTone) item.append(ahTone.node(it.word, it.py));
+        var tg = it.py && window.ahTone && ahTone.node(it.word, it.py);  // none for one syllable
+        if (tg) item.append(tg);
         // das · neuter · [haʊ̯s] (from Wiktionary, when it has them)
         // the gender word wears its card tint, so the pop-up is the colour legend
         var g = { masculine: 'm', feminine: 'f', neuter: 'n', common: 'c' }[it.gender];

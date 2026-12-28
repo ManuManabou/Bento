@@ -8,6 +8,9 @@
 .bh .lede { text-align: center; margin: -12px 0 22px; }
 .bh .done p { text-align: center; }
 .bh .done p + p { margin-top: 10px; }
+/* the ready screen's buttons sit under its centred text, not off to the right */
+.bh .done .foot { justify-content: center; }
+.bh .done .foot > span:empty { display: none; }
 
 /* buttons: Sumi's, the main one is ink */
 .bh .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 28px; box-sizing: border-box; margin: 0; padding: 0 12px;
@@ -42,8 +45,12 @@
 .bh .langs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .bh .lang { flex-direction: column; gap: 4px; height: auto; min-height: 62px; padding: 10px 6px; text-transform: none; letter-spacing: 0; font-weight: 400; white-space: normal; text-align: center; }
 .bh .lang .nat { font: 400 19px/1.2 var(--jp, var(--ui, inherit)); color: var(--i); }
-.bh .lang .nat.long { font-size: 15px; line-height: 1.6; }
+/* Bahasa Indonesia: as big as the tile lets it be, the full 19px on a wide window, not a fixed smaller 15px */
+.bh .lang:has(.long) { container-type: inline-size; }
+.bh .lang .nat.long { font-size: clamp(14px, calc((100cqi - 14px) / 6.9), 19px); line-height: 1.6; white-space: nowrap; }
 .bh .lang.else .nat { font: 500 12px var(--ui, inherit); letter-spacing: .12em; text-transform: uppercase; color: var(--s); }
+/* Something else: a slim bar across the grid, not one tile left alone on a fifth row */
+.bh .lang.else { grid-column: 1 / -1; min-height: 40px !important; padding: 6px; }
 .bh .lang small { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--s); }
 .bh .lang.on { border-color: var(--a); }
 .bh .lp-own { display: block; width: 100%; box-sizing: border-box; margin-top: 10px; height: 42px; padding: 0 14px; border-radius: 6px;
@@ -55,7 +62,7 @@
 .bh .gets { margin-top: 24px; }
 .bh .gets h3 { margin: 0 0 4px; font-size: 12px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--s); }
 .bh .row { display: flex; align-items: center; gap: 16px; min-height: 48px; padding: 6px 0; border-bottom: 1px solid var(--h); }
-.bh .row > div:first-child { flex: 1; }
+.bh .row > div:first-child { flex: 1; text-wrap: balance; }  /* two even lines, no "18 MB" alone on the second */
 .bh .row b { font-weight: 500; }
 .bh .row span { margin-left: 8px; color: var(--s); font-size: 13px; }
 .bh .seg { display: inline-flex; flex: none; gap: 6px; }  /* separate framed tiles, like Settings */

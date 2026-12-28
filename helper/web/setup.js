@@ -19,7 +19,7 @@
     return [
       // the dictionaries download once, only for the language picked (dicts.py SIZE_MB): say so before it starts
       [bt('Tap a word'), k === 'ja' ? bt('Meaning and reading from JMdict. Downloads once, 32 MB')
-        : k === 'zh' ? bt('Meaning and pinyin from CC-CEDICT, offline. Downloads once, 18 MB')
+        : k === 'zh' ? bt('Meaning and pinyin from CC-CEDICT, offline. Downloads once, 18 MB').replace('CC-CEDICT', 'CC\u2011CEDICT')  // one word, never split at its hyphen
         : l.en === 'English' ? bt('Meaning in Japanese, works offline. Downloads once, 8 MB')
         : (S.mb || {})[l.en] ? bt('Meaning from Wiktionary, offline. Downloads once, {mb} MB', { mb: S.mb[l.en] }) : bt('Meaning from Wiktionary'), 'lookup'],
       [bt('Furigana'), k === 'ja' ? bt('Readings over kanji you don’t know yet') : null, 'furigana'],
@@ -29,8 +29,10 @@
       [bt('Next best'), 'x'],
       [bt('Pinyin'), has('py') ? 'x' : null],
       [bt('Romanisation'), has('ro') ? 'x' : null],
-      [has('g') ? bt('Gender and IPA') : bt('IPA'), has('g') || has('ipa') ? 'x' : null],
+      [bt('IPA'), has('g') || has('ipa') ? 'x' : null],  // gender has its own line below: "Gender and IPA, Gender colours" said it twice
       [bt('Gender colours'), has('g') ? 'x' : null],
+      [bt('HSK levels'), k === 'zh' ? 'x' : null],
+      [bt('Korean word levels'), l.en === 'Korean' ? 'x' : null],
       [bt('Grammar and pitch'), k === 'ja' ? 'x' : null],
     ].filter(([, v]) => v);
   };
@@ -78,8 +80,8 @@
     root.innerHTML = `<div class="done"><h2>${bt('Your <span class="nm"></span> deck is ready.')}</h2>
       <p>${bt('Add a sentence with the word you’re learning in bold. When you show the answer, tap any word you don’t know to see what it means.')}</p>
       ${S.made.samples ? `<p>${bt('Or start with {n} sample cards and see how it all works.', { n: S.made.samples })}</p>` : ''}
-      <div class="foot"><span></span><div><button type="button" class="btn quiet" data-do="close">${bt('Close')}</button>${S.made.samples
-        ? `<button type="button" class="btn quiet" data-do="samples">${bt('Add {n} sample cards', { n: S.made.samples })}</button>` : ''}<button type="button" class="btn go" data-do="add">${bt('Add a card')}</button></div></div></div>`;
+      <div class="foot"><span></span><div><button type="button" class="btn quiet" data-do="close">${bt('Close')}</button><button type="button" class="btn ${S.made.samples ? 'quiet' : 'go'}" data-do="add">${bt('Add a card')}</button>${S.made.samples
+        ? `<button type="button" class="btn go" data-do="samples">${bt('Add {n} sample cards', { n: S.made.samples })}</button>` : ''}</div></div></div>`;
     root.querySelector('.nm').textContent = shown(S.made.lang);
     root.onclick = (e) => { const b = e.target.closest('[data-do]'); if (b) send({ do: b.dataset.do, did: S.made.did }); };
     return;

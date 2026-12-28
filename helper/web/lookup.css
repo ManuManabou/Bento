@@ -65,7 +65,7 @@ html:not(.ah-furi-off) .e4.back:has(> .lesson) .japanese { line-height: 1.9; }  
 /* only New card can run long (it names the subdeck), so only it trims */
 .ah-pop .ah-new { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* frequency tag */
-.ah-freq { margin-left: auto; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
+.ah-freq { margin-left: auto; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .ah-pop { transition: none; } }
 
 /* grammar not met yet: a thin line (soft grey with Bento's look, amber without), at the same height and weight as the
@@ -76,9 +76,9 @@ html:not(.ah-furi-off) .e4.back:has(> .lesson) .japanese { line-height: 1.9; }  
 .ah-gtag { color: var(--ah-gram); border-color: var(--ah-gram); }
 
 /* the dictionary form the tapped word came from, and how: 持つ · て-form + ていく + stem */
-.ah-form { padding: 10px 0 0; font-size: 12px; color: var(--muted); letter-spacing: .02em; }
+.ah-form { padding: 10px 0 0; font-size: 13px; color: var(--muted); letter-spacing: .02em; }
 .ah-item .ah-of { padding: 2px 0 0; }
-.ah-info { font-size: 12px; color: var(--muted); letter-spacing: .02em; margin-top: 2px; }
+.ah-info { font-size: 13px; color: var(--muted); letter-spacing: .02em; margin-top: 2px; }
 /* framed like the popup's other buttons, under the entries */
 .ah-pop .ah-more { margin: 4px 0 10px; }
 /* Known: a second tap takes it back, so it stays a button, in the accent */

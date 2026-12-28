@@ -159,6 +159,13 @@ def gender_of(word, lang, start=False, prev=""):
         if start:  # Heute or heute? Only a word that is nothing but a noun (Kaffee) tints there
             return rows[0][2] if noun(rows) else ""
         rows = [x for x in rows if x[0] == word] or rows  # as written: German Zeit, not zeit
+        # cada mañana, la mañana: the noun, not the adverb. Only after a word that is mainly an article or determiner
+        # (not muito, den, a), for a word with no verb or adjective entry (not interessante, jantar, dire, bien) and
+        # mostly a noun (mañana: two noun entries to one adverb; not le plus, lo menos, la prima volta, o mais)
+        n = [x for x in rows if x[1] == "noun" and x[2]]
+        if (art and main(prev) in ("article", "det") and not any(x[1] in ("verb", "adj") for x in rows)
+                and 2 * len(n) > len(rows)):
+            return n[0][2]
         if any(x[1] in NOT_NOUN for x in rows):  # pas, ska, meer: mostly the adverb, verb or pronoun
             return ""
         return rows[0][2] if rows[0][1] == "noun" else ""  # the main entry (Tag is also "hello", maison also "homemade")
@@ -185,6 +192,7 @@ def _of(where, k):
 GENDER_OF = {"masculine": "m", "feminine": "f", "neuter": "n"}
 VERBISH = {"person", "participle", "infinitive", "gerund", "imperative", "past", "present", "preterite", "imperfect",
            "subjunctive", "future", "conditional"}
+TENSE = VERBISH - {"person"}  # a verb form's label: Spanish nada is nadar's "3rd person singular present"
 FUNCTION = {"det", "article", "pron", "prep", "conj", "particle", "num", "contraction", "postp"}
 NOT_NOUN = FUNCTION | {"adv", "verb", "aux"}
 
@@ -257,6 +265,10 @@ def lookup(text, lang, after="", limit=3, found=False, before=None):
     if not available(lang):
         return ("", []) if found else []
     r = ranks(lang)
+    def rk(rows):  # Korean 저는 (저 + 는), a pronoun with no rank of its own: its stem's, so it beats 절다's form 저는.
+        k = key(rows[0][0])  # Only a pronoun: 사는 (사다, 살다) is not "사 with 는"
+        return r.get(k) or (lang == "Korean" and rows[0][1] == "pron" and next(
+            (r[k[:-len(t)]] for t in KO_TAIL if k.endswith(t) and k[:-len(t)] in r), None)) or 10 ** 9
     # the text before: after a pronoun (Je bois) or as a sentence's first word in the 1st person (Estudio), a verb form
     # goes first, as gender_of reads it
     b = (before or "").rstrip()  # None: not known ("" is a sentence's first word)
@@ -274,6 +286,22 @@ def lookup(text, lang, after="", limit=3, found=False, before=None):
         for l, lab in lemmas(k, lang):
             # dies → dieses → dieser: an alternative form of a form, one step more
             rows = _entries(key(l), lang) or next((r2 for l2, _ in lemmas(l, lang) if (r2 := _entries(key(l2), lang))), ())
+            # German person tables list each pronoun under the others (ich under wir, uns under ich): a pronoun's own
+            # entry is enough, and a form goes only under the pronoun of its number (uns: wir, not ich). A pronoun's own
+            # entry also drops every other person form: Dutch Hij is not under zijn, Swedish Jag not under min or din
+            # (a real verb form stays: Ella nada is nadar's, Мой руки мыть's, its label names a tense or mood). Past
+            # the pronoun's own entry, a rare word is noise too: mig is not miga's (to pee), Hon not ho's
+            mine, said = own and own[0][1] == "pron", TENSE & set(lab.split())
+            if mine and "person" in lab and not (said and any(x[1] == "verb" for x in rows)):
+                continue
+            if mine and (r.get(key(l)) is None or r[key(l)] > 5000 and not said):
+                continue
+            if own and len(l) == 1 and l.isupper():  # German es is a word, not the plural of the letter E
+                continue
+            if rows and rows[0][1] == "pron" and "person" in lab:
+                other = "singular" if "plural" in lab else "plural" if "singular" in lab else None
+                if other and any(other in l2 and "nominative" in l2 for _, l2 in lemmas(l, lang)):
+                    continue
             if rows and all(rows[0][0] != f[0][0][0] for f in hits):
                 # a bare spelling (Swedish och, also a way to write att) comes after the word's own entry
                 # at a sentence's start only over a noun (Estudio español), never over como or que
@@ -285,7 +313,7 @@ def lookup(text, lang, after="", limit=3, found=False, before=None):
             alike = {raw, raw.lower(), raw.capitalize()}
             # after an article (die Fahrt) a verb's person form goes last: the noun is meant
             hits.sort(key=lambda f: -1 if f[3:] and f[3] else 10 ** 9 + 1 if f[4:] and f[4] else 10 ** 9 - 1 if f[2:] and f[2] else
-                      r.get(key(f[0][0][0]), 10 ** 9) if f[1] or any(x[0] in alike for x in f[0]) else 10 ** 9)
+                      rk(f[0]) if f[1] or any(x[0] in alike for x in f[0]) else 10 ** 9)
             hits = [_hit(rows, lang, form) for rows, form, *_ in hits[:limit]]
             return (raw, hits) if found else hits
     return ("", []) if found else []

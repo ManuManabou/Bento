@@ -37,10 +37,13 @@
       return { learned: n(['m', 'y']), failing: n(['f']) };
     },
     // a row with tiles that are all ahead folds shut, so a list you've barely started doesn't bury the ones you have.
-    // rows: all of them, when given: if every row is all ahead (a new user) none folds, so the kanji show, greyed
+    // rows: all of them, when given: if every row is all ahead (a new user) none folds, so the kanji show, greyed.
+    // A short row (under FOLD tiles) stays open: its tiles take less room than the button (HSK 3 "0 of 1" showed a lone "1 ahead")
     collapsed(have, by, rows) {
-      const ahead = h => { h = chars(h); return h.length > 0 && h.every(c => stateOf(c, by) === 'a'); };
-      return ahead(have) && !(rows && rows.every(r => !chars(r.have).length || ahead(r.have)));
+      const FOLD = 12;
+      const ahead = h => chars(h).every(c => stateOf(c, by) === 'a');
+      // FOLD only gates this row; the "new user: nothing folds" check must see every all-ahead row, short ones too
+      return chars(have).length >= FOLD && ahead(have) && !(rows && rows.every(r => ahead(r.have)));
     },
     // the failing kanji, most leech cards first
     worst(kanji) { return kanji.filter(k => k[1] === 'f').sort((a, b) => b[2] - a[2]); },
