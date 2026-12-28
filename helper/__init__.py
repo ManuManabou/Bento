@@ -684,7 +684,8 @@ KEEP = "<style>.e4 .sent { word-break: keep-all; overflow-wrap: anywhere; }</sty
 # Vietnamese: a font with all its stacked marks (ộ, ữ), not Japanese ones with a fallback letter by letter
 VI = "<style>.e4 .sent, .e4 .tiles { font-family: \"Segoe UI\", \"Helvetica Neue\", Arial, sans-serif; }</style>"
 # Settings' Tone colours off: pinyin and tone graphs in the ink, told apart by their marks and shapes alone
-MONO = "<style>.ah-t1, .ah-t2, .ah-t3, .ah-t4 { color: inherit; } .ah-tw, .ah-pop { --t1: currentColor; --t2: currentColor; --t3: currentColor; --t4: currentColor; }</style>"
+# no tone colours: the pinyin in the card's soft ink, as Korean and Russian readings are (reading.css ruby.ah-ro rt)
+MONO = "<style>.ah-t1, .ah-t2, .ah-t3, .ah-t4, .ah-t5 { color: var(--muted, var(--soft, #6b6b66)); } .ah-tw, .ah-pop { --t1: currentColor; --t2: currentColor; --t3: currentColor; --t4: currentColor; }</style>"
 room = lambda lang: (ROOM if lang in reading.LANGS and cfg().get("pinyin") != "off" else "") + (KEEP if lang == "Korean" else "") + (VI if lang == "Vietnamese" else "")
 
 
@@ -729,7 +730,7 @@ def readings(text, card, kind):
                         success=lambda ws: gender.start(ws, lang)).failure(lambda e: print("bento helper:", e)).run_in_background()
         # Chinese: tone graphs for the bold words and the popup's word, drawn on the page (tones.js), never kept in the note
         tones = _js("ahTones", reading.tone_words(text)) + _inline("tones.js") if lang == "Chinese" and c.get("tones") != "off" else ""
-        mono = MONO if lang == "Chinese" and c.get("tone_colour") == "off" else ""
+        mono = MONO if lang == "Chinese" and c.get("tone_colour") != "on" else ""  # off unless picked (Manu, 29/12/2026)
         return (reading.annotate(text, lang, known_units, ruby=c.get("pinyin") != "off", stress=c.get("stress") != "off")
                 + _inline("reading.css") + mono + tones + room(lang))
     except Exception:

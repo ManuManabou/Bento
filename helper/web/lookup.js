@@ -889,7 +889,10 @@ function ahCut(prev, piece, next) {
       res.items.some(function (it) { return (form = (cur.bases || []).filter(function (b) { return b.base === it.word; })[0]); });
       if (form && form.why.length) pop.append(el('div', 'ah-form', form.base + ' · ' + form.why.slice().reverse().join(' + ')));
       res.items.forEach(function (it) {
-        var head = wordHead((window.ahCfg || {}).stress !== 'off' && it.shown || it.word, it.reading);  // shown: Russian with its stress mark (Settings' Stress marks)
+        // Chinese: the word's tone graph, as it is said (tones.js, on Chinese cards). Its pinyin under each syllable is the
+        // reading, so the head doesn't repeat it (shuì jiào twice, Manu 29/12/2026)
+        var tg = it.py && window.ahTone && ahTone.node(it.word, it.py);  // none for one syllable
+        var head = wordHead((window.ahCfg || {}).stress !== 'off' && it.shown || it.word, tg ? '' : it.reading);  // shown: Russian with its stress mark (Settings' Stress marks)
         var BAND = { 'top 1k': bt('top 1k'), 'top 5k': bt('top 5k'), 'top 10k': bt('top 10k'), 'top 20k': bt('top 20k'), 'less common': bt('less common') };
         if (typeof it.freq === 'number' && it.band && (window.ahCfg || {}).freq !== 'off') head.append(el('span', 'ah-freq', BAND[it.band] || it.band));  // frequency tag
         var b = el('button', 'ah-add', it.exists ? bt('On card') : bt('Add to card'));
@@ -930,8 +933,6 @@ function ahCut(prev, piece, next) {
         item.append(head);
         // an inflected word: what it is, under its dictionary form (hablo · 1st person singular present)
         if (it.form) item.append(el('div', 'ah-form ah-of', it.form));
-        // Chinese: the word's tone graph, as it is said (tones.js, on Chinese cards)
-        var tg = it.py && window.ahTone && ahTone.node(it.word, it.py);  // none for one syllable
         if (tg) item.append(tg);
         // das · neuter · [haʊ̯s] (from Wiktionary, when it has them)
         // the gender word wears its card tint, so the pop-up is the colour legend

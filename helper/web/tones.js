@@ -86,7 +86,12 @@
       var tile = Array.from(document.querySelectorAll('.tiles .lesson .pat b')).find(function (b) { return b.textContent.trim() === it.w; });
       var one = node(it.w, it.p);
       if (!one) return;  // one syllable: no graph, and no empty row under the sentence either
-      if (tile) { tile.closest('.lesson').appendChild(one); return; }
+      if (tile) {  // the graph's pinyin is the reading: the tile's own goes (kept empty, so the columns stay lined up)
+        var rd = tile.closest('.lesson').querySelector('.read');
+        if (rd) rd.textContent = '';
+        tile.closest('.lesson').appendChild(one);
+        return;
+      }
       if (!box) {
         var sent = document.querySelector('.e4.back .japanese') || Array.from(document.querySelectorAll('b, strong')).find(function (b) {
           var c = b.cloneNode(true);

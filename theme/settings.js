@@ -344,7 +344,7 @@ addEventListener('DOMContentLoaded', () => {
           hint: { off: bt('No readings.'), smart: bt('Readings only over kanji you don’t know yet.'), all: bt('Readings over every kanji.') } }, cfg.furigana, v => ah('furigana', v)), ['Japanese']),
         pinyin: () => tag(toggle(bt('Pinyin and romanisation'), bt('Over Chinese, Korean and Russian words you don’t know yet.'), cfg.pinyin !== 'off', onoff, v => onOff('pinyin', v), 'pinyin'), ['Chinese', 'Korean', 'Russian']),
         tones: () => tag(toggle(bt('Tone graphs'), bt('A small line for each Chinese syllable’s tone, under the sentence and in the popup.'), cfg.tones !== 'off', onoff, v => onOff('tones', v), 'tones'), ['Chinese']),
-        tone_colour: () => tag(toggle(bt('Tone colours'), bt('Pinyin tinted by tone. The tone marks stay either way.'), cfg.tone_colour !== 'off', onoff, v => onOff('tone_colour', v), 'tone_colour'), ['Chinese']),
+        tone_colour: () => tag(toggle(bt('Tone colours'), bt('Pinyin tinted by tone. The tone marks stay either way.'), cfg.tone_colour === 'on', onoff, v => onOff('tone_colour', v), 'tone_colour'), ['Chinese']),
         stress: () => tag(toggle(bt('Stress marks'), bt('The stressed vowel marked in Russian words: за́втра.'), cfg.stress !== 'off', onoff, v => onOff('stress', v), 'stress'), ['Russian']),
         gender: () => tag(toggle(bt('Gender colours'), bt('Nouns tinted by gender: masculine, feminine and neuter.'), cfg.gender !== 'off', onoff, v => onOff('gender', v), 'gender'), BENTO_GENDERED),
       };

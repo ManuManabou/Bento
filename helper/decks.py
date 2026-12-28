@@ -9,7 +9,7 @@ except ImportError:  # tests import this folder as top-level modules
 DEFAULTS = {"particle_sub": False, "particle_name": "Particles", "grammar_sub": False, "grammar_name": "Grammar",
             "furigana": "smart", "lookup": "on", "jlpt": "on", "nextbest": "on", "leeches": "on",
             # Settings' Word help, Readings and Deck page rows (theme/settings.js): each part of the help can go
-            "underline": "on", "freq": "on", "known": 21, "pinyin": "on", "tones": "on", "tone_colour": "on",
+            "underline": "on", "freq": "on", "known": 21, "pinyin": "on", "tones": "on", "tone_colour": "off",
             "stress": "on", "gender": "on", "mixup": "on"}
 ON_OFF = ("on", "off")
 KNOWN_DAYS = (7, 14, 21, 30)  # Known after: days out a card has to be before its words count as known
