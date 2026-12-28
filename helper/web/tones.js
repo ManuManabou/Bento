@@ -7,7 +7,7 @@
   var AFTER = { 1: 2, 2: 3, 3: 4, 4: 1, 5: 2 };  // where a neutral syllable sits, by the tone before it
   var NUM = /[第十百千万零〇两二三四五六七八九]/;  // 一 in a number or 第一 keeps its own tone
   var MARKS = { 1: '\u0304', 2: '\u0301', 3: '\u030c', 4: '\u0300' };
-  var W = 44, TOP = 8, STEP = 9, HALF = 13;
+  var W = 60, TOP = 10, STEP = 10, HALF = 16;  // per syllable, as the Japanese graph's 56 per mora
 
   function tone(s) { return /[1-4]$/.test(s) ? +s.slice(-1) : 5; }
 
@@ -43,26 +43,29 @@
     return out;
   }
 
+  // drawn like the Japanese pitch graph (card.js): ink on two dashed rails, a dot where each syllable's pitch starts,
+  // turns and ends, the pinyin centred under it. Between syllables only a faint join, so 学习 doesn't read as a dip.
+  // Ink, not tone colours: nothing to learn first
   function y(level) { return TOP + (5 - level) * STEP; }
   function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 
   function svg(chars, py) {
-    var said = spoken(chars, py), w = Math.max(W * said.length, W), g = '';
-    g += '<line class="ah-rail" x1="2" x2="' + (w - 2) + '" y1="' + y(5) + '" y2="' + y(5) + '"/>' +
-         '<line class="ah-rail" x1="2" x2="' + (w - 2) + '" y1="' + y(1) + '" y2="' + y(1) + '"/>';
+    var said = spoken(chars, py), w = Math.max(W * said.length, W), g = '', last = null, LOW = y(1);
+    g += '<line class="ah-rail" x1="4" x2="' + (w - 4) + '" y1="' + y(5) + '" y2="' + y(5) + '"/>' +
+         '<line class="ah-rail" x1="4" x2="' + (w - 4) + '" y1="' + LOW + '" y2="' + LOW + '"/>';
     said.forEach(function (s, i) {
-      var cx = W * i + W / 2, cls = 'ah-t' + s.said, shape = SHAPE[s.said], line;
-      if (shape) {
-        line = '<polyline class="' + cls + '" points="' + shape.map(function (lv, k) {
-          return (cx - HALF + 2 * HALF * k / (shape.length - 1)) + ',' + y(lv);
-        }).join(' ') + '"/>';
-      } else {
-        line = '<circle class="' + cls + '" cx="' + cx + '" cy="' + y(i ? AFTER[said[i - 1].said] : 3) + '" r="3.5"/>';
-      }
-      g += '<g>' + (s.why ? '<title>' + esc(s.why) + '</title>' : '') + line +
-           '<text class="ah-t' + s.tone + (s.why ? ' ah-sandhi' : '') + '" x="' + cx + '" y="66">' + esc(mark(s.syl)) + '</text></g>';
+      var cx = W * i + W / 2, shape = SHAPE[s.said], pts;
+      pts = shape ? shape.map(function (lv, k) { return [cx - HALF + 2 * HALF * k / (shape.length - 1), y(lv)]; })
+        : [[cx, y(i ? AFTER[said[i - 1].said] : 3)]];
+      var join = last ? '<line class="ah-join" x1="' + last[0] + '" y1="' + last[1] + '" x2="' + pts[0][0] + '" y2="' + pts[0][1] + '"/>' : '';
+      var line = pts.length > 1 ? '<polyline points="' + pts.map(function (p) { return p[0] + ',' + p[1]; }).join(' ') + '"/>' : '';
+      var dots = pts.map(function (p) { return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (shape ? 4.5 : 3.5) + '"/>'; }).join('');
+      g += join + '<g data-tone="' + s.said + '">' + (s.why ? '<title>' + esc(s.why) + '</title>' : '') + line + dots +
+           '<text' + (s.why ? ' class="ah-sandhi"' : '') + ' x="' + cx + '" y="' + (LOW + 27) + '">' + esc(mark(s.syl)) + '</text></g>';
+      last = pts[pts.length - 1];
     });
-    return '<svg class="ah-tone" width="' + w + '" height="74" viewBox="0 0 ' + w + ' 74" role="img" aria-label="' +
+    var h = LOW + 36;
+    return '<svg class="ah-tone" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="' +
       esc(said.map(function (s) { return mark(s.syl); }).join(' ')) + '">' + g + '</svg>';
   }
 

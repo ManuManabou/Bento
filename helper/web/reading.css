@@ -28,10 +28,11 @@ b .ah-g, strong .ah-g { color: inherit; box-shadow: inset 0 -2px var(--g); }
 .ah-tw { --t1: #b8460b; --t2: #0b7a55; --t3: #0b5fa5; --t4: #a3437c; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 18px; }
 .night_mode .ah-tw, .nightMode .ah-tw { --t1: #ff9a66; --t2: #4fd1a1; --t3: #7cb8ff; --t4: #f0a0d0; }
 svg.ah-tone { display: block; overflow: visible; }
-svg.ah-tone polyline { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+svg.ah-tone polyline { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 svg.ah-tone circle { fill: currentColor; }
-svg.ah-tone .ah-rail { stroke: var(--soft, #6b6b66); stroke-opacity: .25; stroke-dasharray: 2 5; }
-svg.ah-tone text { font-size: 15px; text-anchor: middle; fill: currentColor; }
+svg.ah-tone .ah-join { stroke: currentColor; stroke-opacity: .22; stroke-width: 1.5; stroke-linecap: round; }
+svg.ah-tone .ah-rail { stroke: currentColor; stroke-opacity: .12; stroke-dasharray: 2 5; }
+svg.ah-tone text { font-size: 16px; text-anchor: middle; fill: currentColor; }
 svg.ah-tone text.ah-sandhi { text-decoration: underline dotted; }
 .ah-tones { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 36px; margin-top: 28px; }
 .ah-tones .ah-tw { margin-top: 0; }
