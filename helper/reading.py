@@ -73,6 +73,7 @@ def _zh(text, known, db):
             for n in range(min(LONG, len(run) - i), 0, -1):  # longest dictionary word first; ends at n = 1
                 row = db.execute("select p from p where w = ?", (run[i:i + n],)).fetchone()
                 if row:
+                    row = n == 1 and (pp := _particle_py(run[i], db)) and (pp,) or row  # 吧 reads ba5, not bā
                     break
             out.append(_ruby(run[i:i + n], row[0], known) if row else run[i])  # not in the dictionary: plain
             i += n
@@ -99,18 +100,38 @@ def zh_lookup(surface, db_path=None, cap=4):
         w = surface[:n]
         rows = db.execute("select p, m from m where s = ? union all select p, m from m where t = ?", (w, w)).fetchall()
         if rows:
-            rows.sort(key=lambda r: r[0] != r[0].lower())  # stable: file order within each
+            # stable: file order within each, but a lone character's particle first (吗 is the question particle
+            # before it's "what?", 吧 the suggestion before it's a bar)
+            rows.sort(key=lambda r: (r[0] != r[0].lower(), not _particle(w, r)))
             return [{"word": w, "reading": " ".join(mark(s)[0] for s in p.split()), "meaning": m, "py": p.lower()}
                     for p, m in rows[:cap]]
     return []
 
 
+FINAL = set("吗呢吧啊啦呀哦嘛")  # sentence-final particles; 哪, 价, 底 have a rare particle reading too
+
+
+def _particle(w, row):
+    """A lone character's particle reading (吧 ba5, 吗 ma5): what it nearly always is in a sentence."""
+    return w in FINAL and "particle" in row[1].split(";")[0]
+
+
+def _particle_py(w, db):
+    """A lone character's particle reading, numbered (吧: ba5), or None."""
+    if not _has(db, "m"):
+        return None
+    return next((r[0].lower() for r in db.execute("select p, m from m where s = ? or t = ?", (w, w)) if _particle(w, r)), None)
+
+
 def zh_pinyin(word, db_path=None):
-    """Numbered pinyin of a word (the reading Bento shows over it), or None."""
+    """Numbered pinyin of a word (the reading Bento shows over it), or None. A lone particle reads as one: 吧 is ba5."""
     path = pathlib.Path(db_path or DB)
     if not path.is_file():
         return None
-    row = _db(str(path)).execute("select p from p where w = ?", (word,)).fetchone()
+    db = _db(str(path))
+    if len(word) == 1 and (p := _particle_py(word, db)):
+        return p
+    row = db.execute("select p from p where w = ?", (word,)).fetchone()
     return row[0] if row else None
 
 

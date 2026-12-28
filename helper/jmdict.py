@@ -193,6 +193,7 @@ def _with_wo(bases):
 
 
 CORE = set("がをはにでともへかよねわぞさのて")
+SMALL = set("ゃゅょぁぃぅぇぉゎャュョァィゥェォヮー")  # a text never ends before one: が|ちょっと is not がち (apt to)
 HIRA = re.compile("[ぁ-ゖ]+")
 NUMERAL = re.compile("[0-9０-９〇一二三四五六七八九十百千万何数幾]")
 HELPER = re.compile("(?:し[まてたな]|さ[せれ]|す[るれ]|いた[しす])")  # する and いたす after a verb stem
@@ -231,6 +232,8 @@ def scan_lookup(scan, own, path=None, rank=None, past=0):
             text = text[:16]
             if len(text) <= past:
                 break
+            if full[len(text):len(text) + 1] in SMALL:
+                continue
             # a lone kanji inside a longer kanji run is not that word: 古賀 (a name) is not 古 (いにしえ)
             if len(text) == 1 and ONE_KANJI.match(text) and ONE_KANJI.match(full[1:2] or " "):
                 continue
@@ -377,6 +380,11 @@ def tap_lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False
         if first:
             break
     own = isinstance(scan, list) and scan_lookup(scan, len(surface), path=path, rank=rank)
+    # 雨|が降る: a phrase that runs on past a particle also lists the tapped word itself, last (to rain, then rain), so
+    # a card that teaches 雨 can put it first (lookup in __init__). Never first: 分|かりません is 分かる, 気をつけて the phrase
+    if own and isinstance(surface, str) and not KANA.fullmatch(surface or " ") and len(own[0]) > len(surface) \
+            and own[0][len(surface)] in CORE and (alone := [h for h in lookup(surface, path=path) if h["word"] == surface]):
+        own = own[0], own[1][:3] + [h for h in alone[:1] if h not in own[1]]
     if first and own and not glue and len(own[0]) > 1 and ONE_KANJI.match(surface):  # 疫学|調査, not い|けない
         if len(re.match("[㐀-鿿々]*", own[0]).group()) > 1 and len(own[0]) >= len(surface):
             # 疫学|調査: a whole word was tapped, so it comes first and the compound it ends second
@@ -400,7 +408,12 @@ def tap_lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False
         more = scan_lookup(rest, len(surface) - 1, path=path, rank=rank)
         if more and (found[0] in PREFIX or len(more[0]) > 1):
             found = more
-    return found or lookup(surface, tail, bases, path=path)
+    found = found or lookup(surface, tail, bases, path=path)
+    # 先生 read シーサン (Chinese for man): a kanji word's katakana reading only when it has no other
+    hits = found[1] if isinstance(found, tuple) else found
+    hira = {h["word"] for h in hits if not KANA.fullmatch(h["word"]) and not re.search("[ァ-ヺ]", h["reading"])}
+    keep = [h for h in hits if not (h["word"] in hira and re.fullmatch("[ァ-ヺー]+", h["reading"]))]
+    return (found[0], keep) if isinstance(found, tuple) else keep
 
 
 PREFIX = "ごお御"

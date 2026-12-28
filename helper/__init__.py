@@ -317,6 +317,8 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cu
     # Japanese: JMdict, offline. Chinese: CC-CEDICT, offline. The other setup languages: their own file (wikt_db), offline.
     # Anything else, or a word those lack: Wiktionary. Han alone goes by the card's deck (see wiktionary.pick).
     did = card.odid or card.did
+    if not re.search(r"[^\W\d_]", surface):  # 10 in 10分: a number has no entry, and Wiktionary's "10" is slang
+        return show({"surface": surface, "error": t("Not in the dictionary.")})
     kind, lang = wiktionary.pick(surface, japanese(mw.col, did)), lang_of(mw.col, did) or ""
     tag = freq.tag if kind == "ja" else (lambda w: {"freq": r, "band": freq.band(r)} if (r := reading.zh_ranks().get(w)) else {}) \
         if kind == "zh" else (lambda w: {})  # frequency: Japanese's list, Chinese's ranks in cedict.db
@@ -340,8 +342,12 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cu
         # match: the text the read-ahead found (ちょ|ろかった is ちょろかった), what Add to card bolds
         # more: the Wiktionary section the popup links to, when the meanings came from a file (Chinese links by itself)
         more = {"more": lang} if offline else {}
-        show({"surface": surface, "match": match, **more,
-              "items": [dict(h, exists=notes.has_row(back, h["word"]), known=h["word"] in mine, **tag(h["word"])) for h in hits]})
+        items = [dict(h, exists=notes.has_row(back, h["word"]), known=h["word"] in mine, **tag(h["word"])) for h in hits]
+        # the word the card already teaches first: 걸어서 on a card about 걷다 (to walk) is that, not 걸다 (to hang)
+        items.sort(key=lambda h: not h["exists"])
+        if items and items[0]["exists"] and match and match != items[0]["word"] and match.startswith(items[0]["word"]):
+            match = items[0]["word"]  # 雨 lifted over 雨が降る: underline and bold 雨 alone
+        show({"surface": surface, "match": match, **more, "items": items})
 
     # until it's down, Wiktionary answers; asked once a session, not on every tap (each would say so in a tooltip)
     if lang not in _said and (lang == "English" and not english.available() or lang in wikt_db.CODE and not wikt_db.have(lang)):
@@ -355,6 +361,12 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cu
         # the old tail-and-forms guess for a drag or when both find nothing
         run = lambda: jmdict.tap_lookup(surface, tail, bases, scan, scan0, skip, glue, rank=freq.table(), cuts=cuts)
     elif kind == "zh" and (zh := reading.zh_lookup(surface)):
+        # 早点|儿: the segmenter cuts the 儿 off, and 早点 alone is breakfast (早点儿 is a bit earlier)
+        rest = str(scan[0][0])[len(surface):] if scan and isinstance(scan[0], list) else ""
+        er = rest.startswith("儿") and len((reading.zh_lookup(rest) or [{"word": ""}])[0]["word"]) == 1 \
+            and reading.zh_lookup(surface + "儿")  # not 小|儿子 (son)
+        if er and er[0]["word"] == surface + "儿":
+            zh = (surface + "儿", er)
         run = lambda: zh  # CC-CEDICT, offline; the popup links to Wiktionary for more
     elif lang == "English" and (en := english.available() and english.lookup(surface)):
         run = lambda: en  # offline and quick, Japanese meanings; a word it lacks goes to Wiktionary below

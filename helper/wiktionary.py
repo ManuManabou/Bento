@@ -23,6 +23,19 @@ def _clean(text: str) -> str:
     return " ".join(text.replace("<", "").replace(">", "").split())
 
 
+# a sexual or crude sense next to a word's everyday one (amigo, chaud, спать; "10" online): a learner's first tap
+# shouldn't land on it. Kept when it is the only sense there is.
+# ponytail: a word list, not Wiktionary's own vulgar/slang tags; the dictionary build could drop tagged senses instead
+CRUDE = re.compile(r"\b(sexual\w*|penis|vagina\w*|vulva|anus|anal|genital\w*|testic\w*|horny|randy|fuck\w*|shit\w*|"
+                   r"piss\w*|pee|urinat\w*|masturbat\w*|prostitut\w*|whore|slut|erection|semen|arse|copulat\w*|intercourse|"
+                   r"sleep with|have sex|sex with)\b", re.I)
+
+
+def decent(glosses):
+    """The glosses without the crude ones, unless that leaves none."""
+    return [g for g in glosses if not CRUDE.search(g)] or list(glosses)
+
+
 def parse(data: dict, hint: str = "", limit: int = 3, only: bool = False) -> list:
     """data: {"<lang code>": [{partOfSpeech, language, definitions: [{definition}]}]}. only: drop languages other than hint."""
     sections = [s for secs in data.values() for s in secs]
@@ -32,8 +45,8 @@ def parse(data: dict, hint: str = "", limit: int = 3, only: bool = False) -> lis
         sections.sort(key=lambda s: hint.lower() not in (s.get("language", "").lower(), ))
     out = []
     for s in sections:
-        glosses = [g for g in (_clean(d.get("definition", "")) for d in s.get("definitions", [])[:3]) if g]
-        if glosses:
+        glosses = decent([g for g in (_clean(d.get("definition", "")) for d in s.get("definitions", [])[:3]) if g])
+        if glosses and not (out and all(CRUDE.search(g) for g in glosses)):  # 10's last section is all slang
             out.append({"word": "", "reading": "", "meaning": "; ".join(glosses), "lang": s.get("language", "")})
     return out[:limit]
 
