@@ -409,7 +409,7 @@ window.sumiRidge = (root, data, mini) => {
       e.textContent = num(Math.round(from + (to - from) * k)); if (p < 1) e._raf = requestAnimationFrame(step); };
     e._raf = requestAnimationFrame(step); };
   let shown = N - 1, backT;
-  const rowBack = () => { clearTimeout(backT); backT = setTimeout(() => shown !== N - 1 && paintRow(N - 1), 600); };  // off the chart: back to today
+  const rowBack = () => { clearTimeout(backT); backT = setTimeout(() => shown !== N - 1 && paintRow(N - 1, true), 600); };  // off the chart: back to today, at once
   function paintRow(i, now) {
     clearTimeout(backT); shown = i;
     if (!q(".frow")) return;  // stats hidden since this was drawn: a new goal from Settings has no row to paint
@@ -527,7 +527,9 @@ window.sumiRidge = (root, data, mini) => {
       sel = Math.min(v.pts.length - 1, Math.max(0, i));
       const pt = v.pts[sel];
       if (!pt) return;
-      if (!mini && !quiet && !pt.fut && v.day) paintRow(v.day(sel));  // the row follows the day you point at (days ahead leave it be)
+      // the row follows the day you point at (days ahead leave it be): only when that day changes, and at once, no count-up.
+      // Every pointer move used to rebuild the whole row and roll its numbers, so a mouse passing over flickered it
+      if (!mini && !quiet && !pt.fut && v.day && v.day(sel) !== shown) paintRow(v.day(sel), true);
       if (v.cursor) ["x1", "y1", "x2", "y2"].forEach((k, j) => v.cursor.setAttribute(k, pt.c[j]));
       const rest = quiet && !mini && open === null;  // pointer off the chart: no frame, the row is back on today
       hsq.setAttribute("visibility", pt.sq && !rest ? "visible" : "hidden");  // a square: an ink frame around it
