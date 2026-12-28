@@ -10,7 +10,7 @@ try:
 except ImportError:  # tests import this folder as top-level modules
     from known import KANA
 
-MATURE = 21  # same line as known words (prop:ivl>=21)
+MATURE = 21  # same line as known words (known.DAYS); set_days moves both
 _KANJI = re.compile("[㐀-䶿一-鿿]")
 _TAGS = re.compile(r"<[^>]*>")
 
@@ -43,20 +43,21 @@ def level_kanji(level, paths=JLPT) -> set:
     return set()
 
 
-def scan(col) -> set:
+def scan(col, days=21) -> set:
     # whole collection, like the old grid's default "*" deck; type 0 = never studied.
     # Notes with no kana (a Chinese deck's) are left out: their hanzi would hide readings in a Japanese deck.
     rows = col.db.all("select n.flds, c.ivl from cards c join notes n on n.id = c.nid where c.type != 0")
-    return known_from_rows(r for r in rows if KANA.search(r[0])) | level_kanji(col.get_config(LEVEL, "new"))
+    return known_from_rows((r for r in rows if KANA.search(r[0])), days) | level_kanji(col.get_config(LEVEL, "new"))
 
 
 _cache = (0.0, None, set())  # (time, collection, kanji)
+_scan_mature = None  # the Known after days the cached kanji were counted with
 _lock = threading.Lock()
 
 
 # ponytail: same 30 min refresh as known words; a kanji that matures mid-session keeps its reading until then.
 def fresh(col) -> bool:
-    return _cache[1] is col and time.time() - _cache[0] < 1800
+    return _cache[1] is col and time.time() - _cache[0] < 1800 and _scan_mature == MATURE
 
 
 def forget():
@@ -67,8 +68,9 @@ def forget():
 
 
 def known_kanji(col) -> set:
-    global _cache
+    global _cache, _scan_mature
     with _lock:
         if not fresh(col):
-            _cache = (time.time(), col, scan(col))
+            m = MATURE
+            _cache, _scan_mature = (time.time(), col, scan(col, m)), m
         return _cache[2]

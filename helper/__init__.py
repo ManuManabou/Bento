@@ -29,11 +29,23 @@ WEB = f"/_addons/{mw.addonManager.addonFromModule(__name__)}/web/"
 
 # --- Subdeck settings (config.json, edited on the deck screen) ---
 def cfg():
-    return dict(decks.DEFAULTS, **(mw.addonManager.getConfig(__name__) or {}))
+    c = mw.addonManager.getConfig(__name__) or {}
+    if "mixup" not in c and c.get("leeches") == "off":  # Don't mix up went with Leeches until it got its own row (28/12/2026)
+        c = dict(c, mixup="off")
+    return dict(decks.DEFAULTS, **c)
 
 
 def set_cfg(d):
     mw.addonManager.writeConfig(__name__, decks.merge(cfg(), d))
+    if "known" in d:
+        set_days()
+
+
+def set_days(*_):
+    """Known after (Settings): known words, known kanji, the leech list and Kanji Grid's mature colour all move with it."""
+    n = cfg().get("known")
+    n = n if n in decks.KNOWN_DAYS else decks.DEFAULTS["known"]
+    known.DAYS = kanji.MATURE = n  # every scan notes the days it counted with: a new number makes it stale (fresh())
 
 
 def save(**kw):
@@ -205,11 +217,11 @@ def sentence_notes(col, deck, search):
 
 
 # Decks that aren't Japanese: known words come from the deck's own mature notes, not the Japanese lists.
-_lang = {}  # (collection, top deck) -> (time, target words, known units)
+_lang = {}  # (collection, top deck, Known after days) -> (time, target words, known units, ...)
 
 
 def lang_fresh(col, top):
-    hit = _lang.get((id(col), top))
+    hit = _lang.get((id(col), top, known.DAYS))
     # ponytail: 30 min, like known.py. A scan made before the language's file was down is stale once it is
     return bool(hit) and time.time() - hit[0] < 1800 and (hit[3] is not None or not wikt_db.have(hit[4]))
 
@@ -224,9 +236,9 @@ def lang_words(col, top):
         # the whole deck's text, once per scan: "I know this" words count when they're in it (stats_other). Its words
         # by dictionary form, and the text itself for languages without spaces between words (你好, 학교에, học sinh)
         text = "\n".join(known.plain(f) for _, f, _ in sentence_notes(col, top, "")).lower()
-        _lang[(id(col), top)] = (time.time(), *known.lang_known(((f, b) for _, f, b in sentence_notes(col, top, "prop:ivl>=21")), base, wikt_db.has_word(lang)),
+        _lang[(id(col), top, known.DAYS)] = (time.time(), *known.lang_known(((f, b) for _, f, b in sentence_notes(col, top, known.query())), base, wikt_db.has_word(lang)),
                                  base, lang, (known.tokens(text, base), text))
-    _, targets, units, base, _l, _d = _lang[(id(col), top)]
+    _, targets, units, base, _l, _d = _lang[(id(col), top, known.DAYS)]
     return targets, units | known.tokens(" ".join(known.user_words(col)), base)
 
 
@@ -659,7 +671,9 @@ ROOM = "<style>.e4 .sent { line-height: 2.2; }</style>"
 KEEP = "<style>.e4 .sent { word-break: keep-all; overflow-wrap: anywhere; }</style>"
 # Vietnamese: a font with all its stacked marks (ộ, ữ), not Japanese ones with a fallback letter by letter
 VI = "<style>.e4 .sent, .e4 .tiles { font-family: \"Segoe UI\", \"Helvetica Neue\", Arial, sans-serif; }</style>"
-room = lambda lang: (ROOM if lang in reading.LANGS else "") + (KEEP if lang == "Korean" else "") + (VI if lang == "Vietnamese" else "")
+# Settings' Tone colours off: pinyin and tone graphs in the ink, told apart by their marks and shapes alone
+MONO = "<style>.ah-t1, .ah-t2, .ah-t3, .ah-t4 { color: inherit; } .ah-tw, .ah-pop { --t1: currentColor; --t2: currentColor; --t3: currentColor; --t4: currentColor; }</style>"
+room = lambda lang: (ROOM if lang in reading.LANGS and cfg().get("pinyin") != "off" else "") + (KEEP if lang == "Korean" else "") + (VI if lang == "Vietnamese" else "")
 
 
 def readings(text, card, kind):
@@ -690,7 +704,10 @@ def readings(text, card, kind):
             get_dicts([lang])
         top = lang_deck(mw.col, did)
         known_units = lang_words(mw.col, top)[1] if lang_fresh(mw.col, top) else set()
-        if lang in gender.LANGS and wikt_db.available(lang):  # the language's own file knows every noun: no Wiktionary fill
+        c = cfg()
+        if lang in gender.LANGS and c.get("gender") == "off":  # Settings' Gender colours off: no tints, no Wiktionary fill
+            pass
+        elif lang in gender.LANGS and wikt_db.available(lang):  # the language's own file knows every noun: no Wiktionary fill
             g = gender.genders(lang)
             text = gender.colour(text, lang, known_units, lambda w, start, prev: wikt_db.gender_of(w, lang, start, prev) or g.get(gender.key(w), ""))
         elif lang in gender.LANGS:  # first, so Russian romanisation sits inside the tint
@@ -699,8 +716,10 @@ def readings(text, card, kind):
                 QueryOp(parent=mw, op=lambda col: [notes._text(notes.READING.sub("", m.group(2))).strip() for _, f, _ in sentence_notes(col, top, "") for m in known.BOLD.finditer(f)],
                         success=lambda ws: gender.start(ws, lang)).failure(lambda e: print("bento helper:", e)).run_in_background()
         # Chinese: tone graphs for the bold words and the popup's word, drawn on the page (tones.js), never kept in the note
-        tones = _js("ahTones", reading.tone_words(text)) + _inline("tones.js") if lang == "Chinese" else ""
-        return reading.annotate(text, lang, known_units) + _inline("reading.css") + tones + room(lang)
+        tones = _js("ahTones", reading.tone_words(text)) + _inline("tones.js") if lang == "Chinese" and c.get("tones") != "off" else ""
+        mono = MONO if lang == "Chinese" and c.get("tone_colour") == "off" else ""
+        return (reading.annotate(text, lang, known_units, ruby=c.get("pinyin") != "off", stress=c.get("stress") != "off")
+                + _inline("reading.css") + mono + tones + room(lang))
     except Exception:
         return text
 
@@ -721,6 +740,7 @@ def _load_fields(*_):
 
 gui_hooks.profile_did_open.append(_ui)
 gui_hooks.profile_did_open.append(_load_fields)
+gui_hooks.profile_did_open.append(set_days)  # before warm, which scans with it
 gui_hooks.profile_did_open.append(warm)
 gui_hooks.profile_did_open.append(_dicts_on_open)
 
@@ -824,9 +844,9 @@ _leech_page = [0]  # counts deck pages, so a slow run for a page already left do
 
 
 def leech_items(col, name):
-    """Leeches in this deck, worst first: still under 21 days, not reset to new. Anki's tag stays as it is."""
+    """Leeches in this deck, worst first: still under Known after (21 days), not reset to new. Anki's tag stays as it is."""
     page, deck = _leech_page[0], SearchNode(deck=name)
-    cids = col.find_cards(col.build_search_string(deck, "tag:leech -is:new prop:ivl<21"))
+    cids = col.find_cards(col.build_search_string(deck, f"tag:leech -is:new prop:ivl<{known.DAYS}"))
     if not cids or cfg().get("leeches") == "off":
         return []
     lapses = dict(col.db.all(f"select nid, max(lapses) from cards where id in {ids2str(cids)} group by nid"))
@@ -887,7 +907,7 @@ def stats_other(col):  # read-only, runs in a QueryOp. The same panel for any ot
     for _, f, b in sentence_notes(col, top, "introduced:7"):  # bebo and beber are one word: by the dictionary form
         week |= {base(w) for w in known.lang_targets(f, b)} if base else known.lang_targets(f, b)
     # "I know this" words count too, the ones in this deck's sentences (the marks aren't kept per language)
-    hit = _lang.get((id(col), top)) or ()
+    hit = _lang.get((id(col), top, known.DAYS)) or ()
     toks, text = hit[5] if len(hit) > 5 else (set(), "")
     spaced = lang not in ("Chinese", "Korean", "Vietnamese", "Japanese")  # 학교 is in 학교에, học sinh in two pieces
     mine = {w for w in known.user_words(col) if (w.lower() in toks if spaced else w.lower() in text)}
@@ -1004,7 +1024,7 @@ def save_pairs(deck, items):
 
 def hint(text, card, kind):
     """Don't mix up: the leech or its look-alike next to the other, plus the leech's own hook, under the answer."""
-    if kind not in ("reviewAnswer", "previewAnswer") or cfg().get("leeches") == "off":
+    if kind not in ("reviewAnswer", "previewAnswer") or cfg().get("mixup") == "off":  # its own row in Settings' Deck page
         return text
     p = card_pair(card.nid)
     if not p or progress.pair_key(p["a"], p["b"]) in mw.col.get_config(OFF, []):
@@ -1158,6 +1178,12 @@ def on_browser(browser, content):
     # Bento's Settings opens over the deck list and lists every setting, Japanese ones too (they only act on a Japanese deck)
     names = [d for d in mw.col.decks.all_names_and_ids(skip_empty_default=True, include_filtered=False) if "::" not in d.name]
     html = prefs_html(decks.gear_keys(True))
+    try:  # the languages of this collection's decks: Settings shows only the Readings rows that fit one of them. Picks on
+        # decks still here, and each top deck's own language, picked or guessed from its notes (readings() guesses Korean too)
+        picked = {l for d, l in deck_langs(mw.col).items() if l and str(d).isdigit() and mw.col.decks.get(int(d), default=False)}
+        html += _js("ahLangs", sorted(picked | {l for d in names if (l := lang_of(mw.col, d.id))}))
+    except Exception as e:
+        print("bento helper:", e)
     solo = bool(_made or _open or not is_welcomed(mw.col))
     if solo:  # the setup is its own screen: setup.js hides the deck list, and Create Deck's bar goes until it's done
         n = _counts(mw.col)

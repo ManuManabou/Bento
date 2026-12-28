@@ -7,10 +7,18 @@ except ImportError:  # tests import this folder as top-level modules
     from i18n import t
 
 DEFAULTS = {"particle_sub": False, "particle_name": "Particles", "grammar_sub": False, "grammar_name": "Grammar",
-            "furigana": "smart", "lookup": "on", "jlpt": "on", "nextbest": "on", "leeches": "on"}
-CHOICES = {"furigana": ("off", "smart", "all"), "lookup": ("on", "off"), "jlpt": ("on", "off"), "nextbest": ("on", "off"), "leeches": ("on", "off")}  # anything else is ignored
-GENERAL = ("lookup", "nextbest")  # any deck, any subject
-JAPANESE = ("furigana", "jlpt", "leeches")  # added for a Japanese deck (on the deck list: once any deck is)
+            "furigana": "smart", "lookup": "on", "jlpt": "on", "nextbest": "on", "leeches": "on",
+            # Settings' Word help, Readings and Deck page rows (theme/settings.js): each part of the help can go
+            "underline": "on", "freq": "on", "known": 21, "pinyin": "on", "tones": "on", "tone_colour": "on",
+            "stress": "on", "gender": "on", "mixup": "on"}
+ON_OFF = ("on", "off")
+KNOWN_DAYS = (7, 14, 21, 30)  # Known after: days out a card has to be before its words count as known
+CHOICES = {"furigana": ("off", "smart", "all"), "lookup": ON_OFF, "jlpt": ON_OFF, "nextbest": ON_OFF, "leeches": ON_OFF,
+           "underline": ON_OFF, "freq": ON_OFF, "known": KNOWN_DAYS, "pinyin": ON_OFF, "tones": ON_OFF, "tone_colour": ON_OFF,
+           "stress": ON_OFF, "gender": ON_OFF, "mixup": ON_OFF}  # anything else is ignored
+# any deck, any subject. The reading ones only change a deck in their language (helper/reading.py, gender.py)
+GENERAL = ("lookup", "nextbest", "underline", "freq", "known", "pinyin", "tones", "tone_colour", "stress", "gender")
+JAPANESE = ("furigana", "jlpt", "leeches", "mixup")  # added for a Japanese deck (on the deck list: once any deck is)
 KANA = re.compile(r"[぀-ヿ]")
 BOLD = re.compile(r"<(b|strong)\b", re.I)
 

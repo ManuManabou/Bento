@@ -14,18 +14,32 @@ window.bentoSummary = function (id, gear, secs, cfg) {
   const look = gear.look || {}, name = (list, k) => bentoColourName(k, ((Array.isArray(list) ? list : []).find(x => x[0] === k) || [])[1]);
   if (id === 'look') return [name(gear.palettes, look.palette) || bt('Sumi'), look.accent === 'custom' ? bt('Your own colour') : name(gear.accents, look.accent) || bt('Brass'),
     { system: bt('System'), light: bt('Light'), dark: bt('Dark') }[look.theme] || bt('System')].join(' · ');
-  if (id === 'text') return `${{ mincho: bt('Mincho'), system: bt('System') }[look.font] || 'Murecho'} · ${look.card_size || 100}%`;
-  if (id === 'decks') {
-    let r = []; try { r = (secs.rows() || []).map(x => x[3]); } catch (e) {}
-    if (cfg && 'jlpt' in cfg) r.push(cfg.jlpt === 'on');  // Bento Helper's rows, same as the Deck list group
-    if (cfg && 'nextbest' in cfg) r.push(cfg.nextbest !== 'off');
-    if (cfg && 'leeches' in cfg) r.push(cfg.leeches !== 'off');
-    return bt('{n} of {total} shown', { n: r.filter(Boolean).length, total: r.length });
+  const shown = r => bt('{n} of {total} shown', { n: r.filter(Boolean).length, total: r.length });
+  cfg = cfg || {};
+  if (id === 'text') return [{ mincho: bt('Mincho'), system: bt('System') }[look.font] || 'Murecho', `${look.card_size || 100}%`,
+    typeof look.page === 'number' && bt('page {n}%', { n: look.page })].filter(Boolean).join(' · ');
+  if (id === 'decks') {  // Home: the stats block, the chart, each number under it, the deck icons
+    let r = [], c = {};
+    try { r = (secs.rows() || []).filter(x => x[0] !== 'row').map(x => x[3]); c = secs.cells ? secs.cells() : {}; } catch (e) {}
+    return shown([...r, ...Object.values(c), look.deck_icons !== 'off']);
   }
-  if (id === 'reviews') return [look.goal > 0 ? bt('{n} a day', { n: look.goal }) : bt('No goal'), cfg && cfg.lookup && (cfg.lookup === 'off' ? bt('lookup off') : bt('lookup on')),
-    look.timer === 'off' && bt('no timer')].filter(Boolean).join(' · ');
+  if (id === 'deck') return shown(['jlpt', 'nextbest', 'leeches', 'mixup'].filter(k => k in cfg).map(k => k === 'jlpt' ? cfg[k] === 'on' : cfg[k] !== 'off'));
+  if (id === 'reviews') return [look.goal > 0 ? bt('{n} a day', { n: look.goal }) : bt('No goal'), look.timer === 'off' && bt('no timer')].filter(Boolean).join(' · ');
+  if (id === 'words') return [cfg.lookup === 'off' ? bt('Lookup off') : bt('Lookup on'), 'known' in cfg && bt('known at {n} days', { n: cfg.known })].filter(Boolean).join(' · ');
+  if (id === 'readings') {
+    const r = bentoReadingRows(cfg, globalThis.ahLangs).map(k => k === 'furigana' ? cfg.furigana !== 'off' : cfg[k] !== 'off');
+    return bt('{n} of {total} on', { n: r.filter(Boolean).length, total: r.length });
+  }
   const m = Array.isArray(gear.mods) ? gear.mods : [];
   return bt('{n} of {total} on', { n: m.filter(x => x[2]).length, total: m.length });
+};
+
+// Readings' rows that fit the user's decks (window.ahLangs, from Python), each only when Bento Helper sent its setting
+const BENTO_GENDERED = ['Spanish', 'French', 'German', 'Italian', 'Portuguese', 'Dutch', 'Swedish', 'Polish', 'Russian'];  // helper/gender.py LANGS
+window.bentoReadingRows = function (cfg, langs) {
+  const has = l => (Array.isArray(langs) ? langs : []).includes(l), any = ls => ls.some(has);
+  return [['furigana', has('Japanese')], ['pinyin', any(['Chinese', 'Korean', 'Russian'])], ['tones', has('Chinese')], ['tone_colour', has('Chinese')],
+    ['stress', has('Russian')], ['gender', any(BENTO_GENDERED)]].filter(([k, ok]) => ok && k in cfg).map(([k]) => k);
 };
 
 // a colour theme's or accent's name in the language picked; Python's label (palette.py) when it isn't one of these
@@ -41,7 +55,9 @@ addEventListener('DOMContentLoaded', () => {
   if (!G || !G.look) return;
   // Bento's words in the language picked (window.bentoWords, from helper/i18n.py); the English is the key and the fallback
   const bt = (s, v) => { s = (globalThis.bentoWords || {})[s] || s; return v ? s.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m) : s; };
-  const SECTIONS = [['look', bt('Look')], ['text', bt('Text')], ['decks', bt('Deck list')], ['reviews', bt('Reviews')], ['addons', bt('Add-ons')]];
+  // eight sections; the three from Bento Helper (Deck page, Word help, Readings) only while it's on (window.ahCfg)
+  const SECTIONS = [['look', bt('Look')], ['text', bt('Text')], ['decks', bt('Home')], ['deck', bt('Deck page')], ['reviews', bt('Reviews')],
+    ['words', bt('Word help')], ['readings', bt('Readings')], ['addons', bt('Anki')]].filter(([k]) => window.ahCfg || !['deck', 'words', 'readings'].includes(k));
   const HINTS = { sumi: bt('Plain ink and grey.'), washi: bt('Warm paper and brown ink.'), slate: bt('Cool blue-grey.'), matcha: bt('A soft tea green.'),
     sakura: bt('A soft blossom pink.'), fuji: bt('Wisteria. A lilac grey.') };
   const sheet = document.createElement('main');
@@ -244,32 +260,51 @@ addEventListener('DOMContentLoaded', () => {
       hint: { on: bt('Soft fades between screens.'), reduced: bt('No fades. Pages just appear.') } }, G.look.motion, v => {
       root.toggleAttribute('data-still', v === 'reduced'); if (v === 'on') root.dataset.played = '';  // motion back on: glides return, but the page's entrance doesn't replay (sumi.css)
       look('motion', v); });
-    const browse = choice({ k: 'browse', label: bt('Browse sidebar'), opts: [['trim', bt('Trim')], ['full', bt('Full')]],
-      hint: { trim: bt('Hides Flags, Card State and Note Types in the Browse window.'), full: bt('Shows every group Anki has, Flags and Note Types too.') } },
-    G.look.browse || 'trim', v => look('browse', v));
-    group('look', [lightDark, th, ac, motion, browse], '', main);
+    group('look', [lightDark, th, ac, motion], '', main);
 
-    // text: the font everywhere, and how big a card's text shows on the review screen
+    // text: the font everywhere, how big a card's text shows, and how big the deck list and deck page draw
     const font = choice({ k: 'font', label: bt('Font'), opts: [['murecho', 'Murecho'], ['mincho', bt('Mincho')], ['system', bt('System')]],
       hint: { murecho: bt('Rounded and plain. Bento’s own.'), mincho: bt('A brush-edged serif, like a printed book.'), system: bt('The one Windows uses.') } },
     G.look.font, v => look('font', v));
     const size = choice({ k: 'card_size', label: bt('Card text size'), opts: [80, 90, 100, 110, 120, 130].map(n => [n, n + '%']),
       hint: { 100: bt('The card’s own size.') } }, G.look.card_size, v => look('card_size', v));
     size.lastChild.textContent = G.look.card_size === 100 ? bt('The card’s own size.') : bt('{n}% of the card’s own size. Shows when the next card opens.', { n: G.look.card_size });
-    group('text', [font, size], '', main);
+    const pg = G.look.page || 'auto';
+    const page = choice({ k: 'page', label: bt('Page size'), opts: [['auto', bt('Auto')], ...[90, 100, 115, 130].map(n => [n, n + '%'])] }, pg, v => {
+      // straight away on the deck list behind (theme/__init__.py ZOOM reads data-page); the deck page takes it when it next opens
+      if (v === 'auto') delete root.dataset.page; else root.dataset.page = v;
+      look('page', v); if (window.sumiZoom) sumiZoom({ type: 'settings' }); });
+    page.lastChild.textContent = pg === 'auto' ? bt('Grows the deck list and deck page to fill a big screen.') : bt('The deck list and deck page at {n}%, whatever the screen.', { n: pg });
+    group('text', [font, size, page], '', main);
 
-    // deck list: ridge.js's own sections, and the JLPT tile on a Japanese deck's page (Bento Helper)
-    const rows = (secs ? secs.rows() : []).map(r => toggle(r[1], r[0] === 'chart' ? bt('The heatmap or Momentum chart, over the deck list.') : r[2], r[3], shown,
+    // home: ridge.js's stats block and chart, the view the chart opens on, each number under it, and the deck icons
+    const home = (secs ? secs.rows() : []).filter(r => r[0] !== 'row').sort((a, b) => (b[0] === 'stats') - (a[0] === 'stats')).map(r => toggle(r[1], r[0] === 'chart' ? bt('The heatmap or Momentum chart, over the deck list.') : r[2], r[3], shown,
       v => secs.set(r[0], v), r[0]));
-    if (cfg && 'jlpt' in cfg) rows.push(toggle(bt('JLPT levels'), bt('How many words of each JLPT level you know, on a Japanese deck’s page.'),
-      cfg.jlpt === 'on', shown, v => ah('jlpt', v ? 'on' : 'off'), 'jlpt'));
-    if (cfg && 'nextbest' in cfg) rows.push(toggle(bt('Next best'), bt('New cards with just one new word, and a Study button to learn them first, on a deck’s page.'),
-      cfg.nextbest !== 'off', shown, v => ah('nextbest', v ? 'on' : 'off'), 'nextbest'));
-    if (cfg && 'leeches' in cfg) rows.push(toggle(bt('Leeches'), bt('Cards you keep missing, the words you mix them up with, and ways to fix them, on a Japanese deck’s page.'),
-      cfg.leeches !== 'off', shown, v => ah('leeches', v ? 'on' : 'off'), 'leeches'));
-    group('decks', rows.length ? rows : [el('div', 'ah-pref-hint', bt('Nothing to show or hide yet. Turn on Bento Helper to add more here.'))], '', main);
+    if (secs && secs.setView) {
+      home.push(choice({ k: 'view', label: bt('Chart opens on'), opts: [['heat', bt('Heatmap')], ['mom', bt('Momentum')]],
+        hint: { heat: bt('A square a day, darker the more you did.'), mom: bt('One line for how steady you’ve been.') } }, secs.view(), v => secs.setView(v)));
+      const cells = secs.cells(), nums = el('div', 'ah-pref'), set = el('div', 'ah-seg bs-multi');
+      nums.dataset.k = 'cells'; set.setAttribute('role', 'group'); set.setAttribute('aria-labelledby', 'bs-pref-cells');
+      [['day', bt('Cards')], ['range', bt('Range')], ['mom', bt('Momentum')], ['streak', bt('Streak')]].forEach(([k, n]) => {
+        set.appendChild(btn(n, cells[k], () => secs.setCell(k, !cells[k]))).dataset.v = k; });
+      const label = el('div', 'ah-pref-label', bt('Numbers under the chart')); label.id = 'bs-pref-cells';
+      nums.append(label, set, el('div', 'ah-pref-hint', Object.values(cells).some(Boolean) ? bt('Tap one to show or hide it.') : bt('All hidden, so the row goes too.')));
+      home.push(nums);
+    }
+    home.push(toggle(bt('Deck icons'), bt('The small picture beside each deck’s name.'), G.look.deck_icons !== 'off', shown, v => {
+      root.toggleAttribute('data-noicons', !v); look('deck_icons', v ? 'on' : 'off'); }, 'deck_icons'));
+    group('decks', home, '', main);
 
-    // reviews: the two buttons, and word lookup on the answer side when Bento Helper is on
+    // deck page: Bento Helper's tiles and lists on one deck's page (the Japanese ones once there's a Japanese deck)
+    const onOff = (k, v) => ah(k, v ? 'on' : 'off');
+    if (cfg) group('deck', [
+      'jlpt' in cfg && toggle(bt('Levels'), bt('How many words of each level you know: JLPT, HSK or TOPIK, by the deck’s language.'), cfg.jlpt === 'on', shown, v => onOff('jlpt', v), 'jlpt'),
+      'nextbest' in cfg && toggle(bt('Next best'), bt('New cards with just one new word, and a Study button to learn them first, on a deck’s page.'), cfg.nextbest !== 'off', shown, v => onOff('nextbest', v), 'nextbest'),
+      'leeches' in cfg && toggle(bt('Leeches'), bt('Cards you keep missing, the words you mix them up with, and ways to fix them, on a Japanese deck’s page.'), cfg.leeches !== 'off', shown, v => onOff('leeches', v), 'leeches'),
+      'mixup' in cfg && toggle(bt('Don’t mix up'), bt('Under a leech’s answer while you review: the look-alike words it gets confused with.'), cfg.mixup !== 'off', shown, v => onOff('mixup', v), 'mixup'),
+    ].filter(Boolean), '', main);
+
+    // reviews: the two buttons, the goal and the timer
     const bar = el('div', 'ah-rbar');
     bar.setAttribute('aria-hidden', 'true');
     // the buttons as they run now: a PassFail (Bento's, or the user's own) names them Fail and Pass, else Anki's Again and Good
@@ -277,18 +312,50 @@ addEventListener('DOMContentLoaded', () => {
     bar.innerHTML = `<span data-ease="1"><em>${no}</em></span><span data-ease="3"><em>${yes}</em></span>`;
     const rv = el('div', 'ah-pref'); rv.append(el('div', 'ah-pref-label', bt('Review buttons')), bar,
       el('div', 'ah-pref-hint', bt('{no} and {yes}, nothing else. Hard and Easy make it too easy to wreck a deck.', { no, yes })));
-    const reading = [];
-    if (cfg) reading.push(choice({ k: 'lookup', label: bt('Word lookup'), opts: [['on', bt('On')], ['off', bt('Off')]],
-      hint: { on: bt('Tap a word on the answer side to look it up.'), off: bt('Words on the answer side stay plain.') } },
-    cfg.lookup === 'off' ? 'off' : 'on', v => ah('lookup', v)));
-    if (cfg && 'furigana' in cfg) reading.push(choice({ k: 'furigana', label: bt('Furigana'), opts: [['off', bt('Off')], ['smart', bt('Smart')], ['all', bt('All')]],
-      hint: { off: bt('No readings.'), smart: bt('Readings only over kanji you don’t know yet.'), all: bt('Readings over every kanji.') } },
-    cfg.furigana, v => ah('furigana', v)));
     const timer = choice({ k: 'timer', label: bt('Answer timer'), opts: [['on', bt('On')], ['off', bt('Off')]],
       hint: { on: bt('Shows when the deck’s options turn it on.'), off: bt('No timer while you review.') } }, G.look.timer, v => look('timer', v));
-    group('reviews', [rv, goal(), timer, ...reading], '', main);
+    group('reviews', [rv, goal(), timer], '', main);
 
-    group('addons', G.mods.map(x => {
+    // word help: tapping words on the answer side, and when a word counts as known
+    if (cfg) {
+      const onoff = [bt('On'), bt('Off')], lookOff = cfg.lookup === 'off';
+      const ws = [choice({ k: 'lookup', label: bt('Word lookup'), opts: [['on', bt('On')], ['off', bt('Off')]],
+        hint: { on: bt('Tap a word on the answer side to look it up.'), off: bt('Words on the answer side stay plain. Underlines and tags go too.') } },
+      lookOff ? 'off' : 'on', v => ah('lookup', v))];
+      const dim = r => { if (lookOff) { r.classList.add('bs-dim'); r.querySelectorAll('button').forEach(b => { b.disabled = true; }); } return r; };
+      if ('underline' in cfg) ws.push(dim(toggle(bt('Underline new words'), bt('A faint line under words you don’t know yet, so you can see what to tap.'), cfg.underline !== 'off', onoff, v => onOff('underline', v), 'underline')));
+      if ('freq' in cfg) ws.push(dim(toggle(bt('Frequency tags'), bt('Top 1k, top 5k and so on, beside a word in its popup.'), cfg.freq !== 'off', onoff, v => onOff('freq', v), 'freq')));
+      if ('known' in cfg) {
+        const kn = choice({ k: 'known', label: bt('Known after'), opts: [7, 14, 21, 30].map(n => [n, bt('{n} days', { n })]) }, cfg.known, v => ah('known', v));
+        kn.lastChild.textContent = bt('A word counts as known once its card is {n} days out. Smart furigana, underlines, Next best and the Kanji Grid follow it.', { n: cfg.known });
+        ws.push(kn);
+      }
+      group('words', ws, '', main);
+
+      // readings: help over the words on the answer side, only for languages there's a deck in, each tagged with its language
+      const LC = { Japanese: 'ja', Chinese: 'zh', Korean: 'ko', Russian: 'ru', Spanish: 'es', French: 'fr', German: 'de', Italian: 'it', Portuguese: 'pt',
+        Dutch: 'nl', Swedish: 'sv', Polish: 'pl' }, mine = Array.isArray(window.ahLangs) ? window.ahLangs : [];
+      const tag = (row, ls) => { const n = row.querySelector('.ah-pref-label, .ah-flip-name');
+        ls.filter(l => l === 'Japanese' || mine.includes(l)).forEach(l => { const t = n.appendChild(el('span', 'bs-lang', LC[l])); t.title = l; t.lang = 'en'; }); return row; };
+      const RR = {
+        furigana: () => tag(choice({ k: 'furigana', label: bt('Furigana'), opts: [['off', bt('Off')], ['smart', bt('Smart')], ['all', bt('All')]],
+          hint: { off: bt('No readings.'), smart: bt('Readings only over kanji you don’t know yet.'), all: bt('Readings over every kanji.') } }, cfg.furigana, v => ah('furigana', v)), ['Japanese']),
+        pinyin: () => tag(toggle(bt('Pinyin and romanisation'), bt('Over Chinese, Korean and Russian words you don’t know yet.'), cfg.pinyin !== 'off', onoff, v => onOff('pinyin', v), 'pinyin'), ['Chinese', 'Korean', 'Russian']),
+        tones: () => tag(toggle(bt('Tone graphs'), bt('A small line for each Chinese syllable’s tone, under the sentence and in the popup.'), cfg.tones !== 'off', onoff, v => onOff('tones', v), 'tones'), ['Chinese']),
+        tone_colour: () => tag(toggle(bt('Tone colours'), bt('Pinyin tinted by tone. The tone marks stay either way.'), cfg.tone_colour !== 'off', onoff, v => onOff('tone_colour', v), 'tone_colour'), ['Chinese']),
+        stress: () => tag(toggle(bt('Stress marks'), bt('The stressed vowel marked in Russian words: за́втра.'), cfg.stress !== 'off', onoff, v => onOff('stress', v), 'stress'), ['Russian']),
+        gender: () => tag(toggle(bt('Gender colours'), bt('Nouns tinted by gender: masculine, feminine and neuter.'), cfg.gender !== 'off', onoff, v => onOff('gender', v), 'gender'), BENTO_GENDERED),
+      };
+      const rr = bentoReadingRows(cfg, mine).map(k => RR[k]());
+      group('readings', rr.length ? rr : [el('div', 'ah-pref-hint', bt('Readings show up here once you have a deck in Japanese, Chinese, Korean, Russian or a language with gendered nouns.'))],
+        rr.length ? bt('On the answer side only, so they never give the answer away.') : '', main);
+    }
+
+    // Anki: Bento's trim of the Browse window, and the add-ons that come with Bento
+    const browse = choice({ k: 'browse', label: bt('Browse sidebar'), opts: [['trim', bt('Trim')], ['full', bt('Full')]],
+      hint: { trim: bt('Hides Flags, Card State and Note Types in the Browse window.'), full: bt('Shows every group Anki has, Flags and Note Types too.') } },
+    G.look.browse || 'trim', v => look('browse', v));
+    group('addons', [browse, ...G.mods.map(x => {
       const row = toggle(x[1], '', x[2], [bt('On'), bt('Off')], v => { x[2] = v; x[3] = false; send({ mods: { [x[0]]: v } }); }, x[0]);
       if (x[3]) {  // on and loaded, with settings of its own: they open in Anki's window, no JSON to edit by hand
         // their own windows are raw next to Bento's, and the defaults are fine: say so on the button
@@ -297,8 +364,8 @@ addEventListener('DOMContentLoaded', () => {
         row.insertBefore(b, row.lastChild);
       }
       return row;
-    }),
-      bt('Changes here need an Anki restart. The defaults work fine, but Advanced is there if you want to fiddle.'), main);
+    })],
+      bt('Turning an add-on on or off needs an Anki restart. The defaults work fine, but Advanced is there if you want to fiddle.'), main);
   }
 
   function settings(on) {

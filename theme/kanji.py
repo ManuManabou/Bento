@@ -3,6 +3,7 @@ import functools
 import json
 import os
 import re
+import sys
 
 try:
     from . import ridge
@@ -12,8 +13,15 @@ except ImportError:  # the tests import this file on its own
 _HAN = re.compile("[㐀-䶿一-鿿]")  # CJK Unified + Extension A. Not 々, kana or punctuation.
 _KANA = re.compile("[぀-ヿ]")
 _TAG = re.compile(r"<[^>]*>")
-MATURE = 21  # days: Anki's own line between young and mature
+MATURE = 21  # days: Anki's own line between young and mature, unless Settings' Known after moved it (helper/known.py DAYS)
 LEECH = 8  # Anki's default leech threshold; the deck's own setting is passed in
+
+
+def _mature():
+    """Known after, from Bento Helper when it is loaded; else Anki's 21 days."""
+    top = __name__.rsplit(".", 2)[0]  # the installed add-on holds Bento Helper as mods/bento_helper (helper/ in the repo)
+    k = sys.modules.get(top + ".mods.bento_helper.known") or sys.modules.get(top + ".helper.known")
+    return getattr(k, "DAYS", MATURE)
 
 
 def scan(db, dids, leech=LEECH):
@@ -46,7 +54,7 @@ def scan(db, dids, leech=LEECH):
         elif leeches * 2 > studied:
             s = "f"
         else:
-            s = "m" if best >= MATURE else "y"
+            s = "m" if best >= _mature() else "y"
         out[ch] = {"s": s, "leeches": leeches, "notes": notes}
     return out
 

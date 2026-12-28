@@ -500,7 +500,7 @@ html[data-sumi="decks"] #sumi-ridge.no-all > .ctrl { display: none; opacity: 0; 
 #sumi-ridge .fsec { margin-top: 26px; text-align: start; }
 #sumi-ridge .fhead { display: flex; align-items: center; gap: 10px; min-height: 28px; font: 400 13px var(--ui); color: var(--soft); }
 #sumi-ridge .fwhen { display: inline-flex; align-items: center; gap: 12px; color: var(--ink); }
-#sumi-ridge .frow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--hair); }
+#sumi-ridge .frow { display: grid; grid-template-columns: repeat(var(--cells, 4), 1fr); gap: 20px; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--hair); }
 #sumi-ridge .fc { position: relative; min-width: 0; border-radius: 6px; outline-offset: 6px; }
 #sumi-ridge .fc b { display: block; margin: 6px 0 2px; font: 300 26px/1.15 var(--ui); color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 #sumi-ridge .fc b small { margin-inline-start: 4px; font: 400 13px var(--ui); color: var(--soft); }
@@ -532,7 +532,8 @@ html[data-sumi="decks"] #sumi-ridge.no-all > .ctrl { display: none; opacity: 0; 
 @media (prefers-reduced-motion: reduce) { #sumi-ridge :is(.f-ease, .hcard) { transition: none; } }
 html[data-still] #sumi-ridge :is(.f-ease, .hcard) { transition: none; }
 /* a narrow window: two rows of two */
-@media (max-width: 899px) { #sumi-ridge .frow { grid-template-columns: repeat(2, 1fr); row-gap: 24px; } }
+@media (max-width: 899px) { #sumi-ridge .frow { grid-template-columns: repeat(min(2, var(--cells, 4)), 1fr); row-gap: 24px; } }
+#sumi-ridge .frow .fc[hidden] { display: none; }  /* a number hidden in Settings' Home (ridge.js cells) */
 /* wide windows: the panel grows with the window, from 680px at 1120 to 880px at about 1400, the chart and row with it */
 @media (min-width: 1120px) {
   html[data-sumi="decks"] center > br { display: none; }
@@ -662,6 +663,7 @@ html[data-view="stats"] body > :not(#sumi-stats):not(#bento-settings) { display:
 
 /* ---------- deck icons (icons.js): a slot before each deck name, a picker on click, the icon again in the deck page's title ---------- */
 .sumi-ic { position: relative; display: inline-block; vertical-align: middle; margin: -2px 8px -2px 0; }
+html[data-noicons] .sumi-ic, html[data-noicons] .sumi-tic { display: none; }  /* Settings' Deck icons: Hidden (the list's and the deck page title's) */
 button.sumi-icb { width: 24px; height: 24px; padding: 0; display: inline-grid; place-items: center; color: var(--soft); background: transparent; box-shadow: none;
   border: 1px dashed transparent; border-radius: 6px; cursor: pointer; font: inherit; }
 .sumi-icb svg { width: 18px; height: 18px; display: block; }

@@ -288,10 +288,11 @@ function ahCut(prev, piece, next) {
     if (!first.ahStart) first.ahStart = first;
   });
 
-  // known-words: underline words that aren't on a mature card (needs window.ahKnown from Python)
+  // known-words: underline words that aren't on a mature card (needs window.ahKnown from Python). Settings' Underline
+  // new words off: none are marked, every word still taps
   (function () {
     var known = window.ahKnown || [];
-    if (!known.length) return;
+    if (!known.length || (window.ahCfg || {}).underline === 'off') return;
     var has = new Set(known);
     // Other languages: known holds units (one Han character, or one word), the same split as known.tokens in Python
     var units = window.ahJa === false && has;
@@ -881,9 +882,9 @@ function ahCut(prev, piece, next) {
       res.items.some(function (it) { return (form = (cur.bases || []).filter(function (b) { return b.base === it.word; })[0]); });
       if (form && form.why.length) pop.append(el('div', 'ah-form', form.base + ' · ' + form.why.slice().reverse().join(' + ')));
       res.items.forEach(function (it) {
-        var head = wordHead(it.shown || it.word, it.reading);  // shown: Russian with its stress mark
+        var head = wordHead((window.ahCfg || {}).stress !== 'off' && it.shown || it.word, it.reading);  // shown: Russian with its stress mark (Settings' Stress marks)
         var BAND = { 'top 1k': bt('top 1k'), 'top 5k': bt('top 5k'), 'top 10k': bt('top 10k'), 'top 20k': bt('top 20k'), 'less common': bt('less common') };
-        if (typeof it.freq === 'number' && it.band) head.append(el('span', 'ah-freq', BAND[it.band] || it.band));  // frequency tag
+        if (typeof it.freq === 'number' && it.band && (window.ahCfg || {}).freq !== 'off') head.append(el('span', 'ah-freq', BAND[it.band] || it.band));  // frequency tag
         var b = el('button', 'ah-add', it.exists ? bt('On card') : bt('Add to card'));
         b.disabled = !!it.exists;
         b.onclick = function (e) {

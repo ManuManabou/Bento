@@ -146,3 +146,14 @@ html[data-still] #bento-settings, html[data-still] #bento-settings .bs-wrap { tr
 @media (prefers-reduced-motion: reduce) { #bento-settings .ah-swatches button, #bento-settings .bs-themes button, #bento-settings .bs-nav button { transition: none; }
   #bento-settings .bs-pop { animation: none; } }
 html[data-still] #bento-settings .bs-pop { animation: none; }
+
+/* the language a Readings row is for, as a quiet tag after its name (a code: ZH, RU) */
+#bento-settings .bs-lang { display: inline-block; margin-inline-start: 8px; padding: 2px 5px; border: 1px solid var(--hair); border-radius: 4px;
+  font: 500 9.5px/1 var(--ui, inherit); letter-spacing: .1em; text-transform: uppercase; color: var(--soft); vertical-align: 2px; }
+/* a row that waits on another one (Underline new words with Word lookup off): there, but greyed and still */
+#bento-settings .bs-dim { opacity: .45; }
+#bento-settings .bs-dim button { cursor: default; }
+/* Home's four numbers: one tile each, any mix picked */
+#bento-settings .bs-multi button { flex: 1; }
+/* Known after and Page size: five short picks, kept on one line */
+#bento-settings [data-k="known"] .ah-seg button, #bento-settings [data-k="page"] .ah-seg button { min-width: 0; padding: 0 10px; white-space: nowrap; }

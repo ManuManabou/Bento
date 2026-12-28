@@ -11,7 +11,11 @@ except ImportError:  # tests import this folder as top-level modules
 
 BOLD = re.compile(r"<(b|strong)\b[^>]*>(.*?)</\1>", re.I | re.S)
 RT = re.compile(r"<rt\b.*?</rt>|<rp\b.*?</rp>", re.I | re.S)
-QUERY = 'prop:ivl>=21'  # any note type: notes.fields finds the sentence and meaning
+DAYS = 21  # Known after (Settings, helper config "known"): a word counts once its card is this many days out. Set by set_days
+
+
+def query():
+    return f'prop:ivl>={DAYS}'  # any note type: notes.fields finds the sentence and meaning
 WORDY = re.compile(r"[ぁ-ヿ㐀-鿿A-Za-z0-9]")
 KANJI = re.compile(r"[㐀-鿿々]")
 HIRA = re.compile(r"[ぁ-ゖ]")
@@ -245,6 +249,7 @@ def _lines_list(path):
 
 
 _cache = (0.0, None, set(), set())  # (time, collection, words, grammar labels seen)
+_scan_days = None  # the Known after days the cached scan counted with
 _lock = threading.Lock()  # one scan at a time; a second caller waits, then reads the fresh cache
 
 
@@ -255,7 +260,7 @@ def plain(front: str) -> str:
 # ponytail: recomputed at most every 30 min, so a card that turns mature mid-session shows as new until then.
 # Scans every mature note (a few thousand is fast); keep a per-note cache if the collection gets huge.
 def fresh(col) -> bool:
-    return _cache[1] is col and time.time() - _cache[0] < 1800
+    return _cache[1] is col and time.time() - _cache[0] < 1800 and _scan_days == DAYS
 
 
 def _scan(col):
@@ -347,10 +352,10 @@ def rank_of(entry, vocab, miss=10 ** 9) -> int:
 
 
 def _rescan(col):
-    global _cache
-    vocab = freq.table()
+    global _cache, _scan_days
+    days, vocab = DAYS, freq.table()
     targets, seen, gseen = set(), set(), set()
-    for e in note_words(col, col.find_notes(QUERY)).values():
+    for e in note_words(col, col.find_notes(f'prop:ivl>={days}')).values():
         if len(e) == 1 or not e[1]:  # no sentence, or not Japanese
             continue
         targets.update(e[2])
@@ -358,7 +363,7 @@ def _rescan(col):
         gseen.update(e[5])
     cut = frontier([vocab.get(w) for w in targets])
     words = targets | seen | {w for w, r in vocab.items() if r < cut and WORDY.search(w)}
-    _cache = (time.time(), col, words, gseen)
+    _cache, _scan_days = (time.time(), col, words, gseen), days
     return words, gseen
 
 

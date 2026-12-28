@@ -470,10 +470,20 @@ window.sumiRidge = (root, data, mini) => {
   // each section on or off from Settings, kept between visits. Hidden sections are a class on the root
   const saved = store.get("sections", {}), secs = Object.fromEntries(SECTIONS().map(([k]) => [k, saved[k] ?? true]));  // an old "mom" key is dropped
   // with every section off the control row goes too (no-all), so nothing is left behind
-  const sync = () => { SECTIONS().forEach(([k]) => root.classList.toggle("no-" + k, !secs[k])); root.classList.toggle("no-all", SECTIONS().every(([k]) => !secs[k])); };
+  // each number under the chart on its own too (Settings' Home); with all four off the row itself goes
+  const cells = Object.assign({ day: true, range: true, mom: true, streak: true }, store.get("cells", {}));
+  const sync = () => { SECTIONS().forEach(([k]) => root.classList.toggle("no-" + k, !secs[k])); root.classList.toggle("no-all", SECTIONS().every(([k]) => !secs[k]));
+    root.querySelectorAll(".frow .fc").forEach(c => { c.hidden = cells[c.dataset.k] === false; });
+    root.style.setProperty("--cells", Math.max(1, Object.values(cells).filter(Boolean).length)); };
   const setSec = (k, v) => { secs[k] = v; folding(); store.set("sections", secs); sync(); if (k === "chart") showView(); };
   window.sumiSecs = { rows: () => [...SECTIONS().map(([k, n, say]) => [k, n, say, secs[k]]), [...ALLROW, true]],
-    set: (k, v) => k === "stats" ? redraw(v) : k in secs && setSec(k, v) };
+    set: (k, v) => k === "stats" ? redraw(v) : k in secs && setSec(k, v),
+    // Settings' Chart opens on (the view the chart was last left on) and the numbers one by one
+    view: () => view, setView: v => setView(v),
+    // a cell shows only while the row does: one turned on in a hidden row brings the row back with just that one
+    cells: () => Object.fromEntries(Object.entries(cells).map(([k, v]) => [k, v && secs.row])),
+    setCell: (k, v) => { if (!secs.row) Object.keys(cells).forEach(c => { cells[c] = false; });
+      cells[k] = v; store.set("cells", { ...cells }); setSec("row", Object.values(cells).some(Boolean)); } };
   // .anim lets a toggled section fold in (sumi.css). Only for the fold: left on, a chart shown by the view switch would fold in too
   let foldT; const folding = () => { root.classList.add("anim"); clearTimeout(foldT); foldT = setTimeout(() => root.classList.remove("anim"), 400); };
   sync();

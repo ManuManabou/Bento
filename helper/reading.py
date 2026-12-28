@@ -194,18 +194,18 @@ def ru_latin(word):
     return "".join(out)
 
 
-def _words(text, lang, known, left="", right=""):
+def _words(text, lang, known, left="", right="", ruby=True, stress=True):
     """Romanisation over each word not known yet (key: lower case, no stress marks). left, right: the same word's
     letters just across a tag (<b>날씨</b>가 is one word, 날씨가, as the known list has it)."""
     fn = ko_rr if lang == "Korean" else ru_latin
     cls = "ah-ro ah-ko" if lang == "Korean" else "ah-ro"  # reading.css lifts hangul's reading higher
-    shown = _stress() if lang == "Russian" else (lambda w: w)  # Russian: the word with its stress mark (за́втра)
+    shown = _stress() if lang == "Russian" and stress else (lambda w: w)  # Russian: the word with its stress mark (за́втра)
     def one(m):
         w = m.group(0)
         full = (left if m.start() == 0 else "") + w + (right if m.end() == len(text) else "")
         if {full.lower().replace("́", ""), w.lower().replace("́", "")} & known:  # the whole word, or this piece on its own
             return w
-        return f'<ruby class="{cls}">{shown(w)}<rt>{fn(w)}</rt></ruby>'
+        return f'<ruby class="{cls}">{shown(w)}<rt>{fn(w)}</rt></ruby>' if ruby else shown(w)  # no reading: the stress mark alone
     return WORD[lang].sub(one, text)
 
 
@@ -218,15 +218,16 @@ def _stress():
     return wikt_db.stressed
 
 
-def annotate(html, lang, known, db_path=None):
-    """Card HTML with readings over units not in known (Chinese: single characters; Korean, Russian: words)."""
-    if lang not in LANGS:
+def annotate(html, lang, known, db_path=None, ruby=True, stress=True):
+    """Card HTML with readings over units not in known (Chinese: single characters; Korean, Russian: words).
+    ruby off (Settings' Pinyin and romanisation): no readings, though Russian keeps its stress marks unless stress is off too."""
+    if lang not in LANGS or not ruby and (lang != "Russian" or not stress):
         return html
     if lang == "Chinese":
         db = _db(str(db_path or DB))
         fix = lambda t, i: _zh(t, known, db)
     else:
-        fix = lambda t, i: _words(t, lang, known, *_across(texts, tags, i, WORD[lang]))
+        fix = lambda t, i: _words(t, lang, known, *_across(texts, tags, i, WORD[lang]), ruby=ruby, stress=stress)
     texts, tags = PART.split(html)[::3], [m.group(1) for m in PART.finditer(html)]  # split also keeps both groups
     out = []
     for i, t in enumerate(texts):

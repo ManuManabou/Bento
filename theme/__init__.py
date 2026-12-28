@@ -50,6 +50,8 @@ ZOOM = ("<script>(function(){var h=document.documentElement,s=sessionStorage,d=h
         "function z(e){var b=document.body,n=d?560:960,c;"
         # the stats view is a tall page of its own: measured, it would shrink the deck list for good (closeStats re-measures)
         "if(document.getElementById('sumi-stats'))return;"
+        # a fixed size from Settings (data-page, in %): no fit at all, so a tall page scrolls
+        "if(h.dataset.page){h.style.setProperty('--z',(h.dataset.page/100).toFixed(3));return}"
         "if(b){c=getComputedStyle(b);n=Math.max(n,b.offsetHeight+parseFloat(c.marginTop)+parseFloat(c.marginBottom))}"
         # rounded down, with 2px to spare
         # wider than its column (680 or 760px and a margin), a window never shrinks the page for its width: only a big one
@@ -135,7 +137,10 @@ def on_content(web, ctx):
     web.head += (f"<script>document.documentElement.dataset.sumi='{screen}';"
                  f"document.documentElement.dataset.state='{_key(mw.state)}'</script>")
     if screen in ("decks", "overview"):
-        web.head += ZOOM
+        # Settings' Page size: a fixed size skips the fit to the window (ZOOM reads it); Deck icons off hides every icon (sumi.css)
+        opts = palette.options(_bento())
+        web.head += ("<script>" + (f"document.documentElement.dataset.page='{opts['page']}';" if type(opts.get("page")) is int else "")
+                     + ("document.documentElement.dataset.noicons='';" if opts.get("deck_icons") == "off" else "") + "</script>" + ZOOM)
     if _on and screen in ("decks", "overview", "review"):  # a redrawn page has no sheet open: the bars come back too
         _sheet(False, None)
     if screen == "decks":  # the Settings tab draws over the deck list (settings.js)
@@ -423,7 +428,8 @@ def _gear(screen):
     look = {"theme": next((k for k, t in THEMES.items() if t == mw.pm.theme()), "system"),
             "motion": "reduced" if still else "on", "palette": pal, "accent": acc if acc in palette.ACCENTS else "custom",
             "custom": palette.saved_custom(c.get("look"))}
-    look.update({"font": palette.DEFAULT_FONT, "card_size": 100, "timer": "on", "goal": 0, "browse": "trim"}, **palette.options(c))
+    look.update({"font": palette.DEFAULT_FONT, "card_size": 100, "timer": "on", "goal": 0, "browse": "trim", "page": "auto", "deck_icons": "on"},
+                **palette.options(c))
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     loaded = getattr(sys.modules.get(ADDON), "status", {})
     # the fourth value says the row gets a Settings button: the add-on is on, loaded, and has settings to open
@@ -622,7 +628,7 @@ def _kanji(arg):
         return None
     did = int(arg)
     ja = _ja_known()
-    key = (mw.col.mod, mw.col.db.scalar("select max(id) from revlog") or 0, len(ja))  # ja: the scan may finish later
+    key = (mw.col.mod, mw.col.db.scalar("select max(id) from revlog") or 0, len(ja), kanji._mature())  # ja: the scan may finish later
     dids = list(mw.col.decks.deck_and_child_ids(did))
     leech = mw.col.decks.config_dict_for_deck_id(did).get("lapse", {}).get("leechFails", kanji.LEECH)  # none: a filtered deck
     return _kcache.get(did, key, lambda: kanji.payload(mw.col.db, dids, mw.col.decks.name(did), leech, ja))

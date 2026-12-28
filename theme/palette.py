@@ -241,12 +241,15 @@ def _whole(v, lo, hi):
 
 def options(d):
     """The good Round 2 keys of a bento:set message: font, card text size (%), answer timer, daily goal (0 = off),
-    and the Browse sidebar (trim hides Flags, Card State and Note Types; full keeps all of Anki's groups)."""
+    the Browse sidebar (trim hides Flags, Card State and Note Types; full keeps all of Anki's groups), the deck list and
+    deck page's size (auto fits the window, or a fixed %), and the deck icons shown or hidden."""
     ok = {"font": lambda v: isinstance(v, str) and v in FONTS, "card_size": lambda v: _whole(v, 80, 130),
-          "timer": lambda v: v in ("on", "off"), "goal": lambda v: _whole(v, 0, 999), "browse": lambda v: v in ("trim", "full")}
+          "timer": lambda v: v in ("on", "off"), "goal": lambda v: _whole(v, 0, 999), "browse": lambda v: v in ("trim", "full"),
+          "page": lambda v: v == "auto" or type(v) is int and v in PAGE_SIZES, "deck_icons": lambda v: v in ("on", "off")}
     return {k: d[k] for k, good in ok.items() if k in d and good(d[k])}
 
 
+PAGE_SIZES = (90, 100, 115, 130)  # Settings' Page size, besides Auto
 DEFAULT_FONT = "system"  # nothing picked yet (or junk): the font Windows uses. Murecho and Mincho are options.
 
 
