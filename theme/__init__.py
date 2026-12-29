@@ -542,15 +542,25 @@ def on_theme():
     bar = getattr(mw.toolbarWeb, "update_background_image", None)
     if bar and mw.state == "review":
         mw.progress.single_shot(400, bar)
-    try:  # an open Browse takes the new mode's colours too (its rows repaint through on_row)
+    try:  # open Browse, Add and Edit windows take the new mode's colours too (Browse's rows repaint through on_row)
         from aqt import dialogs
-        b = dialogs._dialogs.get("Browser", [None, None])[1]
-        if b:
-            b.setStyleSheet(_qss(QSS))
-            b.sidebar.setStyleSheet(getattr(b.sidebar, "_bento_base", "") + _qss(TREE_QSS))
-            b.table._view.viewport().update()
+        look = _json(palette.editor_css(*_look(), theme_manager.night_mode))
+        for name in ("Browser", "AddCards", "EditCurrent"):
+            w = dialogs._dialogs.get(name, [None, None])[1]
+            if not w:
+                continue
+            if name == "Browser":
+                w.setStyleSheet(_qss(QSS))
+                w.sidebar.setStyleSheet(getattr(w.sidebar, "_bento_base", "") + _qss(TREE_QSS))
+                w.table._view.viewport().update()
+                _switches(w)
+            elif name == "AddCards":
+                w.setStyleSheet(_qss(ADD_QSS))
+            ed = getattr(w, "editor", None)
+            if ed and ed.web:  # the editor's colours went in once, when it loaded (on_content)
+                ed.web.eval("(s=>{if(s)s.textContent=%s})(document.getElementById('bento-look'))" % look)
     except Exception as e:
-        print("sumi browse theme:", e)
+        print("sumi windows theme:", e)
 
 
 _open = []  # set when Settings is clicked away from the deck list
@@ -968,8 +978,7 @@ def _load_tints(*_):
                 _tints[d.id] = kind
 
 
-def on_browse(browser):
-    browser.setStyleSheet(_qss(QSS))
+def _switches(browser):
     try:  # the Cards / Notes switch: Anki paints it as a blue pill; the page's quiet line colour and 6px corners instead
         from aqt.switch import Switch
         c = _qt()
@@ -979,6 +988,11 @@ def on_browse(browser):
             sw.update()
     except Exception as e:
         print("sumi browse switch:", e)
+
+
+def on_browse(browser):
+    browser.setStyleSheet(_qss(QSS))
+    _switches(browser)
     if not (mw.pm.profile or {}).get("editorGeom"):  # first open: Anki's 766x532 cut the columns; a laptop-sized window
         try:
             a = browser.screen().availableGeometry()
