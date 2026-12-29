@@ -603,5 +603,6 @@
  "{n} s a card": "카드당 {n}초",
  "this week": "이번 주",
  "that week": "그 주",
- "usual {n} a week": "평소 주 {n}장"
+ "usual {n} a week": "평소 주 {n}장",
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento가 일본어 사전을 받지 못했습니다. 인터넷에 연결되어 있는지 확인한 뒤 단어를 다시 눌러 주세요."
 }

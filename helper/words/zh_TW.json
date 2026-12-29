@@ -603,5 +603,6 @@
  "{n} s a card": "每張{n}秒",
  "this week": "本週",
  "that week": "那一週",
- "usual {n} a week": "平常每週{n}張"
+ "usual {n} a week": "平常每週{n}張",
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento 無法下載日文辭典。請檢查網路連線，然後再點一下這個詞。"
 }

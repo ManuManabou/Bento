@@ -603,5 +603,6 @@
  "{n} s a card": "{n} с на картку",
  "this week": "цього тижня",
  "that week": "того тижня",
- "usual {n} a week": "зазвичай {n} на тиждень"
+ "usual {n} a week": "зазвичай {n} на тиждень",
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento не вдалося завантажити японський словник. Перевірте підключення до інтернету й знову торкніться слова."
 }

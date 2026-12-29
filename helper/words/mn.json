@@ -603,5 +603,6 @@
  "{n} s a card": "картад {n} с",
  "this week": "энэ долоо хоног",
  "that week": "тэр долоо хоног",
- "usual {n} a week": "ердийн долоо хоногт {n}"
+ "usual {n} a week": "ердийн долоо хоногт {n}",
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento япон толь бичгийг татаж чадсангүй. Интернэтэд холбогдсон эсэхээ шалгаад үгэн дээр дахин дарна уу."
 }

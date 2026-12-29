@@ -603,5 +603,6 @@
  "{n} s a card": "{n} วิ ต่อการ์ด",
  "this week": "สัปดาห์นี้",
  "that week": "สัปดาห์นั้น",
- "usual {n} a week": "ปกติ {n} ต่อสัปดาห์"
+ "usual {n} a week": "ปกติ {n} ต่อสัปดาห์",
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento ดาวน์โหลดพจนานุกรมภาษาญี่ปุ่นไม่ได้ ตรวจสอบว่าคุณออนไลน์อยู่ แล้วแตะคำนั้นอีกครั้ง"
 }

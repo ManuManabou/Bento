@@ -603,5 +603,6 @@
  "{n} s a card": "{n} s kaardi kohta",
  "this week": "see nädal",
  "that week": "tol nädalal",
- "usual {n} a week": "tavaliselt {n} nädalas"
+ "usual {n} a week": "tavaliselt {n} nädalas",
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento ei saanud jaapani sõnaraamatut alla laadida. Kontrolli, et oled võrgus, ja puuduta siis sõna uuesti."
 }

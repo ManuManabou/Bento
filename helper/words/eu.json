@@ -603,5 +603,6 @@
  "{n} s a card": "{n} s txarteleko",
  "this week": "aste honetan",
  "that week": "aste hartan",
- "usual {n} a week": "ohikoa: {n} astean"
+ "usual {n} a week": "ohikoa: {n} astean",
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bentok ezin izan du japonierako hiztegia deskargatu. Egiaztatu konektatuta zaudela eta sakatu berriro hitza."
 }

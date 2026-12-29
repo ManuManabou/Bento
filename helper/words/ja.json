@@ -603,5 +603,6 @@
  "{n} s a card": "1枚{n}秒",
  "this week": "この1週間",
  "that week": "その1週間",
- "usual {n} a week": "いつもは週{n}枚"
+ "usual {n} a week": "いつもは週{n}枚",
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "日本語の辞書をダウンロードできませんでした。インターネットに接続しているか確認して、もう一度単語をタップしてください。"
 }

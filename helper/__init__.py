@@ -332,8 +332,10 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cu
         if not hits:
             need = "jmdict.db" if kind == "ja" else None
             if need and not dicts.have(need):  # not downloaded yet, not a missing word
+                gone = need in dicts.failed  # the last try failed: say so, not "getting" again (this tap tries again)
                 get_dicts(["Japanese"])
-                return show({"surface": surface, "error": t("Bento is getting the Japanese dictionary. Tap the word again in a minute.")})
+                return show({"surface": surface, "error": t("Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.")
+                             if gone else t("Bento is getting the Japanese dictionary. Tap the word again in a minute.")})
             # a shorter part is only a help in a language written without spaces
             return show({"surface": surface, "error": t("Not in the dictionary. Try tapping a shorter part of the word.") if kind in ("ja", "zh")
                          else t("Not in the dictionary.")})
