@@ -159,7 +159,7 @@ def on_content(web, ctx):
         page = f"{screen}:{mw.col.decks.current()['id']}" if screen == "overview" and mw.col else screen
         # the deck page also holds itself hidden on arrival until its late stats blocks are in (sumiHold), 600ms at most
         hold = ("h.dataset.hold='';setTimeout(function(){delete h.dataset.hold},600);" if screen == "overview" else "")
-        boot = BOOT if screen in ("decks", "overview") else ""
+        boot = BOOT.replace("h.dataset.boot=''", "h.dataset.boot=" + json.dumps(t("Loading…"))) if screen in ("decks", "overview") else ""
         web.head += (f"<script>(function(){{var h=document.documentElement,l=sessionStorage.sumiPage;if(!l){{{boot}}}"
                      f"else if(l!=='{page}'){{h.dataset.arrive='';{hold}}}sessionStorage.sumiPage='{page}'}})()</script>")
     if screen in ("overview", "review"):
@@ -983,11 +983,11 @@ def _load_tints(*_):
 
 
 def _switches(browser):
-    try:  # the Cards / Notes switch: Anki paints it as a blue pill; the page's quiet line colour and 6px corners instead
-        from aqt.switch import Switch
+    try:  # the Cards / Notes switch: Anki paints it as a blue pill; a grey from the page and 6px corners instead.
+        from aqt.switch import Switch  # "main", not the paler "hair": Anki writes the word in the page colour (white in light)
         c = _qt()
         for sw in browser.findChildren(Switch):
-            sw._left_color = sw._right_color = {"light": c["hair"], "dark": c["hair"]}
+            sw._left_color = sw._right_color = {"light": c["main"], "dark": c["main"]}
             sw._path_radius = min(getattr(sw, "_path_radius", 6), 6)
             sw.update()
     except Exception as e:
@@ -1031,11 +1031,12 @@ def on_add(addcards):
     # Shift+Add on 26.11+ opens the new Add window: no addButton, and its editor may have no web view
     box = getattr(getattr(addcards, "form", None), "buttonBox", None)
     for b in box.buttons() if box else ():
+        # capitals written out, and a whole-pixel spacing: 12% of 11px (1.32px) rounded into gaps, CLO SE and HISTO RIA.
+        b.setText(b.text().replace("&", "").upper())  # no "&" Alt letter either (Esc and Ctrl+Enter stay)
         f = QFont(b.font())  # Qt sheets can't do capitals or letter-spacing
         f.setPixelSize(11)
         f.setWeight(QFont.Weight.Medium)
-        f.setCapitalization(QFont.Capitalization.AllUppercase)
-        f.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 112)
+        f.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 1)
         b.setFont(f)
     add = getattr(addcards, "addButton", None)
     if add:

@@ -131,7 +131,7 @@ def ensure(langs, say=lambda text: None, data=DATA, save=SAVE):
                     say(t("The {lang} dictionary is ready.", lang=lang))
                 except (OSError, ValueError):
                     failed.add(n)
-                    say(t("Bento couldn’t get the {lang} dictionary. It’ll try again next time Anki opens.", lang=lang))
+                    say(t("Bento couldn’t get the {lang} dictionary. Check you’re online. It’ll try again next time Anki opens.", lang=lang))
         finally:
             with _lock:
                 _busy.difference_update(names)

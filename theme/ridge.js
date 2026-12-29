@@ -103,7 +103,7 @@ const zone = v => v >= 70 ? bt("Strong") : v >= 40 ? bt("Steady") : bt("Slipping
 // the range card: cards in what the chart shows (days a to b) against the same length of time just before, as a count
 // (a percentage blows up after a quiet stretch). r: the range, 0 for a picked span. Bars split the range evenly, each with
 // the same stretch one range earlier as a faint ghost (g). All time: a bar a year, no ghosts
-const rangeCap = r => ({ 90: bt("Last 3 months"), 182: bt("Last 6 months"), 365: bt("Past year"), [ALL]: bt("All time") })[r] || bt("Picked days");
+const rangeCap = r => ({ 90: bt("Past 3 months"), 182: bt("Past 6 months"), 365: bt("Past year"), [ALL]: bt("All time") })[r] || bt("Picked days");
 // d more (or fewer) cards than the same stretch just before: one whole line per range, so each reads right in Japanese too
 const against = (d, r, len) => { const v = { n: num(Math.abs(d)), days: num(len) };
   if (r === 90) return d > 0 ? bt("{n} above the 3 months before", v) : d < 0 ? bt("{n} below the 3 months before", v) : bt("Same as the 3 months before");
@@ -272,7 +272,7 @@ window.sumiRidge = (root, data, mini) => {
   if (mini) {  // the deck overview: just this deck's Days chart, 6 months, no controls
     // a new deck: one quiet line, not six months of empty squares under rows of zeros
     const none = !DAYS.some(x => x.r);
-    root.innerHTML = `<span class="cap">${bt("Last 6 months")}</span>${none ? `<p class="cap none">${bt("No reviews yet")}</p>` : ""}<div class="chart heat"${none ? " hidden" : ""}><div class="tip" aria-live="polite"></div>
+    root.innerHTML = `<span class="cap">${bt("Past 6 months")}</span>${none ? `<p class="cap none">${bt("No reviews yet")}</p>` : ""}<div class="chart heat"${none ? " hidden" : ""}><div class="tip" aria-live="polite"></div>
       <svg tabindex="0" role="img" aria-label="${bt("Cards studied in this deck each day. Use the arrow keys to move between days.")}"></svg></div>
       <div class="ctrl"><span class="grow"></span>${window.sumiKanji ? `<button class="btn" data-kanji>${grid(window.sumiKanji)}</button>` : ""}<button class="btn" data-hide>${bt("Hide stats")}</button></div>`;
     root.querySelector("[data-hide]").onclick = () => redraw(false);
@@ -988,8 +988,10 @@ window.sumiCongrats = (D, tries = 0) => {
     if (!k) { const t = new Intl.RelativeTimeFormat(L, { numeric: "auto" }).format(0, "day"); return esc(t[0].toLocaleUpperCase(L) + t.slice(1)); }
     const d = day(k), dn = d.getDate();
     if (en) return `${new Intl.DateTimeFormat(L, { weekday: "short" }).format(d)} <em>${dn}${ORD[new Intl.PluralRules(L, { type: "ordinal" }).select(dn)]}</em>`;
-    return new Intl.DateTimeFormat(L, { weekday: "short", day: "numeric" }).formatToParts(d)
-      .map(x => x.type === "day" ? `<em>${x.value}${/^fr/.test(L) && dn === 1 ? "er" : ""}</em>` : esc(x.value)).join("");
+    // 30日(水): 日 (일, 号) stays with its number, or a narrow week broke it as 30 over 日(水)
+    const p = new Intl.DateTimeFormat(L, { weekday: "short", day: "numeric" }).formatToParts(d), cjk = /^[日일号]/;
+    return p.map((x, i) => x.type === "day" ? `<em>${x.value}${cjk.test(p[i + 1]?.value || "") ? p[i + 1].value[0] : ""}${/^fr/.test(L) && dn === 1 ? "er" : ""}</em>`
+      : esc(i && p[i - 1].type === "day" && cjk.test(x.value) ? x.value.slice(1) : x.value)).join("");
   };
   const A = D.ahead, total = A.reduce((s, c) => s + c, 0), busiest = A.indexOf(Math.max(...A)) + 1;
   const mins = D.secs < 60 ? bt("under a minute") : pl(Math.round(D.secs / 60), bt("{n} minute"), bt("{n} minutes"));

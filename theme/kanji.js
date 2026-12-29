@@ -6,7 +6,7 @@
 (() => {
   // Bento's words in the language picked (window.bentoWords, from helper/i18n.py); the English is the key and the fallback
   const bt = (s, v) => { s = (globalThis.bentoWords || {})[s] || s; return v ? s.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m) : s; };
-  const NAMES = { m: () => bt('Mature'), y: () => bt('Young'), a: () => bt('Ahead, not studied yet') };
+  const NAMES = { m: () => bt('Mature'), y: () => bt('Young'), a: () => bt('Not studied yet') };
   // kanji.py's list names and row names, shown in the language picked (the data keeps its English keys)
   const LIST = { jlpt: () => bt('JLPT (unofficial)'), grade: () => bt('School grade') };
   const ROW = n => ({ Other: bt('Other'), 'JuniorHS+': bt('Junior high+'), 'Jinmeiyou (regular)': bt('Jinmeiyou (regular)'),
@@ -112,7 +112,7 @@
       bar.append(a, f);
       sec.append(head, bar);
       if (P.collapsed(r.have, by, rows) && !opened.has(r.name)) {
-        const o = btn(bt('{n} ahead', { n: chars(r.have).length }), null, () => { opened.add(r.name); draw(); }, 'o:' + r.name);
+        const o = btn(bt('{n} not studied', { n: chars(r.have).length }), null, () => { opened.add(r.name); draw(); }, 'o:' + r.name);
         o.setAttribute('aria-expanded', 'false');
         sec.append(o);
         return sec;
@@ -153,7 +153,7 @@
 
     function body() {
       const c = D.counts, zh = D.lang === 'zh', what = zh ? bt('Hanzi') : bt('Kanji'), stats = el('div', 'kg-stats');
-      [[bt('Learned'), c.learned], [bt('Keeps failing'), c.failing, 'kg-fail'], [bt('Ahead'), c.ahead], [what, c.total]].forEach(([n, v, x]) => {
+      [[bt('Learned'), c.learned], [bt('Keeps failing'), c.failing, 'kg-fail'], [bt('Not studied'), c.ahead], [what, c.total]].forEach(([n, v, x]) => {
         const s = el('div', 'kg-stat' + (x ? ' ' + x : ''));
         s.append(el('b', 'kg-num', v), el('span', '', n));
         stats.append(s);
@@ -162,7 +162,7 @@
       if (!c.total) { wrap.append(el('p', 'kg-empty', zh ? bt('No hanzi in this deck yet.') : bt('No kanji in this deck yet.'))); return; }
 
       const key = el('div', 'kg-key');
-      [['kg-m', bt('Mature')], ['kg-y', bt('Young')], ['kg-f', bt('Keeps failing')], ['kg-a', bt('Ahead')]].concat(D.ja ? [['kg-j', bt('Known from Japanese')]] : [], lens && group !== 'deck' ? [['kg-x', bt('On the list, not in your deck')]] : []).forEach(([cls, n]) => {
+      [['kg-m', bt('Mature')], ['kg-y', bt('Young')], ['kg-f', bt('Keeps failing')], ['kg-a', bt('Not studied')]].concat(D.ja ? [['kg-j', bt('Known from Japanese')]] : [], lens && group !== 'deck' ? [['kg-x', bt('On the list, not in your deck')]] : []).forEach(([cls, n]) => {
         const i = el('span', 'kg-keyitem');
         i.append(el('i', 'kg-t kg-sw ' + cls, '字'), n);  // a small tile with a character, like the grid's: an empty box read as a checkbox
         key.append(i);

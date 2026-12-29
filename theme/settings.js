@@ -326,10 +326,10 @@ addEventListener('DOMContentLoaded', () => {
       lookOff ? 'off' : 'on', v => ah('lookup', v))];
       const dim = r => { if (lookOff) { r.classList.add('bs-dim'); r.querySelectorAll('button').forEach(b => { b.disabled = true; }); } return r; };
       if ('underline' in cfg) ws.push(dim(toggle(bt('Underline new words'), bt('A faint line under words you don’t know yet, so you can see what to tap.'), cfg.underline !== 'off', onoff, v => onOff('underline', v), 'underline')));
-      if ('freq' in cfg) ws.push(dim(toggle(bt('Frequency tags'), bt('Top 1k, top 5k and so on, beside a word in its popup.'), cfg.freq !== 'off', onoff, v => onOff('freq', v), 'freq')));
+      if ('freq' in cfg) ws.push(dim(toggle(bt('Frequency tags'), bt('Top 1k, top 5k and so on, beside a word in its pop-up.'), cfg.freq !== 'off', onoff, v => onOff('freq', v), 'freq')));
       if ('known' in cfg) {
         const kn = choice({ k: 'known', label: bt('Known after'), opts: [7, 14, 21, 30].map(n => [n, bt('{n} days', { n })]) }, cfg.known, v => ah('known', v));
-        kn.lastChild.textContent = bt('A word counts as known once its card is {n} days out. Smart furigana, underlines, Next best and the Kanji Grid follow it.', { n: cfg.known });
+        kn.lastChild.textContent = bt('A word counts as known once its card waits {n} days or more between reviews. Smart furigana, underlines, Next best and the Kanji Grid follow it.', { n: cfg.known });
         ws.push(kn);
       }
       group('words', ws, '', main);
@@ -343,7 +343,7 @@ addEventListener('DOMContentLoaded', () => {
         furigana: () => tag(choice({ k: 'furigana', label: bt('Furigana'), opts: [['off', bt('Off')], ['smart', bt('Smart')], ['all', bt('All')]],
           hint: { off: bt('No readings.'), smart: bt('Readings only over kanji you don’t know yet.'), all: bt('Readings over every kanji.') } }, cfg.furigana, v => ah('furigana', v)), ['Japanese']),
         pinyin: () => tag(toggle(bt('Pinyin and romanisation'), bt('Over Chinese, Korean and Russian words you don’t know yet.'), cfg.pinyin !== 'off', onoff, v => onOff('pinyin', v), 'pinyin'), ['Chinese', 'Korean', 'Russian']),
-        tones: () => tag(toggle(bt('Tone graphs'), bt('A small line for each Chinese syllable’s tone, under the sentence and in the popup.'), cfg.tones !== 'off', onoff, v => onOff('tones', v), 'tones'), ['Chinese']),
+        tones: () => tag(toggle(bt('Tone graphs'), bt('A small line for each Chinese syllable’s tone, under the sentence and in the pop-up.'), cfg.tones !== 'off', onoff, v => onOff('tones', v), 'tones'), ['Chinese']),
         tone_colour: () => tag(toggle(bt('Tone colours'), bt('Pinyin tinted by tone. The tone marks stay either way.'), cfg.tone_colour === 'on', onoff, v => onOff('tone_colour', v), 'tone_colour'), ['Chinese']),
         stress: () => tag(toggle(bt('Stress marks'), bt('The stressed vowel marked in Russian words: за́втра.'), cfg.stress !== 'off', onoff, v => onOff('stress', v), 'stress'), ['Russian']),
         gender: () => tag(toggle(bt('Gender colours'), bt('Nouns tinted by gender: masculine, feminine and neuter.'), cfg.gender !== 'off', onoff, v => onOff('gender', v), 'gender'), BENTO_GENDERED),

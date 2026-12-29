@@ -2,6 +2,7 @@
 import importlib
 import json
 import os
+import sys
 import time
 import traceback
 
@@ -56,6 +57,12 @@ if _LIVE:  # a newer build on Drive goes in at this start, before any Bento file
         mw.progress.single_shot(1500, lambda: tooltip("Bento updated."), requires_collection=False)
 
 
+def t(s):
+    """s in Anki's language, from Bento Helper's word table (helper/i18n.py); English while it's off."""
+    i18n = getattr(sys.modules.get(f"{BUNDLE}.mods.bento_helper"), "i18n", None)
+    return i18n.t(s) if i18n else s
+
+
 def _offer_auto_sync():
     """Once per computer: logged in to AnkiWeb but not syncing on open and close? Offer to turn it on."""
     def ask():
@@ -63,7 +70,7 @@ def _offer_auto_sync():
             if not mw.pm.sync_auth() or mw.pm.auto_syncing_enabled() or mw.pm.profile.get("bentoSyncAsked"):
                 return
             mw.pm.profile["bentoSyncAsked"] = True  # a No is remembered too
-            if askUser("Turn on sync when Anki opens and closes?"):
+            if askUser(t("Sync with AnkiWeb each time Anki opens and closes?")):
                 mw.pm.profile["autoSync"] = True
         except Exception as e:
             print("bento auto sync offer:", e)
@@ -136,7 +143,7 @@ try:
     if not conf["again_good"]:
         raise LookupError("off in Bento’s settings")
     from .core import answers
-    gui_hooks.reviewer_will_init_answer_buttons.append(lambda btns, rev, card: answers.buttons(btns, rev._defaultEase()))
+    gui_hooks.reviewer_will_init_answer_buttons.append(lambda btns, rev, card: answers.named(answers.buttons(btns, rev._defaultEase()), t))
     gui_hooks.state_shortcuts_will_change.append(lambda state, keys: state == "review" and answers.drop_keys(keys))
     from anki.hooks import wrap
     from aqt.reviewer import Reviewer

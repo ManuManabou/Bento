@@ -47,7 +47,7 @@
 .bh .lang .nat { font: 400 19px/1.2 var(--jp, var(--ui, inherit)); color: var(--i); }
 /* Bahasa Indonesia: as big as the tile lets it be, the full 19px on a wide window, not a fixed smaller 15px */
 .bh .lang:has(.long) { container-type: inline-size; }
-.bh .lang .nat.long { font-size: clamp(14px, calc((100cqi - 14px) / 6.9), 19px); line-height: 1.6; white-space: nowrap; }
+.bh .lang .nat.long { font-size: clamp(13px, calc((100cqi - 14px) / 6.9), 19px); line-height: 1.3; text-wrap: balance; }  /* shrinks, then wraps: Bahasa / Indonesia ran out of its tile at 420px */
 .bh .lang.else .nat { font: 500 12px var(--ui, inherit); letter-spacing: .12em; text-transform: uppercase; color: var(--s); }
 /* Something else: a slim bar across the grid, not one tile left alone on a fifth row */
 .bh .lang.else { grid-column: 1 / -1; min-height: 40px !important; padding: 6px; }

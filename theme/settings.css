@@ -156,6 +156,14 @@ html[data-still] #bento-settings .bs-pop { animation: none; }
 #bento-settings .bs-dim button { cursor: default; }
 /* Home's numbers under the chart: one tile each, any mix picked */
 #bento-settings .bs-multi { display: grid; grid-template-columns: repeat(4, 1fr); }  /* two rows of four, as on the deck list */
-#bento-settings .bs-multi button { min-width: 0; }
+#bento-settings .bs-multi button { min-width: 0; white-space: normal; height: auto; min-height: 28px; padding: 6px 8px; line-height: 1.25; }  /* a long name (RICHTIG BEANTWORTET) wraps inside its tile */
 /* Known after and Page size: five short picks, kept on one line */
 #bento-settings [data-k="known"] .ah-seg button, #bento-settings [data-k="page"] .ah-seg button { min-width: 0; padding: 0 10px; white-space: nowrap; }
+/* narrow windows: a row's name over its buttons, which wrap; the number tiles go two a row */
+@media (max-width: 560px) {
+  #bento-settings .bs-line { grid-template-columns: 1fr; }
+  #bento-settings .bs-line .ah-seg { grid-column: 1; grid-row: auto; margin-top: 8px; }
+  #bento-settings .ah-seg { flex-wrap: wrap; }
+  #bento-settings .ah-flip { flex-wrap: wrap; }
+  #bento-settings .ah-flip > div { flex-basis: 12em; }
+  #bento-settings .bs-multi { grid-template-columns: repeat(2, 1fr); } }
