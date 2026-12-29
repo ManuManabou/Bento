@@ -604,5 +604,9 @@
  "this week": "haec hebdomas",
  "that week": "illa hebdomas",
  "usual {n} a week": "solitum {n} per hebdomadem",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento lexicon Iaponicum accipere non potuit. Inspice num in linea sis, deinde verbum iterum tange."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento lexicon Iaponicum accipere non potuit. Inspice num in linea sis, deinde verbum iterum tange.",
+ "Past week": "Hebdomas proxima",
+ "Past 2 weeks": "Duae hebdomades proximae",
+ "Past month": "Mensis proximus",
+ "Past {n} days": "{n} dies proximi"
 }

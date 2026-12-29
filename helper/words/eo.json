@@ -289,7 +289,7 @@
  "Particles": "Partikuloj",
  "Pass": "Ĝuste",
  "Past %range": "Pasintaj %range",
- "Past year": "Pasinta jaro",
+ "Past year": "Lasta jaro",
  "People and the world": "Homoj kaj mondo",
  "Pick a deck": "Elekti kartaron",
  "Pick a language": "Elekti lingvon",
@@ -604,5 +604,9 @@
  "this week": "ĉi-semajne",
  "that week": "tiusemajne",
  "usual {n} a week": "kutime {n} semajne",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento ne povis elŝuti la japanan vortaron. Kontrolu, ke vi estas konektita, kaj poste denove tuŝu la vorton."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento ne povis elŝuti la japanan vortaron. Kontrolu, ke vi estas konektita, kaj poste denove tuŝu la vorton.",
+ "Past week": "Lasta semajno",
+ "Past 2 weeks": "Lastaj 2 semajnoj",
+ "Past month": "Lasta monato",
+ "Past {n} days": "Lastaj {n} tagoj"
 }

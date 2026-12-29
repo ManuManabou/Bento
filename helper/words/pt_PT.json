@@ -604,5 +604,9 @@
  "this week": "esta semana",
  "that week": "essa semana",
  "usual {n} a week": "habitual: {n} por semana",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "O Bento não conseguiu transferir o dicionário de japonês. Verifique se está ligado à internet e toque novamente na palavra."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "O Bento não conseguiu transferir o dicionário de japonês. Verifique se está ligado à internet e toque novamente na palavra.",
+ "Past week": "Última semana",
+ "Past 2 weeks": "Últimas 2 semanas",
+ "Past month": "Último mês",
+ "Past {n} days": "Últimos {n} dias"
 }

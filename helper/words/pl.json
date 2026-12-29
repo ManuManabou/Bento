@@ -604,5 +604,9 @@
  "this week": "ten tydzień",
  "that week": "tamten tydzień",
  "usual {n} a week": "zwykle {n} na tydzień",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento nie mógł pobrać słownika japońskiego. Sprawdź połączenie z internetem i dotknij słowa ponownie."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento nie mógł pobrać słownika japońskiego. Sprawdź połączenie z internetem i dotknij słowa ponownie.",
+ "Past week": "Ostatni tydzień",
+ "Past 2 weeks": "Ostatnie 2 tygodnie",
+ "Past month": "Ostatni miesiąc",
+ "Past {n} days": "Ostatnie {n} dni"
 }

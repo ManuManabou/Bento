@@ -289,7 +289,7 @@
  "Particles": "ياردەمچى سۆزلەر",
  "Pass": "توغرا",
  "Past %range": "ئۆتكەن %range",
- "Past year": "ئۆتكەن بىر يىل",
+ "Past year": "ئالدىنقى يىل",
  "People and the world": "كىشىلەر ۋە دۇنيا",
  "Pick a deck": "دەستە تاللاڭ",
  "Pick a language": "تىل تاللاڭ",
@@ -604,5 +604,9 @@
  "this week": "بۇ ھەپتە",
  "that week": "شۇ ھەپتە",
  "usual {n} a week": "ئادەتتە ھەپتىسىگە {n}",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento ياپونچە لۇغەتنى چۈشۈرەلمىدى. تورغا ئۇلانغانلىقىڭىزنى تەكشۈرۈپ، سۆزنى قايتا چېكىڭ."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento ياپونچە لۇغەتنى چۈشۈرەلمىدى. تورغا ئۇلانغانلىقىڭىزنى تەكشۈرۈپ، سۆزنى قايتا چېكىڭ.",
+ "Past week": "ئالدىنقى ھەپتە",
+ "Past 2 weeks": "ئالدىنقى 2 ھەپتە",
+ "Past month": "ئالدىنقى ئاي",
+ "Past {n} days": "ئالدىنقى {n} كۈن"
 }

@@ -289,7 +289,7 @@
  "Particles": "Partikel",
  "Pass": "Lulus",
  "Past %range": "%range lepas",
- "Past year": "Setahun lepas",
+ "Past year": "Tahun lalu",
  "People and the world": "Manusia dan dunia",
  "Pick a deck": "Pilih dek",
  "Pick a language": "Pilih bahasa",
@@ -604,5 +604,9 @@
  "this week": "minggu ini",
  "that week": "minggu itu",
  "usual {n} a week": "biasanya {n} seminggu",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento tidak dapat memuat turun kamus bahasa Jepun. Pastikan anda dalam talian, kemudian ketik perkataan itu sekali lagi."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento tidak dapat memuat turun kamus bahasa Jepun. Pastikan anda dalam talian, kemudian ketik perkataan itu sekali lagi.",
+ "Past week": "Minggu lalu",
+ "Past 2 weeks": "2 minggu lalu",
+ "Past month": "Bulan lalu",
+ "Past {n} days": "{n} hari lalu"
 }

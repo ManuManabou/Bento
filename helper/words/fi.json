@@ -604,5 +604,9 @@
  "this week": "tällä viikolla",
  "that week": "sillä viikolla",
  "usual {n} a week": "yleensä {n} viikossa",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento ei saanut japanin sanakirjaa ladattua. Tarkista, että olet verkossa, ja napauta sanaa sitten uudelleen."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento ei saanut japanin sanakirjaa ladattua. Tarkista, että olet verkossa, ja napauta sanaa sitten uudelleen.",
+ "Past week": "Viime viikko",
+ "Past 2 weeks": "Viimeiset 2 viikkoa",
+ "Past month": "Viime kuukausi",
+ "Past {n} days": "Viimeiset {n} päivää"
 }

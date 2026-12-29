@@ -289,7 +289,7 @@
  "Particles": "Yuklamalar",
  "Pass": "Bildim",
  "Past %range": "O‘tgan %range",
- "Past year": "O‘tgan yil",
+ "Past year": "Oxirgi yil",
  "People and the world": "Odamlar va dunyo",
  "Pick a deck": "To‘plam tanlash",
  "Pick a language": "Til tanlash",
@@ -604,5 +604,9 @@
  "this week": "shu hafta",
  "that week": "o‘sha hafta",
  "usual {n} a week": "odatda haftasiga {n}",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento yapon lug‘atini yuklab ololmadi. Internetga ulanganingizni tekshiring, so‘ng so‘zni yana bosing."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento yapon lug‘atini yuklab ololmadi. Internetga ulanganingizni tekshiring, so‘ng so‘zni yana bosing.",
+ "Past week": "Oxirgi hafta",
+ "Past 2 weeks": "Oxirgi 2 hafta",
+ "Past month": "Oxirgi oy",
+ "Past {n} days": "Oxirgi {n} kun"
 }

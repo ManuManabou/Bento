@@ -289,7 +289,7 @@
  "Particles": "İlgeçler",
  "Pass": "Geçti",
  "Past %range": "Geçen %range",
- "Past year": "Geçen yıl",
+ "Past year": "Son yıl",
  "People and the world": "İnsanlar ve dünya",
  "Pick a deck": "Bir deste seçin",
  "Pick a language": "Bir dil seçin",
@@ -604,5 +604,9 @@
  "this week": "bu hafta",
  "that week": "o hafta",
  "usual {n} a week": "genelde haftada {n}",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento Japonca sözlüğü indiremedi. İnternete bağlı olduğunuzu kontrol edin, sonra kelimeye yeniden dokunun."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento Japonca sözlüğü indiremedi. İnternete bağlı olduğunuzu kontrol edin, sonra kelimeye yeniden dokunun.",
+ "Past week": "Son hafta",
+ "Past 2 weeks": "Son 2 hafta",
+ "Past month": "Son ay",
+ "Past {n} days": "Son {n} gün"
 }

@@ -289,7 +289,7 @@
  "Particles": "Μόρια",
  "Pass": "Σωστό",
  "Past %range": "Τελευταία %range",
- "Past year": "Τελευταίος χρόνος",
+ "Past year": "Τελευταίο έτος",
  "People and the world": "Άνθρωποι και κόσμος",
  "Pick a deck": "Διαλέξτε τράπουλα",
  "Pick a language": "Διαλέξτε γλώσσα",
@@ -604,5 +604,9 @@
  "this week": "αυτή την εβδομάδα",
  "that week": "εκείνη την εβδομάδα",
  "usual {n} a week": "συνήθως {n} την εβδομάδα",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Το Bento δεν μπόρεσε να κατεβάσει το ιαπωνικό λεξικό. Ελέγξτε ότι είστε συνδεδεμένοι και πατήστε ξανά τη λέξη."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Το Bento δεν μπόρεσε να κατεβάσει το ιαπωνικό λεξικό. Ελέγξτε ότι είστε συνδεδεμένοι και πατήστε ξανά τη λέξη.",
+ "Past week": "Τελευταία εβδομάδα",
+ "Past 2 weeks": "Τελευταίες 2 εβδομάδες",
+ "Past month": "Τελευταίος μήνας",
+ "Past {n} days": "Τελευταίες {n} ημέρες"
 }

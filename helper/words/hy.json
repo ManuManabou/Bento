@@ -289,7 +289,7 @@
  "Particles": "Մասնիկներ",
  "Pass": "Ճիշտ",
  "Past %range": "Անցած %range",
- "Past year": "Անցած տարին",
+ "Past year": "Վերջին տարի",
  "People and the world": "Մարդիկ և աշխարհ",
  "Pick a deck": "Ընտրեք կապուկ",
  "Pick a language": "Ընտրեք լեզու",
@@ -604,5 +604,9 @@
  "this week": "այս շաբաթ",
  "that week": "այդ շաբաթ",
  "usual {n} a week": "սովորաբար {n}՝ շաբաթական",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento-ն չկարողացավ ներբեռնել ճապոներենի բառարանը։ Ստուգեք ինտերնետ կապը, ապա կրկին հպեք բառին։"
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento-ն չկարողացավ ներբեռնել ճապոներենի բառարանը։ Ստուգեք ինտերնետ կապը, ապա կրկին հպեք բառին։",
+ "Past week": "Վերջին շաբաթ",
+ "Past 2 weeks": "Վերջին 2 շաբաթ",
+ "Past month": "Վերջին ամիս",
+ "Past {n} days": "Վերջին {n} օր"
 }

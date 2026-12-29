@@ -604,5 +604,9 @@
  "this week": "aste honetan",
  "that week": "aste hartan",
  "usual {n} a week": "ohikoa: {n} astean",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bentok ezin izan du japonierako hiztegia deskargatu. Egiaztatu konektatuta zaudela eta sakatu berriro hitza."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bentok ezin izan du japonierako hiztegia deskargatu. Egiaztatu konektatuta zaudela eta sakatu berriro hitza.",
+ "Past week": "Azken astea",
+ "Past 2 weeks": "Azken 2 asteak",
+ "Past month": "Azken hilabetea",
+ "Past {n} days": "Azken {n} egunak"
 }

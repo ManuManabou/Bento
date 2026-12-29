@@ -604,5 +604,9 @@
  "this week": "هذا الأسبوع",
  "that week": "ذلك الأسبوع",
  "usual {n} a week": "المعتاد {n} أسبوعيًا",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "تعذّر على Bento تنزيل القاموس الياباني. تحقّق من اتصالك بالإنترنت، ثم انقر على الكلمة مرة أخرى."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "تعذّر على Bento تنزيل القاموس الياباني. تحقّق من اتصالك بالإنترنت، ثم انقر على الكلمة مرة أخرى.",
+ "Past week": "الأسبوع الماضي",
+ "Past 2 weeks": "آخر أسبوعين",
+ "Past month": "الشهر الماضي",
+ "Past {n} days": "آخر {n} يوم"
 }

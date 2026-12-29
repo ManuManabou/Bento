@@ -604,5 +604,9 @@
  "this week": "این هفته",
  "that week": "آن هفته",
  "usual {n} a week": "معمول {n} در هفته",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento نتوانست فرهنگ لغت ژاپنی را دریافت کند. اتصال اینترنت را بررسی کنید و دوباره روی واژه بزنید."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento نتوانست فرهنگ لغت ژاپنی را دریافت کند. اتصال اینترنت را بررسی کنید و دوباره روی واژه بزنید.",
+ "Past week": "هفتهٔ گذشته",
+ "Past 2 weeks": "۲ هفتهٔ گذشته",
+ "Past month": "ماه گذشته",
+ "Past {n} days": "{n} روز گذشته"
 }

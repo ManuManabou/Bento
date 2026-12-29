@@ -289,7 +289,7 @@
  "Particles": "Сул үг",
  "Pass": "Мэдсэн",
  "Past %range": "Өнгөрсөн %range",
- "Past year": "Өнгөрсөн жил",
+ "Past year": "Сүүлийн жил",
  "People and the world": "Хүмүүс ба дэлхий",
  "Pick a deck": "Багц сонгох",
  "Pick a language": "Хэл сонгох",
@@ -604,5 +604,9 @@
  "this week": "энэ долоо хоног",
  "that week": "тэр долоо хоног",
  "usual {n} a week": "ердийн долоо хоногт {n}",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento япон толь бичгийг татаж чадсангүй. Интернэтэд холбогдсон эсэхээ шалгаад үгэн дээр дахин дарна уу."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento япон толь бичгийг татаж чадсангүй. Интернэтэд холбогдсон эсэхээ шалгаад үгэн дээр дахин дарна уу.",
+ "Past week": "Сүүлийн 7 хоног",
+ "Past 2 weeks": "Сүүлийн 2 долоо хоног",
+ "Past month": "Сүүлийн сар",
+ "Past {n} days": "Сүүлийн {n} өдөр"
 }

@@ -289,7 +289,7 @@
  "Particles": "Частици",
  "Pass": "Знам",
  "Past %range": "Изминали %range",
- "Past year": "Изминалата година",
+ "Past year": "Последната година",
  "People and the world": "Хората и светът",
  "Pick a deck": "Изберете тесте",
  "Pick a language": "Изберете език",
@@ -604,5 +604,9 @@
  "this week": "тази седмица",
  "that week": "онази седмица",
  "usual {n} a week": "обичайно {n} на седмица",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento не успя да изтегли японския речник. Проверете дали сте онлайн и докоснете думата отново."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento не успя да изтегли японския речник. Проверете дали сте онлайн и докоснете думата отново.",
+ "Past week": "Последната седмица",
+ "Past 2 weeks": "Последните 2 седмици",
+ "Past month": "Последния месец",
+ "Past {n} days": "Последните {n} дни"
 }

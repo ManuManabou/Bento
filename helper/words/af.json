@@ -604,5 +604,9 @@
  "this week": "hierdie week",
  "that week": "daardie week",
  "usual {n} a week": "gewoonlik {n} per week",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento kon nie die Japannese woordeboek kry nie. Maak seker jy is aanlyn en tik dan weer op die woord."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento kon nie die Japannese woordeboek kry nie. Maak seker jy is aanlyn en tik dan weer op die woord.",
+ "Past week": "Afgelope week",
+ "Past 2 weeks": "Afgelope 2 weke",
+ "Past month": "Afgelope maand",
+ "Past {n} days": "Afgelope {n} dae"
 }

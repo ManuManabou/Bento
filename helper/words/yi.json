@@ -289,7 +289,7 @@
  "Particles": "פּאַרטיקלען",
  "Pass": "ריכטיק",
  "Past %range": "לעצטע %range",
- "Past year": "לעצט יאָר",
+ "Past year": "לעצטס יאָר",
  "People and the world": "מענטשן און וועלט",
  "Pick a deck": "קלײַבט אַ דעק",
  "Pick a language": "קלײַבט אַ שפּראַך",
@@ -604,5 +604,9 @@
  "this week": "די וואָך",
  "that week": "יענע וואָך",
  "usual {n} a week": "געוויינטלעך {n} אַ וואָך",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento האָט נישט געקענט אַראָפּלאָדן דעם יאַפּאַנישן ווערטערבוך. קוקט צי איר זענט אָנליין, און דערנאָך טאַפּט ווידער אויפֿן וואָרט."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento האָט נישט געקענט אַראָפּלאָדן דעם יאַפּאַנישן ווערטערבוך. קוקט צי איר זענט אָנליין, און דערנאָך טאַפּט ווידער אויפֿן וואָרט.",
+ "Past week": "לעצטע וואָך",
+ "Past 2 weeks": "לעצטע 2 וואָכן",
+ "Past month": "לעצטער חודש",
+ "Past {n} days": "לעצטע {n} טעג"
 }

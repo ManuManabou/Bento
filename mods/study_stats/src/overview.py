@@ -29,6 +29,18 @@ def _said(s):
             "Month": t("Month"), "Year": t("Year"), "Days": t("Days")}.get(s, s)
 
 
+def _past(cell):
+    """The stock "Past %range" title as one phrase per range: glued from two words it said "Últimas Semana" and
+    "Letzte Jahr" (28/12/2026). None for any other title or range."""
+    if cell.get(Config.TITLE) != String.PAST_RANGE:
+        return None
+    r = cell.get(Config.RANGE)
+    if r == Range.CUSTOM:
+        return t("Past {n} days").replace("{n}", str(cell.get(Config.DAYS)))
+    return {Range.WEEK: t("Past week"), Range.TWO_WEEKS: t("Past 2 weeks"), Range.MONTH: t("Past month"),
+            Range.YEAR: t("Past year")}.get(r)
+
+
 def _unit(u):
     """" min" after a time, or 分 in Japanese: no space. A unit someone typed in stays as they wrote it."""
     return {"min": t(" min"), "hrs": t(" hrs")}.get(u, " " + u)
@@ -126,7 +138,7 @@ def cell_data_html():
         cell_html = f'<div class="{COL_CLASS}">\n{cell_html}\n</div>'
 
         # Swap duplicate spaces characters with non-breaking space characters
-        updated_title = _said(cell_data[Config.TITLE]).replace('  ', '&nbsp;&nbsp;')
+        updated_title = (_past(cell_data) or _said(cell_data[Config.TITLE])).replace('  ', '&nbsp;&nbsp;')
         updated_output = cell_data[Config.OUTPUT].replace('  ', '&nbsp;&nbsp;')
 
         cell_html = cell_html.format(

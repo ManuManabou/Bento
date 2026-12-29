@@ -604,5 +604,9 @@
  "this week": "see nädal",
  "that week": "tol nädalal",
  "usual {n} a week": "tavaliselt {n} nädalas",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento ei saanud jaapani sõnaraamatut alla laadida. Kontrolli, et oled võrgus, ja puuduta siis sõna uuesti."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento ei saanud jaapani sõnaraamatut alla laadida. Kontrolli, et oled võrgus, ja puuduta siis sõna uuesti.",
+ "Past week": "Viimane nädal",
+ "Past 2 weeks": "Viimased 2 nädalat",
+ "Past month": "Viimane kuu",
+ "Past {n} days": "Viimased {n} päeva"
 }

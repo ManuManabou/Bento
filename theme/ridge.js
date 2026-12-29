@@ -334,8 +334,9 @@ window.sumiRidge = (root, data, mini) => {
       if ((d.getDate() === 1 || i === rows[k].s && (d.getDate() < 20 || span)) && lx > (end[k] || 0)) {  // each month's name sits under its first day
         const tx = el(svg, "text", { x: lx, y: gy + k * band + 7 * cell + 16 });
         tx.textContent = long && (!named || !d.getMonth()) ? my(d) : mon(d);
-        // a canvas measure: getComputedTextLength lays out the whole page again for every month name
-        if (!measure) { measure = document.createElement("canvas").getContext("2d"); const cs = getComputedStyle(tx); measure.font = cs.font; measure.letterSpacing = cs.letterSpacing; }
+        // a canvas measure: getComputedTextLength lays out the whole page again for every month name. SVG text has no
+        // font shorthand (it came back empty, so the canvas measured in its 10px default): the font from its parts
+        if (!measure) { measure = document.createElement("canvas").getContext("2d"); const cs = getComputedStyle(tx); measure.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; measure.letterSpacing = cs.letterSpacing; }
         end[k] = lx + (measure.measureText(tx.textContent).width || tx.textContent.length * 6) + 6;
         named = true;
       }
@@ -346,8 +347,11 @@ window.sumiRidge = (root, data, mini) => {
     // the key: less to more in the four golds, the best day on the right
     const studied = days.filter(x => x.r).map(x => x.r);
     if (studied.length) {
-      const ly = h - 6, kx = x0 + 34;
-      el(svg, "text", { x: x0, y: ly + 4 }).textContent = bt("Less");
+      const ly = h - 6, less = el(svg, "text", { x: x0, y: ly + 4 });
+      less.textContent = bt("Less");
+      // the squares start after the word as wide as it is (Menos ran into them at a fixed 34px, 28/12/2026)
+      if (!measure) { measure = document.createElement("canvas").getContext("2d"); const cs = getComputedStyle(less); measure.font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; measure.letterSpacing = cs.letterSpacing; }
+      const kx = x0 + Math.max(34, Math.ceil(measure.measureText(less.textContent).width || less.textContent.length * 6) + 8);
       [1, 2, 3, 4].forEach(v => el(svg, "rect", { x: kx + (v - 1) * 14, y: ly - 5, width: 10, height: 10, rx: 2, class: "h-l" + v }));
       el(svg, "text", { x: kx + 4 * 14 + 4, y: ly + 4 }).textContent = bt("More");
       el(svg, "text", { x: x0 + per * cell, y: ly + 4, "text-anchor": "end" }).textContent = bt("Best day: {n}", { n: num(Math.max(...studied)) });

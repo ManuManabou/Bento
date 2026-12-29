@@ -289,7 +289,7 @@
  "Particles": "Частицы",
  "Pass": "Помню",
  "Past %range": "Прошлые %range",
- "Past year": "Прошлый год",
+ "Past year": "Последний год",
  "People and the world": "Люди и мир",
  "Pick a deck": "Выберите колоду",
  "Pick a language": "Выберите язык",
@@ -604,5 +604,9 @@
  "this week": "эта неделя",
  "that week": "та неделя",
  "usual {n} a week": "обычно {n} в неделю",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento не удалось скачать японский словарь. Проверьте подключение к интернету и снова нажмите на слово."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento не удалось скачать японский словарь. Проверьте подключение к интернету и снова нажмите на слово.",
+ "Past week": "Последняя неделя",
+ "Past 2 weeks": "Последние 2 недели",
+ "Past month": "Последний месяц",
+ "Past {n} days": "Последние {n} дн."
 }

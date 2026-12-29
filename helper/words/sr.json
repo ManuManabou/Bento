@@ -289,7 +289,7 @@
  "Particles": "Партикуле",
  "Pass": "Знам",
  "Past %range": "Прошли период: %range",
- "Past year": "Протекла година",
+ "Past year": "Последња година",
  "People and the world": "Људи и свет",
  "Pick a deck": "Изаберите шпил",
  "Pick a language": "Изаберите језик",
@@ -604,5 +604,9 @@
  "this week": "ове недеље",
  "that week": "те недеље",
  "usual {n} a week": "обично {n} недељно",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento није могао да преузме јапански речник. Проверите да ли сте на мрежи, па поново додирните реч."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento није могао да преузме јапански речник. Проверите да ли сте на мрежи, па поново додирните реч.",
+ "Past week": "Последња недеља",
+ "Past 2 weeks": "Последње 2 недеље",
+ "Past month": "Последњи месец",
+ "Past {n} days": "Последњих {n} дана"
 }

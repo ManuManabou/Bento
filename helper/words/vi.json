@@ -604,5 +604,9 @@
  "this week": "tuần này",
  "that week": "tuần đó",
  "usual {n} a week": "thường {n} mỗi tuần",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento không tải được từ điển tiếng Nhật. Hãy kiểm tra kết nối mạng rồi chạm lại vào từ đó."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento không tải được từ điển tiếng Nhật. Hãy kiểm tra kết nối mạng rồi chạm lại vào từ đó.",
+ "Past week": "Tuần qua",
+ "Past 2 weeks": "2 tuần qua",
+ "Past month": "Tháng qua",
+ "Past {n} days": "{n} ngày qua"
 }

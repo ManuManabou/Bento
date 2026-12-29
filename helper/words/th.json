@@ -604,5 +604,9 @@
  "this week": "สัปดาห์นี้",
  "that week": "สัปดาห์นั้น",
  "usual {n} a week": "ปกติ {n} ต่อสัปดาห์",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento ดาวน์โหลดพจนานุกรมภาษาญี่ปุ่นไม่ได้ ตรวจสอบว่าคุณออนไลน์อยู่ แล้วแตะคำนั้นอีกครั้ง"
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento ดาวน์โหลดพจนานุกรมภาษาญี่ปุ่นไม่ได้ ตรวจสอบว่าคุณออนไลน์อยู่ แล้วแตะคำนั้นอีกครั้ง",
+ "Past week": "สัปดาห์ที่ผ่านมา",
+ "Past 2 weeks": "2 สัปดาห์ที่ผ่านมา",
+ "Past month": "เดือนที่ผ่านมา",
+ "Past {n} days": "{n} วันที่ผ่านมา"
 }

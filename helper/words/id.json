@@ -604,5 +604,9 @@
  "this week": "minggu ini",
  "that week": "minggu itu",
  "usual {n} a week": "biasanya {n} seminggu",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento tidak bisa mengunduh kamus bahasa Jepang. Pastikan kamu terhubung ke internet, lalu ketuk kata itu lagi."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento tidak bisa mengunduh kamus bahasa Jepang. Pastikan kamu terhubung ke internet, lalu ketuk kata itu lagi.",
+ "Past week": "Seminggu terakhir",
+ "Past 2 weeks": "2 minggu terakhir",
+ "Past month": "Sebulan terakhir",
+ "Past {n} days": "{n} hari terakhir"
 }

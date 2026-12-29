@@ -604,5 +604,9 @@
  "this week": "an tseachtain seo",
  "that week": "an tseachtain sin",
  "usual {n} a week": "de ghnáth {n} sa tseachtain",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Níorbh fhéidir le Bento an foclóir Seapáinise a fháil. Seiceáil go bhfuil tú ar líne, ansin tapáil an focal arís."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Níorbh fhéidir le Bento an foclóir Seapáinise a fháil. Seiceáil go bhfuil tú ar líne, ansin tapáil an focal arís.",
+ "Past week": "An tseachtain seo caite",
+ "Past 2 weeks": "An 2 sheachtain seo caite",
+ "Past month": "An mhí seo caite",
+ "Past {n} days": "Na {n} lá seo caite"
 }

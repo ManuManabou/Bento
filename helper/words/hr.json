@@ -289,7 +289,7 @@
  "Particles": "Čestice",
  "Pass": "Znam",
  "Past %range": "Prošlo razdoblje: %range",
- "Past year": "Protekla godina",
+ "Past year": "Posljednja godina",
  "People and the world": "Ljudi i svijet",
  "Pick a deck": "Odaberite špil",
  "Pick a language": "Odaberite jezik",
@@ -604,5 +604,9 @@
  "this week": "ovaj tjedan",
  "that week": "taj tjedan",
  "usual {n} a week": "obično {n} tjedno",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento nije mogao preuzeti japanski rječnik. Provjerite jeste li na mreži, pa ponovno dodirnite riječ."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento nije mogao preuzeti japanski rječnik. Provjerite jeste li na mreži, pa ponovno dodirnite riječ.",
+ "Past week": "Posljednji tjedan",
+ "Past 2 weeks": "Posljednja 2 tjedna",
+ "Past month": "Posljednji mjesec",
+ "Past {n} days": "Posljednjih {n} dana"
 }

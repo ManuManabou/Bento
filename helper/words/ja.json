@@ -289,7 +289,7 @@
  "Particles": "助詞",
  "Pass": "正解",
  "Past %range": "過去%range",
- "Past year": "直近1年",
+ "Past year": "過去1年",
  "People and the world": "人と世界",
  "Pick a deck": "デッキを選ぶ",
  "Pick a language": "言語を選ぶ",
@@ -604,5 +604,9 @@
  "this week": "この1週間",
  "that week": "その1週間",
  "usual {n} a week": "いつもは週{n}枚",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "日本語の辞書をダウンロードできませんでした。インターネットに接続しているか確認して、もう一度単語をタップしてください。"
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "日本語の辞書をダウンロードできませんでした。インターネットに接続しているか確認して、もう一度単語をタップしてください。",
+ "Past week": "過去1週間",
+ "Past 2 weeks": "過去2週間",
+ "Past month": "過去1か月",
+ "Past {n} days": "過去{n}日"
 }

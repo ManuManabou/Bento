@@ -604,5 +604,9 @@
  "this week": "本周",
  "that week": "那一周",
  "usual {n} a week": "平时每周{n}张",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento 没能下载日语词典。请检查网络连接，然后再点一下这个词。"
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento 没能下载日语词典。请检查网络连接，然后再点一下这个词。",
+ "Past week": "过去一周",
+ "Past 2 weeks": "过去两周",
+ "Past month": "过去一个月",
+ "Past {n} days": "过去 {n} 天"
 }

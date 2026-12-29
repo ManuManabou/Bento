@@ -604,5 +604,9 @@
  "this week": "săptămâna aceasta",
  "that week": "săptămâna aceea",
  "usual {n} a week": "de obicei {n} pe săptămână",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento nu a putut descărca dicționarul de japoneză. Verifică dacă ești conectat, apoi atinge din nou cuvântul."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento nu a putut descărca dicționarul de japoneză. Verifică dacă ești conectat, apoi atinge din nou cuvântul.",
+ "Past week": "Ultima săptămână",
+ "Past 2 weeks": "Ultimele 2 săptămâni",
+ "Past month": "Ultima lună",
+ "Past {n} days": "Ultimele {n} zile"
 }

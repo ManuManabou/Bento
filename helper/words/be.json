@@ -289,7 +289,7 @@
  "Particles": "Часціцы",
  "Pass": "Памятаю",
  "Past %range": "Мінулыя %range",
- "Past year": "Мінулы год",
+ "Past year": "Апошні год",
  "People and the world": "Людзі і свет",
  "Pick a deck": "Выберыце калоду",
  "Pick a language": "Выберыце мову",
@@ -604,5 +604,9 @@
  "this week": "гэты тыдзень",
  "that week": "той тыдзень",
  "usual {n} a week": "звычайна {n} за тыдзень",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento не змог атрымаць японскі слоўнік. Праверце падключэнне да інтэрнэту і зноў націсніце на слова."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento не змог атрымаць японскі слоўнік. Праверце падключэнне да інтэрнэту і зноў націсніце на слова.",
+ "Past week": "Апошні тыдзень",
+ "Past 2 weeks": "Апошнія 2 тыдні",
+ "Past month": "Апошні месяц",
+ "Past {n} days": "Апошнія {n} дз."
 }

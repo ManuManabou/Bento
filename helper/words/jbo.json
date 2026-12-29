@@ -289,7 +289,7 @@
  "Particles": "cmavo",
  "Pass": "snada",
  "Past %range": "purci %range",
- "Past year": "purci nanca",
+ "Past year": "lo prula'i nanca",
  "People and the world": "prenu .e lo munje",
  "Pick a deck": "cuxna lo karda gunma",
  "Pick a language": "cuxna lo bangu",
@@ -604,5 +604,9 @@
  "this week": "ca le vi jeftu",
  "that week": "ca le va jeftu",
  "usual {n} a week": "fadni fa li {n} fo pa jeftu",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": ".i la bentos na pu kakne lo nu cpacu lo ponjo vlaste .i ko jarco lo du'u do jorne lo kibycilre'u gi'e ba bacru lo valsi"
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": ".i la bentos na pu kakne lo nu cpacu lo ponjo vlaste .i ko jarco lo du'u do jorne lo kibycilre'u gi'e ba bacru lo valsi",
+ "Past week": "lo prula'i jeftu",
+ "Past 2 weeks": "lo prula'i jeftu be li re",
+ "Past month": "lo prula'i masti",
+ "Past {n} days": "lo prula'i djedi be li {n}"
 }

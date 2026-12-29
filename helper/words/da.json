@@ -604,5 +604,9 @@
  "this week": "denne uge",
  "that week": "den uge",
  "usual {n} a week": "normalt {n} om ugen",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento kunne ikke hente den japanske ordbog. Tjek at du er online, og tryk så på ordet igen."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento kunne ikke hente den japanske ordbog. Tjek at du er online, og tryk så på ordet igen.",
+ "Past week": "Seneste uge",
+ "Past 2 weeks": "Seneste 2 uger",
+ "Past month": "Seneste måned",
+ "Past {n} days": "Seneste {n} dage"
 }

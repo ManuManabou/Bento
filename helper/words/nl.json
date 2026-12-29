@@ -604,5 +604,9 @@
  "this week": "deze week",
  "that week": "die week",
  "usual {n} a week": "normaal {n} per week",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento kon het Japanse woordenboek niet downloaden. Controleer of je online bent en tik dan opnieuw op het woord."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento kon het Japanse woordenboek niet downloaden. Controleer of je online bent en tik dan opnieuw op het woord.",
+ "Past week": "Afgelopen week",
+ "Past 2 weeks": "Afgelopen 2 weken",
+ "Past month": "Afgelopen maand",
+ "Past {n} days": "Afgelopen {n} dagen"
 }

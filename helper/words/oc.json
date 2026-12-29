@@ -289,7 +289,7 @@
  "Particles": "Particulas",
  "Pass": "Capitat",
  "Past %range": "Darrièras %range",
- "Past year": "Darrièra annada",
+ "Past year": "Darrièr an",
  "People and the world": "Monde e gents",
  "Pick a deck": "Causissètz un paquet",
  "Pick a language": "Causissètz una lenga",
@@ -604,5 +604,9 @@
  "this week": "aquesta setmana",
  "that week": "aquela setmana",
  "usual {n} a week": "d’abituda {n} per setmana",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento a pas pogut telecargar lo diccionari japonés. Verificatz que sètz connectat, puèi tocatz tornamai lo mot."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento a pas pogut telecargar lo diccionari japonés. Verificatz que sètz connectat, puèi tocatz tornamai lo mot.",
+ "Past week": "Darrièra setmana",
+ "Past 2 weeks": "Darrièras 2 setmanas",
+ "Past month": "Darrièr mes",
+ "Past {n} days": "Darrièrs {n} jorns"
 }

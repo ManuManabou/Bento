@@ -289,7 +289,7 @@
  "Particles": "Демеуліктер",
  "Pass": "Білдім",
  "Past %range": "Өткен %range",
- "Past year": "Өткен жыл",
+ "Past year": "Соңғы жыл",
  "People and the world": "Адамдар және әлем",
  "Pick a deck": "Колода таңдау",
  "Pick a language": "Тіл таңдау",
@@ -604,5 +604,9 @@
  "this week": "осы апта",
  "that week": "сол апта",
  "usual {n} a week": "әдетте аптасына {n}",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento жапон сөздігін жүктей алмады. Интернетке қосылғаныңызды тексеріп, сөзді қайта түртіңіз."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento жапон сөздігін жүктей алмады. Интернетке қосылғаныңызды тексеріп, сөзді қайта түртіңіз.",
+ "Past week": "Соңғы апта",
+ "Past 2 weeks": "Соңғы 2 апта",
+ "Past month": "Соңғы ай",
+ "Past {n} days": "Соңғы {n} күн"
 }

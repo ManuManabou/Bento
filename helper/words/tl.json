@@ -604,5 +604,9 @@
  "this week": "ngayong linggo",
  "that week": "linggong iyon",
  "usual {n} a week": "karaniwan {n} kada linggo",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Hindi makuha ng Bento ang diksiyonaryong Hapon. Tiyaking online ka, saka i-tap muli ang salita."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Hindi makuha ng Bento ang diksiyonaryong Hapon. Tiyaking online ka, saka i-tap muli ang salita.",
+ "Past week": "Nakaraang linggo",
+ "Past 2 weeks": "Nakaraang 2 linggo",
+ "Past month": "Nakaraang buwan",
+ "Past {n} days": "Nakaraang {n} araw"
 }

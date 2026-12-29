@@ -604,5 +604,9 @@
  "this week": "ezen a héten",
  "that week": "azon a héten",
  "usual {n} a week": "szokásos: heti {n}",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "A Bento nem tudta letölteni a japán szótárat. Ellenőrizd, hogy van-e internetkapcsolat, majd koppints újra a szóra."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "A Bento nem tudta letölteni a japán szótárat. Ellenőrizd, hogy van-e internetkapcsolat, majd koppints újra a szóra.",
+ "Past week": "Elmúlt hét",
+ "Past 2 weeks": "Elmúlt 2 hét",
+ "Past month": "Elmúlt hónap",
+ "Past {n} days": "Elmúlt {n} nap"
 }

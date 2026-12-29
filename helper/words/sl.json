@@ -604,5 +604,9 @@
  "this week": "ta teden",
  "that week": "tisti teden",
  "usual {n} a week": "običajno {n} na teden",
- "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento ni mogel prenesti japonskega slovarja. Preverite, ali ste povezani v splet, nato se znova dotaknite besede."
+ "Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.": "Bento ni mogel prenesti japonskega slovarja. Preverite, ali ste povezani v splet, nato se znova dotaknite besede.",
+ "Past week": "Zadnji teden",
+ "Past 2 weeks": "Zadnja 2 tedna",
+ "Past month": "Zadnji mesec",
+ "Past {n} days": "Zadnjih {n} dni"
 }
