@@ -63,6 +63,10 @@ html[data-sumi="decks"] tr.current td.decktd { box-shadow: inset 2px 0 var(--ink
 html[data-sumi="decks"][dir="rtl"] tr.current td.decktd { box-shadow: inset -2px 0 var(--ink); border-radius: 0; }  /* Arabic, Hebrew: the bar sits at the start of the row */
 /* Anki indents subdecks with nbsp; widen them so the tree reads (word-spacing hits nbsp), names keep normal spaces */
 html[data-sumi="decks"] td.decktd { padding-left: 16px; word-spacing: 3px; }
+/* Anki's 15em name column and 4em counts held the list at 470px: a 420px window scrolled sideways (28/12/2026). They
+   shrink with the window now, the same widths as before from about 700px up */
+html[data-sumi="decks"] td.decktd { min-width: min(15em, calc(100vw - 240px)); max-width: calc(100vw - 240px); }
+html[data-sumi="decks"] :is(td, th).count { min-width: min(4em, 9vw); }
 html[data-sumi="decks"] a.deck { word-spacing: normal; }
 html[data-sumi] :is(.new-count, .learn-count, .review-count) { color: var(--ink); }
 html[data-sumi] .zero-count { color: color-mix(in srgb, var(--soft) 78%, var(--page)); }  /* recedes, but still about 3:1 */
@@ -231,7 +235,7 @@ html[data-sumi="overview"] #sumi-ridge.mini .tip:dir(rtl) { right: auto; left: 0
 /* congrats: Anki's "finished this deck" page (a Svelte page, themed from on_style). The deck name crossed off in gold,
    today's numbers, then the week ahead as a hill line with today as a gold sun setting on the horizon (sumiCongrats) */
 html[data-sumi="congrats"] body { overflow-x: hidden; }
-html[data-sumi="congrats"] .container { max-width: 760px; margin: 0 auto; padding: 56px 0 0; }
+html[data-sumi="congrats"] .container { max-width: 760px; margin: 0 auto; padding: 56px 24px 0; container-type: inline-size; }  /* sides: in a narrow window the words met the edges */
 html[data-sumi="congrats"] .col { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; }
 html[data-sumi="congrats"] .congrats { text-align: start; padding: 0; margin: 0; }
 html[data-sumi="congrats"] .col:has(#sumi-done) .congrats > h1, html[data-sumi="congrats"] .col:has(#sumi-done) .congrats > p:has(a[href*="customStudy"]) { display: none; }
@@ -273,6 +277,7 @@ html[data-sumi="overviewbar"][data-done] #outer button:is([onclick*="opts"], [on
 #sumi-done .lab { position: absolute; top: 154px; font-size: 13px; line-height: 1.5; color: var(--soft); white-space: nowrap; text-align: center; }
 #sumi-done .lab em { font-style: normal; color: var(--ink); opacity: .7; }
 #sumi-done .today .lab { color: var(--ink); }
+@container (width < 520px) { #sumi-done .lab em { display: block; } }  /* a narrow week: the date under its day, or Wed 30th ran into Thu 31st */
 /* the sun and the strike are pictures, not text: light mode gets a brighter gold than --warn, which is dark enough to read */
 #sumi-done { --sun: var(--acc); }  /* the line and the sun take the accent, like the rest of Bento */
 #sumi-done .sun { position: absolute; left: calc(100% / 14 - 70px); bottom: 0; width: 140px; height: 70px; overflow: hidden; pointer-events: none; }
