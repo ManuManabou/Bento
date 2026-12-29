@@ -129,7 +129,7 @@ def ensure(langs, say=lambda text: None, data=DATA, save=SAVE):
                     for f in done:
                         f(n)
                     say(t("The {lang} dictionary is ready.", lang=lang))
-                except (OSError, ValueError):
+                except Exception:  # a cut-off reply (http.client.IncompleteRead) is no OSError
                     failed.add(n)
                     say(t("Bento couldn’t get the {lang} dictionary. Check you’re online. It’ll try again next time Anki opens.", lang=lang))
         finally:

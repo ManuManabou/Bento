@@ -51,17 +51,29 @@ def install(mgr, bundle):
 
 
 def keep(root):
-    """Copy mods/<key>/{meta.json,user_files} to user_files/mods/<key>/."""
+    """Copy mods/<key>/{meta.json,user_files} to user_files/mods/<key>/, exactly: a file the mod removed leaves the
+    copy too, or restore() would put it back at every start. Built beside the old copy, then swapped in."""
     mods = os.path.join(root, "mods")
     for key in os.listdir(mods) if os.path.isdir(mods) else []:
+        if not os.path.isdir(os.path.join(mods, key)):
+            continue
+        kept = os.path.join(root, "user_files", "mods", key)
+        new, old = kept + ".new", kept + ".old"
+        shutil.rmtree(new, ignore_errors=True)
         for name in SAVED:
             src = os.path.join(mods, key, name)
-            dst = os.path.join(root, "user_files", "mods", key, name)
+            dst = os.path.join(new, name)
             if os.path.isdir(src):
-                shutil.copytree(src, dst, dirs_exist_ok=True)
+                shutil.copytree(src, dst)
             elif os.path.isfile(src):
-                os.makedirs(os.path.dirname(dst), exist_ok=True)
+                os.makedirs(new, exist_ok=True)
                 shutil.copy2(src, dst)
+        shutil.rmtree(old, ignore_errors=True)
+        if os.path.isdir(kept):
+            os.replace(kept, old)
+        if os.path.isdir(new):
+            os.replace(new, kept)
+        shutil.rmtree(old, ignore_errors=True)
 
 
 def restore(root):
