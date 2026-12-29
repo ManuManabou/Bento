@@ -183,18 +183,20 @@ def page_css(palette, accent):
     return "\n".join(out)
 
 
-def qt_colours(palette, accent):
-    """Colours for the Qt sheets. Browse and Add are dark in both modes, so this is the dark set."""
-    c = _pal(palette)["dark"]
-    page, ink, acc = c["page"], c["ink"], _acc(accent, "dark", c)
+def qt_colours(palette, accent, night=True):
+    """Colours for the Qt sheets: Browse and Add follow light and dark like the rest (dark in both left a dark Browse
+    under a light title bar, 28/12/2026)."""
+    m = "dark" if night else "light"
+    c = _pal(palette)[m]
+    page, ink, acc = c["page"], c["ink"], _acc(accent, m, c)
     return {"page": page, "bg": c["bg"], "ink": ink, "soft": c["soft"], "acc": acc,
             "line": mix(ink, page, .042), "hair": mix(ink, page, .13), "hover": mix(ink, page, .237),
             "main": mix(ink, page, .61), "tree": mix(ink, c["bg"], .054), "sel": mix(acc, page, .2)}
 
 
-def editor_css(palette, accent):
-    """The --b-* variables editor.css reads, from the same dark set as the Qt windows."""
-    q = qt_colours(palette, accent)
+def editor_css(palette, accent, night=True):
+    """The --b-* variables editor.css reads, from the same set as the Qt windows."""
+    q = qt_colours(palette, accent, night)
     v = {k: q[k] for k in ("page", "bg", "ink", "soft", "hair", "line", "acc")}
     return "html:root[class],html:root{" + ";".join("--b-%s:%s" % kv for kv in v.items()) + "}"
 

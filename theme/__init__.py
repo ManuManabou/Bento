@@ -117,7 +117,7 @@ def _words():
 def on_content(web, ctx):
     if type(ctx).__name__ == "Editor":
         web.css.append(EDITOR_CSS)  # only hides a few buttons; the editor keeps Anki's own look
-        web.head += _look_style(palette.editor_css(*_look()))
+        web.head += _look_style(palette.editor_css(*_look(), theme_manager.night_mode))
         web.js.append(f"{EDITOR_JS}?han={_han()}")  # field text in Bento's ink (editor.js); a script in head doesn't run here
     screen = SCREENS.get(type(ctx).__name__)
     if not screen:
@@ -542,6 +542,15 @@ def on_theme():
     bar = getattr(mw.toolbarWeb, "update_background_image", None)
     if bar and mw.state == "review":
         mw.progress.single_shot(400, bar)
+    try:  # an open Browse takes the new mode's colours too (its rows repaint through on_row)
+        from aqt import dialogs
+        b = dialogs._dialogs.get("Browser", [None, None])[1]
+        if b:
+            b.setStyleSheet(_qss(QSS))
+            b.sidebar.setStyleSheet(getattr(b.sidebar, "_bento_base", "") + _qss(TREE_QSS))
+            b.table._view.viewport().update()
+    except Exception as e:
+        print("sumi browse theme:", e)
 
 
 _open = []  # set when Settings is clicked away from the deck list
@@ -914,9 +923,14 @@ QDialog QLabel, QDialog QCheckBox, QDialog QRadioButton, QDialog QGroupBox { col
 # the QDialog rules give them the same dark page, or the light ink sits on Qt's white
 
 
+def _qt():
+    """The Qt windows' colours, light or dark as Anki is now."""
+    return palette.qt_colours(*_look(), theme_manager.night_mode)
+
+
 def _qss(sheet):
     """A Qt sheet filled from the picked theme, read each time a window opens."""
-    return string.Template(sheet).substitute(palette.qt_colours(*_look()), font=palette.qt_font(_bento().get("font"), FONT))
+    return string.Template(sheet).substitute(_qt(), font=palette.qt_font(_bento().get("font"), FONT))
 
 
 # the sidebar sets its own QTreeView sheet, so ours goes on the end of it
@@ -958,7 +972,7 @@ def on_browse(browser):
     browser.setStyleSheet(_qss(QSS))
     try:  # the Cards / Notes switch: Anki paints it as a blue pill; the page's quiet line colour and 6px corners instead
         from aqt.switch import Switch
-        c = palette.qt_colours(*_look())
+        c = _qt()
         for sw in browser.findChildren(Switch):
             sw._left_color = sw._right_color = {"light": c["hair"], "dark": c["hair"]}
             sw._path_radius = min(getattr(sw, "_path_radius", 6), 6)
@@ -972,7 +986,8 @@ def on_browse(browser):
         except Exception as e:
             print("sumi browse size:", e)
     try:
-        browser.sidebar.setStyleSheet(browser.sidebar.styleSheet() + _qss(TREE_QSS))
+        browser.sidebar._bento_base = browser.sidebar.styleSheet()  # Anki's own, for a theme change (on_theme)
+        browser.sidebar.setStyleSheet(browser.sidebar._bento_base + _qss(TREE_QSS))
         browser.table._view.verticalHeader().setDefaultSectionSize(28)
     except AttributeError as e:  # Anki moved something: the window still opens, just less styled
         print("sumi browse:", e)
@@ -1030,20 +1045,21 @@ def on_add(addcards):
 
 def on_row(item, is_note, row, _columns):
     # flags, marked, suspended and buried keep their own colour, toned into the page so the pale ink still reads:
-    # Browse is dark in both modes, but Anki would pick the light half when Anki is light
-    if isinstance(row.color, dict) and "dark" in row.color:
-        c = row.color["dark"]
+    # the half for Anki's mode, toned into our page (Browse follows light and dark)
+    half = "dark" if theme_manager.night_mode else "light"
+    if isinstance(row.color, dict) and half in row.color:
+        c = row.color[half]
         try:
-            c = palette.mix(c, palette.qt_colours(*_look())["page"], .35)
+            c = palette.mix(c, _qt()["page"], .35)
         except (ValueError, TypeError):
-            pass  # not #rrggbb: the dark half as Anki gives it
+            pass  # not #rrggbb: the half as Anki gives it
         row.color = {"light": c, "dark": c}
     elif not row.color and _tints:
         did = mw.col.db.scalar("select coalesce(nullif(odid, 0), did) from cards where "
                                + ("nid" if is_note else "id") + " = ? limit 1", item)
         kind = _tints.get(did)
         if kind:  # a faint wash of the picked palette: the accent for grammar, the soft ink for particles
-            q = palette.qt_colours(*_look())
+            q = _qt()
             c = palette.mix(q["acc"] if kind == "grammar" else q["soft"], q["page"], .1)
             row.color = {"light": c, "dark": c}
 
