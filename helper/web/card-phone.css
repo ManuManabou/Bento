@@ -67,6 +67,7 @@ html[data-sumi] .card { --accent: var(--acc); --muted: var(--soft); }
   text-wrap: balance;  /* even lines, no short tail left alone */
   overflow-wrap: anywhere;  /* a phrase wider than the screen (AnkiDroid's auto-phrase) breaks instead of spilling off both edges */
 }
+.e4 .japanese:has(rt) { line-height: 1.7; }  /* room for readings: furigana sat on the line above's underlines */
 .e4 .japanese.phrases { word-break: keep-all; }  /* card-phone.js marked the phrase breaks (no auto-phrase here) */
 /* One clause per line (card-clauses.js sets --n, the longest clause in letters): as big as fits that clause on a line, at most 15% smaller (then it wraps at a phrase) */
 .e4 .japanese .sent[style*="--n"] { font-size: clamp(.85em, calc((min(1500px, 94vw) - 32px) / var(--n)), 1em); }

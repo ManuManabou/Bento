@@ -1,113 +1,95 @@
 # Bento
 
-Bento works out which kanji you already know from your own Anki reviews, and hides the furigana over them, so readings only show where you still need them. Tap a word on the answer side to look it up, or add it to the card. It works with the deck you've already got, and gives Anki a quieter paper-and-ink look. Japanese first, and 15 more languages too.
+Bento learns which kanji you already know from your own Anki reviews and hides the furigana over them, so readings only show where you still need them. Tap any word on the answer side to look it up, or add it to the card. It works with the deck you've already got, and gives Anki a quieter paper-and-ink look.
 
-**[Grab the latest release](https://github.com/ManuManabou/Bento/releases/latest)**, download `bento.ankiaddon` (about 15 MB) and double-click it. You'll need Anki 24.11 or newer on a computer. It's tested on Windows. Mac and Linux should work but haven't been tested yet, so let me know how it goes in [Issues](https://github.com/ManuManabou/Bento/issues).
+Japanese first, and 15 more languages too. Free, works offline, no account.
 
-![Tapping 傘 on the answer side: its meaning opens under the word, Add to card gives it a tile. 雨 and 降 have no furigana because they're known.](images/hero.gif)
+![Tapping 傘 on the answer side opens its meaning, and Add to card puts it under the sentence. 雨 and 降 have no furigana because they're known.](images/hero.gif)
 
-## Bringing your own deck
+## Getting it
 
-- Bento reads your deck's fields by itself: the sentence, meaning, reading, audio and picture. You don't have to tell it which is which.
-- It never writes to audio, picture or reading fields. If it can't tell what a field holds, it writes nothing to that note type.
-- If your cards already have furigana, Bento hides it over the kanji you know. It doesn't add readings to a deck that has none, but tapping a word still shows its reading.
-- Use a deck that's already in Anki, or import one through Bento. An import keeps its review history and deck options, so you pick up where you left off.
-- Anything Bento writes to a card can be undone with **Edit > Undo**.
-- What it has worked out about your fields is kept in your collection, so it syncs with AnkiWeb along with everything else.
+1. Download `bento.ankiaddon` from the [latest release](https://github.com/ManuManabou/Bento/releases/latest) (about 2 MB).
+2. Double-click it. Anki opens and asks to install it.
+3. Restart Anki and pick the languages you're learning.
 
-On first run you pick each deck's language. For your own decks Bento remembers that and reads the fields, and your cards and note types stay as they are. Starting from scratch? It makes a card type for you, and those cards look much the same on your phone.
+You'll need Anki 24.11 or newer on a computer. It's tested on Windows. Mac and Linux should work but haven't been tested yet, so let me know how it goes in [Issues](https://github.com/ManuManabou/Bento/issues). AnkiMobile and AnkiDroid don't run add-ons, but the cards Bento makes look much the same on your phone.
 
-## For advanced learners
+## Your own deck, as it is
 
-Already some way into Japanese, or another language? The more you've reviewed, the less Bento gets in your way, and a tap tells you a lot more than what a word means.
+- Bento works out your deck's fields by itself: the sentence, meaning, reading, audio and picture. There's nothing to set up.
+- It never writes to audio, picture or reading fields. If it can't tell what a field holds, it leaves that note type alone.
+- If your cards already have furigana, Bento hides it over the kanji you know. A deck with no readings stays that way, but tapping a word still shows its reading.
+- A kanji counts as known once its cards average an interval of 21 days. You can show furigana over every kanji instead, or turn it off.
+- Use a deck that's already in Anki, or import one through Bento. An import keeps its review history and deck options.
+- Anything Bento writes to a card can be undone with **Edit > Undo**, and your scheduling is left alone.
 
-![A newspaper-style sentence with four N1 grammar points: readings only over 未曾有, 不況, 従業員 and 交渉, and a tap on いかん showing the grammar point with its level and the word's frequency](images/grammar-popup.png)
+Starting from scratch? Bento makes a card type for you: the sentence up big, and a tile under it for each word you're learning. Each language comes with 12 sample cards to try straight away.
 
-In Japanese:
+## For when you're further along
 
-- **How a word is built.** Tap a conjugated word and you see its dictionary form and what was done to it: 見た is 見る · past.
-- **How common it is.** Each entry is tagged top 1k, 5k, 10k or 20k, or less common, from a frequency list of everyday Japanese.
-- **Grammar with its level.** New grammar gets a dotted underline. Tap it and you get the point and its JLPT level, like ～いかんで · N1.
-- **Compound verbs and casual spellings.** 追い込まれる reads as one word, and a word written in katakana for effect still finds its usual spelling: ツノ finds 角.
-- **Where you're at.** Each deck's page shows how many words you know and how much everyday text they cover. Next best picks the new cards with just one new word, and the Kanji Grid grouped by JLPT level shows the gaps.
+The more you've reviewed, the less Bento gets in your way, and a tap tells you a lot more than what a word means.
 
-In other languages the pop-up comes from the language's own dictionary, built from Wiktionary. It downloads once and works offline after that:
+![A newspaper-style sentence with readings only over the hard words, and a tap on いかん showing the grammar point with its JLPT level](images/grammar-popup.png)
 
-- **Gender and pronunciation.** Nouns show their gender with the article (el, la, der, die, das) and the IPA. In Spanish, French, German, Italian, Portuguese, Dutch, Swedish, Polish and Russian, nouns you don't know yet are tinted by gender on the card.
-- **Readings only where you need them.** Pinyin over Chinese, with the tones in colour, and romanisation over Korean and Russian, only over words you don't know yet.
-- Chinese decks get a Hanzi Grid.
+- **How a word is built.** Tap a conjugated word to see its dictionary form and what was done to it: 見た is 見る · past.
+- **How common it is.** Each entry is tagged top 1k, 5k, 10k or 20k, from a frequency list of everyday Japanese.
+- **Grammar with its level.** New grammar gets a dotted underline. Tap it for the grammar point and its JLPT level, like ～いかんで · N1.
+- **Tricky spellings.** 追い込まれる is looked up as one word, and katakana written for effect still finds its usual spelling: ツノ finds 角.
+- **Easy wins.** On each deck's page, Next best finds the new cards with just one new word each, and Leeches rounds up the cards you keep missing.
 
-## What's in the box
+## 16 languages
 
-### Looking words up
+Japanese, Chinese, Korean, Russian, Spanish, French, German, Italian, Portuguese, Dutch, Swedish, Polish, Turkish, Vietnamese, Indonesian and English each get their own dictionary. Each one downloads once, the first time you pick that language (2 to 32 MB), and works offline after that.
 
-- **Tap a word** on the answer side to look it up. Add it to the card, make a new card from it, or mark it as known.
-- **Furigana** only over the kanji you don't know yet. Bento's own cards get readings added; on your own deck it hides the ones already there. A kanji counts as known once its cards average an interval of 21 days or more. You can also show furigana over every kanji, or turn it off.
-- **New grammar** gets a dotted underline. Tap it to see what it means.
-- **Next best** finds your easiest new cards, with just one new word each.
-- **Leeches** rounds up the cards you keep missing and helps you sort them out.
-- Pinyin for Chinese, romanisation for Korean and Russian.
+![Cards in Chinese, Korean and Russian with readings over the new words, and mesa open on a Spanish card, showing it's feminine](images/languages.png)
 
-Japanese, Chinese, English, Korean, Russian, Spanish, French, German, Italian, Portuguese, Dutch, Swedish, Vietnamese, Indonesian, Turkish and Polish all have their own dictionary, so lookups work offline. Pick anything else and the pop-up uses Wiktionary online.
+- Nouns show their gender with the article, and how they're said. In Spanish, French, German, Italian, Portuguese, Dutch, Swedish, Polish and Russian, nouns you don't know yet are tinted by gender on the card.
+- Pinyin over Chinese, and romanisation over Korean and Russian. They only show over words you don't know yet. The word a Chinese card teaches gets a small tone graph, and you can tint pinyin by tone in **Settings**.
+- Bento's own menus come in 55 languages and follow Anki's language setting.
 
-![Cards in Japanese, Chinese, Korean, Russian and Spanish, with a word open on the Spanish one](images/languages.png)
+## A quieter Anki
 
-### Cards Bento makes
+![The same card in stock Anki on the left, and with Bento on the right](images/before-after.png)
 
-When you start from scratch, Bento makes its own card type:
+- A paper-and-ink look for your decks, reviews, Browse and the editor, in six colour themes, light or dark. Pick yours under **Settings** in the top toolbar.
+- Two answer buttons, Fail and Pass. No more agonising over Hard or Easy.
+- A heatmap of your reviews on the home page, with your streak and your pace.
 
-- The sentence sits up big, with a tile under it for each word you're learning.
-- Grammar cards get their own tile, and readings over the kanji on the back.
-- Pictures size themselves to your window.
-
-### A quieter Anki
-
-![The answer side of a plain Basic card in stock Anki on the left, and Bento's own card type on the right](images/before-after.png)
-
-- A paper-and-ink look for your decks, reviews, Browse and the editor.
-- Two buttons, Fail and Pass. No more agonising over Hard or Easy.
-- Each deck's page shows how many words you know, how much everyday text that covers, and how many easy new cards are waiting.
-- A heatmap of your reviews, with your card count, streak and how your pace is going under it. Pick 3 months, 6 months, a year or the lot.
-
-It only reads your reviews to draw all this. Your cards and scheduling are left alone.
-
-![A deck's page: words you know, how much everyday text that covers, and easy new cards](images/deck-page.png)
-
-### Kanji Grid
-
-Every kanji in your deck, coloured by how well you know it. Group it by JLPT level or school grade to see where the gaps are. Click one to see its cards. Chinese decks get a Hanzi Grid.
-
-![The Kanji Grid](images/kanji-grid.png)
-
-### Other people's add-ons, in the same install
-
-These are other people's add-ons, under their own licences. If you've already got one, Bento uses yours. Bento tweaks Study Stats a little: its week is the last 7 days, and times show in plain hours. Its total also counts study time you've imported. FSRS Helper's menu stops suggesting PassFail, since Bento already includes it, and with FSRS off it says where to turn FSRS on.
-
-| Add-on | AnkiWeb code |
-|---|---|
-| Study Stats | 1247171202 |
-| FSRS Helper | 759844606 |
-| PassFail | 876946123 |
-
-## Settings
-
-Everything's under **Settings** in the top toolbar: six colour themes, your own accent colour, light or dark. You can switch the extra add-ons off there too.
+![The home page: decks, and a heatmap of six months of reviews](images/home.png)
 
 ![One card in all six themes, two of them dark](images/themes.png)
+
+## Seeing where you're at
+
+Each deck's page shows how many words you know and how much everyday text they cover. The Kanji Grid shows every kanji in your deck, coloured by how well you know it, and grouped by JLPT level or school grade so the gaps stand out. Chinese decks get a Hanzi Grid.
+
+![The Kanji Grid, grouped by JLPT level](images/kanji-grid.png)
+
+## Three add-ons included
+
+Bento comes with three other people's add-ons, under their own licences. If you've already got one, Bento uses yours, and you can switch any of them off in **Settings**.
+
+| Add-on | What it does | AnkiWeb code |
+|---|---|---|
+| Study Stats | Time and review numbers | 1247171202 |
+| FSRS Helper | Tools for Anki's FSRS scheduler | 759844606 |
+| PassFail | The two answer buttons | 876946123 |
+
+Bento tweaks Study Stats a little: its week is the last 7 days, times show in plain hours, and the total counts study time you've imported.
 
 ## If something's up
 
 - **Check it loaded:** open **Tools > Bento > Status**. If one part plays up, the rest keep working.
 - **Double-click did nothing:** use **Tools > Add-ons > Install from file**.
-- **Updating:** open the newer file the same way. Your settings stay.
-- **Going back:** turn Bento off in **Tools > Add-ons** and restart Anki. The card type and decks it made stay put.
-- **Want Hard and Easy back:** set `"again_good": false` in Bento's config, and switch PassFail off in **Settings**. Restart Anki.
+- **Updating:** open the newer file the same way. Your dictionaries and settings stay. Still on 0.2.4? Update this once from inside Anki: **Tools > Add-ons > Install from file**.
+- **Want Hard and Easy back:** set `"again_good": false` in Bento's config (**Tools > Add-ons**, pick Bento, then **Config**), switch PassFail off in **Settings**, and restart Anki.
+- **Turning it off:** switch Bento off in **Tools > Add-ons** and restart Anki. The card type and decks it made stay put.
 
 ## Privacy
 
-Bento collects nothing. No accounts, no servers, and your cards and reviews never leave your computer through it.
+Bento collects nothing. There are no accounts and no servers, and Bento never sends your cards or reviews anywhere.
 
-Each language's dictionary downloads once from GitHub, the first time you pick that language. After that your lookups stay on your computer. A word that isn't in it goes to Wiktionary, which gets only the word you tapped. The Jisho button opens jisho.org in your browser.
+Each dictionary downloads once from GitHub, the first time you pick its language. A word that isn't in it goes to Wiktionary, which gets only the word you tapped. The Jisho button opens jisho.org in your browser.
 
 It's free and comes with no warranty, so back up first (**File > Export**). Found a security problem? See [SECURITY.md](SECURITY.md).
 
@@ -150,6 +132,40 @@ Anki names an add-on after the first part of its module name, so `core/shim.py` 
 AnkiWeb updates don't reach the bundle on their own. Build again when an add-on updates.
 
 </details>
+
+## Thanks
+
+Bento stands on a lot of other people's generous work. Thank you all.
+
+**Anki and the add-ons inside Bento**
+
+- [Anki](https://github.com/ankitects/anki) by Damien Elmes and its contributors, which all of this sits on.
+- [Study Stats](https://github.com/iamjustkoi/StudyTimeStats) by iamjustkoi (MIT).
+- [FSRS Helper](https://github.com/open-spaced-repetition/fsrs4anki-helper) by the Open Spaced Repetition team (MIT).
+- [Pass/Fail 2](https://github.com/lambdadog/passfail2) by lambdadog (GPL-3.0).
+- The [Kanji Grid](https://github.com/Kuuuube/kanjigrid) add-on, whose list format Bento's own grid reads.
+
+**Dictionaries**
+
+- [JMdict](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project) from the Electronic Dictionary Research and Development Group, started by Jim Breen (CC BY-SA 4.0).
+- Pitch accents from [Kanjium](https://github.com/mifunetoshiro/kanjium) by mifunetoshiro (CC BY-SA 4.0).
+- [CC-CEDICT](https://www.mdbg.net/chinese/dictionary?page=cc-cedict) from MDBG, based on CEDICT by Paul Andrew Denisowski (CC BY-SA 4.0).
+- Every other language comes from [Wiktionary](https://en.wiktionary.org) and its many editors (CC BY-SA 4.0), through [kaikki.org](https://kaikki.org/dictionary/) and [Wiktextract](https://github.com/tatuylonen/wiktextract) by Tatu Ylonen.
+- English with Japanese meanings from [EJDict-hand](https://github.com/kujirahand/EJDict) by kujirahand (public domain) and [ECDICT](https://github.com/skywind3000/ECDICT) by Linwei (MIT).
+
+**Word lists and levels**
+
+- Japanese word frequency from [Jiten](https://jiten.moe/frequency-dictionaries) (CC BY-SA 4.0), and every other language's from [wordfreq](https://github.com/rspeer/wordfreq) by Robyn Speer (CC BY-SA 4.0).
+- JLPT vocabulary by [Jonathan Waller](https://www.tanos.co.uk/jlpt/) (CC BY 4.0), by way of [jlpt-word-list](https://github.com/elzup/jlpt-word-list) by elzup.
+- HSK words from [complete-hsk-vocabulary](https://github.com/drkameleon/complete-hsk-vocabulary) by Yanis Zafirópulos (MIT).
+- Korean word levels from the National Institute of Korean Language's [learner word list](https://www.korean.go.kr/front_eng/down/down_02V.do?etc_seq=70) (KOGL Type 1).
+- Kanji Grid levels from [Kanji Pal](https://www.nihongo-pro.com/kanji-pal/list/jlpt), Japan's Ministry of Education, Japanese Wikipedia (CC BY-SA), [HanziDB](http://hanzidb.org/character-list/hsk) and [mteh](https://github.com/becky82/mteh) by becky82.
+
+**Type**
+
+- [Murecho](https://github.com/positype/Murecho-Project) by the Murecho Project authors (SIL Open Font Licence).
+
+Each data file in `helper/data/` has a `*_CREDIT.txt` with its full source and licence, and the Kanji Grid's lists are credited in `theme/kanji_data/CREDIT.txt`. Spotted something missing? Tell me in [Issues](https://github.com/ManuManabou/Bento/issues) and I'll fix it.
 
 ## Licence
 
