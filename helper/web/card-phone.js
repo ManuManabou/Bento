@@ -341,5 +341,93 @@
   }
   if (!rows.rows.length) rows.remove();
   if (blank.test(extra.textContent) && !extra.querySelector('img,svg,audio,video')) extra.remove();
+
+  // A tap on a word in the sentence: its reading and meaning, from the words the PC wrote into this template
+  // (helper/phone.py: window.bentoDict, and ahDeinflect from lookup.js). Phones only (class mobile): the PC has its own
+  (function () {
+    var D = window.bentoDict, sent = jp.querySelector('.sent');
+    if (!D || !D.k || !sent || !document.querySelector('.mobile') || !(window.Intl && Intl.Segmenter) || typeof ahDeinflect !== 'function') return;
+    var say = function (s) { return (D.t || {})[s] || s; };
+    var el = function (tag, cls, txt) { var x = document.createElement(tag); x.className = cls; if (txt != null) x.textContent = txt; return x; };
+    var text = '', map = [], tw = document.createTreeWalker(sent, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
+      return n.parentElement.closest('rt, rp') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+    } });
+    while (tw.nextNode()) { map.push({ n: tw.currentNode, a: text.length }); text += tw.currentNode.data; }
+    if (!/[ぁ-ヺ]/.test(text)) return;  // Japanese only (the note type holds every language): the rest keep their taps
+    // words with kana or kanji: a Latin word or a number stays plain text, so AnkiDroid's gestures still work on it
+    var segs = Array.from(new Intl.Segmenter('ja', { granularity: 'word' }).segment(text)).filter(function (g) {
+      return g.isWordLike && /[ぁ-ヺ㐀-鿿々]/.test(g.segment);
+    });
+    // each word a link: AnkiDroid keeps its tap gestures (show answer, rate) off links only. In the bold Jisho link, a span
+    map.forEach(function (t) {
+      if (t.n.parentElement.closest('.gram')) return;  // grammar keeps its own tap
+      var s = t.n.data, end = t.a + s.length, at = t.a, parts = [], link = t.n.parentElement.closest('a');
+      segs.forEach(function (g) {
+        var a = Math.max(g.index, t.a), b = Math.min(g.index + g.segment.length, end);
+        if (a >= b) return;
+        if (a > at) parts.push([s.slice(at - t.a, a - t.a)]);
+        parts.push([s.slice(a - t.a, b - t.a), g.index, g.segment.length]);
+        at = b;
+      });
+      if (!parts.length) return;
+      if (at < end) parts.push([s.slice(at - t.a)]);
+      t.n.replaceWith.apply(t.n, parts.map(function (p) {
+        if (p.length < 2) return document.createTextNode(p[0]);
+        var w = el(link ? 'span' : 'a', 'pw', p[0]);
+        if (!link) w.href = '#';
+        w.dataset.at = p[1];
+        w.dataset.n = p[2];
+        return w;
+      }));
+    });
+    // from the tapped word on: the longest text that is a word, or ends like one (飲みます is 飲む)
+    function find(a, len) {
+      var rest = text.slice(a, a + 10), cut = rest.search(/[^ぁ-ゖァ-ヺー㐀-鿿々〆ヵヶ]/);
+      rest = cut === 0 ? text.substr(a, len) : cut > 0 ? rest.slice(0, cut) : rest;
+      for (var n = rest.length; n > 0; n--) {
+        var s = rest.slice(0, n), ids = D.k[s];
+        if (!ids) ahDeinflect(s).some(function (b) {
+          // JMdict lists a する verb under its noun: 勉強して is 勉強
+          ids = D.k[b.base] || (/する$/.test(b.base) && b.base.length > 3 && D.k[b.base.slice(0, -2)]);
+          return ids;
+        });
+        if (ids) return { n: n, ids: ids };
+      }
+      return null;
+    }
+    var pop = el('div', 'ah-pop');
+    pop.hidden = true;
+    pop.setAttribute('aria-live', 'polite');  // screen readers read the meaning when a tap opens it
+    jp.after(pop);
+    var on = -1;
+    sent.addEventListener('click', function (e) {
+      var w = e.target.closest && e.target.closest('.pw');
+      if (!w) return;
+      e.preventDefault();  // not '#', and not Jisho for the bold word: the pop-up links there
+      var a = +w.dataset.at, hit = on === a && !pop.hidden ? null : find(a, +w.dataset.n);
+      sent.querySelectorAll('.pw.ah-on').forEach(function (x) { x.classList.remove('ah-on'); });
+      if (on === a && !pop.hidden) { pop.hidden = true; on = -1; return; }  // a second tap closes it
+      on = a;
+      var upto = a + (hit ? hit.n : +w.dataset.n);
+      sent.querySelectorAll('.pw').forEach(function (x) { if (+x.dataset.at >= a && +x.dataset.at < upto) x.classList.add('ah-on'); });
+      pop.textContent = '';
+      if (hit) hit.ids.forEach(function (i) {
+        var en = D.e[i], item = el('div', 'ah-item'), head = el('div', 'ah-head'), st = el('span', 'ah-stack');
+        if (!en) return;
+        if (en[1]) st.append(el('span', 'ah-read', en[1]));
+        st.append(el('span', 'ah-word', en[0]));
+        head.append(st);
+        if (en[3] & 2) head.append(el('span', 'ah-tag', say('Known')));
+        item.append(head, el('div', 'ah-mean', en[2]));
+        pop.append(item);
+      });
+      else pop.append(el('div', 'ah-msg', say('Not in the dictionary.')));
+      var j = el('a', 'ah-jisho', 'Jisho');  // a real link: AnkiDroid and AnkiMobile open it in the browser
+      j.href = 'https://jisho.org/search/' + encodeURIComponent(hit && D.e[hit.ids[0]] ? D.e[hit.ids[0]][0] : text.slice(a, upto));
+      j.title = say('Look up on Jisho');
+      pop.append(j);
+      pop.hidden = false;
+    });
+  })();
   // phrase breaks where Safari has no auto-phrase: card-clauses.js, which runs before this on both sides
 })();

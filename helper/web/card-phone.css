@@ -8,7 +8,8 @@
    - Theme picks from Settings: the phone page stays Sumi. (The accent pick does reach the phone, see above.)
    - Font pick. Murecho loads from the collection's media as _Murecho.woff2 if that file is there, else system fonts.
    - Card text size (Settings > Text). It zooms #qa from the add-on; phones use their own zoom instead.
-   - The word lookup popup and the dotted lines under unknown words (lookup.js needs pycmd and the dictionary).
+   - The dotted lines under unknown words, and the pop-up's buttons (lookup.js needs pycmd). The pop-up itself works:
+     the PC writes the words into the template (helper/phone.py), see the end of this file.
    - Furigana Off/Smart (needs the known-words list), pinyin, romanisation and gender tints (reading.css + Python).
    - The Bento look on other note types: the add-on redraws them on the computer only. Phones see this look on the
      Bento note type alone.
@@ -189,3 +190,28 @@ a.lookup, .e4 .gram { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) {
   .e4 .japanese, .e4::after, .e4 .rows, .e4 .extra { animation: none; }
 }
+
+/* Phone look-ups (card-phone.js, words from helper/phone.py): the desktop pop-up's look (lookup.css), docked under
+   the sentence. The tapped word gets the desktop's tint */
+.e4 .sent .pw { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.e4 .sent .pw.ah-on { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.e4 .ah-pop { width: min(390px, 92vw); box-sizing: border-box; margin: clamp(14px, 3vh, 28px) auto 0; padding: 6px 16px;
+  border-radius: 8px; border: 1px solid var(--rule); background: #fff; color: var(--ink); text-align: start; font-size: 16px; line-height: 1.45; }
+.card.night_mode .e4 .ah-pop, .card.nightMode .e4 .ah-pop { background: #1e1e1c; }
+.e4 .ah-pop[hidden] { display: none; }
+@starting-style { .e4 .ah-pop { opacity: 0; transform: translateY(6px); } }
+.e4 .ah-pop { transition: opacity .2s ease, transform .24s cubic-bezier(.22, 1, .36, 1); }
+.e4 .ah-item { padding: 10px 0; }
+.e4 .ah-item + .ah-item { border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); }
+.e4 .ah-head { display: flex; align-items: flex-start; gap: 10px; }
+.e4 .ah-stack { display: flex; flex-direction: column; align-items: flex-start; }
+.e4 .ah-word { font-size: 30px; font-weight: 400; line-height: 1.2; }
+.e4 .ah-read { font-size: 13px; color: var(--muted); letter-spacing: .06em; line-height: 1.3; }
+.e4 .ah-mean { margin: 4px 0 0; color: var(--muted); }
+.e4 .ah-msg { padding: 10px 0 0; color: var(--muted); }
+.e4 .ah-tag { margin-left: auto; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; padding: 2px 7px; border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent); white-space: nowrap; }
+.e4 .ah-pop .ah-jisho { display: inline-block; box-sizing: border-box; height: 28px; margin: 10px 0 8px; padding: 0 12px; border-radius: 6px;
+  border: 1px solid var(--rule); color: var(--soft); font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase;
+  line-height: 26px; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+@media (prefers-reduced-motion: reduce) { .e4 .ah-pop { transition: none; } }

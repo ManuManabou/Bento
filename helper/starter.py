@@ -6,10 +6,11 @@ import re
 import sys
 
 try:
-    from . import decks
+    from . import decks, phone
     from .i18n import t
 except ImportError:
     import decks
+    import phone
     from i18n import t
 
 NAME = "Bento"
@@ -83,9 +84,10 @@ def _accent():
     return pair if ok else None
 
 
-def look(accent=None):
+def look(accent=None, words=""):
     """(front, back, styling) for the Bento note type, from web/card-phone.*, with the picked accent written in.
-    Phones have no add-on, so the colour has to live in the note type's own styling (light block first, then dark)."""
+    Phones have no add-on, so the colour has to live in the note type's own styling (light block first, then dark).
+    words: phone.block(), the words a tap on a phone looks up, first in the back's script."""
     web = HERE / "web"
     js = (web / "card-phone.js").read_text(encoding="utf-8")
     clauses = (web / "card-clauses.js").read_text(encoding="utf-8")  # clause lines and phrase breaks, both sides
@@ -96,7 +98,7 @@ def look(accent=None):
         css = _ACC.sub(lambda m: "--accent: %s;" % next(it), css, count=2)
     # one script on the back (ours() allows one): the line breaks in a try, so if they ever throw on an old phone the
     # back's layout (tiles, Jisho links, row order) still runs
-    back = f"{BACK}\n<script>\ntry {{\n{clauses}}} catch (e) {{}}\n{js}</script>"
+    back = f"{BACK}\n<script>\n{words}try {{\n{clauses}}} catch (e) {{}}\n{js}</script>"
     return f"{FRONT}\n<script>\n{clauses}</script>", back, stamped(css)
 
 
@@ -117,16 +119,19 @@ def restyle(col, accent=None) -> bool:
     return True
 
 
-def note_type(col, accent=None) -> int:
+def note_type(col, accent=None, words=None) -> int:
     """The Bento note type's id (Front, Back: what Bento reads), made if missing, with the phone look and font.
-    A template the user changed is left alone. accent: the (light, dark) pair to write, default the picked one."""
+    A template the user changed is left alone. accent: the (light, dark) pair to write, default the picked one.
+    words: a new phone.block(); None keeps the one the template has."""
     mm = col.models
     m = mm.by_name(NAME)
+    if words is None:
+        words = phone.part(m["tmpls"][0]["afmt"]) if m and m["tmpls"] else ""
     if not accent and not _accent() and m:
         # with the theme off there's no picked accent: keep the one the Styling has, not the file's own Brass
         have = tuple(h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", " ".join(_ACC.findall(m.get("css") or ""))))
         accent = have if len(have) == 2 else None
-    front, back, css = look(accent)
+    front, back, css = look(accent, words)
     if not m:
         m = mm.new(NAME)
         for f in ("Front", "Back"):

@@ -20,7 +20,7 @@ from aqt.qt import QEvent, QObject, Qt
 from aqt.reviewer import Reviewer
 
 from . import fit, gate, i18n
-from . import decks, dicts, english, freq, grammar, jmdict, kanji, known, gender, notes, progress, reading, starter, wiktionary, wikt_db
+from . import decks, dicts, english, freq, grammar, jmdict, kanji, known, gender, notes, phone, progress, reading, starter, wiktionary, wikt_db
 from .i18n import t
 
 mw.addonManager.setWebExports(__name__, r"web/.*")
@@ -646,6 +646,7 @@ PLAY = re.compile(r"<a\b[^>]*replay-button.*?</a>", re.S)
 
 
 def bento_look(text, card, kind):
+    text = phone.strip(text)  # the phone's word list: the PC has its own pop-up
     # the Bento note type draws itself; reversed (card 2+), cloze and type-the-answer cards keep their own layout
     if not kind.startswith(("review", "preview")):
         return text
@@ -778,6 +779,54 @@ def _refresh_now():
         known.write_back(mw.col)
     except Exception as e:
         print("bento helper known words:", e)
+    try:
+        _phone_words()
+    except Exception as e:
+        print("bento helper phone words:", e)
+
+
+_phone_wait = None  # a word list built while a card was up: written once the review ends, so Ctrl+Z stays the answer's
+
+
+def _phone_words():
+    """The words a tap on a phone looks up, written into the Bento note type (phone.py), in the background (a first
+    build takes seconds). After a sync, never before it: a template edited on the phone comes in first and stays
+    the user's (see _refresh_note_type). So a new card's words reach the phone with the sync after next."""
+    col = mw.col
+    m = col and col.models.by_name(starter.NAME)
+    if not m or not m["tmpls"] or not starter.ours(m["tmpls"][0]) or not dicts.have("jmdict.db"):
+        return
+    ss = phone.sentences(col, m["id"])
+    mine = known.user_words(col)  # "I know this": what the PC's pop-up marks Known, and steady (no scan to wait for)
+
+    def write(fut):
+        global _phone_wait
+        try:
+            words = fut.result()
+            if mw.col is not col or not words:
+                return
+            if mw.state == "review":
+                _phone_wait = (col, words)
+            else:
+                starter.note_type(col, words=words)  # writes only on a change
+        except Exception as e:  # the phones keep the last list
+            print("bento helper phone words:", e)
+    mw.taskman.run_in_background(lambda: phone.block(phone.words(ss, mine)), write)
+
+
+def _phone_after_review(new, old):
+    global _phone_wait
+    if _phone_wait and new != "review":
+        col, words = _phone_wait
+        _phone_wait = None
+        try:
+            if mw.col is col:
+                starter.note_type(col, words=words)
+        except Exception as e:
+            print("bento helper phone words:", e)
+
+
+gui_hooks.state_did_change.append(_phone_after_review)
 
 
 def _refresh_note_type():
@@ -802,6 +851,8 @@ def _after_sync():
         _refresh_wait = False
         # after every sync hook: the theme's "synced" check reads the collection as the sync left it, before this writes
         mw.progress.single_shot(0, _refresh_now)
+    elif mw.col:
+        mw.progress.single_shot(0, _phone_words)  # new cards' words, after what the sync brought in
 
 
 gui_hooks.profile_did_open.append(_refresh_note_type)
