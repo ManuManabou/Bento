@@ -20,7 +20,31 @@ except ImportError:  # tests import this folder as top-level modules
 
 HERE = pathlib.Path(__file__).parent
 DATA = HERE / "data"
-SAVE = HERE / "user_files" / "dicts"
+
+
+def save_dir(here):
+    """bento/user_files/dicts in the bundle: Anki keeps that folder through any update, even one opened with Anki
+    closed, which installs before Bento loads and so before Bento can keep its mods' own files (28/12/2026)."""
+    return here.parent.parent / "user_files" / "dicts" if here.parent.name == "mods" else here / "user_files" / "dicts"
+
+
+def move_old(old, new):
+    """Downloads from before (the mod's own user_files/dicts) move to where an update keeps them."""
+    if not old.is_dir() or old == new:
+        return
+    new.mkdir(parents=True, exist_ok=True)
+    for f in old.iterdir():
+        if not (new / f.name).exists():
+            os.replace(f, new / f.name)
+    import shutil
+    shutil.rmtree(old, ignore_errors=True)
+
+
+SAVE = save_dir(HERE)
+try:
+    move_old(HERE / "user_files" / "dicts", SAVE)
+except OSError as e:  # a locked file stays where it was this time; path() still finds the new place's copies
+    print("bento dicts move:", e)
 URL = os.environ.get("BENTO_DICT_URL") or "https://github.com/ManuManabou/Bento/releases/download/dictionaries/"
 # the languages with a file of their own; any other language (one typed in) looks words up on Wiktionary
 FOR = {"Japanese": "jmdict.db", "Chinese": "cedict.db", "English": "english.db", "Korean": "ko.db", "Spanish": "es.db",
@@ -31,6 +55,7 @@ SIZE_MB = {"jmdict.db": 32, "cedict.db": 18, "english.db": 8, "ko.db": 11, "es.d
 _lock = threading.Lock()
 done = []  # called with a file's name once it's down (wikt_db looks for it again at once)
 _busy = set()
+failed = set()  # the last try at these didn't come down: the popup says so instead of "getting" (28/12/2026)
 
 
 def manifest(data=DATA):
@@ -100,10 +125,12 @@ def ensure(langs, say=lambda text: None, data=DATA, save=SAVE):
                 say(t("Getting the {lang} dictionary ({mb} MB)…", lang=lang, mb=SIZE_MB.get(n, 1)))
                 try:
                     fetch(n, data, save)
+                    failed.discard(n)
                     for f in done:
                         f(n)
                     say(t("The {lang} dictionary is ready.", lang=lang))
                 except (OSError, ValueError):
+                    failed.add(n)
                     say(t("Bento couldn’t get the {lang} dictionary. It’ll try again next time Anki opens.", lang=lang))
         finally:
             with _lock:

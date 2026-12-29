@@ -76,6 +76,18 @@ try:
 except Exception:
     traceback.print_exc()
 
+
+def _keep_mods():
+    """An update opened with Anki closed installs before Bento loads, so the backup patch above can't run: a copy
+    made at each close is what it keeps then (the dictionaries live in bento/user_files, so this stays small)."""
+    try:
+        shim.keep(HERE)
+    except Exception:
+        traceback.print_exc()
+
+
+gui_hooks.profile_will_close.append(_keep_mods)
+
 conf = shim.bundle_config(mgr.getConfig(BUNDLE))  # a hand-edited config with the wrong types can't stop the load
 on = conf["mods"]
 status = {}  # key -> "loaded" or why not
