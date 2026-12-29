@@ -28,6 +28,8 @@ html:not(.ah-furi-off) .e4.back:has(> .lesson) .japanese { line-height: 1.9; }  
   /* the same rise as the other dialogs, and it fades back down on close */
   transition: opacity .2s ease, transform .24s cubic-bezier(.22, 1, .36, 1), display .24s allow-discrete;
 }
+/* in the card, in place of the word's own line (lookup.js place): the picture flows on under it */
+.ah-pop.ah-in { position: static; flex: none; margin-top: clamp(18px, 5vh, 48px); max-height: none; }
 .ah-pop[hidden] { display: none; opacity: 0; transform: translateY(6px); }
 @starting-style { .ah-pop { opacity: 0; transform: translateY(6px); } }
 .ah-item { padding: 10px 0; }

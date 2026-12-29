@@ -601,8 +601,30 @@ function ahCut(prev, piece, next) {
     h.append(s);
     return h;
   }
+  // a word with its own line under the sentence (a mined card): the pop-up takes that line's place in the card, so the
+  // word doesn't show twice and the picture moves down under it (Manu's pick, 29/12/2026)
+  var inTile = null;
+  function tileFor(c) {
+    // the tapped form or the dictionary form the pop-up shows (歩いて is 歩く's line, caminando is caminar's)
+    var want = [c.text].concat(c.words || [], (c.bases || []).map(function (b) { return b.base; }),
+      [].map.call(pop.querySelectorAll('.ah-item:not(.ah-gitem) .ah-word'), function (w) { return w.textContent.trim(); }));
+    return Array.from(document.querySelectorAll('.e4 .tiles.dict .lesson')).find(function (t) {
+      var b = t.querySelector('.pat b');
+      return b && want.indexOf(b.textContent.trim()) >= 0;
+    });
+  }
+  function unTile() {
+    if (!inTile) return;
+    inTile.style.display = '';
+    inTile.parentNode.style.display = '';
+    pop.classList.remove('ah-in');
+    document.body.append(pop);
+    inTile = null;
+    if (window.ahFit) window.ahFit();
+  }
   function close() {
     clearTimeout(closeTimer);
+    unTile();
     pop.hidden = true;
     if (cur && cur.span) cur.span.classList.remove('ah-on');
     cur = null;
@@ -654,6 +676,23 @@ function ahCut(prev, piece, next) {
   }
   function place() {
     pop.style.maxHeight = '';
+    var tile = cur && tileFor(cur);
+    if (tile) {
+      if (inTile !== tile) {
+        unTile();
+        var wrap = tile.parentNode, e4 = document.querySelector('.e4.back');
+        tile.style.display = 'none';
+        if (![].some.call(wrap.children, function (t) { return t.style.display !== 'none'; })) wrap.style.display = 'none';
+        wrap.before(pop);
+        pop.classList.add('ah-in');
+        pop.style.left = pop.style.top = '';
+        if (e4) { e4.style.transition = e4.style.transform = e4.style.minHeight = ''; e4.dataset.shift = 0; }  // in the card: no docking move
+        inTile = tile;
+        if (window.ahFit) window.ahFit();
+      }
+      return;
+    }
+    unTile();
     var w = pop.offsetWidth, h = pop.offsetHeight, full = pop.scrollHeight + h - pop.clientHeight;
     // in the middle the whole pop-up shows when it fits: the 45vh cap (lookup.css) is for the docked one, and it cut
     // Korean 저는's second entry through its buttons
