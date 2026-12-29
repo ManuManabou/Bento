@@ -542,7 +542,7 @@ def on_theme():
     bar = getattr(mw.toolbarWeb, "update_background_image", None)
     if bar and mw.state == "review":
         mw.progress.single_shot(400, bar)
-    try:  # open Browse, Add and Edit windows take the new mode's colours too (Browse's rows repaint through on_row)
+    try:  # open Browse, Add and Edit windows take the new mode's colours too
         from aqt import dialogs
         look = _json(palette.editor_css(*_look(), theme_manager.night_mode))
         for name in ("Browser", "AddCards", "EditCurrent"):
@@ -551,8 +551,12 @@ def on_theme():
                 continue
             if name == "Browser":
                 w.setStyleSheet(_qss(QSS))
-                w.sidebar.setStyleSheet(getattr(w.sidebar, "_bento_base", "") + _qss(TREE_QSS))
-                w.table._view.viewport().update()
+                # the sidebar sets Anki's own sheet on this same change, after us: ours goes on after that
+                mw.progress.single_shot(0, lambda w=w: w.sidebar.setStyleSheet(w.sidebar.styleSheet() + _qss(TREE_QSS)), requires_collection=False)
+                # rows come from Anki's cache: marked stale, the redraw fetches them again and on_row tones them for the new mode
+                if hasattr(w.table._model, "mark_cache_stale"):
+                    w.table._model.mark_cache_stale()
+                getattr(w.table, "redraw_cells", w.table._view.viewport().update)()
                 _switches(w)
             elif name == "AddCards":
                 w.setStyleSheet(_qss(ADD_QSS))
@@ -1000,8 +1004,7 @@ def on_browse(browser):
         except Exception as e:
             print("sumi browse size:", e)
     try:
-        browser.sidebar._bento_base = browser.sidebar.styleSheet()  # Anki's own, for a theme change (on_theme)
-        browser.sidebar.setStyleSheet(browser.sidebar._bento_base + _qss(TREE_QSS))
+        browser.sidebar.setStyleSheet(browser.sidebar.styleSheet() + _qss(TREE_QSS))
         browser.table._view.verticalHeader().setDefaultSectionSize(28)
     except AttributeError as e:  # Anki moved something: the window still opens, just less styled
         print("sumi browse:", e)

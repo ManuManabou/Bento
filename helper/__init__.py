@@ -332,7 +332,8 @@ def lookup(surface, tail="", bases=(), scan=(), scan0=(), skip=0, glue=False, cu
         if not hits:
             need = "jmdict.db" if kind == "ja" else None
             if need and not dicts.have(need):  # not downloaded yet, not a missing word
-                gone = need in dicts.failed  # the last try failed: say so, not "getting" again (this tap tries again)
+                # the last try failed and none is running: say so (this tap tries again); one running is "getting"
+                gone = need in dicts.failed and not dicts.busy(need)
                 get_dicts(["Japanese"])
                 return show({"surface": surface, "error": t("Bento couldn’t get the Japanese dictionary. Check you’re online, then tap the word again.")
                              if gone else t("Bento is getting the Japanese dictionary. Tap the word again in a minute.")})
