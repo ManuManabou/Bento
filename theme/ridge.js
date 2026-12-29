@@ -197,7 +197,8 @@ function moreData(days, due, i) {
     right: { n: pc(wk), usual: pc(year), line: wk.map(d => pc([d])) },
     time: { n: Math.round(x.secs / 60), usual: Math.round(sum(timed, d => d.secs) / Math.max(1, timed.length) / 60),
       per: asked(x) && x.secs ? Math.round(x.secs / asked(x)) : 0, bars: days.slice(Math.max(0, i - 13), i + 1).map(d => d.secs) },
-    newc: { n: sum(wk, d => d.fresh), usual: span ? Math.round(7 * sum(year, d => d.fresh) / span) : 0, bars: wk.map(d => d.fresh) } };
+    // usual new cards: over a week at least (12 added on day one is not 84 a week)
+    newc: { n: sum(wk, d => d.fresh), usual: span ? Math.round(7 * sum(year, d => d.fresh) / Math.max(7, span)) : 0, bars: wk.map(d => d.fresh) } };
 }
 window.sumiMoreData = moreData;
 window.sumiDaySay = daySay; window.sumiStreakAt = streakAt; window.sumiLevels = levels; window.sumiParseDay = parseDay;
