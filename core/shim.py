@@ -65,19 +65,21 @@ def keep(root):
 
 
 def restore(root):
-    """After an update, put kept files back. A removed mod's files stay kept."""
+    """After an update, put kept files back: only the ones the mod lacks, so a normal start never writes the last
+    close's copy over newer files. The copy stays (keep() refreshes it at each close): an update opened with Anki
+    closed, before any profile closed, still finds one. A removed mod's files stay kept."""
     kept = os.path.join(root, "user_files", "mods")
     for key in os.listdir(kept) if os.path.isdir(kept) else []:
         dst = os.path.join(root, "mods", key)
         if not os.path.isdir(dst):
             continue
-        for name in SAVED:
-            src = os.path.join(kept, key, name)
-            if os.path.isdir(src):
-                shutil.copytree(src, os.path.join(dst, name), dirs_exist_ok=True)
-            elif os.path.isfile(src):
-                shutil.copy2(src, os.path.join(dst, name))
-        shutil.rmtree(os.path.join(kept, key))
+        src = os.path.join(kept, key)
+        for d, _dirs, files in os.walk(src):
+            to = os.path.join(dst, os.path.relpath(d, src))
+            for f in files:
+                if not os.path.exists(os.path.join(to, f)):
+                    os.makedirs(to, exist_ok=True)
+                    shutil.copy2(os.path.join(d, f), os.path.join(to, f))
 
 
 def bundle_config(conf):
