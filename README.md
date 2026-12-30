@@ -6,7 +6,7 @@ Japanese first, and 15 more languages too. Free, offline, no account.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/hero-dark.png">
-  <img alt="A mined sentence, わざとじゃないにせよ、怪我させちゃったんなら謝んないとダメだよ, with readings over just the hard kanji. 謝んない is tapped, and the pop-up unpacks it to 謝る, negative and casual" src="images/hero-light.png">
+  <img alt="A mined sentence, 何もしない先から僕はダメだと決めつけてしまうのは、それは怠惰だ, with a reading over just 怠惰 and a dotted line under the grammar not learned yet. 決めつけてしまう is tapped, and the pop-up gives 決めつける, a top-10k word" src="images/hero-light.png">
 </picture>
 
 ## Setting it up
@@ -30,7 +30,7 @@ You'll need Anki 24.11 or newer on a computer. It's tested on Windows. Mac and L
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/grammar-dark.png">
-  <img alt="東京ほどではないにしろ、千葉にだって面白いところはいっぱいあるんです！ with ほど tapped: three grammar points, ～ほど～ない and two more like it, each at N3" src="images/grammar-light.png">
+  <img alt="寒くなってくるとはらはらしっ放しで。 with っ放し tapped: the grammar point ～っぱなし, left on or keeps on, at N3, under the card's own word" src="images/grammar-light.png">
 </picture>
 
 <details>
@@ -46,7 +46,7 @@ You'll need Anki 24.11 or newer on a computer. It's tested on Windows. Mac and L
 
 ## On your phone
 
-<img alt="The same card on a phone: 謝んない tapped, with the pitch graph for あやまる and its meaning docked under the sentence" src="images/phone.png" width="300">
+<img alt="The same card on a phone: 決めつけてしまう tapped, with 決めつける and its meaning docked under the sentence" src="images/phone.png" width="300">
 
 AnkiMobile and AnkiDroid can't run add-ons, so Bento does the work on your computer and writes the readings, meanings and pop-ups into your cards. Tap a word on your phone and it all works offline, in every language you picked. You don't need to update AnkiMobile or AnkiDroid.
 
