@@ -6,7 +6,7 @@ Japanese and 15 more languages. Free, offline, no account.
 
 <a href="https://github.com/ManuManabou/Bento/releases/latest"><img alt="Download for Anki" src="images/download.png" width="260"></a>
 
-Double-click the file, restart Anki and pick your language. [Step by step](#setting-it-up)
+Double-click the file, restart Anki and pick your language. Or in Anki, go to **Tools > Add-ons > Get Add-ons** and paste `1770228525` ([AnkiWeb page](https://ankiweb.net/shared/info/1770228525)). [Step by step](#setting-it-up)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/hero-dark.png">
@@ -126,7 +126,7 @@ A paper-and-ink look for your decks, reviews, Browse and the editor. Two answer 
 
 About five minutes, most of it waiting for a dictionary to download.
 
-1. **Install it.** Download `bento.ankiaddon` from the [latest release](https://github.com/ManuManabou/Bento/releases/latest) (about 2 MB), double-click it, and restart Anki. If nothing happens, use **Tools > Add-ons > Install from file**.
+1. **Install it.** Download `bento.ankiaddon` from the [latest release](https://github.com/ManuManabou/Bento/releases/latest) (about 2 MB), double-click it, and restart Anki. Or use the AnkiWeb code, `1770228525`, under **Tools > Add-ons > Get Add-ons**. If nothing happens, use **Tools > Add-ons > Install from file**.
 2. **Pick your languages.** Each one gets its own dictionary, which downloads once (2 to 32 MB) and then works offline. Not learning a language? Skip this step, and you still get the new look and the stats.
 3. **Tell Bento about your decks.** Tick the decks you use to learn a language and pick each one's language. Your cards and review history stay as they are, and Bento works out which field holds the sentence by itself. Starting fresh? Pick **No, start me a new deck** for 12 sample cards to try. Got a deck file? Pick that, then **Import a file**, and it keeps its review history.
 4. **Get it on your phone.** Sync your computer, wait a moment, and sync it again. Then sync your phone.
