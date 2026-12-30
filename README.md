@@ -6,7 +6,7 @@ Japanese first, and 15 more languages too. Free, offline, no account.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/hero-dark.png">
-  <img alt="A mined sentence, 何もしない先から僕はダメだと決めつけてしまうのは、それは怠惰だ, with a reading over just 怠惰 and a dotted line under the grammar not learned yet. 決めつけてしまう is tapped, and the pop-up gives 決めつける, a top-10k word" src="images/hero-light.png">
+  <img alt="A mined sentence, 極度の薄着、階段を２段抜かしに全力疾走 給食は早食い。牛乳は一気飲み, with readings over just the hard kanji and two word cards, 極度 and 疾走. 全力疾走 is tapped: running as fast as one can" src="images/hero-light.png">
 </picture>
 
 ## Setting it up
@@ -46,7 +46,7 @@ You'll need Anki 24.11 or newer on a computer. It's tested on Windows. Mac and L
 
 ## On your phone
 
-<img alt="The same card on a phone: 決めつけてしまう tapped, with 決めつける and its meaning docked under the sentence" src="images/phone.png" width="300">
+<img alt="The same card on a phone: 全力疾走 tapped, its meaning docked under the sentence above the two word cards" src="images/phone.png" width="300">
 
 AnkiMobile and AnkiDroid can't run add-ons, so Bento does the work on your computer and writes the readings, meanings and pop-ups into your cards. Tap a word on your phone and it all works offline, in every language you picked. You don't need to update AnkiMobile or AnkiDroid.
 
