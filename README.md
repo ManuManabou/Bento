@@ -2,23 +2,12 @@
 
 Bento is a free Anki add-on for learning a language from real sentences. Tap any word on a card for its reading and meaning, spot the grammar you haven't learned yet, and let furigana fade away as you learn the kanji. It works with the decks you've already got, on your computer and your phone.
 
-Japanese first, and 15 more languages too. Free, offline, no account.
+Japanese first, and 15 more languages too. Free, offline, no account. [Set it up in about five minutes](#setting-it-up).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/hero-dark.png">
-  <img alt="A mined sentence, 極度の薄着、階段を２段抜かしに全力疾走 給食は早食い。牛乳は一気飲み, with readings over just the hard kanji and two word cards, 極度 and 疾走. 全力疾走 is tapped: running as fast as one can" src="images/hero-light.png">
+  <img alt="A mined line, 人間は恋と革命のために生まれてきたのだ, with 生まれてきた tapped. Notes point out the tap, the word box for 革命 (revolution), the pop-up that breaks 生まれてきた back to 生まれる, and its Add to card, New card and I know this buttons" src="images/hero-light.png">
 </picture>
-
-## Setting it up
-
-About five minutes, most of it waiting for a dictionary to download.
-
-1. **Install it.** Download `bento.ankiaddon` from the [latest release](https://github.com/ManuManabou/Bento/releases/latest) (about 2 MB), double-click it, and restart Anki. If nothing happens, use **Tools > Add-ons > Install from file**.
-2. **Pick your languages.** Each one gets its own dictionary, which downloads once (2 to 32 MB) and then works offline. Not learning a language? Skip this step, and you still get the new look and the stats.
-3. **Tell Bento about your decks.** Tick the decks you use to learn a language and pick each one's language. Your cards and review history stay as they are, and Bento works out which field holds the sentence by itself. Starting fresh? Pick **No, start me a new deck** for 12 sample cards to try. Got a deck file? Pick that, then **Import a file**, and it keeps its review history.
-4. **Get it on your phone.** Sync your computer, wait a moment, and sync it again. Then sync your phone.
-
-You'll need Anki 24.11 or newer on a computer. It's tested on Windows. Mac and Linux should work but haven't been tested yet, so let me know how it goes in [Issues](https://github.com/ManuManabou/Bento/issues). You can change any of this later under **Settings** in the top toolbar.
 
 ## On every card
 
@@ -46,7 +35,7 @@ You'll need Anki 24.11 or newer on a computer. It's tested on Windows. Mac and L
 
 ## On your phone
 
-<img alt="The same card on a phone: 全力疾走 tapped, its meaning docked under the sentence above the two word cards" src="images/phone.png" width="300">
+<img alt="The same card on a phone: 生まれ tapped, its reading, pitch and meaning docked under the sentence, above the word box for 革命" src="images/phone.png" width="300">
 
 AnkiMobile and AnkiDroid can't run add-ons, so Bento does the work on your computer and writes the readings, meanings and pop-ups into your cards. Tap a word on your phone and it all works offline, in every language you picked. You don't need to update AnkiMobile or AnkiDroid.
 
@@ -89,6 +78,17 @@ Each deck's page shows how many words you know and how much everyday text they c
   <source media="(prefers-color-scheme: dark)" srcset="images/kanji-grid-dark.png">
   <img alt="The Kanji Grid, grouped by JLPT level, with the kanji that keep failing up the top" src="images/kanji-grid-light.png">
 </picture>
+
+## Setting it up
+
+About five minutes, most of it waiting for a dictionary to download.
+
+1. **Install it.** Download `bento.ankiaddon` from the [latest release](https://github.com/ManuManabou/Bento/releases/latest) (about 2 MB), double-click it, and restart Anki. If nothing happens, use **Tools > Add-ons > Install from file**.
+2. **Pick your languages.** Each one gets its own dictionary, which downloads once (2 to 32 MB) and then works offline. Not learning a language? Skip this step, and you still get the new look and the stats.
+3. **Tell Bento about your decks.** Tick the decks you use to learn a language and pick each one's language. Your cards and review history stay as they are, and Bento works out which field holds the sentence by itself. Starting fresh? Pick **No, start me a new deck** for 12 sample cards to try. Got a deck file? Pick that, then **Import a file**, and it keeps its review history.
+4. **Get it on your phone.** Sync your computer, wait a moment, and sync it again. Then sync your phone.
+
+You'll need Anki 24.11 or newer on a computer. It's tested on Windows. Mac and Linux should work but haven't been tested yet, so let me know how it goes in [Issues](https://github.com/ManuManabou/Bento/issues). You can change any of this later under **Settings** in the top toolbar.
 
 ## Three add-ons included
 
