@@ -4,7 +4,7 @@ Bento is a free Anki add-on for learning languages from sentences. Tap any word 
 
 Japanese first, and 15 more languages too. Free, works offline, no account.
 
-![A real mined sentence, なんか見るたびにモヤモヤするんだよね, with 見る tapped: the pop-up shows the grammar point ～たびに at N3, then the word itself](images/hero.png)
+![A mined sentence, 頭が真っ白になって無我夢中でそれで気がついたら相手は倒れてた, with 無我夢中 in furigana and 倒れてた tapped: the pop-up breaks it back down to 倒れる](images/hero.png)
 
 ## Setting it up
 
@@ -87,7 +87,7 @@ Japanese, Chinese, Korean, Russian, Spanish, French, German, Italian, Portuguese
 - Two answer buttons, Fail and Pass. No more agonising over Hard or Easy.
 - A heatmap of your reviews on the home page, with your streak and your pace.
 
-![The home page: decks, the review chart, and numbers for the week ahead](images/home.png)
+![The home page after a busy year: decks, the review heatmap, a 402-day streak and numbers for the week ahead](images/home.png)
 
 ![One card in all six themes, two of them dark](images/themes.png)
 
