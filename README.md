@@ -53,13 +53,19 @@ AnkiMobile and AnkiDroid can't run add-ons, so Bento does the work on your compu
 
 Japanese, Chinese, Korean, Russian, Spanish, French, German, Italian, Portuguese, Dutch, Swedish, Polish, Turkish, Vietnamese, Indonesian and English each get their own dictionary.
 
-![Cards in Chinese, Korean and Russian with readings over the new words, and mesa open on a Spanish card, showing it's feminine](images/languages.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/languages-dark.png">
+  <img alt="The same sentence, every morning I drink coffee, in four languages: Chinese with pinyin in tone colours and a tone graph, Korean with romanisation, Russian with stress marks and a box for пить, and Spanish with mañana tinted as feminine and its pop-up open" src="images/languages-light.png">
+</picture>
 
 Nouns show their gender with the article, and in nine languages the ones you don't know yet are tinted by gender on the card. Chinese gets pinyin and a small tone graph, and Korean and Russian get romanisation, all only over words you don't know yet. Bento's own menus come in 55 languages and follow Anki's language setting.
 
 ## A calmer Anki
 
-![The same card in stock Anki on the left, and with Bento on the right](images/before-after.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/before-after-dark.png">
+  <img alt="The same card twice. Stock Anki: plain text and four answer buttons. With Bento: a large sentence with a reading over 革命 only, its meaning in a box, and Fail and Pass" src="images/before-after-light.png">
+</picture>
 
 A paper-and-ink look for your decks, reviews, Browse and the editor, in six colour themes, light or dark. Two answer buttons, Fail and Pass, so there's no more agonising over Hard or Easy. And a home page that shows how you're tracking.
 
