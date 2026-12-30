@@ -195,7 +195,7 @@ a.lookup, .e4 .gram { -webkit-tap-highlight-color: transparent; }
    the sentence. The tapped word gets the desktop's tint */
 .e4 .sent .pw { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
 .e4 .sent .pw.ah-on { background: color-mix(in srgb, var(--accent) 18%, transparent); }
-.e4 .ah-pop { width: min(390px, 92vw); box-sizing: border-box; margin: clamp(14px, 3vh, 28px) auto 0; padding: 6px 16px;
+.e4 .ah-pop { width: min(390px, 100%); box-sizing: border-box; margin: clamp(14px, 3vh, 28px) auto 0; padding: 6px 16px;
   border-radius: 8px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--page) 35%, #fff); color: var(--ink); text-align: start; font-size: 16px; line-height: 1.45; }
 /* a shade off the picked look's page, raised in light, a touch lighter in dark */
 .card.night_mode .e4 .ah-pop, .card.nightMode .e4 .ah-pop { background: color-mix(in srgb, var(--page) 94%, #fff); }

@@ -1,57 +1,71 @@
 # Bento
 
-Bento learns which kanji you already know from your own Anki reviews and hides the furigana over them, so readings only show where you still need them. Tap any word on the answer side to look it up, or add it to the card. It works with the deck you've already got, and gives Anki a quieter paper-and-ink look.
+Bento is a free Anki add-on for learning languages from sentences. Tap any word on a card for its reading and meaning, see the grammar you haven't learned yet, and let furigana fade away over the kanji you already know. It works with the decks you've already got, on your computer and your phone, and gives Anki a calm paper-and-ink look.
 
 Japanese first, and 15 more languages too. Free, works offline, no account.
 
-![Tapping 傘 on the answer side opens its meaning, and Add to card puts it under the sentence. 雨 and 降 have no furigana because they're known.](images/hero.gif)
+![A real mined sentence, なんか見るたびにモヤモヤするんだよね, with 見る tapped: the pop-up shows the grammar point ～たびに at N3, then the word itself](images/hero.png)
 
-## Getting it
+## Setting it up
+
+It takes about five minutes, most of it waiting for a dictionary to download.
+
+### 1. Install it
 
 1. Download `bento.ankiaddon` from the [latest release](https://github.com/ManuManabou/Bento/releases/latest) (about 2 MB).
-2. Double-click it. Anki opens and asks to install it.
-3. Restart Anki and pick the languages you're learning.
+2. Double-click it. Anki opens and asks to install it. (If nothing happens, use **Tools > Add-ons > Install from file**.)
+3. Restart Anki.
 
 You'll need Anki 24.11 or newer on a computer. It's tested on Windows. Mac and Linux should work but haven't been tested yet, so let me know how it goes in [Issues](https://github.com/ManuManabou/Bento/issues).
 
-## On your phone
+### 2. Pick your languages
 
-AnkiMobile and AnkiDroid can't run add-ons, so Bento does the work on your computer. It writes the readings, meanings and pop-ups into your cards, and a sync carries them over to your phone. Then you can tap a word in the sentence for its reading and meaning, offline, in every language Bento sets up. Grammar you haven't learned yet gets its dotted line, furigana follows your setting, and Bento's own cards wear the look you picked.
+The first time Anki opens with Bento, it asks which languages you're learning. Each one gets its own offline dictionary, which downloads once (2 to 32 MB) and works without the internet after that. Not learning a language? Skip this step, and you still get the new look and the stats.
 
-It works on your own note types too, like a Sentence Farming or Kaishi deck, as long as the deck has a language picked in Bento. Bento adds its bit to the end of their card templates and leaves the rest just as you had it, look and all. Switch Bento off or remove it, and that bit comes out again.
+### 3. Tell Bento about your decks
 
-To get it going:
+Next it asks if you've got decks already.
 
-1. Update Bento on your computer.
-2. Sync your computer.
+- **Got some:** tick the decks that are for learning a language and pick each one's language. Your cards and review history stay exactly as they are. Bento works out which field holds the sentence and which holds the meaning by itself.
+- **Starting fresh:** Bento makes you a deck and a card type, with 12 sample cards to try straight away.
+- **Got a deck file:** pick **No, start me a new deck**, then **Import a file**. It keeps its review history and deck options.
+
+You can change any of this later under **Settings** in the top toolbar.
+
+### 4. Get it on your phone
+
+![The same card on a phone, with 見る tapped and its meaning docked under the sentence](images/phone.png)
+
+AnkiMobile and AnkiDroid can't run add-ons, so Bento does the work on your computer. It writes the readings, meanings and pop-ups into your cards, and a sync carries them over. Then you can tap a word on your phone for its reading and meaning, offline, in every language you picked. Grammar you haven't learned yet gets its dotted line too, and furigana follows your setting.
+
+1. Install or update Bento on your computer.
+2. Sync your computer, wait a moment, then sync it again. The first sync brings your cards in and Bento writes their pop-ups. The second sends them to AnkiWeb.
 3. Sync your phone.
 
-You don't need to update AnkiMobile or AnkiDroid. If tapping a word on your phone only opens Jisho, your computer's still on an older Bento, or it hasn't synced since you updated.
+You don't need to update AnkiMobile or AnkiDroid. If tapping a word on your phone only opens Jisho, your computer's still on an older Bento, or it hasn't synced twice since you updated.
 
-New or edited cards take one extra sync. Bento adds their pop-ups after your computer syncs, and they reach your phone with your computer's sync after that.
+It works on your own note types too, like Sentence Farming or Kaishi, as long as the deck has a language picked. Bento adds its bit to the end of their card templates and leaves the rest just as you had it, look and all. Switch Bento off or remove it, and that bit comes out again.
 
-Flag a card purple on your phone, and after the next sync your computer offers to add its new words to the card, mark them known or make new cards for them.
+New or edited cards take one extra sync: Bento adds their pop-ups after your computer syncs, and they reach your phone with the sync after that.
 
-## Your own deck, as it is
+Spot a card on your phone with words you want to keep? Flag it purple. After the next sync your computer lists its new words and offers to add them to the card, mark them known, or make new cards for them to learn next.
 
-- Bento works out your deck's fields by itself: the sentence, meaning, reading, audio and picture. There's nothing to set up.
-- It never writes to audio, picture or reading fields. If it can't tell what a field holds, it leaves that note type alone.
+## On every card
+
+- **Tap a word** on the answer side for its reading, meaning and pitch accent. **Add to card** puts it under the sentence, **New card** makes a card for it, and **I know this** marks it known.
+- **Furigana only where you need it.** Bento learns which kanji you know from your own reviews (a kanji counts once its cards average 21 days) and hides the reading over them. You can show every reading instead, or none.
+- **Grammar you haven't met yet** gets a dotted underline. Tap it for what it means and its JLPT level.
 - If your cards already have furigana, Bento hides it over the kanji you know. A deck with no readings stays that way, but tapping a word still shows its reading.
-- A kanji counts as known once its cards average an interval of 21 days. You can show furigana over every kanji instead, or turn it off.
-- Use a deck that's already in Anki, or import one through Bento. An import keeps its review history and deck options.
-- Anything Bento writes to a card can be undone with **Edit > Undo**, and your scheduling is left alone.
-
-Starting from scratch? Bento makes a card type for you: the sentence up big, and a tile under it for each word you're learning. Each language comes with 12 sample cards to try straight away.
+- Bento never writes to audio, picture or reading fields, and if it can't tell what a field holds, it leaves that note type alone. Anything it writes to a card can be undone with **Edit > Undo**, and your scheduling is left alone.
 
 ## For when you're further along
 
 The more you've reviewed, the less Bento gets in your way, and a tap tells you a lot more than what a word means.
 
-![A newspaper-style sentence with readings only over the hard words, and a tap on いかん showing the grammar point with its JLPT level](images/grammar-popup.png)
+![寒くなってくるとはらはらしっ放しで。 with っ放し tapped: the grammar point ～っぱなし, left on or keeps on, at N3](images/grammar-popup.png)
 
 - **How a word is built.** Tap a conjugated word to see its dictionary form and what was done to it: 見た is 見る · past.
 - **How common it is.** Each entry is tagged top 1k, 5k, 10k or 20k, from a frequency list of everyday Japanese.
-- **Grammar with its level.** New grammar gets a dotted underline. Tap it for the grammar point and its JLPT level, like ～いかんで · N1.
 - **Tricky spellings.** 追い込まれる is looked up as one word, and katakana written for effect still finds its usual spelling: ツノ finds 角.
 - **Easy wins.** On each deck's page, Next best finds the new cards with just one new word each, and Leeches rounds up the cards you keep missing.
 
@@ -73,7 +87,7 @@ Japanese, Chinese, Korean, Russian, Spanish, French, German, Italian, Portuguese
 - Two answer buttons, Fail and Pass. No more agonising over Hard or Easy.
 - A heatmap of your reviews on the home page, with your streak and your pace.
 
-![The home page: decks, and a heatmap of six months of reviews](images/home.png)
+![The home page: decks, the review chart, and numbers for the week ahead](images/home.png)
 
 ![One card in all six themes, two of them dark](images/themes.png)
 
@@ -99,7 +113,8 @@ Bento tweaks Study Stats a little: its week is the last 7 days, times show in pl
 
 - **Check it loaded:** open **Tools > Bento > Status**. If one part plays up, the rest keep working.
 - **Double-click did nothing:** use **Tools > Add-ons > Install from file**.
-- **Updating:** open the newer file the same way. Your dictionaries and settings stay. Still on 0.2.4? Update this once from inside Anki: **Tools > Add-ons > Install from file**.
+- **No pop-ups on your phone:** sync your computer twice, then your phone. New cards get theirs one sync later. Your own note types need a deck with a language picked.
+- **Updating:** open the newer file the same way. Your dictionaries and settings stay. Still on 0.2.4? This once, update from inside Anki: **Tools > Add-ons > Install from file**.
 - **Want Hard and Easy back:** set `"again_good": false` in Bento's config (**Tools > Add-ons**, pick Bento, then **Config**), switch PassFail off in **Settings**, and restart Anki.
 - **Turning it off:** switch Bento off in **Tools > Add-ons** and restart Anki. The card type and decks it made stay put.
 
@@ -122,7 +137,7 @@ It's free and comes with no warranty, so back up first (**File > Export**). Foun
 | `theme/` | The look, Settings and the Kanji Grid |
 | `helper/` | Bento Helper, the language side |
 | `mods/` | The bundled add-ons |
-| `tools/` | Build scripts, dictionary builders, phone card templates, and the made-up learner behind these pictures |
+| `tools/` | Build scripts, dictionary builders, phone card templates, and the made-up learner behind some of these pictures |
 
 Anki names an add-on after the first part of its module name, so `core/shim.py` keeps each bundled add-on's config separate.
 
