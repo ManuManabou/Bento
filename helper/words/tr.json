@@ -609,5 +609,9 @@
  "Past 2 weeks": "Son 2 hafta",
  "Past month": "Son ay",
  "Past {n} days": "Son {n} gün",
- "Sync with AnkiWeb each time Anki opens and closes?": "Anki her açılıp kapandığında AnkiWeb ile eşitlensin mi?"
+ "Sync with AnkiWeb each time Anki opens and closes?": "Anki her açılıp kapandığında AnkiWeb ile eşitlensin mi?",
+ "Flagged on your phone": "Telefonda işaretlenenler",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "Mor bayrakla işaretlediğiniz kartlardaki yeni sözcükler. Seçili olanlarla ne yapılacağını belirleyin.",
+ "No new words.": "Yeni sözcük yok.",
+ "New cards up next": "Yeni kartlar sırada"
 }

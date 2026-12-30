@@ -609,5 +609,9 @@
  "Past 2 weeks": "Τελευταίες 2 εβδομάδες",
  "Past month": "Τελευταίος μήνας",
  "Past {n} days": "Τελευταίες {n} ημέρες",
- "Sync with AnkiWeb each time Anki opens and closes?": "Συγχρονισμός με το AnkiWeb κάθε φορά που ανοίγει και κλείνει το Anki;"
+ "Sync with AnkiWeb each time Anki opens and closes?": "Συγχρονισμός με το AnkiWeb κάθε φορά που ανοίγει και κλείνει το Anki;",
+ "Flagged on your phone": "Με σημαία από το κινητό",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "Οι νέες λέξεις στις κάρτες που σημειώσατε με μοβ σημαία. Διαλέξτε τι θα γίνει με τις τσεκαρισμένες.",
+ "No new words.": "Καμία νέα λέξη.",
+ "New cards up next": "Νέες κάρτες αμέσως μετά"
 }

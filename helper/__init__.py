@@ -799,14 +799,18 @@ def _phone_words():
         return
 
     def op(col):
-        ss = phone.sentences(col, m["id"])
         langs = {}  # deck → its language, as picked in setup
         pairs = [(s, langs.setdefault(did, deck_lang(col, did))) for s, did in phone.by_deck(col, m["id"])]
+        # Japanese: its decks, and a deck with no language picked when the sentence has kana (影響 alone has none)
+        ss = [s for s, lang in pairs if lang == "Japanese" or (not lang and phone.KANA_ANY.search(s))]
         have = known.known_grammar(col)  # the known-words scan, here off the main thread when it isn't fresh
         gram = phone.grammar(ss, [p for p in grammar.load() if p["label"] not in have])
         # "I know this": what the PC's pop-up marks Known
-        return phone.block(phone.words(ss, known.user_words(col)), gram, kanji.known_kanji(col), cfg().get("furigana") or "all",
-                           phone.others(pairs))
+        data = phone.words(ss, known.user_words(col))
+        if data is False:  # a build still running writes the same list: this one's would have no Japanese
+            return None
+        used = len(json.dumps(data, ensure_ascii=False).encode("utf-8")) if data else 0  # one CAP for all languages
+        return phone.block(data, gram, kanji.known_kanji(col), cfg().get("furigana") or "all", phone.others(pairs, phone.CAP - used))
 
     def write(words):
         global _phone_wait
@@ -858,6 +862,16 @@ def _after_sync():
         mw.progress.single_shot(0, _refresh_now)
     elif mw.col:
         mw.progress.single_shot(0, _phone_words)  # new cards' words, after what the sync brought in
+    if mw.col:  # cards flagged purple on the phone: what to do with their new words
+        mw.progress.single_shot(300, _flags)
+
+
+def _flags():
+    try:
+        from . import flags  # its Qt widgets load only when needed
+        flags.check(deck_lang)
+    except Exception as e:  # never in the way of a sync
+        print("bento helper flags:", e)
 
 
 gui_hooks.profile_did_open.append(_refresh_note_type)

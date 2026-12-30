@@ -609,5 +609,9 @@
  "Past 2 weeks": "2 minggu terakhir",
  "Past month": "Sebulan terakhir",
  "Past {n} days": "{n} hari terakhir",
- "Sync with AnkiWeb each time Anki opens and closes?": "Sinkronkan dengan AnkiWeb setiap kali Anki dibuka dan ditutup?"
+ "Sync with AnkiWeb each time Anki opens and closes?": "Sinkronkan dengan AnkiWeb setiap kali Anki dibuka dan ditutup?",
+ "Flagged on your phone": "Ditandai di ponselmu",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "Kata-kata baru di kartu yang kamu beri bendera ungu. Pilih mau diapakan yang dicentang.",
+ "No new words.": "Tidak ada kata baru.",
+ "New cards up next": "Kartu baru berikutnya"
 }

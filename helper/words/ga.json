@@ -609,5 +609,9 @@
  "Past 2 weeks": "An 2 sheachtain seo caite",
  "Past month": "An mhí seo caite",
  "Past {n} days": "Na {n} lá seo caite",
- "Sync with AnkiWeb each time Anki opens and closes?": "Sioncrónaigh le AnkiWeb gach uair a osclaíonn agus a dhúnann Anki?"
+ "Sync with AnkiWeb each time Anki opens and closes?": "Sioncrónaigh le AnkiWeb gach uair a osclaíonn agus a dhúnann Anki?",
+ "Flagged on your phone": "Bratach curtha ar do ghuthán",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "Na focail nua ar na cártaí ar chuir tú bratach chorcra orthu. Roghnaigh cad a dhéanfar leis na cinn a bhfuil tic leo.",
+ "No new words.": "Níl aon fhocal nua ann.",
+ "New cards up next": "Cártaí nua ar dtús"
 }

@@ -609,5 +609,9 @@
  "Past 2 weeks": "Վերջին 2 շաբաթ",
  "Past month": "Վերջին ամիս",
  "Past {n} days": "Վերջին {n} օր",
- "Sync with AnkiWeb each time Anki opens and closes?": "Համաժամացնե՞լ AnkiWeb-ի հետ ամեն անգամ, երբ Anki-ն բացվում և փակվում է:"
+ "Sync with AnkiWeb each time Anki opens and closes?": "Համաժամացնե՞լ AnkiWeb-ի հետ ամեն անգամ, երբ Anki-ն բացվում և փակվում է:",
+ "Flagged on your phone": "Նշված հեռախոսում",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "Նոր բառերը այն քարտերից, որոնց մանուշակագույն դրոշակ եք դրել։ Ընտրեք՝ ինչ անել նշվածների հետ։",
+ "No new words.": "Նոր բառեր չկան։",
+ "New cards up next": "Նոր քարտերը՝ հաջորդը"
 }

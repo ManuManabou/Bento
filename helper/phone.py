@@ -82,18 +82,19 @@ def _run(db, run):
     return out
 
 
-def words(sentences, known_words=(), path=None):
+def words(sentences, known_words=(), path=None, wait=False):
     """{"e": [[word, reading, meaning, flags]], "k": {key: [entry index]}}, newest sentence first so CAP keeps those.
     flags: 1 a particle, 2 known (marked "I know this", as the PC's pop-up shows it). A fifth item: the mora the pitch
-    drops after (0 = no drop), where Kanjium has it."""
+    drops after (0 = no drop), where Kanjium has it. None: no dictionary. False: another build has it (wait: up to a
+    minute for it, as a flagged card's few words do)."""
     try:
         db = sqlite3.connect(pathlib.Path(path or jmdict.PATH).as_uri() + "?mode=ro", uri=True)
         db.execute("select 1 from k limit 1")
     except sqlite3.Error:  # no dictionary yet: no look-ups, the Jisho links stay
         return None
-    if not _lock.acquire(blocking=False):
+    if not (_lock.acquire(True, 60) if wait else _lock.acquire(False)):
         db.close()
-        return None
+        return False
     try:  # a file built before the pitch table: no pitch, the rest the same
         db.execute("select 1 from p limit 1")
         _sql[0] = _SQL.format("(select a from p where p.w = coalesce(k.word, k.key) and p.r = coalesce(k.reading, k.key) limit 1)")
@@ -123,9 +124,7 @@ def words(sentences, known_words=(), path=None):
 
     try:
         add({w: _hits(db, w) for w in ALWAYS})
-        for s in sentences:
-            if not KANA_ANY.search(s):  # the Bento note type holds every language: Chinese (no kana) isn't Japanese
-                continue
+        for s in sentences:  # Japanese ones only: the caller sorts them by deck language (Chinese is no kana, no Japanese)
             for r in JA.findall(s):
                 if (path, r) not in _cache:
                     if not _have:  # read once, and only when a sentence is new
@@ -140,6 +139,62 @@ def words(sentences, known_words=(), path=None):
         _memo.clear()
         _lock.release()
     return {"e": E, "k": K}
+
+
+FLAG = 7  # purple: a Bento card flagged on the phone comes up on the PC after the sync (flags.py)
+
+
+# the kana a dictionary ending can turn into right after its stem (書か, 書い, 書っ...); る and い: any but a particle
+ROW = {"う": "わいうえおっ", "く": "かきくけこい", "ぐ": "がぎぐげごい", "す": "さしすせそ", "つ": "たちつてとっ",
+       "ぬ": "なにぬねのん", "ぶ": "ばびぶべぼん", "む": "まみむめもん"}
+
+
+def _fits(stem, end, sentence):
+    """stem has an ending after it that end can become (見|ます: 見る, not 見す), not a particle (新聞を: not 聞く)."""
+    return any(not re.match("[をがはにでとものへやよね]", m) and (end not in ROW or m in ROW[end])
+               for m in re.findall(re.escape(stem) + "([ぁ-ゖ])", sentence))
+
+
+def new_words(sentence, lang="Japanese", known_words=(), path=None, cap=8):
+    """[{word, reading, meaning}] in the sentence not known yet, as a phone tap would find them, longest first and no
+    word inside a longer one. For a card flagged on the phone: what the PC offers to add, mark known or learn next."""
+    if lang == "Japanese":
+        d = words([sentence], known_words, path, wait=True) or {"e": [], "k": {}}
+        hits = {}
+        for key, ids in d["k"].items():
+            stem = key[:-1] if len(key) > 1 else key
+            # a stem only with an ending after it, not a particle (新聞を: not 聞く)
+            if key in sentence or (KANA.match(key[-1]) and KANJI.search(stem) and _fits(stem, key[-1], sentence)):
+                e = d["e"][ids[0]]
+                if not e[3] & 1:  # not a particle
+                    # a dictionary form from its stem (飲|みます is 飲む) outranks a noun spelled the same (飲み)
+                    at, w = (key, len(key)) if key in sentence else (stem, len(stem) + 1.5)
+                    if at not in hits or hits[at]["w"] < w:
+                        hits[at] = {"word": e[0], "reading": e[1] or e[0], "meaning": e[2], "known": e[3] & 2, "w": w}
+    else:
+        d = others([(sentence, lang)]).get(CODE.get(lang), {"e": [], "k": {}})
+        # IPA (/ˈiɾ/) is the pop-up's, not a row's reading: the PC's Add leaves it out too; pinyin stays
+        hits = {k: {"word": d["e"][i[0]][0], "reading": re.sub("^/.*", "", d["e"][i[0]][1]), "meaning": d["e"][i[0]][2],
+                    "known": 0, "w": len(k)} for k, i in d["k"].items()}
+    out, seen, taken = [], set(), set()
+    for at in sorted(hits, key=lambda k: hits[k]["w"], reverse=True):  # 日本語 before 日本, 本: one inside a taken one goes
+        h = hits[at]
+        if lang in ("Japanese", "Chinese"):  # by position: 本 inside 日本 goes, 日本の本's own 本 stays
+            free = [i for i in (m.start() for m in re.finditer(re.escape(at), sentence))
+                    if not taken.intersection(range(i, i + len(at)))]
+            if not free and at in sentence:  # inside a longer word, known or not (毎 in 毎日)
+                continue
+            taken.update(range(free[0], free[0] + len(at)) if free else ())
+        # elsewhere words are whole: "sol" is no part of "soldado"
+        # Japanese: kanji or katakana words only (います, でい are grammar the marks cover)
+        if h["known"] or h["word"] in known_words or h["word"] in seen or (lang == "Japanese" and not re.search("[㐀-鿿ァ-ヺ]", at)):
+            continue
+        out.append((at, h))
+        seen.add(h["word"])
+    # at as the sentence writes it (Vamos, not vamos), so a row goes in sentence order
+    edge = "" if lang in ("Japanese", "Chinese") else r"(?<!\w)"  # a whole word: "a", not the a in "Vamos"
+    case = lambda at: (re.search(edge + re.escape(at) + edge.replace("<", ""), sentence, re.I) or [at])[0]
+    return [dict({k: h[k] for k in ("word", "reading", "meaning")}, at=case(at)) for at, h in out[:cap]]
 
 
 def sentences(col, mid):

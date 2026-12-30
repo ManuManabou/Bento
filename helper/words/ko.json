@@ -609,5 +609,9 @@
  "Past 2 weeks": "지난 2주",
  "Past month": "지난 1개월",
  "Past {n} days": "지난 {n}일",
- "Sync with AnkiWeb each time Anki opens and closes?": "Anki를 열고 닫을 때마다 AnkiWeb과 동기화할까요?"
+ "Sync with AnkiWeb each time Anki opens and closes?": "Anki를 열고 닫을 때마다 AnkiWeb과 동기화할까요?",
+ "Flagged on your phone": "휴대폰에서 플래그한 카드",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "보라색 플래그를 붙인 카드의 새 단어입니다. 선택한 단어를 어떻게 할지 고르세요.",
+ "No new words.": "새 단어가 없습니다.",
+ "New cards up next": "다음 새 카드로"
 }

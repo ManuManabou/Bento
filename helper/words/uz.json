@@ -609,5 +609,9 @@
  "Past 2 weeks": "Oxirgi 2 hafta",
  "Past month": "Oxirgi oy",
  "Past {n} days": "Oxirgi {n} kun",
- "Sync with AnkiWeb each time Anki opens and closes?": "Anki har safar ochilib-yopilganda AnkiWeb bilan sinxronlansinmi?"
+ "Sync with AnkiWeb each time Anki opens and closes?": "Anki har safar ochilib-yopilganda AnkiWeb bilan sinxronlansinmi?",
+ "Flagged on your phone": "Telefonda belgilangan",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "Siz binafsha bayroqcha qo‘ygan kartalardagi yangi so‘zlar. Belgilanganlari bilan nima qilishni tanlang.",
+ "No new words.": "Yangi so‘z yo‘q.",
+ "New cards up next": "Yangi kartalar navbatda"
 }

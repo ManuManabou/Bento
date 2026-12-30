@@ -609,5 +609,9 @@
  "Past 2 weeks": "Poslední 2 týdny",
  "Past month": "Poslední měsíc",
  "Past {n} days": "Posledních {n} dní",
- "Sync with AnkiWeb each time Anki opens and closes?": "Synchronizovat s AnkiWeb při každém otevření a zavření Anki?"
+ "Sync with AnkiWeb each time Anki opens and closes?": "Synchronizovat s AnkiWeb při každém otevření a zavření Anki?",
+ "Flagged on your phone": "Označeno v telefonu",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "Nová slova na kartách, které jste označili fialovým praporkem. Vyberte, co udělat se zaškrtnutými.",
+ "No new words.": "Žádná nová slova.",
+ "New cards up next": "Nové karty hned na řadu"
 }

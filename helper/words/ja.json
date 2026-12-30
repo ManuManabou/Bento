@@ -609,5 +609,9 @@
  "Past 2 weeks": "過去2週間",
  "Past month": "過去1か月",
  "Past {n} days": "過去{n}日",
- "Sync with AnkiWeb each time Anki opens and closes?": "Ankiを開くときと閉じるときに、毎回AnkiWebと同期しますか？"
+ "Sync with AnkiWeb each time Anki opens and closes?": "Ankiを開くときと閉じるときに、毎回AnkiWebと同期しますか？",
+ "Flagged on your phone": "スマートフォンでフラグを付けたカード",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "紫のフラグを付けたカードの知らない単語です。チェックした単語をどうするか選んでください。",
+ "No new words.": "知らない単語はありません。",
+ "New cards up next": "次の新規カードにする"
 }

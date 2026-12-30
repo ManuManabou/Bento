@@ -609,5 +609,9 @@
  "Past 2 weeks": "Сүүлийн 2 долоо хоног",
  "Past month": "Сүүлийн сар",
  "Past {n} days": "Сүүлийн {n} өдөр",
- "Sync with AnkiWeb each time Anki opens and closes?": "Anki нээгдэх болон хаагдах бүрт AnkiWeb-тэй синк хийх үү?"
+ "Sync with AnkiWeb each time Anki opens and closes?": "Anki нээгдэх болон хаагдах бүрт AnkiWeb-тэй синк хийх үү?",
+ "Flagged on your phone": "Утсан дээр тэмдэглэсэн",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "Таны нил ягаан тугаар тэмдэглэсэн картуудын шинэ үгс. Сонгосон үгсийг яахаа шийднэ үү.",
+ "No new words.": "Шинэ үг алга.",
+ "New cards up next": "Шинэ картуудыг дараагийнх болгох"
 }

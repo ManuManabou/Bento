@@ -480,9 +480,9 @@ def _set(d):
 
 
 def phone_accent():
-    """The picked accent as (light, dark) on Sumi's pages, for the Bento note type that phones draw (helper starter)."""
-    acc = _look()[1]
-    return palette.shown("sumi", acc, False)["acc"], palette.shown("sumi", acc, True)["acc"]
+    """The picked accent as (light, dark) on the picked look's pages, for the Bento note type that phones draw (helper starter)."""
+    pal, acc = _look()[:2]  # fitted to the picked look's pages (fuji, slate), not Sumi's: 4.5:1 on what the phone shows
+    return palette.shown(pal, acc, False)["acc"], palette.shown(pal, acc, True)["acc"]
 
 
 def phone_look():

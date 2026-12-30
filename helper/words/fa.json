@@ -609,5 +609,9 @@
  "Past 2 weeks": "۲ هفتهٔ گذشته",
  "Past month": "ماه گذشته",
  "Past {n} days": "{n} روز گذشته",
- "Sync with AnkiWeb each time Anki opens and closes?": "هر بار که Anki باز و بسته می‌شود با AnkiWeb همگام‌سازی شود؟"
+ "Sync with AnkiWeb each time Anki opens and closes?": "هر بار که Anki باز و بسته می‌شود با AnkiWeb همگام‌سازی شود؟",
+ "Flagged on your phone": "نشان‌شده در تلفن شما",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "واژه‌های تازه کارت‌هایی که پرچم بنفش زدید. برگزینید با تیک‌خورده‌ها چه شود.",
+ "No new words.": "واژه تازه‌ای نیست.",
+ "New cards up next": "کارت‌های جدید در نوبت بعد"
 }

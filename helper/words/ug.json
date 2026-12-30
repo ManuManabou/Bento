@@ -609,5 +609,9 @@
  "Past 2 weeks": "ئالدىنقى 2 ھەپتە",
  "Past month": "ئالدىنقى ئاي",
  "Past {n} days": "ئالدىنقى {n} كۈن",
- "Sync with AnkiWeb each time Anki opens and closes?": "Anki ھەر قېتىم ئېچىلغان ۋە يېپىلغاندا AnkiWeb بىلەن ماسقەدەملەمدۇ؟"
+ "Sync with AnkiWeb each time Anki opens and closes?": "Anki ھەر قېتىم ئېچىلغان ۋە يېپىلغاندا AnkiWeb بىلەن ماسقەدەملەمدۇ؟",
+ "Flagged on your phone": "تېلېفوندا بايراق قويۇلغانلار",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "سىز بىنەپشە بايراق قويغان كارتىلاردىكى يېڭى سۆزلەر. تاللانغانلىرىنى قانداق قىلىشنى تاللاڭ.",
+ "No new words.": "يېڭى سۆز يوق.",
+ "New cards up next": "يېڭى كارتىلار كېيىنكى نۆۋەتتە"
 }

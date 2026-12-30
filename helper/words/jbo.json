@@ -609,5 +609,9 @@
  "Past 2 weeks": "lo prula'i jeftu be li re",
  "Past month": "lo prula'i masti",
  "Past {n} days": "lo prula'i djedi be li {n}",
- "Sync with AnkiWeb each time Anki opens and closes?": "xu ro roi lo nu la .ankis. cu kalri ja ganlo kei do djica lo nu mapti la'o gy AnkiWeb gy"
+ "Sync with AnkiWeb each time Anki opens and closes?": "xu ro roi lo nu la .ankis. cu kalri ja ganlo kei do djica lo nu mapti la'o gy AnkiWeb gy",
+ "Flagged on your phone": "se flalu fi lo do fonxa",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": ".i ti cnino valsi lo karda poi do zirpu flalu .i ko cuxna lo nu gasnu ma kei lo se cuxna",
+ "No new words.": ".i no cnino valsi",
+ "New cards up next": "cnino karda poi bavla'i"
 }

@@ -609,5 +609,9 @@
  "Past 2 weeks": "Siste 2 uker",
  "Past month": "Siste måned",
  "Past {n} days": "Siste {n} dager",
- "Sync with AnkiWeb each time Anki opens and closes?": "Synkroniser med AnkiWeb hver gang Anki åpnes og lukkes?"
+ "Sync with AnkiWeb each time Anki opens and closes?": "Synkroniser med AnkiWeb hver gang Anki åpnes og lukkes?",
+ "Flagged on your phone": "Flagget på telefonen",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "De nye ordene på kortene du ga lilla flagg. Velg hva du vil gjøre med de avkryssede.",
+ "No new words.": "Ingen nye ord.",
+ "New cards up next": "Nye kort som neste"
 }

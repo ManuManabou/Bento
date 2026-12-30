@@ -609,5 +609,9 @@
  "Past 2 weeks": "过去两周",
  "Past month": "过去一个月",
  "Past {n} days": "过去 {n} 天",
- "Sync with AnkiWeb each time Anki opens and closes?": "每次打开和关闭 Anki 时都与 AnkiWeb 同步吗？"
+ "Sync with AnkiWeb each time Anki opens and closes?": "每次打开和关闭 Anki 时都与 AnkiWeb 同步吗？",
+ "Flagged on your phone": "手机上标记的卡片",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "你标了紫色旗标的卡片里的生词。选择如何处理勾选的词。",
+ "No new words.": "没有生词。",
+ "New cards up next": "接下来学新卡片"
 }

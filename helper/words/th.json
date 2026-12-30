@@ -609,5 +609,9 @@
  "Past 2 weeks": "2 สัปดาห์ที่ผ่านมา",
  "Past month": "เดือนที่ผ่านมา",
  "Past {n} days": "{n} วันที่ผ่านมา",
- "Sync with AnkiWeb each time Anki opens and closes?": "ซิงค์กับ AnkiWeb ทุกครั้งที่เปิดและปิด Anki ไหม"
+ "Sync with AnkiWeb each time Anki opens and closes?": "ซิงค์กับ AnkiWeb ทุกครั้งที่เปิดและปิด Anki ไหม",
+ "Flagged on your phone": "ติดธงจากโทรศัพท์ของคุณ",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "คำใหม่บนการ์ดที่คุณติดธงสีม่วง เลือกว่าจะทำอะไรกับคำที่ติ๊กไว้",
+ "No new words.": "ไม่มีคำใหม่",
+ "New cards up next": "การ์ดใหม่เป็นลำดับถัดไป"
 }

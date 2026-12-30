@@ -12,7 +12,7 @@ Japanese first, and 15 more languages too. Free, works offline, no account.
 2. Double-click it. Anki opens and asks to install it.
 3. Restart Anki and pick the languages you're learning.
 
-You'll need Anki 24.11 or newer on a computer. It's tested on Windows. Mac and Linux should work but haven't been tested yet, so let me know how it goes in [Issues](https://github.com/ManuManabou/Bento/issues). AnkiMobile and AnkiDroid don't run add-ons, but the cards Bento makes look much the same on your phone. On Japanese cards you can still tap a word in the sentence for its reading and meaning, offline. Bento packs those words into your cards on the computer, and they come across when you sync.
+You'll need Anki 24.11 or newer on a computer. It's tested on Windows. Mac and Linux should work but haven't been tested yet, so let me know how it goes in [Issues](https://github.com/ManuManabou/Bento/issues). AnkiMobile and AnkiDroid don't run add-ons, but the cards Bento makes look much the same on your phone. You can still tap a word in the sentence for its reading and meaning, offline, in every language Bento sets up. Grammar you haven't learned yet gets its dotted line, furigana follows your setting, and the cards wear the look you picked. Flag a card purple on your phone and your computer offers to add its new words after the next sync. Bento packs all of this into your cards on the computer, and it comes across when you sync.
 
 ## Your own deck, as it is
 

@@ -609,5 +609,9 @@
  "Past 2 weeks": "Darrièras 2 setmanas",
  "Past month": "Darrièr mes",
  "Past {n} days": "Darrièrs {n} jorns",
- "Sync with AnkiWeb each time Anki opens and closes?": "Sincronizar amb AnkiWeb cada còp qu’Anki se dobrís e se barra?"
+ "Sync with AnkiWeb each time Anki opens and closes?": "Sincronizar amb AnkiWeb cada còp qu’Anki se dobrís e se barra?",
+ "Flagged on your phone": "Marcadas sul telefòn",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "Los mots novèls de las cartas qu’avètz marcadas en violet. Causissètz qué far dels mots marcats.",
+ "No new words.": "Cap de mot novèl.",
+ "New cards up next": "Cartas novèlas tot d’una"
 }

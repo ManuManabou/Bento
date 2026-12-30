@@ -609,5 +609,9 @@
  "Past 2 weeks": "השבועיים האחרונים",
  "Past month": "החודש האחרון",
  "Past {n} days": "{n} הימים האחרונים",
- "Sync with AnkiWeb each time Anki opens and closes?": "לסנכרן עם AnkiWeb בכל פעם ש-Anki נפתח ונסגר?"
+ "Sync with AnkiWeb each time Anki opens and closes?": "לסנכרן עם AnkiWeb בכל פעם ש-Anki נפתח ונסגר?",
+ "Flagged on your phone": "סומנו בטלפון",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "המילים החדשות בכרטיסים שסימנתם בדגל סגול. בחרו מה לעשות עם המילים המסומנות.",
+ "No new words.": "אין מילים חדשות.",
+ "New cards up next": "כרטיסים חדשים הבאים בתור"
 }

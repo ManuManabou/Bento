@@ -609,5 +609,9 @@
  "Past 2 weeks": "Ostatnie 2 tygodnie",
  "Past month": "Ostatni miesiąc",
  "Past {n} days": "Ostatnie {n} dni",
- "Sync with AnkiWeb each time Anki opens and closes?": "Synchronizować z AnkiWeb przy każdym otwarciu i zamknięciu Anki?"
+ "Sync with AnkiWeb each time Anki opens and closes?": "Synchronizować z AnkiWeb przy każdym otwarciu i zamknięciu Anki?",
+ "Flagged on your phone": "Oflagowane na telefonie",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "Nowe słowa z kart, którym nadano fioletową flagę. Wybierz, co zrobić z zaznaczonymi.",
+ "No new words.": "Brak nowych słów.",
+ "New cards up next": "Nowe karty w następnej kolejności"
 }

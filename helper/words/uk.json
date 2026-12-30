@@ -609,5 +609,9 @@
  "Past 2 weeks": "Останні 2 тижні",
  "Past month": "Останній місяць",
  "Past {n} days": "Останні {n} дн.",
- "Sync with AnkiWeb each time Anki opens and closes?": "Синхронізувати з AnkiWeb щоразу, коли Anki відкривається і закривається?"
+ "Sync with AnkiWeb each time Anki opens and closes?": "Синхронізувати з AnkiWeb щоразу, коли Anki відкривається і закривається?",
+ "Flagged on your phone": "Позначено на телефоні",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "Нові слова з карток, які ви позначили фіолетовим прапорцем. Виберіть, що зробити з вибраними.",
+ "No new words.": "Нових слів немає.",
+ "New cards up next": "Нові картки наступними"
 }

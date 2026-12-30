@@ -72,6 +72,23 @@ def _tint_of(css):
     return out
 
 
+TINT_KEY = "bento_phone_tint"  # the page colours Bento last wrote (synced): any others in the Styling are the owner's
+
+
+def _bentos(col, css) -> bool:
+    """The Styling's page colours are Bento's to repaint: Sumi's as shipped, or the ones Bento wrote last. Colours its
+    owner typed in stay (the stamp can't tell: it reads every look as Sumi's)."""
+    have = _tint_of(css)
+    return have is None or [dict(m) for m in have] in ([dict(m) for m in SUMI], col.get_config(TINT_KEY, None))
+
+
+def _wrote(col, tint):
+    """Note the page colours Bento writes, only when they change (a config write marks the collection for sync)."""
+    v = [dict(x) for x in tint]
+    if col.get_config(TINT_KEY, None) != v:
+        col.set_config(TINT_KEY, v)
+
+
 def _stamp(css):
     # the accent and the look are Bento's to rewrite (restyle), so the stamp reads them as shipped
     return hashlib.sha1(_ACC.sub("--accent: #000000;", _paint(_MARK.sub("", css).rstrip(), SUMI)).encode("utf-8")).hexdigest()[:12]
@@ -139,8 +156,11 @@ def look(accent=None, words="", tint=None):
         css = _paint(css, tint)
     # one script on the back (ours() allows one): the line breaks in a try, so if they ever throw on an old phone the
     # back's layout (tiles, Jisho links, row order) still runs
-    back = f"{BACK}\n<script>\n{words}try {{\n{clauses}}} catch (e) {{}}\n{js}</script>"
-    return f"{FRONT}\n<script>\n{clauses}</script>", back, stamped(css)
+    # furigana as picked, on the front too (the question is where a reading matters most): the pick's line from words
+    furi = (web / "card-furi.js").read_text(encoding="utf-8")
+    pick = re.search(r"^window\.bentoFuri = .*;$", words or "", re.M)
+    back = f"{BACK}\n<script>\n{words}try {{\n{clauses}}} catch (e) {{}}\n{furi}{js}</script>"
+    return f"{FRONT}\n<script>\n{clauses}{pick.group(0) + chr(10) + furi if pick else ''}</script>", back, stamped(css)
 
 
 def restyle(col, accent=None, tint=None) -> bool:
@@ -155,8 +175,9 @@ def restyle(col, accent=None, tint=None) -> bool:
     if pair:
         it = iter(pair)
         css = _ACC.sub(lambda _: "--accent: %s;" % next(it), css, count=2)
-    if tint:
+    if tint and _bentos(col, css):
         css = _paint(css, tint)
+        _wrote(col, tint)
     if m["css"] == css:
         return False
     m["css"] = css
@@ -178,6 +199,10 @@ def note_type(col, accent=None, words=None) -> int:
         have = tuple(h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", " ".join(_ACC.findall(m.get("css") or ""))))
         accent = have if len(have) == 2 else None
         tint = _tint_of(m.get("css"))
+    elif m and not _bentos(col, m.get("css")):
+        tint = _tint_of(m.get("css"))  # page colours the owner typed in stay through an update
+    elif _tint():
+        _wrote(col, _tint())  # what look() paints now
     front, back, css = look(accent, words, tint)
     if not m:
         m = mm.new(NAME)

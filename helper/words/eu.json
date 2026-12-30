@@ -609,5 +609,9 @@
  "Past 2 weeks": "Azken 2 asteak",
  "Past month": "Azken hilabetea",
  "Past {n} days": "Azken {n} egunak",
- "Sync with AnkiWeb each time Anki opens and closes?": "AnkiWeb-ekin sinkronizatu Anki irekitzen eta ixten den bakoitzean?"
+ "Sync with AnkiWeb each time Anki opens and closes?": "AnkiWeb-ekin sinkronizatu Anki irekitzen eta ixten den bakoitzean?",
+ "Flagged on your phone": "Telefonoan markatuak",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "Bandera morez markatu dituzun txarteletako hitz berriak. Aukeratu zer egin hautatutakoekin.",
+ "No new words.": "Ez dago hitz berririk.",
+ "New cards up next": "Txartel berriak hurrena"
 }

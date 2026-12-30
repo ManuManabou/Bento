@@ -42,6 +42,7 @@
       return n.parentElement.closest('rt, rp') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
     } });
     while (tw.nextNode()) { nodes.push({ n: tw.currentNode, a: text.length }); text += tw.currentNode.data; }
+    if (!/[ぁ-ヺ]/.test(text)) return;  // no kana, no Japanese grammar (Chinese 以外 isn't ～以外)
     var hit = [];  // hit[i]: the points covering character i
     pts.forEach(function (g, k) {
       var rx, m;
@@ -342,20 +343,7 @@
   if (!rows.rows.length) rows.remove();
   if (blank.test(extra.textContent) && !extra.querySelector('img,svg,audio,video')) extra.remove();
 
-  // Furigana as picked on the PC (window.bentoFuri, helper/phone.py), as prefs.js does there: smart hides a reading
-  // when every kanji under it is known, off hides them all. Phones only: the PC applies its own
-  (function () {
-    var F = window.bentoFuri;
-    if (!F || !document.querySelector('.mobile')) return;
-    document.documentElement.classList.toggle('ah-furi-off', F.mode === 'off');
-    if (F.mode !== 'smart') return;
-    card.querySelectorAll('ruby').forEach(function (r) {
-      var c = r.cloneNode(true);
-      c.querySelectorAll('rt, rp').forEach(function (x) { x.remove(); });
-      var k = c.textContent.match(/[㐀-鿿]/g);  // 々 repeats the kanji before it, so it doesn't count
-      r.classList.toggle('ah-known', !!k && k.every(function (ch) { return F.kanji.indexOf(ch) >= 0; }));
-    });
-  })();
+  // Furigana as picked on the PC: card-furi.js, which runs before this on both sides
 
   // A tap on a word in the sentence: its reading and meaning, from the words the PC wrote into this template
   // (helper/phone.py: window.bentoDict, and ahDeinflect from lookup.js). Phones only (class mobile): the PC has its own
@@ -370,7 +358,8 @@
     } });
     while (tw.nextNode()) { map.push({ n: tw.currentNode, a: text.length }); text += tw.currentNode.data; }
     // Japanese has kana; any other sentence is the language whose words it has most of (the note type holds them all)
-    if (!/[ぁ-ヺ]/.test(text)) {
+    // a kanji-only Japanese card (影響): Japanese when it has words and there's no Chinese to weigh it against
+    if (!/[ぁ-ヺ]/.test(text) && !(/[㐀-鿿]/.test(text) && !(D.o || {}).zh && D.k[text.trim().replace(/[。、！？]$/, '')])) {
       ja = false;
       L = null;
       var best = 0;
@@ -438,13 +427,21 @@
     function read(r, drop) {
       var mo = r.match(/.[ゃゅょぁぃぅぇぉゎャュョァィゥェォヮ]?/g) || [];
       if (drop == null || !/^[ぁ-ゖァ-ヺー]+$/.test(r) || !mo.length) return el('span', 'ah-read', r);
-      var N = mo.length, S = 34, W = S * (N - 1) + 34, hi = 9, lo = 33, x = function (i) { return 17 + i * S; };
+      // 0 (はな 鼻) and N (はな 花) rise the same way: a hollow dot after them, as on the desktop graph, says what a
+      // particle does next: stays high for 0, falls for N
+      var N = mo.length, tail = drop === 0 || drop === N ? 1 : 0, S = 34, W = S * (N - 1 + tail) + 34, hi = 9, lo = 33;
+      var x = function (i) { return 17 + i * S; };
       var y = function (i) { return (drop === 0 ? i > 0 : drop === 1 ? i === 0 : i > 0 && i < drop) ? hi : lo; };
       var g = '<line x1="3" x2="' + (W - 3) + '" y1="' + hi + '" y2="' + hi + '" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="2 4"/>' +
               '<line x1="3" x2="' + (W - 3) + '" y1="' + lo + '" y2="' + lo + '" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="2 4"/>' +
               '<polyline fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" points="' +
               mo.map(function (m, i) { return x(i) + ',' + y(i); }).join(' ') + '"/>';
       mo.forEach(function (m, i) { g += '<circle cx="' + x(i) + '" cy="' + y(i) + '" r="3.8" fill="currentColor"/><text x="' + x(i) + '" y="60" text-anchor="middle" fill="currentColor"></text>'; });
+      if (tail) {
+        var py = drop === 0 ? hi : lo;
+        g += '<line x1="' + x(N - 1) + '" y1="' + y(N - 1) + '" x2="' + x(N) + '" y2="' + py + '" stroke="currentColor" stroke-width="1.6" stroke-opacity=".45"/>' +
+             '<circle cx="' + x(N) + '" cy="' + py + '" r="3.8" fill="none" stroke="currentColor" stroke-width="1.6"/>';
+      }
       var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
       svg.setAttribute('class', 'ah-pg');
       svg.setAttribute('width', W); svg.setAttribute('height', 66); svg.setAttribute('viewBox', '0 0 ' + W + ' 66');

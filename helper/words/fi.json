@@ -609,5 +609,9 @@
  "Past 2 weeks": "Viimeiset 2 viikkoa",
  "Past month": "Viime kuukausi",
  "Past {n} days": "Viimeiset {n} päivää",
- "Sync with AnkiWeb each time Anki opens and closes?": "Synkronoidaanko AnkiWebin kanssa aina, kun Anki avataan ja suljetaan?"
+ "Sync with AnkiWeb each time Anki opens and closes?": "Synkronoidaanko AnkiWebin kanssa aina, kun Anki avataan ja suljetaan?",
+ "Flagged on your phone": "Liputettu puhelimella",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "Uudet sanat korteilla, joille laitoit violetin lipun. Valitse, mitä rastituille tehdään.",
+ "No new words.": "Ei uusia sanoja.",
+ "New cards up next": "Uudet kortit seuraavaksi"
 }

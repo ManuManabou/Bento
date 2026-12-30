@@ -609,5 +609,9 @@
  "Past 2 weeks": "2 tuần qua",
  "Past month": "Tháng qua",
  "Past {n} days": "{n} ngày qua",
- "Sync with AnkiWeb each time Anki opens and closes?": "Đồng bộ với AnkiWeb mỗi khi Anki mở và đóng?"
+ "Sync with AnkiWeb each time Anki opens and closes?": "Đồng bộ với AnkiWeb mỗi khi Anki mở và đóng?",
+ "Flagged on your phone": "Đã gắn cờ trên điện thoại",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "Các từ mới trên những thẻ bạn gắn cờ tím. Chọn việc cần làm với các từ đã tích.",
+ "No new words.": "Không có từ mới.",
+ "New cards up next": "Đưa thẻ mới lên đầu"
 }

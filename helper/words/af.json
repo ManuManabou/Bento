@@ -609,5 +609,9 @@
  "Past 2 weeks": "Afgelope 2 weke",
  "Past month": "Afgelope maand",
  "Past {n} days": "Afgelope {n} dae",
- "Sync with AnkiWeb each time Anki opens and closes?": "Sinkroniseer met AnkiWeb elke keer as Anki oopmaak en toemaak?"
+ "Sync with AnkiWeb each time Anki opens and closes?": "Sinkroniseer met AnkiWeb elke keer as Anki oopmaak en toemaak?",
+ "Flagged on your phone": "Gevlag op jou foon",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "Die nuwe woorde op die kaarte wat jy pers gevlag het. Kies wat om met die gemerktes te doen.",
+ "No new words.": "Geen nuwe woorde nie.",
+ "New cards up next": "Nuwe kaarte volgende"
 }

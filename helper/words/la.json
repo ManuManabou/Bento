@@ -609,5 +609,9 @@
  "Past 2 weeks": "Duae hebdomades proximae",
  "Past month": "Mensis proximus",
  "Past {n} days": "{n} dies proximi",
- "Sync with AnkiWeb each time Anki opens and closes?": "Cum AnkiWeb synchronizare quotiens Anki aperitur et clauditur?"
+ "Sync with AnkiWeb each time Anki opens and closes?": "Cum AnkiWeb synchronizare quotiens Anki aperitur et clauditur?",
+ "Flagged on your phone": "In telephono signata",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "Verba nova in chartis quas vexillo purpureo signasti. Elige quid de notatis fiat.",
+ "No new words.": "Nulla verba nova.",
+ "New cards up next": "Novae chartae proximae"
 }

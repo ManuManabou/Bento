@@ -609,5 +609,9 @@
  "Past 2 weeks": "Ultimele 2 săptămâni",
  "Past month": "Ultima lună",
  "Past {n} days": "Ultimele {n} zile",
- "Sync with AnkiWeb each time Anki opens and closes?": "Sincronizezi cu AnkiWeb de fiecare dată când Anki se deschide și se închide?"
+ "Sync with AnkiWeb each time Anki opens and closes?": "Sincronizezi cu AnkiWeb de fiecare dată când Anki se deschide și se închide?",
+ "Flagged on your phone": "Marcate pe telefon",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "Cuvintele noi de pe cardurile marcate de tine cu mov. Alege ce faci cu cele bifate.",
+ "No new words.": "Niciun cuvânt nou.",
+ "New cards up next": "Carduri noi la rând"
 }

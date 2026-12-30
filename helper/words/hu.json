@@ -609,5 +609,9 @@
  "Past 2 weeks": "Elmúlt 2 hét",
  "Past month": "Elmúlt hónap",
  "Past {n} days": "Elmúlt {n} nap",
- "Sync with AnkiWeb each time Anki opens and closes?": "Szinkronizáljon az AnkiWebbel minden alkalommal, amikor az Anki megnyílik és bezárul?"
+ "Sync with AnkiWeb each time Anki opens and closes?": "Szinkronizáljon az AnkiWebbel minden alkalommal, amikor az Anki megnyílik és bezárul?",
+ "Flagged on your phone": "Telefonon megjelölve",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "A lila zászlóval megjelölt kártyák új szavai. Válassza ki, mi legyen a kipipáltakkal.",
+ "No new words.": "Nincs új szó.",
+ "New cards up next": "Új kártyák következzenek"
 }

@@ -609,5 +609,9 @@
  "Past 2 weeks": "Nakaraang 2 linggo",
  "Past month": "Nakaraang buwan",
  "Past {n} days": "Nakaraang {n} araw",
- "Sync with AnkiWeb each time Anki opens and closes?": "I-sync sa AnkiWeb tuwing magbubukas at magsasara ang Anki?"
+ "Sync with AnkiWeb each time Anki opens and closes?": "I-sync sa AnkiWeb tuwing magbubukas at magsasara ang Anki?",
+ "Flagged on your phone": "Na-flag sa telepono mo",
+ "The new words on the cards you flagged purple. Pick what to do with the ticked ones.": "Ang mga bagong salita sa mga card na nilagyan mo ng lilang flag. Piliin kung ano ang gagawin sa mga naka-tsek.",
+ "No new words.": "Walang bagong salita.",
+ "New cards up next": "Mga bagong card na ang susunod"
 }
