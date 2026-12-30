@@ -30,7 +30,7 @@ You'll need Anki 24.11 or newer on a computer. It's tested on Windows. Mac and L
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/grammar-dark.png">
-  <img alt="寒くなってくるとはらはらしっ放しで。 with っ放し tapped: the grammar point ～っぱなし, left on or keeps on, at N3, under the card's own word" src="images/grammar-light.png">
+  <img alt="まあ百歩譲ってかわいいとしても, with としても tapped: the grammar point ～としても at N2, under the card's own phrase, 百歩譲って" src="images/grammar-light.png">
 </picture>
 
 <details>
