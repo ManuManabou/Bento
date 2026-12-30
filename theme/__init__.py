@@ -485,6 +485,17 @@ def phone_accent():
     return palette.shown("sumi", acc, False)["acc"], palette.shown("sumi", acc, True)["acc"]
 
 
+def phone_look():
+    """The picked look's page colours as (light, dark), for the Bento note type that phones draw (helper starter)."""
+    out = []
+    for mode, alpha in (("light", ".30"), ("dark", ".32")):
+        c = palette._pal(_look()[0])[mode]
+        ink = " ".join(str(round(v * 255)) for v in palette._rgb(c["ink"]))
+        out.append({"page": c["page"].lower(), "ink": c["ink"].lower(), "soft": c["soft"].lower(), "muted": c["soft"].lower(),
+                    "rule": "rgb(%s / %s)" % (ink, alpha)})
+    return tuple(out)
+
+
 def _phone_restyle(*_):
     """The accent into the Bento note type, for phones. On profile open, before a sync and on close, not on each pick:
     a notetype write is an undo step, and mid-review it would sit on top of the last answer. Writes only on a change."""

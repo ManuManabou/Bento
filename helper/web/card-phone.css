@@ -196,8 +196,9 @@ a.lookup, .e4 .gram { -webkit-tap-highlight-color: transparent; }
 .e4 .sent .pw { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
 .e4 .sent .pw.ah-on { background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .e4 .ah-pop { width: min(390px, 92vw); box-sizing: border-box; margin: clamp(14px, 3vh, 28px) auto 0; padding: 6px 16px;
-  border-radius: 8px; border: 1px solid var(--rule); background: #fff; color: var(--ink); text-align: start; font-size: 16px; line-height: 1.45; }
-.card.night_mode .e4 .ah-pop, .card.nightMode .e4 .ah-pop { background: #1e1e1c; }
+  border-radius: 8px; border: 1px solid var(--rule); background: color-mix(in srgb, var(--page) 35%, #fff); color: var(--ink); text-align: start; font-size: 16px; line-height: 1.45; }
+/* a shade off the picked look's page, raised in light, a touch lighter in dark */
+.card.night_mode .e4 .ah-pop, .card.nightMode .e4 .ah-pop { background: color-mix(in srgb, var(--page) 94%, #fff); }
 .e4 .ah-pop[hidden] { display: none; }
 @starting-style { .e4 .ah-pop { opacity: 0; transform: translateY(6px); } }
 .e4 .ah-pop { transition: opacity .2s ease, transform .24s cubic-bezier(.22, 1, .36, 1); }
@@ -215,3 +216,22 @@ a.lookup, .e4 .gram { -webkit-tap-highlight-color: transparent; }
   border: 1px solid var(--rule); color: var(--soft); font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase;
   line-height: 26px; text-decoration: none; -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) { .e4 .ah-pop { transition: none; } }
+
+/* Furigana as picked on the PC (card-phone.js, the same as prefs.css there): smart hides a known word's reading but
+   keeps its room, so the line doesn't jump; off hides them all */
+.e4 ruby.ah-known rt, .e4 ruby.ah-known rp { visibility: hidden; }
+html.ah-furi-off .e4 ruby rt, html.ah-furi-off .e4 ruby rp { display: none; }
+
+/* Pitch accent in the phone pop-up: the card's pitch graph, smaller, in the pop-up's soft ink, above the word */
+.e4 svg.ah-pg { display: block; margin: 0 0 4px; color: var(--muted); overflow: visible; }
+.e4 svg.ah-pg text { font-size: 13px; letter-spacing: 0; }
+
+/* Other languages in the phone pop-up: pinyin in its tones' colours (reading.css's, mixed into the soft ink), and the
+   form or gender under the word */
+.e4 .ah-py { --t1: #b8460b; --t2: #0b7a55; --t3: #0b5fa5; --t4: #a3437c; }
+.card.night_mode .e4 .ah-py, .card.nightMode .e4 .ah-py { --t1: #ff9a66; --t2: #4fd1a1; --t3: #7cb8ff; --t4: #f0a0d0; }
+.e4 .ah-py .ah-t1 { color: color-mix(in srgb, var(--t1) 60%, var(--soft)); }
+.e4 .ah-py .ah-t2 { color: color-mix(in srgb, var(--t2) 60%, var(--soft)); }
+.e4 .ah-py .ah-t3 { color: color-mix(in srgb, var(--t3) 60%, var(--soft)); }
+.e4 .ah-py .ah-t4 { color: color-mix(in srgb, var(--t4) 60%, var(--soft)); }
+.e4 .ah-info { font-size: 13px; color: var(--muted); letter-spacing: .02em; margin-top: 2px; }

@@ -789,29 +789,34 @@ _phone_wait = None  # a word list built while a card was up: written once the re
 
 
 def _phone_words():
-    """The words a tap on a phone looks up, written into the Bento note type (phone.py), in the background (a first
-    build takes seconds). After a sync, never before it: a template edited on the phone comes in first and stays
-    the user's (see _refresh_note_type). So a new card's words reach the phone with the sync after next."""
+    """What a phone needs with no add-on (phone.py): the words a tap looks up and the grammar not met yet, written into
+    the Bento note type. In the background (a first build takes seconds). After a sync, never before it: a template
+    edited on the phone comes in first and stays the user's (see _refresh_note_type). So a new card's words reach the
+    phone with the sync after next."""
     col = mw.col
     m = col and col.models.by_name(starter.NAME)
-    if not m or not m["tmpls"] or not starter.ours(m["tmpls"][0]) or not dicts.have("jmdict.db"):
+    if not m or not m["tmpls"] or not starter.ours(m["tmpls"][0]):
         return
-    ss = phone.sentences(col, m["id"])
-    mine = known.user_words(col)  # "I know this": what the PC's pop-up marks Known, and steady (no scan to wait for)
 
-    def write(fut):
+    def op(col):
+        ss = phone.sentences(col, m["id"])
+        langs = {}  # deck → its language, as picked in setup
+        pairs = [(s, langs.setdefault(did, deck_lang(col, did))) for s, did in phone.by_deck(col, m["id"])]
+        have = known.known_grammar(col)  # the known-words scan, here off the main thread when it isn't fresh
+        gram = phone.grammar(ss, [p for p in grammar.load() if p["label"] not in have])
+        # "I know this": what the PC's pop-up marks Known
+        return phone.block(phone.words(ss, known.user_words(col)), gram, kanji.known_kanji(col), cfg().get("furigana") or "all",
+                           phone.others(pairs))
+
+    def write(words):
         global _phone_wait
-        try:
-            words = fut.result()
-            if mw.col is not col or not words:
-                return
-            if mw.state == "review":
-                _phone_wait = (col, words)
-            else:
-                starter.note_type(col, words=words)  # writes only on a change
-        except Exception as e:  # the phones keep the last list
-            print("bento helper phone words:", e)
-    mw.taskman.run_in_background(lambda: phone.block(phone.words(ss, mine)), write)
+        if mw.col is not col or not words:
+            return
+        if mw.state == "review":
+            _phone_wait = (col, words)
+        else:
+            starter.note_type(col, words=words)  # writes only on a change
+    QueryOp(parent=mw, op=op, success=write).failure(lambda e: print("bento helper phone words:", e)).run_in_background()
 
 
 def _phone_after_review(new, old):

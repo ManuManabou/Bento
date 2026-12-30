@@ -9,11 +9,14 @@ import sqlite3
 import threading
 
 try:
-    from . import jmdict, known
+    from . import english, jmdict, known, reading, wikt_db
     from .i18n import t
 except ImportError:
+    import english
     import jmdict
     import known
+    import reading
+    import wikt_db
     from i18n import t
 
 JA = re.compile("[ぁ-ゖァ-ヺー㐀-鿿々〆ヵヶ]+")  # a run of Japanese, cut at punctuation, spaces, digits and Latin
@@ -45,10 +48,14 @@ def _hits(db, key, limit=3):
     if got is None and _have and key not in _have:  # most starts of a run are no word: a set answers those, not the database
         return []
     if got is None:
-        got = _memo[key] = db.execute(
-            "select coalesce(k.word, k.key), coalesce(k.reading, k.key), e.meaning, e.prt, e.id from k join e on e.id = k.id"
-            " where k.key = ? order by k.rank, k.id limit ?", (key, limit)).fetchall()
+        got = _memo[key] = db.execute(_sql[0], (key, limit)).fetchall()
     return got
+
+
+# word, reading, meaning, flags, entry id, and the pitch drop (Kanjium) where the file has it
+_SQL = ("select coalesce(k.word, k.key), coalesce(k.reading, k.key), e.meaning, e.prt, e.id, {} from k join e on e.id = k.id"
+        " where k.key = ? order by k.rank, k.id limit ?")
+_sql = [_SQL.format("(select a from p where p.w = coalesce(k.word, k.key) and p.r = coalesce(k.reading, k.key) limit 1)")]
 
 
 def _starts(db, stem):
@@ -77,7 +84,8 @@ def _run(db, run):
 
 def words(sentences, known_words=(), path=None):
     """{"e": [[word, reading, meaning, flags]], "k": {key: [entry index]}}, newest sentence first so CAP keeps those.
-    flags: 1 a particle, 2 known (marked "I know this", as the PC's pop-up shows it)."""
+    flags: 1 a particle, 2 known (marked "I know this", as the PC's pop-up shows it). A fifth item: the mora the pitch
+    drops after (0 = no drop), where Kanjium has it."""
     try:
         db = sqlite3.connect(pathlib.Path(path or jmdict.PATH).as_uri() + "?mode=ro", uri=True)
         db.execute("select 1 from k limit 1")
@@ -86,6 +94,11 @@ def words(sentences, known_words=(), path=None):
     if not _lock.acquire(blocking=False):
         db.close()
         return None
+    try:  # a file built before the pitch table: no pitch, the rest the same
+        db.execute("select 1 from p limit 1")
+        _sql[0] = _SQL.format("(select a from p where p.w = coalesce(k.word, k.key) and p.r = coalesce(k.reading, k.key) limit 1)")
+    except sqlite3.Error:
+        _sql[0] = _SQL.format("null")
     E, K, at, size = [], {}, {}, 20
     _memo.clear()
 
@@ -95,9 +108,11 @@ def words(sentences, known_words=(), path=None):
             if key in K or not hs:
                 continue
             ids = []
-            for w, r, m, prt, eid in hs:  # by entry: あの (that) and あの (um) share word and reading
+            for w, r, m, prt, eid, pitch in hs:  # by entry: あの (that) and あの (um) share word and reading
                 if (eid, w, r) not in at:
                     row = [w, r if r != w else "", _short(m), (1 if prt and prt & 1 else 0) | (2 if w in known_words else 0)]
+                    if pitch is not None:
+                        row.append(pitch)
                     size += len(json.dumps(row, ensure_ascii=False).encode("utf-8")) + 1
                     at[(eid, w, r)] = len(E)
                     E.append(row)
@@ -132,28 +147,121 @@ def sentences(col, mid):
     return [known.plain(f.split("\x1f")[0]) for f, in col.db.all("select flds from notes where mid = ? order by id desc", mid)]
 
 
+def by_deck(col, mid):
+    """[(sentence, deck id)] for each Bento note, newest first: the deck says the language (other languages)."""
+    return [(known.plain(f.split("\x1f")[0]), did) for f, did in col.db.all(
+        "select n.flds, (select case when c.odid then c.odid else c.did end from cards c where c.nid = n.id limit 1)"
+        " from notes n where n.mid = ? order by n.id desc", mid)]
+
+
+# The other languages: each its own offline file, the words of its sentences looked up the same way the PC's pop-up does
+CODE = {"Chinese": "zh", "English": "en", **wikt_db.CODE}
+WORD = re.compile(r"[^\W\d_](?:[^\W\d_]|[\u0300-\u036f]|['’-](?=[^\W\d_]))*")  # l'école, rock-'n'-roll: one each
+HAN = re.compile("[㐀-鿿]+")
+_other = {}  # (lang, text) → its hits, kept between builds like _cache
+
+
+def _ready(lang):
+    return reading.DB.is_file() if lang == "Chinese" else english.available() if lang == "English" else wikt_db.have(lang)
+
+
+def _look(lang, text):
+    """[(key, hits)] the phone looks up for text: a word (a Chinese run: the longest word from each start)."""
+    if lang == "Chinese":
+        out = []
+        for i in range(len(text)):
+            hs = reading.zh_lookup(text[i:])
+            if hs:
+                out.append((hs[0]["word"], hs))
+        return out
+    if lang == "English":
+        hs = english.lookup(text)
+    else:
+        hs = wikt_db.lookup(text, lang, found=True)[1] if len(text) <= 40 else []
+    keys = {text.lower()} | ({text.lower().split("'")[-1].split("’")[-1]} if re.search("['’]", text) else set())
+    return [(k, hs) for k in keys if hs]
+
+
+def others(pairs, budget=CAP):
+    """{code: {"n": language, "e": [[word, reading, meaning, 0, null, tones, note]], "k": {key: [entry]}}} for the
+    sentences of the other languages ([(sentence, language)], newest first). Chinese: pinyin as reading, tones its
+    digits (1-4, 5 neutral). Elsewhere: IPA as reading, note the form or gender (bebo · 1st person singular present)."""
+    out, size = {}, 0
+    for s, lang in pairs:
+        if lang not in CODE or lang == "Japanese" or not _ready(lang):
+            continue
+        d = out.setdefault(CODE[lang], {"n": lang, "e": [], "k": {}, "at": {}})
+        for text in (HAN.findall(s) if lang == "Chinese" else WORD.findall(s)):
+            if (lang, text) not in _other:
+                try:
+                    _other[(lang, text)] = _look(lang, text)
+                except Exception:  # one odd word never stops the rest
+                    _other[(lang, text)] = []
+            for key, hs in _other[(lang, text)]:
+                if key in d["k"]:
+                    continue
+                ids = []
+                for h in hs[:3]:
+                    e = (h["word"], h.get("reading") or "", h["meaning"])
+                    if e not in d["at"]:
+                        tones = "".join(p[-1] if p[-1] in "1234" else "5" for p in h.get("py", "").split()) if lang == "Chinese" else ""
+                        note = h.get("form") or (h.get("gender", "") + (f" ({h['article']} {h['word']})" if h.get("article") else "")).strip()
+                        row = [h["word"], h.get("reading") or h.get("ipa") or "", _short(h["meaning"]), 0, None, tones, note]
+                        size += len(json.dumps(row, ensure_ascii=False).encode("utf-8")) + 1
+                        d["at"][e] = len(d["e"])
+                        d["e"].append(row)
+                    ids.append(d["at"][e])
+                d["k"][key] = ids
+                size += len(key.encode("utf-8")) + 8
+        if size > budget:
+            break
+    for d in out.values():
+        del d["at"]
+    return {c: d for c, d in out.items() if d["k"]}
+
+
 HEAD, TAIL = "// <bento-words>", "// </bento-words>"
 WEB = pathlib.Path(__file__).parent / "web"
 
 
 def _say():
     """The pop-up's words, in Bento's language on the PC (each key a literal, for the word tables' check)."""
-    return {"Not in the dictionary.": t("Not in the dictionary."), "Known": t("Known"), "Look up on Jisho": t("Look up on Jisho")}
+    return {"Not in the dictionary.": t("Not in the dictionary."), "Known": t("Known"), "Look up on Jisho": t("Look up on Jisho"),
+            "More on Wiktionary": t("More on Wiktionary")}
 
 
-def block(data):
-    """The words and the ending rules, as card-phone.js reads them, for the top of the back's one script. Safe in a
-    template: no "</script>" and no "{{" or "}}" (Anki's field syntax) can come out of the data. "" for no data."""
-    if not data or not data.get("k"):
+_STR = re.compile(r'"(?:[^"\\]|\\.)*"')
+
+
+def safe(v):
+    """v as JS, safe in a template's script: no "</script>", and no "{{" or "}}" (Anki's field syntax). Braces in text
+    become \\u escapes; two closing braces of the data itself get a space between them."""
+    s = _STR.sub(lambda m: m.group(0).replace("{", "\\u007b").replace("}", "\\u007d"),
+                 json.dumps(v, ensure_ascii=False, separators=(",", ":"))).replace("<", "\\u003c")
+    while "}}" in s:
+        s = s.replace("}}", "} }")
+    return s
+
+
+def grammar(sentences, points):
+    """The grammar points not met yet that these sentences use, as card-phone.js draws them (dotted, tap for the meaning)."""
+    ja = [s for s in sentences if KANA_ANY.search(s)]
+    return [{k: p[k] for k in ("label", "level", "meaning", "rx")} for p in points if any(p["re"].search(s) for s in ja)]
+
+
+def block(data, gram=(), kanji="", furigana="all", other=None):
+    """The words, the grammar not met yet, the known kanji and the furigana pick (all, smart, off), the other
+    languages' words (others()) and the ending rules, as card-phone.js reads them, for the top of the back's one
+    script (see safe()). "" for no data."""
+    data = data or {"e": [], "k": {}}
+    if not data.get("k") and not other:
         return ""
     js = (WEB / "lookup.js").read_text(encoding="utf-8")
     rules = js[js.index("function ahDeinflect"):js.index(TAIL.replace("bento-words", "deinflect"))]
-    dump = lambda v: json.dumps(v, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-    # entries are arrays of strings and numbers, so every brace in them is text; keys and words have none
-    e = dump(data["e"]).replace("{", "\\u007b").replace("}", "\\u007d")
-    say = dump(_say()).replace("{{", "{ {").replace("}}", "} }")
     return f"{HEAD} the words in this collection's sentences, for a tap on a phone (helper/phone.py)\n" \
-           f'window.bentoDict = {{"e":{e},"k":{dump(data["k"])},"t":{say} }};\n{rules}{TAIL}\n'
+           f'window.bentoDict = {safe({"e": data["e"], "k": data["k"], "t": _say(), "o": other or {}})};\n' \
+           f"window.BENTO_GRAMMAR = {safe(list(gram))};\n" \
+           f"window.bentoFuri = {safe({'mode': furigana, 'kanji': ''.join(sorted(kanji))})};\n{rules}{TAIL}\n"
 
 
 def part(afmt):

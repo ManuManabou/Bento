@@ -46,8 +46,35 @@ _HEX = re.compile(r"#[0-9a-f]{6}")
 _MARK = re.compile(r"\n?/\* bento-css ([0-9a-f]{12}) \*/")  # anywhere: CSS added after it is the owner's
 
 
+# The picked look's page colours on the phone (light line first, then dark), the accent aside: Sumi's as shipped
+TINT = ("page", "ink", "soft", "muted", "rule")
+SUMI = ({"page": "#f2f2f0", "ink": "#1a1b1c", "soft": "#64666a", "muted": "#64666a", "rule": "rgb(26 27 28 / .30)"},
+        {"page": "#151617", "ink": "#ecebe8", "soft": "#a2a3a1", "muted": "#a2a3a1", "rule": "rgb(236 235 232 / .32)"})
+_VAL = re.compile(r"#[0-9a-f]{6}|rgb\(\d{1,3} \d{1,3} \d{1,3} / \.\d\d\)")
+
+
+def _paint(css, tint):
+    """css with the two page-colour lines (light, dark) as tint gives them; count=2 leaves the PC's own rules be."""
+    for name in TINT:
+        it = iter((tint[0][name], tint[1][name]))
+        css = re.sub(r"--%s: [^;]+;" % name, lambda _: "--%s: %s;" % (name, next(it)), css, count=2)
+    return css
+
+
+def _tint_of(css):
+    """The page colours a Styling has now (its two lines), or None."""
+    out = ({}, {})
+    for name in TINT:
+        vals = re.findall(r"--%s: ([^;]+);" % name, css or "")[:2]
+        if len(vals) < 2:
+            return None
+        out[0][name], out[1][name] = vals
+    return out
+
+
 def _stamp(css):
-    return hashlib.sha1(_ACC.sub("--accent: #000000;", _MARK.sub("", css).rstrip()).encode("utf-8")).hexdigest()[:12]
+    # the accent and the look are Bento's to rewrite (restyle), so the stamp reads them as shipped
+    return hashlib.sha1(_ACC.sub("--accent: #000000;", _paint(_MARK.sub("", css).rstrip(), SUMI)).encode("utf-8")).hexdigest()[:12]
 
 
 def stamped(css):
@@ -84,7 +111,18 @@ def _accent():
     return pair if ok else None
 
 
-def look(accent=None, words=""):
+def _tint():
+    """The picked look's page colours for phones, (light, dark), from Bento's theme when it runs, else None."""
+    theme = sys.modules.get(__name__.split(".mods.")[0] + ".theme") if ".mods." in __name__ else None
+    try:
+        t = theme.phone_look()
+    except Exception:  # theme off or not loaded: Sumi's, as the file has them
+        return None
+    ok = isinstance(t, tuple) and len(t) == 2 and all(isinstance(m, dict) and all(isinstance(m.get(n), str) and _VAL.fullmatch(m[n]) for n in TINT) for m in t)
+    return t if ok else None
+
+
+def look(accent=None, words="", tint=None):
     """(front, back, styling) for the Bento note type, from web/card-phone.*, with the picked accent written in.
     Phones have no add-on, so the colour has to live in the note type's own styling (light block first, then dark).
     words: phone.block(), the words a tap on a phone looks up, first in the back's script."""
@@ -96,22 +134,29 @@ def look(accent=None, words=""):
     if pair:
         it = iter(pair)
         css = _ACC.sub(lambda m: "--accent: %s;" % next(it), css, count=2)
+    tint = tint or _tint()
+    if tint:  # the picked look's page colours, light and dark
+        css = _paint(css, tint)
     # one script on the back (ours() allows one): the line breaks in a try, so if they ever throw on an old phone the
     # back's layout (tiles, Jisho links, row order) still runs
     back = f"{BACK}\n<script>\n{words}try {{\n{clauses}}} catch (e) {{}}\n{js}</script>"
     return f"{FRONT}\n<script>\n{clauses}</script>", back, stamped(css)
 
 
-def restyle(col, accent=None) -> bool:
-    """The accent pick, written into the Bento note type's styling so phones show it after a sync.
-    Only the two --accent values change: a rule the user added stays. Only when the note type is there and still
-    Bento's own; never makes one. True if it changed."""
+def restyle(col, accent=None, tint=None) -> bool:
+    """The accent and look picks, written into the Bento note type's styling so phones show them after a sync.
+    Only the two --accent values and the two page-colour lines change: a rule the user added stays. Only when the
+    note type is there and still Bento's own; never makes one. True if it changed."""
     m = col.models.by_name(NAME)
-    pair = accent or _accent()
-    if not pair or not m or not m["tmpls"] or not ours(m["tmpls"][0]) or not isinstance(m.get("css"), str):
+    pair, tint = accent or _accent(), tint or _tint()
+    if not (pair or tint) or not m or not m["tmpls"] or not ours(m["tmpls"][0]) or not isinstance(m.get("css"), str):
         return False
-    it = iter(pair)
-    css = _ACC.sub(lambda _: "--accent: %s;" % next(it), m["css"], count=2)
+    css = m["css"]
+    if pair:
+        it = iter(pair)
+        css = _ACC.sub(lambda _: "--accent: %s;" % next(it), css, count=2)
+    if tint:
+        css = _paint(css, tint)
     if m["css"] == css:
         return False
     m["css"] = css
@@ -127,11 +172,13 @@ def note_type(col, accent=None, words=None) -> int:
     m = mm.by_name(NAME)
     if words is None:
         words = phone.part(m["tmpls"][0]["afmt"]) if m and m["tmpls"] else ""
+    tint = None
     if not accent and not _accent() and m:
-        # with the theme off there's no picked accent: keep the one the Styling has, not the file's own Brass
+        # with the theme off there's no picked accent or look: keep the ones the Styling has, not the file's own Sumi
         have = tuple(h.lower() for h in re.findall(r"#[0-9a-fA-F]{6}", " ".join(_ACC.findall(m.get("css") or ""))))
         accent = have if len(have) == 2 else None
-    front, back, css = look(accent, words)
+        tint = _tint_of(m.get("css"))
+    front, back, css = look(accent, words, tint)
     if not m:
         m = mm.new(NAME)
         for f in ("Front", "Back"):
