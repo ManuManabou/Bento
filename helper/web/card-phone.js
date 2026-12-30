@@ -262,7 +262,7 @@
   }
   if (rows.rows.length) {
     var wrap = document.createElement('div');
-    wrap.className = 'tiles dict';  // one quiet line per word (card-phone.css), not a boxed tile
+    wrap.className = 'tiles';  // a framed Word tile per word, like a lesson card's (every language, 30/12/2026)
     Array.from(rows.rows).forEach(function (r) {
       if (r.cells.length !== 3) return;
       var w = r.cells[0].textContent.trim(), rd = r.cells[1].textContent.trim();

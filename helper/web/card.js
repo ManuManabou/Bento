@@ -231,7 +231,7 @@
   }
   if (shown.length) {
     var wrap = document.createElement('div');
-    wrap.className = 'tiles dict';  // one quiet line per word (card.css), not a boxed tile
+    wrap.className = 'tiles';  // a framed Word tile per word, side by side, like a lesson card's (every language, 30/12/2026)
     shown.forEach(function (r) {
       var w = r.cells[0].textContent.trim(), rd = r.cells[1].textContent.trim();
       wrap.appendChild(tileEl('Word', '<b>' + esc(w) + '</b><span class="read">' + esc(rd) + '</span>',  // the reading cell even when empty (pomme, go): the three columns stay lined up

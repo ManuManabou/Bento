@@ -159,6 +159,8 @@ a.lookup:focus-visible, .e4 .replay-button:focus-visible {
 .e4 .tiles { box-sizing: border-box; width: fit-content; max-width: min(1200px, 92vw); margin-top: 48px; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 16px; }
 .e4 .tiles .lesson { width: auto; min-width: min(260px, 92vw); max-width: none; margin-top: 0; }
 .e4 .tiles .pat .read { display: block; margin: 2px 0 0; }  /* under the word: beside it, a narrow tile split it (ざい|あくかん) */
+.e4 .tiles:has(> .lesson:only-child) .lesson { min-width: min(520px, 92vw); }  /* one word: as wide as a lesson card's Word tile */
+.e4 .tiles:has(> .lesson:only-child) .pat .read { display: inline; margin: 0 0 0 10px; }  /* and its reading beside it, as there (微笑む ほほえむ) */
 @media (min-width: 601px) { .e4 .tiles:has(> :nth-child(4)) { grid-auto-flow: row; grid-template-columns: 1fr 1fr; } }
 .e4 .lesson-en { max-width: min(1500px, 94vw); margin-top: 48px; font-size: 36px; line-height: 1.45; color: var(--ink); }
 .e4 :is(.lesson, .lesson-en) em { font-style: normal; white-space: nowrap; color: var(--accent); border-bottom: 2px solid var(--accent); padding-bottom: 2px; }
