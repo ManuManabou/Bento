@@ -1,15 +1,19 @@
 # Bento
 
-Bento is a free Anki add-on for learning a language from real sentences. Tap any word on a card for its reading and meaning, spot the grammar you haven't learned yet, and let furigana fade away as you learn the kanji. It works with the decks you've already got, on your computer and your phone.
+Bento is a free Anki add-on for learning a language from real sentences. Tap any word on a card for its reading and meaning, spot the grammar you haven't learned yet, and let furigana fade away as you learn the kanji.
 
-Japanese first, and 15 more languages too. Free, offline, no account. [Set it up in about five minutes](#setting-it-up).
+Japanese and 15 more languages. Free, offline, no account.
+
+<a href="https://github.com/ManuManabou/Bento/releases/latest"><img alt="Download for Anki" src="images/download.png" width="260"></a>
+
+Double-click the file, restart Anki and pick your language. [Step by step](#setting-it-up)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/hero-dark.png">
-  <img alt="A mined line, 人間は恋と革命のために生まれてきたのだ, with 生まれてきた tapped. Notes point out the tap, the word box for 革命 (revolution), the pop-up that breaks 生まれてきた back to 生まれる, and its Add to card, New card and I know this buttons" src="images/hero-light.png">
+  <img alt="A mined Japanese sentence, 心の中に疑念が生まれたはずだ, with 生まれた tapped: a pop-up gives 生まれる, to be born, with buttons to keep it, beside a box for 疑念, doubt. Tap any word. Keep it." src="images/hero-light.png">
 </picture>
 
-## On every card
+## Tap any word
 
 **Tap a word** for its reading, meaning and pitch accent. A conjugated word gets broken back down to its dictionary form, and each entry says how common it is. **Add to card** puts it under the sentence, **New card** makes a card for it, and **I know this** marks it known.
 
@@ -33,9 +37,20 @@ Japanese first, and 15 more languages too. Free, offline, no account. [Set it up
 
 </details>
 
+## 16 languages
+
+Japanese, Chinese, Korean, Russian, Spanish, French, German, Italian, Portuguese, Dutch, Swedish, Polish, Turkish, Vietnamese, Indonesian and English each get their own dictionary.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/languages-dark.png">
+  <img alt="The same sentence, every morning I drink coffee, in four languages: Chinese with pinyin in tone colours and a tone graph, Korean with romanisation, Russian with stress marks and a box for пить, and Spanish with mañana tinted as feminine and its pop-up open" src="images/languages-light.png">
+</picture>
+
+Nouns show their gender with the article, and in nine languages the ones you don't know yet are tinted by gender on the card. Chinese gets pinyin and a small tone graph, and Korean and Russian get romanisation, all only over words you don't know yet. Bento's own menus come in 55 languages and follow Anki's language setting.
+
 ## On your phone
 
-<img alt="The same card on a phone: 生まれ tapped, its reading, pitch and meaning docked under the sentence, above the word box for 革命" src="images/phone.png" width="300">
+<img alt="The same card on a phone: 生まれ tapped, its reading, pitch and meaning docked under the sentence, above the word box for 革命" src="images/phone.png" width="260">
 
 AnkiMobile and AnkiDroid can't run add-ons, so Bento does the work on your computer and writes the readings, meanings and pop-ups into your cards. Tap a word on your phone and it all works offline, in every language you picked. You don't need to update AnkiMobile or AnkiDroid.
 
@@ -49,40 +64,62 @@ AnkiMobile and AnkiDroid can't run add-ons, so Bento does the work on your compu
 
 </details>
 
-## 16 languages
+## A look around
 
-Japanese, Chinese, Korean, Russian, Spanish, French, German, Italian, Portuguese, Dutch, Swedish, Polish, Turkish, Vietnamese, Indonesian and English each get their own dictionary.
+<table>
+<tr>
+<td width="50%" valign="top">
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/languages-dark.png">
-  <img alt="The same sentence, every morning I drink coffee, in four languages: Chinese with pinyin in tone colours and a tone graph, Korean with romanisation, Russian with stress marks and a box for пить, and Spanish with mañana tinted as feminine and its pop-up open" src="images/languages-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="images/tour-deck-dark.png">
+  <img alt="A deck page: words known, grammar points, easy new cards and leeches" src="images/tour-deck-light.png">
 </picture>
 
-Nouns show their gender with the article, and in nine languages the ones you don't know yet are tinted by gender on the card. Chinese gets pinyin and a small tone graph, and Korean and Russian get romanisation, all only over words you don't know yet. Bento's own menus come in 55 languages and follow Anki's language setting.
+<b>Your deck.</b> The words you know, how much everyday text they cover, your leeches, and new cards with just one new word each.
+
+</td>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/tour-kanji-dark.png">
+  <img alt="The Kanji Grid with the kanji that keep failing up the top" src="images/tour-kanji-light.png">
+</picture>
+
+<b>Kanji Grid.</b> Every kanji in your deck, coloured by how well you know it. Chinese decks get a Hanzi Grid.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/tour-home-dark.png">
+  <img alt="A review heatmap and streak on the home page" src="images/tour-home-light.png">
+</picture>
+
+<b>Home.</b> Your decks, a review heatmap, your streak and what's coming up.
+
+</td>
+<td width="50%" valign="top">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/tour-settings-dark.png">
+  <img alt="The Settings window showing six colour themes" src="images/tour-settings-light.png">
+</picture>
+
+<b>Settings.</b> Six colour themes in light or dark, your own accent, and everything else in one place.
+
+</td>
+</tr>
+</table>
 
 ## A calmer Anki
 
+A paper-and-ink look for your decks, reviews, Browse and the editor. Two answer buttons, Fail and Pass, so there's no more agonising over Hard or Easy.
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/before-after-dark.png">
-  <img alt="The same card twice. Stock Anki: plain text and four answer buttons. With Bento: a large sentence with a reading over 革命 only, its meaning in a box, and Fail and Pass" src="images/before-after-light.png">
-</picture>
-
-A paper-and-ink look for your decks, reviews, Browse and the editor, in six colour themes, light or dark. Two answer buttons, Fail and Pass, so there's no more agonising over Hard or Easy. And a home page that shows how you're tracking.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/home-dark.png">
-  <img alt="The home page after a busy year: the decks, a review heatmap, a 402-day streak, and numbers for the week ahead" src="images/home-light.png">
-</picture>
-
-![One card in all six themes, two of them dark](images/themes.png)
-
-## Seeing where you're at
-
-Each deck's page shows how many words you know and how much everyday text they cover. The Kanji Grid shows every kanji in your deck, coloured by how well you know it and grouped by JLPT level or school grade, so the gaps stand out. Chinese decks get a Hanzi Grid.
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/kanji-grid-dark.png">
-  <img alt="The Kanji Grid, grouped by JLPT level, with the kanji that keep failing up the top" src="images/kanji-grid-light.png">
+  <img alt="Stock Anki's plain deck list beside the same decks with Bento, with a review heatmap under them" src="images/before-after-light.png">
 </picture>
 
 ## Setting it up
@@ -110,11 +147,16 @@ Bento tweaks Study Stats a little: its week is the last 7 days, times show in pl
 
 ## If something's up
 
+<details>
+<summary>Fixes for the usual snags</summary>
+
 - **Check it loaded:** open **Tools > Bento > Status**. If one part plays up, the rest keep working.
 - **No pop-ups on your phone:** sync your computer twice, then your phone. New cards get theirs one sync later. Your own note types need a deck with a language picked. If a tap only opens Jisho, your computer's still on an older Bento.
 - **Updating:** open the newer file the same way. Your dictionaries and settings stay. Still on 0.2.4? This once, update from inside Anki: **Tools > Add-ons > Install from file**.
 - **Want Hard and Easy back:** set `"again_good": false` in Bento's config (**Tools > Add-ons**, pick Bento, then **Config**), switch PassFail off in **Settings**, and restart Anki.
 - **Turning it off:** switch Bento off in **Tools > Add-ons** and restart Anki. The card type and decks it made stay put.
+
+</details>
 
 ## Privacy
 
@@ -166,6 +208,9 @@ AnkiWeb updates don't reach the bundle on their own. Build again when an add-on 
 
 ## Thanks
 
+<details>
+<summary>The people and projects Bento is built on</summary>
+
 Bento stands on a lot of other people's generous work. Thank you all.
 
 **Anki and the add-ons inside Bento**
@@ -197,6 +242,8 @@ Bento stands on a lot of other people's generous work. Thank you all.
 - [Murecho](https://github.com/positype/Murecho-Project) by the Murecho Project authors (SIL Open Font Licence).
 
 Each data file in `helper/data/` has a `*_CREDIT.txt` with its full source and licence, and the Kanji Grid's lists are credited in `theme/kanji_data/CREDIT.txt`. Spotted something missing? Tell me in [Issues](https://github.com/ManuManabou/Bento/issues) and I'll fix it.
+
+</details>
 
 ## Licence
 
