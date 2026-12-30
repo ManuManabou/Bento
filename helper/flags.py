@@ -1,12 +1,13 @@
-"""Bento cards flagged purple on a phone (phone.FLAG): phones can't change notes, so after the sync the PC lists each
-card's new words with what to do: add them to the card, mark them known, or make new cards to learn next."""
+"""Language cards flagged purple on a phone (phone.FLAG): phones can't change notes, so after the sync the PC lists each
+card's new words with what to do: add them to the card, mark them known, or make new cards to learn next. The Bento
+note type and the person's own ones alike: the sentence and meaning fields are the ones Bento read from the deck (fit)."""
 import re
 
 from aqt import gui_hooks, mw
 from aqt.operations import QueryOp
 from aqt.qt import QCheckBox, QDialog, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
-from . import known, notes, phone, starter, wikt_db
+from . import fit, known, notes, phone, starter, wikt_db
 from .i18n import t
 
 
@@ -14,17 +15,25 @@ def gather(col, lang_of):
     """[(card id, note id, sentence html, deck id, [{word, reading, meaning, at}])] for each flagged Bento card."""
     mine = known.known_words(col)  # the scan too (off the main thread here), not only the "I know this" marks
     out = []
-    for cid in col.find_cards(f'"note:{starter.NAME}" flag:{phone.FLAG}')[:30]:
+    for cid in col.find_cards(f"flag:{phone.FLAG}"):
         c = col.get_card(cid)
         n, did = c.note(), c.odid or c.did
-        s = known.plain(n["Front"])
-        # a deck with no language picked: Japanese when the sentence has kana, as _phone_words decides
-        lang = lang_of(col, did) or ("Japanese" if phone.KANA_ANY.search(s) else None)
-        own = known.words_from_fields(n["Front"], n["Back"])  # the card's bold word and rows: on it already
+        f = fit.pair(col, n.mid)
+        lang = lang_of(col, did)
+        # a language card: the Bento note type, or the person's own in a deck with a language picked (a purple flag
+        # on anything else means something of their own, so it's left be)
+        if not f or not (lang or n.note_type()["name"] == starter.NAME):
+            continue
+        s = known.plain(n[f[0]])
+        # a Bento card in a deck with no language picked: Japanese when the sentence has kana, as _phone_words decides
+        lang = lang or ("Japanese" if phone.KANA_ANY.search(s) else None)
+        own = known.words_from_fields(n[f[0]], n[f[1]])  # the card's bold word and rows: on it already
         top = wikt_db.ranks(lang) if lang in wikt_db.CODE else {}
         words = [dict(w, common=top.get(w["word"], 10 ** 9) <= 100)  # la, a: shown, not ticked
                  for w in (phone.new_words(s, lang, mine) if lang else []) if w["word"] not in own and w["at"] not in own]
-        out.append((cid, n.id, n["Front"], did, words))
+        out.append((cid, n.id, n[f[0]], did, words))
+        if len(out) == 30:  # the rest wait for the next sync
+            break
     return out
 
 
@@ -115,8 +124,11 @@ class Flags(QDialog):
         def do(col):
             for (cid, nid, front, did, _), w in self.picked():
                 n = col.get_note(nid)
+                f = fit.pair(col, n.mid)
+                if not f or not notes.writable(f[1], n[f[1]]) or notes.has_row(n[f[1]], w["word"]):
+                    continue  # never a field Bento can't be sure of, and never a row twice
                 rd = w["reading"] if w["reading"] != w["word"] else ""
-                n["Back"] = notes.add_row(n["Back"], w["word"], rd, w["meaning"], front=n["Front"], surface=w["at"])
+                n[f[1]] = notes.add_row(n[f[1]], w["word"], rd, w["meaning"], front=n[f[0]], surface=w["at"])
                 col.update_note(n)
         self.done_with(do)
 
@@ -132,9 +144,12 @@ class Flags(QDialog):
             cids = []
             for (cid, nid, front, did, _), w in self.picked():
                 old = col.get_note(nid)
+                f = fit.pair(col, old.mid)
+                if not f:
+                    continue
                 n = col.new_note(old.note_type())
                 rd = w["reading"] if w["reading"] != w["word"] else ""
-                n["Front"], n["Back"] = notes.new_note_fields(old["Front"], old["Back"], w["at"], w["word"], rd, w["meaning"])
+                n[f[0]], n[f[1]] = notes.new_note_fields(old[f[0]], old[f[1]], w["at"], w["word"], rd, w["meaning"])
                 for f in ("Audio", "Screenshot"):
                     if f in n and f in old:
                         n[f] = old[f]

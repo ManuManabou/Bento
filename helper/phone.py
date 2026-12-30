@@ -2,6 +2,7 @@
 Japanese sentences, with their reading and meaning from JMdict, into the note type's back template (one script,
 see starter.look). card-phone.js finds a tapped word in it. No new field and no media file: a template change is a
 normal sync, and an inline script runs on both phones. No Anki imports: col is duck-typed, so it's testable."""
+import html
 import json
 import pathlib
 import re
@@ -9,12 +10,13 @@ import sqlite3
 import threading
 
 try:
-    from . import english, jmdict, known, reading, wikt_db
+    from . import english, jmdict, known, notes, reading, wikt_db
     from .i18n import t
 except ImportError:
     import english
     import jmdict
     import known
+    import notes
     import reading
     import wikt_db
     from i18n import t
@@ -202,9 +204,9 @@ def sentences(col, mid):
     return [known.plain(f.split("\x1f")[0]) for f, in col.db.all("select flds from notes where mid = ? order by id desc", mid)]
 
 
-def by_deck(col, mid):
-    """[(sentence, deck id)] for each Bento note, newest first: the deck says the language (other languages)."""
-    return [(known.plain(f.split("\x1f")[0]), did) for f, did in col.db.all(
+def by_deck(col, mid, field=0):
+    """[(sentence, deck id)] for each note of this type (its sentence: field), newest first: the deck says the language."""
+    return [(known.plain(f.split("\x1f")[field]), did) for f, did in col.db.all(
         "select n.flds, (select case when c.odid then c.odid else c.did end from cards c where c.nid = n.id limit 1)"
         " from notes n where n.mid = ? order by n.id desc", mid)]
 
@@ -304,7 +306,7 @@ def grammar(sentences, points):
     return [{k: p[k] for k in ("label", "level", "meaning", "rx")} for p in points if any(p["re"].search(s) for s in ja)]
 
 
-def block(data, gram=(), kanji="", furigana="all", other=None):
+def block(data, gram=(), kanji="", furigana="all", other=None, starts=None):
     """The words, the grammar not met yet, the known kanji and the furigana pick (all, smart, off), the other
     languages' words (others()) and the ending rules, as card-phone.js reads them, for the top of the back's one
     script (see safe()). "" for no data."""
@@ -314,7 +316,7 @@ def block(data, gram=(), kanji="", furigana="all", other=None):
     js = (WEB / "lookup.js").read_text(encoding="utf-8")
     rules = js[js.index("function ahDeinflect"):js.index(TAIL.replace("bento-words", "deinflect"))]
     return f"{HEAD} the words in this collection's sentences, for a tap on a phone (helper/phone.py)\n" \
-           f'window.bentoDict = {safe({"e": data["e"], "k": data["k"], "t": _say(), "o": other or {}})};\n' \
+           f'window.bentoDict = {safe(dict({"e": data["e"], "k": data["k"], "t": _say(), "o": other or {}}, **({"s": starts} if starts else {})))};\n' \
            f"window.BENTO_GRAMMAR = {safe(list(gram))};\n" \
            f"window.bentoFuri = {safe({'mode': furigana, 'kanji': ''.join(sorted(kanji))})};\n{rules}{TAIL}\n"
 
@@ -326,7 +328,81 @@ def part(afmt):
 
 
 def strip(text):
-    """A card's HTML without the block: the PC has its own pop-up, and Bento's hooks needn't read a megabyte."""
+    """A card's HTML without the block (and without the part on someone's own note type): the PC has its own pop-up,
+    and Bento's hooks needn't read a megabyte."""
+    text = splice(text)
     a = text.find(HEAD)
     b = text.find(TAIL, a)
     return text[:a] + text[b + len(TAIL) + 1:] if 0 <= a < b else text
+
+
+# The person's own note types (Sentence Farming, Kaishi...) get the phone part at the end of each template, between
+# these marks; the rest of the template stays as it was, byte for byte. Bento's core takes it out when Bento is
+# switched off or removed (core/phone_part.py reads the same marks)
+MINE_A = "<!-- bento-phone: Bento writes this part for phones and takes it out when Bento goes. Edits here get replaced. -->"
+MINE_B = "<!-- /bento-phone -->"
+FURI_CSS = ("ruby.ah-known rt, ruby.ah-known rp { visibility: hidden; } "
+            "html.ah-furi-off ruby rt, html.ah-furi-off ruby rp { display: none; }")
+START = 12  # letters of each sentence card-mine.js looks for on the card
+
+
+def _cut(text):
+    """text without Bento's phone part(s): from a start mark whose line closes ("-->" before the line ends) to the
+    first end mark after it, with no other start mark in between, and the one line break before it. With find, not a
+    regex: this runs on every card the PC shows, a megabyte each. The same in helper/phone.py and core/phone_part.py."""
+    start, end, out, at = "<!-- bento-phone:", "<!-- /bento-phone -->", [], 0
+    while True:
+        a = text.find(start, at)
+        if a < 0:
+            break
+        h, line = text.find("-->", a), text.find("\n", a)
+        b = text.find(end, h + 3) if h >= 0 else -1
+        nxt = text.find(start, a + 1)
+        if h < 0 or 0 <= line < h or b < 0 or 0 <= nxt < b:  # not a whole part: leave it, look on
+            out.append(text[at:a + 1])
+            at = a + 1
+            continue
+        out.append(text[at:a - 1] if a > at and text[a - 1] == "\n" else text[at:a])
+        at = b + len(end)
+    return "".join(out) + text[at:]
+
+
+def splice(tmpl, part=""):
+    """tmpl with Bento's phone part swapped for part, or taken out ("" ). Same part twice: no change."""
+    out = _cut(tmpl or "")
+    return out + "\n" + part if part else out
+
+
+STARTS_CAP = 200_000  # bytes of sentence starts per note type, newest first (about 5,000 sentences)
+
+
+def starts(sentences):
+    """The first letters of each sentence as a card shows them (no tags, readings, sounds or spaces), for card-mine.js."""
+    out, seen, size = [], set(), 0
+    for s in sentences:
+        k = re.sub(r"\s+", "", html.unescape(notes._bare(notes.SOUND.sub("", s or ""))))[:START]
+        if k and k not in seen:
+            size += len(k.encode("utf-8")) + 3
+            if size > STARTS_CAP:
+                break
+            seen.add(k)
+            out.append(k)
+    return out
+
+
+def mine(data, gram=(), kanji="", furigana="all", other=None, sentences=(), accent=None):
+    """(front part, back part) for someone's own note type: furigana on the front; on the back the words, grammar and
+    taps on the sentence card-mine.js finds. ("", "") with no words."""
+    words = block(data, gram, kanji, furigana, other, starts(sentences))
+    if not words:
+        return "", ""
+    furi = (WEB / "card-furi.js").read_text(encoding="utf-8")
+    css = (WEB / "card-mine.css").read_text(encoding="utf-8")
+    if accent:
+        it = iter(accent)
+        css = re.sub(r"--accent: #[0-9a-fA-F]{6};", lambda _: "--accent: %s;" % next(it), css, count=2)
+    pick = f"window.bentoFuri = {safe({'mode': furigana, 'kanji': ''.join(sorted(kanji))})};\n"
+    front = f"{MINE_A}\n<style>{FURI_CSS}</style>\n<script>\n{pick}{furi}</script>\n{MINE_B}"
+    js = "".join((WEB / f).read_text(encoding="utf-8") for f in ("card-furi.js", "card-taps.js", "card-mine.js"))
+    back = f"{MINE_A}\n<style>{FURI_CSS}\n{css}</style>\n<script>\n{words}{js}</script>\n{MINE_B}"
+    return front, back

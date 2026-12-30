@@ -5,7 +5,7 @@
   if (!F || !document.querySelector('.mobile')) return;
   document.documentElement.classList.toggle('ah-furi-off', F.mode === 'off');
   if (F.mode !== 'smart') return;
-  document.querySelectorAll('.e4 ruby').forEach(function (r) {
+  document.querySelectorAll('ruby').forEach(function (r) {
     var c = r.cloneNode(true);
     c.querySelectorAll('rt, rp').forEach(function (x) { x.remove(); });
     var k = c.textContent.match(/[㐀-鿿]/g);  // 々 repeats the kanji before it, so it doesn't count

@@ -788,49 +788,116 @@ def _refresh_now():
 _phone_wait = None  # a word list built while a card was up: written once the review ends, so Ctrl+Z stays the answer's
 
 
+def _own_types(col):
+    """[(note type id, sentence field index)] for the person's own note types Bento treats as language cards: in a deck
+    with a language picked, with the sentence field Bento read from the deck (fit), as the PC's look-up has them."""
+    out = []
+    for mid in fit.mids(col, [int(d) for d, l in deck_langs(col).items() if l]):
+        m, f = col.models.get(mid), fit.pair(col, mid)
+        if m and f and not notes.keeps_look(m["name"]):
+            out.append((mid, col.models.field_names(m).index(f[0])))
+    return out
+
+
+def _live():
+    """Bento still on in Tools > Add-ons: switched off, it runs on until the restart, and must not write the phone
+    part back after core took it out (core's _toggled). A helper on its own (dev) always counts as on."""
+    bundle = __name__.split(".mods.")[0] if ".mods." in __name__ else None
+    return not bundle or mw.addonManager.isEnabled(bundle)
+
+
 def _phone_words():
     """What a phone needs with no add-on (phone.py): the words a tap looks up and the grammar not met yet, written into
-    the Bento note type. In the background (a first build takes seconds). After a sync, never before it: a template
-    edited on the phone comes in first and stays the user's (see _refresh_note_type). So a new card's words reach the
-    phone with the sync after next."""
+    the Bento note type and, between marks at the end of each template, into the person's own language note types. In
+    the background (a first build takes seconds). After a sync, never before it: a template edited on the phone comes
+    in first and stays the user's (see _refresh_note_type). So a new card's words reach the phone with the sync after
+    next."""
     col = mw.col
-    m = col and col.models.by_name(starter.NAME)
-    if not m or not m["tmpls"] or not starter.ours(m["tmpls"][0]):
+    if not col or not _live():
         return
+    m = col.models.by_name(starter.NAME)
+    bento = m if m and m["tmpls"] and starter.ours(m["tmpls"][0]) else None
+    accent = starter._accent()
 
     def op(col):
         langs = {}  # deck → its language, as picked in setup
-        pairs = [(s, langs.setdefault(did, deck_lang(col, did))) for s, did in phone.by_deck(col, m["id"])]
-        # Japanese: its decks, and a deck with no language picked when the sentence has kana (影響 alone has none)
-        ss = [s for s, lang in pairs if lang == "Japanese" or (not lang and phone.KANA_ANY.search(s))]
         have = known.known_grammar(col)  # the known-words scan, here off the main thread when it isn't fresh
-        gram = phone.grammar(ss, [p for p in grammar.load() if p["label"] not in have])
-        # "I know this": what the PC's pop-up marks Known
-        data = phone.words(ss, known.user_words(col))
-        if data is False:  # a build still running writes the same list: this one's would have no Japanese
-            return None
-        used = len(json.dumps(data, ensure_ascii=False).encode("utf-8")) if data else 0  # one CAP for all languages
-        return phone.block(data, gram, kanji.known_kanji(col), cfg().get("furigana") or "all", phone.others(pairs, phone.CAP - used))
+        points = [p for p in grammar.load() if p["label"] not in have]
+        marked, kj, furi = known.user_words(col), kanji.known_kanji(col), cfg().get("furigana") or "all"
 
-    def write(words):
+        def build(mid, field):
+            pairs = [(s, langs.setdefault(did, deck_lang(col, did))) for s, did in phone.by_deck(col, mid, field)]
+            # Japanese: its decks, and a deck with no language picked when the sentence has kana (影響 alone has none)
+            ss = [s for s, lang in pairs if lang == "Japanese" or (not lang and phone.KANA_ANY.search(s))]
+            data = phone.words(ss, marked)  # "I know this": what the PC's pop-up marks Known
+            if data is False:  # a build still running writes the same list: this one's would have no Japanese
+                return None
+            used = len(json.dumps(data, ensure_ascii=False).encode("utf-8")) if data else 0  # one CAP for all languages
+            return data, phone.grammar(ss, points), phone.others(pairs, phone.CAP - used), pairs
+
+        out = {"own": {}}
+        if bento:
+            got = build(bento["id"], 0)
+            if got is None:
+                return None
+            out["bento"] = phone.block(got[0], got[1], kj, furi, got[2])
+        for mid, field in _own_types(col):
+            got = build(mid, field)
+            if got is None:
+                return None
+            ours = [s for s, lang in got[3] if lang or phone.KANA_ANY.search(s)]
+            # a note type mostly used for other things (stock Basic for maths and a little Japanese): its every card
+            # would carry a megabyte of script, so it gets none
+            if len(ours) * 2 >= len(got[3]):
+                out["own"][mid] = phone.mine(got[0], got[1], kj, furi, got[2], ours, accent)
+        return out
+
+    def write(out):
         global _phone_wait
-        if mw.col is not col or not words:
+        if mw.col is not col or not out:
             return
         if mw.state == "review":
-            _phone_wait = (col, words)
+            _phone_wait = (col, out)
         else:
-            starter.note_type(col, words=words)  # writes only on a change
+            _phone_write(col, out)
     QueryOp(parent=mw, op=op, success=write).failure(lambda e: print("bento helper phone words:", e)).run_in_background()
+
+
+def _phone_write(col, out):
+    if not _live():
+        return
+    if out.get("bento"):
+        starter.note_type(col, words=out["bento"])  # writes only on a change
+    _own_write(col, out["own"])
+
+
+def _own_write(col, parts):
+    """Each own note type's phone part into its templates (front: furigana; back: the rest, where the side shows the
+    sentence field); a note type that no longer counts loses it. Templates only, never fields: no full sync."""
+    for nt in col.models.all_names_and_ids():
+        m = col.models.get(nt.id)
+        front, back = parts.get(nt.id, ("", ""))
+        f = fit.pair(col, nt.id) if nt.id in parts else None
+        changed = False
+        for t in m["tmpls"]:
+            shows = notes.shown_fields(t["qfmt"])
+            q = phone.splice(t["qfmt"], front if f and f[0] in shows else "")
+            a = phone.splice(t["afmt"], back if f and (f[0] in notes.shown_fields(t["afmt"]) or
+                                                     ("FrontSide" in t["afmt"] and f[0] in shows)) else "")
+            if (q, a) != (t["qfmt"], t["afmt"]):
+                t["qfmt"], t["afmt"], changed = q, a, True
+        if changed:
+            col.models.update_dict(m)
 
 
 def _phone_after_review(new, old):
     global _phone_wait
     if _phone_wait and new != "review":
-        col, words = _phone_wait
+        col, out = _phone_wait
         _phone_wait = None
         try:
             if mw.col is col:
-                starter.note_type(col, words=words)
+                _phone_write(col, out)
         except Exception as e:
             print("bento helper phone words:", e)
 

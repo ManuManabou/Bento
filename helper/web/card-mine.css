@@ -1,0 +1,31 @@
+/* The phone pop-up and grammar marks on a card of the person's own note type (card-mine.js sets html.bento-mine).
+   Their card keeps its own look: only these parts are Bento's, in the ink their card already uses, and the picked
+   accent (starter writes the two --accent values, light then dark) */
+html.bento-mine { --accent: #7a653e; --page: #fbfbfa; --gram: color-mix(in srgb, currentColor 55%, transparent); }
+html.bento-mine .night_mode, html.bento-mine .nightMode { --accent: #c6b28c; --page: #2a2b2d; }
+.bento-mine .gram { color: inherit; text-decoration: underline dotted 2px var(--gram); text-underline-offset: .25em; -webkit-tap-highlight-color: transparent; }
+.bento-mine .gram-note { max-width: 560px; margin: 10px auto 0; font-size: 17px; line-height: 1.5; opacity: .8; text-align: center; }
+.bento-mine .gram-note .gram-lv { font-size: 12px; letter-spacing: .08em; opacity: .7; }
+.bento-mine .pw { color: inherit; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.bento-mine .pw.ah-on { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.bento-mine .ah-pop { display: block; width: min(390px, 92vw); box-sizing: border-box; margin: 16px auto 0; padding: 6px 16px; border-radius: 8px;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent); background: var(--page); text-align: start; font-size: 16px; line-height: 1.45; }
+.bento-mine .ah-pop[hidden] { display: none; }
+.bento-mine .ah-item { padding: 10px 0; }
+.bento-mine .ah-item + .ah-item { border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.bento-mine .ah-head { display: flex; align-items: flex-start; gap: 10px; }
+.bento-mine .ah-stack { display: flex; flex-direction: column; align-items: flex-start; }
+.bento-mine .ah-word { font-size: 30px; font-weight: 400; line-height: 1.2; }
+.bento-mine .ah-read, .bento-mine .ah-info { font-size: 13px; opacity: .72; letter-spacing: .04em; line-height: 1.3; }
+.bento-mine .ah-mean, .bento-mine .ah-msg { margin: 4px 0 0; opacity: .8; }
+.bento-mine .ah-tag { margin-left: auto; font-size: 12px; letter-spacing: .12em; text-transform: uppercase; padding: 2px 7px; border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent); color: var(--accent); white-space: nowrap; }
+.bento-mine .ah-pop .ah-jisho { display: inline-block; height: 28px; margin: 10px 0 8px; padding: 0 12px; border-radius: 6px;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent); color: inherit; opacity: .75; font-size: 11px; letter-spacing: .12em;
+  text-transform: uppercase; line-height: 26px; text-decoration: none; }
+.bento-mine svg.ah-pg { display: block; margin: 0 0 4px; opacity: .72; overflow: visible; }
+.bento-mine svg.ah-pg text { font-size: 13px; }
+.bento-mine .ah-py { --t1: #b8460b; --t2: #0b7a55; --t3: #0b5fa5; --t4: #a3437c; }
+html.bento-mine .night_mode .ah-py, html.bento-mine .nightMode .ah-py { --t1: #ff9a66; --t2: #4fd1a1; --t3: #7cb8ff; --t4: #f0a0d0; }
+.bento-mine .ah-py .ah-t1 { color: var(--t1); } .bento-mine .ah-py .ah-t2 { color: var(--t2); }
+.bento-mine .ah-py .ah-t3 { color: var(--t3); } .bento-mine .ah-py .ah-t4 { color: var(--t4); }

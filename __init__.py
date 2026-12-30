@@ -11,7 +11,7 @@ from aqt.qt import (QAction, QApplication, QCheckBox, QComboBox, QDialog, QDialo
                      QLineEdit, QMenu, QMessageBox, QScrollArea, Qt, QVBoxLayout, QWidget)
 from aqt.utils import askUser, showWarning, tooltip
 
-from .core import modlist, shim, update
+from .core import modlist, phone_part, shim, update
 
 BUNDLE = __name__
 mgr = mw.addonManager
@@ -111,6 +111,50 @@ for key, orig, name in modlist.MODS:
             status[key] = "loaded"
         except Exception:
             status[key] = "FAILED:\n" + traceback.format_exc()
+
+def _strip_phone(*_):
+    """The phone part Bento Helper writes into the person's own note types comes out (core/phone_part.py)."""
+    if mw.col:
+        try:
+            phone_part.strip_all(mw.col)
+        except Exception:
+            traceback.print_exc()
+
+
+_strip_wait = [False]
+
+
+def _strip_at_open(*_):
+    if mw.can_auto_sync():  # after the opening sync, so a template edited on a phone comes in first and stays theirs
+        _strip_wait[0] = True
+    else:
+        _strip_phone()
+
+
+def _strip_after_sync(*_):
+    if _strip_wait[0]:
+        _strip_wait[0] = False
+        _strip_phone()
+
+
+# Bento Helper switched off in Bento's settings: it isn't loaded to tidy up, so the part comes out here, at each open
+# (a no-op once it's gone). A helper that failed to load keeps it: a crash shouldn't change anyone's templates
+if status.get("bento_helper", "").startswith(("off", "missing")):
+    gui_hooks.profile_did_open.append(_strip_at_open)
+    gui_hooks.sync_did_finish.append(_strip_after_sync)
+# Bento itself switched off or deleted in Tools > Add-ons: out now, while it still can (Anki has no hook for a switch)
+gui_hooks.addons_dialog_will_delete_addons.append(lambda _dialog, ids: BUNDLE in ids and _strip_phone())
+_toggle = mgr.toggleEnabled
+
+
+def _toggled(module, *args, **kwargs):
+    was = mgr.isEnabled(module)
+    _toggle(module, *args, **kwargs)
+    if module == BUNDLE and was and not mgr.isEnabled(module):
+        _strip_phone()
+
+
+mgr.toggleEnabled = _toggled
 
 # FSRS Helper pops "Please enable FSRS" after every answer when FSRS is off,
 # even with its per-answer feature turned off. Only let it run with FSRS on.

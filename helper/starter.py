@@ -159,7 +159,8 @@ def look(accent=None, words="", tint=None):
     # furigana as picked, on the front too (the question is where a reading matters most): the pick's line from words
     furi = (web / "card-furi.js").read_text(encoding="utf-8")
     pick = re.search(r"^window\.bentoFuri = .*;$", words or "", re.M)
-    back = f"{BACK}\n<script>\n{words}try {{\n{clauses}}} catch (e) {{}}\n{furi}{js}</script>"
+    taps = (web / "card-taps.js").read_text(encoding="utf-8")  # grammar marks and word taps, shared with card-mine.js
+    back = f"{BACK}\n<script>\n{words}try {{\n{clauses}}} catch (e) {{}}\n{furi}{taps}{js}</script>"
     return f"{FRONT}\n<script>\n{clauses}{pick.group(0) + chr(10) + furi if pick else ''}</script>", back, stamped(css)
 
 

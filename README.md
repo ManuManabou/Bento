@@ -16,7 +16,9 @@ You'll need Anki 24.11 or newer on a computer. It's tested on Windows. Mac and L
 
 ## On your phone
 
-AnkiMobile and AnkiDroid can't run add-ons, so Bento does the work on your computer. It writes the readings, meanings and pop-ups into your cards, and a sync carries them over to your phone. Then you can tap a word in the sentence for its reading and meaning, offline, in every language Bento sets up. Grammar you haven't learned yet gets its dotted line, furigana follows your setting, and the cards wear the look you picked.
+AnkiMobile and AnkiDroid can't run add-ons, so Bento does the work on your computer. It writes the readings, meanings and pop-ups into your cards, and a sync carries them over to your phone. Then you can tap a word in the sentence for its reading and meaning, offline, in every language Bento sets up. Grammar you haven't learned yet gets its dotted line, furigana follows your setting, and Bento's own cards wear the look you picked.
+
+It works on your own note types too, like a Sentence Farming or Kaishi deck, as long as the deck has a language picked in Bento. Bento adds its bit to the end of their card templates and leaves the rest just as you had it, look and all. Switch Bento off or remove it, and that bit comes out again.
 
 To get it going:
 
