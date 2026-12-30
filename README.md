@@ -12,7 +12,23 @@ Japanese first, and 15 more languages too. Free, works offline, no account.
 2. Double-click it. Anki opens and asks to install it.
 3. Restart Anki and pick the languages you're learning.
 
-You'll need Anki 24.11 or newer on a computer. It's tested on Windows. Mac and Linux should work but haven't been tested yet, so let me know how it goes in [Issues](https://github.com/ManuManabou/Bento/issues). AnkiMobile and AnkiDroid don't run add-ons, but the cards Bento makes look much the same on your phone. You can still tap a word in the sentence for its reading and meaning, offline, in every language Bento sets up. Grammar you haven't learned yet gets its dotted line, furigana follows your setting, and the cards wear the look you picked. Flag a card purple on your phone and your computer offers to add its new words after the next sync. Bento packs all of this into your cards on the computer, and it comes across when you sync.
+You'll need Anki 24.11 or newer on a computer. It's tested on Windows. Mac and Linux should work but haven't been tested yet, so let me know how it goes in [Issues](https://github.com/ManuManabou/Bento/issues).
+
+## On your phone
+
+AnkiMobile and AnkiDroid can't run add-ons, so Bento does the work on your computer. It writes the readings, meanings and pop-ups into your cards, and a sync carries them over to your phone. Then you can tap a word in the sentence for its reading and meaning, offline, in every language Bento sets up. Grammar you haven't learned yet gets its dotted line, furigana follows your setting, and the cards wear the look you picked.
+
+To get it going:
+
+1. Update Bento on your computer.
+2. Sync your computer.
+3. Sync your phone.
+
+You don't need to update AnkiMobile or AnkiDroid. If tapping a word on your phone only opens Jisho, your computer's still on an older Bento, or it hasn't synced since you updated.
+
+New or edited cards take one extra sync. Bento adds their pop-ups after your computer syncs, and they reach your phone with your computer's sync after that.
+
+Flag a card purple on your phone, and after the next sync your computer offers to add its new words to the card, mark them known or make new cards for them.
 
 ## Your own deck, as it is
 
